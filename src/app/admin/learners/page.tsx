@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
-import { deleteLearnerAction } from "./actions";
+import { deleteLearnerAction, createLearnerLoginAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function LearnersListPage() {
   await requireAdmin();
-  const learners = await prisma.learnerProfile.findMany({ orderBy: { firstName: "asc" } });
+  const learners = await prisma.learnerProfile.findMany({ 
+    orderBy: { firstName: "asc" },
+    include: { user: true }
+  });
 
   return (
     <div>
@@ -25,7 +28,7 @@ export default async function LearnersListPage() {
               <th className="px-4 py-3">Adm No</th>
               <th className="px-4 py-3">Name</th>
               <th className="px-4 py-3">Class</th>
-              <th className="px-4 py-3">Stream</th>
+              <th className="px-4 py-3">Login Status</th>
               <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
@@ -35,14 +38,21 @@ export default async function LearnersListPage() {
                 <td className="px-4 py-3 font-medium text-primary">{l.admissionNo}</td>
                 <td className="px-4 py-3">{l.firstName} {l.lastName}</td>
                 <td className="px-4 py-3">{l.classLevel}</td>
-                <td className="px-4 py-3">{l.stream || "-"}</td>
+                <td className="px-4 py-3">
+                  {l.user ? (
+                    <span className="text-xs text-green-600 font-semibold bg-green-50 px-2 py-1 rounded">{l.user.email}</span>
+                  ) : (
+                    <form action={createLearnerLoginAction} className="flex gap-1">
+                      <input type="hidden" name="id" value={l.id} />
+                      <input name="email" type="email" placeholder="Email" required className="w-32 rounded border px-2 py-1 text-xs" />
+                      <input name="password" type="text" placeholder="Pass" required className="w-20 rounded border px-2 py-1 text-xs" />
+                      <button type="submit" className="bg-gray-800 text-white text-xs px-2 py-1 rounded">Create</button>
+                    </form>
+                  )}
+                </td>
                 <td className="px-4 py-3 text-right space-x-3">
-                  <Link href={`/admin/learners/${l.id}/id-card`} className="text-xs text-indigo-600 underline font-semibold">
-                    ID Card
-                  </Link>
-                  <Link href={`/reports/${l.id}`} className="text-xs text-blue-600 underline font-semibold">
-                    Report Card
-                  </Link>
+                  <Link href={`/admin/learners/${l.id}/id-card`} className="text-xs text-indigo-600 underline font-semibold">ID Card</Link>
+                  <Link href={`/reports/${l.id}`} className="text-xs text-blue-600 underline font-semibold">Report</Link>
                   <form action={deleteLearnerAction} className="inline">
                     <input type="hidden" name="id" value={l.id} />
                     <button type="submit" className="text-xs text-red-600 underline">Delete</button>

@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
+import { hashPassword } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -54,4 +55,37 @@ export async function deleteLearnerAction(formData: FormData) {
   if (id) await prisma.learnerProfile.delete({ where: { id } }).catch(() => {});
   revalidatePath("/admin/learners");
   redirect("/admin/learners");
+}
+
+export async function createLearnerLoginAction(formData: FormData) {
+  await requireAdmin();
+  
+  const learnerId = String(formData.get("id") || "");
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const password = String(formData.get("password") || "");
+
+  if (!learnerId || !email || !password) return;
+
+  try {
+    const passwordHash = await hashPassword(password);
+    
+    // Create the User and link it to the LearnerProfile
+    await prisma.learnerProfile.update({
+      where: { id: learnerId },
+      data: {
+        user: {
+          create: {
+            name: "Learner",
+            email,
+            passwordHash,
+            role: "LEARNER",
+          }
+        }
+      }
+    });
+  } catch (error) {
+    console.error("Failed to create learner login", error);
+  }
+  
+  revalidatePath("/admin/learners");
 }

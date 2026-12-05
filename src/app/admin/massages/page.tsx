@@ -7,14 +7,13 @@ export const dynamic = "force-dynamic";
 export default async function AdminMessagesPage() {
   const admin = await requireAdmin();
 
-  // Fetch messages received by Admin or Teachers
+  // Show messages where admin is EITHER sender or receiver
   const messages = await prisma.message.findMany({
-    where: { receiverId: admin.id },
-    include: { sender: true },
+    where: { OR: [{ receiverId: admin.id }, { senderId: admin.id }] },
+    include: { sender: true, receiver: true },
     orderBy: { createdAt: "desc" },
   });
 
-  // Fetch all complaints
   const complaints = await prisma.complaint.findMany({
     include: { parent: true },
     orderBy: { createdAt: "desc" },
@@ -27,7 +26,7 @@ export default async function AdminMessagesPage() {
         
         <div className="grid gap-6 md:grid-cols-2">
           
-          {/* COMPLAINTS TICKETS */}
+          {/* COMPLAINTS */}
           <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
             <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Complaint Tickets</h2>
             {complaints.length === 0 ? <p className="text-sm text-gray-500">No complaints lodged.</p> : (
@@ -65,21 +64,27 @@ export default async function AdminMessagesPage() {
             )}
           </div>
 
-          {/* DIRECT MESSAGES */}
+          {/* MESSAGES */}
           <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
             <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Direct Messages</h2>
             {messages.length === 0 ? <p className="text-sm text-gray-500">No messages yet.</p> : (
               <div className="space-y-4">
                 {messages.map(m => (
-                  <div key={m.id} className="bg-gray-50 p-3 rounded border border-gray-100 text-sm">
-                    <p className="text-xs text-gray-500 mb-1">From: <span className="font-semibold text-gray-700">{m.sender.name}</span> ({m.createdAt.toLocaleTimeString()})</p>
+                  <div key={m.id} className={`p-3 rounded border text-sm ${m.senderId === admin.id ? 'bg-blue-50 border-blue-100' : 'bg-gray-50 border-gray-100'}`}>
+                    <p className="text-xs text-gray-500 mb-1">
+                      <span className="font-semibold text-gray-700">{m.sender.name}</span> &rarr; <span className="font-semibold text-gray-700">{m.receiver.name}</span> 
+                      <span className="ml-2">({m.createdAt.toLocaleTimeString()})</span>
+                    </p>
                     <p className="mb-2">{m.content}</p>
                     
-                    <form action={replyMessageAction} className="flex gap-2">
-                      <input type="hidden" name="receiverId" value={m.senderId} />
-                      <input name="content" placeholder="Reply..." required className="flex-1 rounded border px-2 py-1 text-xs" />
-                      <button type="submit" className="bg-primary text-white px-3 py-1 rounded text-xs">Send</button>
-                    </form>
+                    {/* Reply Form (only if the message was sent TO the admin) */}
+                    {m.receiverId === admin.id && (
+                      <form action={replyMessageAction} className="flex gap-2 mt-2">
+                        <input type="hidden" name="receiverId" value={m.senderId} />
+                        <input name="content" placeholder="Reply..." required className="flex-1 rounded border px-2 py-1 text-xs" />
+                        <button type="submit" className="bg-primary text-white px-3 py-1 rounded text-xs">Send</button>
+                      </form>
+                    )}
                   </div>
                 ))}
               </div>

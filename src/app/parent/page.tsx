@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
-import { sendMessageAction, submitComplaintAction } from "./actions";
+import { ParentMessageForm, ParentComplaintForm } from "@/components/parent/ParentForms";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,7 @@ export default async function ParentDashboard() {
 
   if (!guardian) return <div className="p-10 text-center text-red-600">Profile not found.</div>;
 
-  // Fetch messages and complaints
+  // Fetch messages and complaints (Show both sent and received)
   const messages = await prisma.message.findMany({
     where: { OR: [{ senderId: user.id }, { receiverId: user.id }] },
     include: { sender: true, receiver: true },
@@ -41,7 +41,7 @@ export default async function ParentDashboard() {
     orderBy: { createdAt: "desc" },
   });
 
-  const admins = await prisma.user.findMany({ where: { role: "ADMIN" } });
+  const admins = await prisma.user.findMany({ where: { role: "ADMIN" }, select: { id: true, name: true } });
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
@@ -117,20 +117,15 @@ export default async function ParentDashboard() {
           
           <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
             <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Send a Message to Admin</h2>
-            <form action={sendMessageAction} className="space-y-3 mb-6">
-              <select name="receiverId" required className="w-full rounded border p-2 text-sm">
-                <option value="">Select Recipient...</option>
-                {admins.map(a => <option key={a.id} value={a.id}>{a.name} (Admin)</option>)}
-              </select>
-              <textarea name="content" placeholder="Type your message here..." required rows={3} className="w-full rounded border p-2 text-sm" />
-              <button type="submit" className="bg-primary text-white px-4 py-2 rounded text-sm font-semibold w-full">Send Message</button>
-            </form>
+            <ParentMessageForm admins={admins} />
 
-            <h3 className="font-semibold text-sm mb-2">My Sent Messages</h3>
+            <h3 className="font-semibold text-sm mt-6 mb-2">My Messages</h3>
             <div className="space-y-2">
               {messages.map(m => (
-                <div key={m.id} className="bg-gray-50 p-2 rounded text-xs">
-                  <p className="text-[10px] text-gray-500 mb-1">To: {m.receiver.name} | {m.createdAt.toLocaleDateString()}</p>
+                <div key={m.id} className={`p-2 rounded text-xs ${m.senderId === user.id ? 'bg-blue-50' : 'bg-gray-50'}`}>
+                  <p className="text-[10px] text-gray-500 mb-1">
+                    {m.senderId === user.id ? `To: Admin` : `From: Admin`} | {m.createdAt.toLocaleDateString()}
+                  </p>
                   <p>{m.content}</p>
                 </div>
               ))}
@@ -139,13 +134,9 @@ export default async function ParentDashboard() {
 
           <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
             <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Lodge a Complaint</h2>
-            <form action={submitComplaintAction} className="space-y-3 mb-6">
-              <input name="subject" placeholder="Subject (e.g. Bullying, Fees)" required className="w-full rounded border p-2 text-sm" />
-              <textarea name="description" placeholder="Explain the issue..." required rows={3} className="w-full rounded border p-2 text-sm" />
-              <button type="submit" className="bg-red-600 text-white px-4 py-2 rounded text-sm font-semibold w-full">Submit Ticket</button>
-            </form>
+            <ParentComplaintForm />
 
-            <h3 className="font-semibold text-sm mb-2">My Complaints</h3>
+            <h3 className="font-semibold text-sm mt-6 mb-2">My Complaints</h3>
             <div className="space-y-2">
               {complaints.map(c => (
                 <div key={c.id} className="bg-gray-50 p-2 rounded text-xs border">

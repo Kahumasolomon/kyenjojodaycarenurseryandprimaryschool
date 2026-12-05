@@ -8,7 +8,7 @@ import { createSession } from "@/lib/session";
 
 export type LoginState = { error: string | null };
 
-export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
+export async function genericLoginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
 
@@ -16,23 +16,26 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
 
   let user;
   try {
-    // LOOK HERE: We are now looking for a "user", not an "admin"
     user = await prisma.user.findUnique({ where: { email } });
   } catch (error: any) {
     return { error: `DB Error: ${error.message}` };
   }
 
-  if (!user || user.role !== "ADMIN") {
-    return { error: "Invalid admin credentials." };
-  }
+  if (!user) return { error: "Invalid email or password." };
 
   const valid = await verifyPassword(password, user.passwordHash);
-  if (!valid) return { error: "Invalid admin credentials." };
+  if (!valid) return { error: "Invalid email or password." };
 
   const h = headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
   const ua = h.get("user-agent") ?? null;
   
   await createSession(user.id, ip, ua);
-  redirect("/admin");
+
+  // Redirect based on role
+  if (user.role === "ADMIN") redirect("/admin");
+  if (user.role === "PARENT") redirect("/parent");
+  if (user.role === "TEACHER") redirect("/teacher");
+  
+  redirect("/");
 }

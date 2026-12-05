@@ -11,6 +11,7 @@ export default async function AdminHome() {
     { href: "/admin/finance", title: "Fees & Finance", desc: "Create invoices and record payments." },
     { href: "/admin/exams", title: "Exams & Subjects", desc: "Set up exams and subjects for grading." },
     { href: "/admin/timetable", title: "Timetable", desc: "Manage class schedules and subjects." },
+    { href: "/reports", title: "Report Cards", desc: "Generate and print learner reports." },
     { href: "/admin/settings", title: "School settings", desc: "Name, motto, contacts, social links." },
     { href: "/admin/news", title: "News & events", desc: "Publish news shown on the homepage." },
     { href: "/admin/staff", title: "Staff & Prefects", desc: "Manage Management, Teachers, and Prefects." },

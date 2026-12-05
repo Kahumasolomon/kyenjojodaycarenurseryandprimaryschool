@@ -3,7 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import LoginForm from "./LoginForm";
 
 export default async function LoginPage() {
-  // If the user is already logged in, send them straight to the dashboard
+  // If you are already logged in, go straight to the dashboard
   const user = await getCurrentUser();
   if (user) {
     redirect("/admin");

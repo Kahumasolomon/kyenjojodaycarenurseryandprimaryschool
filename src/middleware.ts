@@ -5,7 +5,7 @@ export function middleware(req: NextRequest) {
   
   // Protect all /admin routes EXCEPT the login page
   if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
-    // We updated the cookie name to match Phase 2
+    // Check for the new Phase 2 cookie
     const hasCookie = req.cookies.has("lc_session");
     
     if (!hasCookie) {

@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  PARENT
+  LEARNER
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         Role      @default(PARENT)
+  status       String    @default("ACTIVE") // ACTIVE, INACTIVE
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[]
+  
+  teacherProfile  TeacherProfile?
+  guardianProfile GuardianProfile?
+  learnerProfile  LearnerProfile?
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  ip        String?
+  userAgent String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model TeacherProfile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  qualifications String?
+  bio           String?
+  photoPath     String?
+}
+
+model LearnerProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  admissionNo String   @unique
+  firstName   String
+  lastName    String
+  dateOfBirth DateTime?
+  classLevel  String   // e.g., "P1", "Nursery"
+  stream      String?  // e.g., "East", "West"
+  guardians   LearnerGuardian[]
+}
+
+model GuardianProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone        String?
+  relationship String?  // e.g., "Father", "Mother"
+  learners     LearnerGuardian[]
+}
+
+model LearnerGuardian {
+  learnerId  String
+  guardianId String
+  learner    LearnerProfile  @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  guardian   GuardianProfile @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@id([learnerId, guardianId])
+}
+
+// Keep the CMS models exactly as they are
+model SchoolSetting {
+  key   String @id
+  value String
+}
+
+model NewsItem {
+  id            String   @id @default(cuid())
+  title         String
+  summary       String
+  body          String?
+  publishedAt   DateTime @default(now())
+  isPlaceholder Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([publishedAt])
+}
+
+model StaffMember {
+  id            String   @id @default(cuid())
+  category      String   // "MANAGEMENT", "TEACHER", "PREFECT"
+  name          String
+  title         String
+  bio           String?
+  photoPath     String?
+  isPlaceholder Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([category])
+}
+
+model GalleryPhoto {
+  id        String   @id @default(cuid())
+  caption   String
+  imagePath String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

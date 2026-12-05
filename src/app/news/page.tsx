@@ -1,0 +1,28 @@
+import Link from "next/link";
+import { prisma } from "@/lib/db";
+import PageHeader from "@/components/PageHeader";
+
+export const dynamic = "force-dynamic";
+
+export default async function NewsPage() {
+  const news = await prisma.newsItem.findMany({ orderBy: { publishedAt: "desc" } });
+  return (
+    <main id="main">
+      <PageHeader title="News & Events" description="Stay updated with the latest happenings at Lords Care." />
+      <div className="mx-auto max-w-7xl px-4 py-10">
+        {news.length === 0 ? <p className="text-sm text-gray-600">No news items yet.</p> : (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {news.map((n) => (
+              <article key={n.id} className="flex flex-col rounded-lg border border-primary/20 bg-white p-5 shadow-sm">
+                <p className="text-[10px] uppercase tracking-wide text-accent-dark">{n.publishedAt.toLocaleDateString("en-GB")}</p>
+                <h2 className="mt-1 text-lg font-semibold text-primary">{n.title}</h2>
+                <p className="mt-2 flex-1 text-sm text-gray-700 line-clamp-3">{n.summary}</p>
+                <Link href={`/news/${n.id}`} className="mt-4 text-xs font-semibold text-primary underline">Read more</Link>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

@@ -3,6 +3,8 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { saveAttendanceAction } from "./actions";
 
+export const dynamic = "force-dynamic";
+
 export default async function TeacherDashboard() {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") redirect("/login");
@@ -44,6 +46,12 @@ export default async function TeacherDashboard() {
         <form action="/api/logout" method="post">
            <button type="submit" className="rounded bg-gray-200 px-3 py-1 text-sm text-gray-800 hover:bg-gray-300">Sign out</button>
         </form>
+      </div>
+
+      {/* NEW NAVIGATION TABS */}
+      <div className="mb-6 flex gap-4">
+        <a href="/teacher" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white">Attendance</a>
+        <a href="/teacher/marks" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-300">Enter Grades</a>
       </div>
 
       <div className="rounded-lg border border-primary/20 bg-white shadow-sm overflow-hidden">

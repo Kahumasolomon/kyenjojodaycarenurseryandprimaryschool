@@ -53,6 +53,7 @@ model TeacherProfile {
   assignedClass  String?  
   assignedStream String? 
   attendances    Attendance[]
+  marks          Mark[]
 }
 
 model LearnerProfile {
@@ -67,7 +68,8 @@ model LearnerProfile {
   stream      String?  
   guardians   LearnerGuardian[]
   attendances Attendance[]
-  invoices    FeeInvoice[] // ADDED
+  invoices    FeeInvoice[]
+  marks       Mark[]
 }
 
 model GuardianProfile {
@@ -91,7 +93,7 @@ model LearnerGuardian {
 model Attendance {
   id        String   @id @default(cuid())
   date      DateTime @default(now())
-  status    String   // "PRESENT", "ABSENT", "LATE"
+  status    String   
   learnerId String
   teacherId String
   
@@ -102,7 +104,6 @@ model Attendance {
   @@index([date])
 }
 
-// ADDED FINANCE MODELS
 model FeeInvoice {
   id        String   @id @default(cuid())
   learnerId String
@@ -128,45 +129,37 @@ model FeePayment {
 
   @@index([invoiceId])
 }
-// END FINANCE MODELS
 
-model SchoolSetting {
-  key   String @id
-  value String
+// --- NEW EXAMS & GRADES MODELS ---
+
+model Subject {
+  id    String @id @default(cuid())
+  name  String @unique
+  code  String? @unique
+  marks Mark[]
 }
 
-model NewsItem {
-  id            String   @id @default(cuid())
-  title         String
-  summary       String
-  body          String?
-  publishedAt   DateTime @default(now())
-  isPlaceholder Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  @@index([publishedAt])
-}
-
-model StaffMember {
-  id            String   @id @default(cuid())
-  category      String   
-  name          String
-  title         String
-  bio           String?
-  photoPath     String?
-  isPlaceholder Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  @@index([category])
-}
-
-model GalleryPhoto {
+model Exam {
   id        String   @id @default(cuid())
-  caption   String
-  imagePath String
+  name      String   // e.g., "Term 1 Midterm"
+  term      String   // e.g., "Term 1"
+  year      Int      // e.g., 2024
   createdAt DateTime @default(now())
+  marks     Mark[]
+}
 
-  @@index([createdAt])
+model Mark {
+  id        String   @id @default(cuid())
+  score     Int      // e.g., 85
+  examId    String
+  subjectId String
+  learnerId String
+  teacherId String
+  
+  exam      Exam           @relation(fields: [examId], references: [id], onDelete: Cascade)
+  subject   Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  learner   LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  teacher   TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([examId, subjectId, learnerId]) // A learner can only have one score per subject per exam
 }

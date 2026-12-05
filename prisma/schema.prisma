@@ -54,7 +54,7 @@ model TeacherProfile {
   assignedStream String? 
   attendances    Attendance[]
   marks          Mark[]
-  homeworks      Homework[] // ADDED
+  homeworks      Homework[] 
 }
 
 model LearnerProfile {
@@ -62,6 +62,7 @@ model LearnerProfile {
   userId      String?  @unique
   user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   admissionNo String   @unique
+  qrToken     String   @unique @default(cuid()) // NEW: Secure Token
   firstName   String
   lastName    String
   dateOfBirth DateTime?
@@ -71,6 +72,7 @@ model LearnerProfile {
   attendances Attendance[]
   invoices    FeeInvoice[]
   marks       Mark[]
+  gateLogs    GateLog[] // NEW
 }
 
 model GuardianProfile {
@@ -103,6 +105,19 @@ model Attendance {
 
   @@unique([learnerId, date]) 
   @@index([date])
+}
+
+// NEW: Gate Scanner Log
+model GateLog {
+  id        String   @id @default(cuid())
+  learnerId String
+  type      String   // "ARRIVAL" or "DEPARTURE"
+  timestamp DateTime @default(now())
+  loggedBy  String   // User ID of the Guard/Admin
+  
+  learner   LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+
+  @@index([timestamp])
 }
 
 model FeeInvoice {
@@ -163,16 +178,14 @@ model Mark {
   @@unique([examId, subjectId, learnerId]) 
 }
 
-// --- NEW TIMETABLE & HOMEWORK MODELS ---
-
 model Timetable {
   id         String   @id @default(cuid())
   classLevel String
-  dayOfWeek  String   // "Monday", "Tuesday", etc.
-  startTime  String   // "08:00 AM"
-  endTime    String   // "09:00 AM"
+  dayOfWeek  String   
+  startTime  String   
+  endTime    String   
   subject    String
-  teacher    String?  // Teacher Name
+  teacher    String?  
   createdAt  DateTime @default(now())
 
   @@index([classLevel])

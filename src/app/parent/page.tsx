@@ -17,7 +17,8 @@ export default async function ParentDashboard() {
           learner: {
             include: { 
               invoices: { include: { payments: true } },
-              marks: { include: { subject: true, exam: true } }
+              marks: { include: { subject: true, exam: true } },
+              gateLogs: { orderBy: { timestamp: "desc" }, take: 3 } // NEW
             }
           },
         },
@@ -50,7 +51,6 @@ export default async function ParentDashboard() {
                   <h2 className="text-lg font-semibold">{learner.firstName} {learner.lastName}</h2>
                   <p className="text-xs text-white/80">Adm No: {learner.admissionNo} | Class: {learner.classLevel} {learner.stream}</p>
                 </div>
-                {/* REPORT CARD LINK */}
                 <Link href={`/reports/${learner.id}`} className="bg-accent text-primary-dark font-bold px-3 py-1.5 rounded text-sm hover:bg-accent-light transition">
                   View Report Card
                 </Link>
@@ -83,9 +83,9 @@ export default async function ParentDashboard() {
                     <h3 className="font-semibold text-gray-800 mb-3 border-b pb-2">Recent Grades</h3>
                     {learner.marks.length === 0 ? <p className="text-sm text-gray-500">No grades.</p> : (
                       <div className="space-y-1">
-                        {learner.marks.map(mark => (
+                        {learner.marks.slice(0, 3).map(mark => (
                           <div key={mark.id} className="flex justify-between text-sm">
-                            <span>{mark.subject.name} <span className="text-[10px] text-gray-400">({mark.exam.name})</span></span>
+                            <span>{mark.subject.name}</span>
                             <span className="font-bold text-primary">{mark.score}/100</span>
                           </div>
                         ))}
@@ -94,10 +94,25 @@ export default async function ParentDashboard() {
                   </div>
                 </div>
 
-                {/* TIMETABLE & HOMEWORK */}
+                {/* TIMETABLE, HOMEWORK & GATE LOGS */}
                 <div className="space-y-4">
+                  <div>
+                    <h3 className="font-semibold text-gray-800 mb-3 border-b pb-2">Gate Activity (Today)</h3>
+                    {learner.gateLogs.length === 0 ? <p className="text-sm text-gray-500">No gate activity yet today.</p> : (
+                      <div className="space-y-2">
+                        {learner.gateLogs.map(log => (
+                          <div key={log.id} className="flex justify-between bg-gray-50 p-2 rounded text-sm">
+                            <span className={log.type === "ARRIVAL" ? "text-green-700 font-semibold" : "text-red-700 font-semibold"}>
+                              {log.type}
+                            </span>
+                            <span className="text-gray-600">{log.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   <ParentTimetable classLevel={learner.classLevel} />
-                  <ParentHomework classLevel={learner.classLevel} />
                 </div>
 
               </div>
@@ -118,35 +133,11 @@ async function ParentTimetable({ classLevel }: { classLevel: string }) {
     <div>
       <h3 className="font-semibold text-gray-800 mb-3 border-b pb-2">Class Timetable</h3>
       <div className="space-y-2">
-        {slots.map(slot => (
+        {slots.slice(0,3).map(slot => (
           <div key={slot.id} className="flex justify-between bg-gray-50 p-2 rounded text-xs">
             <span className="font-medium">{slot.dayOfWeek}</span>
-            <span>{slot.startTime} - {slot.endTime}</span>
+            <span>{slot.startTime}</span>
             <span className="font-semibold text-primary">{slot.subject}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// Helper Component for Homework
-async function ParentHomework({ classLevel }: { classLevel: string }) {
-  const homeworks = await prisma.homework.findMany({ where: { classLevel }, orderBy: { createdAt: "desc" }, take: 3 });
-  if (homeworks.length === 0) return null;
-
-  return (
-    <div>
-      <h3 className="font-semibold text-gray-800 mb-3 border-b pb-2">Latest Homework</h3>
-      <div className="space-y-2">
-        {homeworks.map(hw => (
-          <div key={hw.id} className="bg-gray-50 p-3 rounded text-xs border border-gray-100">
-            <div className="flex justify-between items-start mb-1">
-              <span className="font-bold text-primary">{hw.title}</span>
-              <span className="bg-primary/10 text-primary px-1.5 py-0.5 rounded">{hw.subject}</span>
-            </div>
-            <p className="text-gray-600 mb-2">{hw.description}</p>
-            <p className="text-[10px] text-red-600 font-semibold">Due: {hw.dueDate.toLocaleDateString()}</p>
           </div>
         ))}
       </div>

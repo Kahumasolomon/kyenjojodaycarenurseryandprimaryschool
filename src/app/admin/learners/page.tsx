@@ -36,13 +36,18 @@ export default async function LearnersListPage() {
                 <td className="px-4 py-3">{l.firstName} {l.lastName}</td>
                 <td className="px-4 py-3">{l.classLevel}</td>
                 <td className="px-4 py-3">{l.stream || "-"}</td>
-                <td className="px-4 py-3 text-right">
-                     <Link href={`/reports/${l.id}`} className="text-xs text-blue-600 underline mr-3 font-semibold">Report Card</Link>
-                      <form action={deleteLearnerAction} className="inline">
-                        <input type="hidden" name="id" value={l.id} />
-                         <button type="submit" className="text-xs text-red-600 underline">Delete</button>
-                      </form>
-              </td>
+                <td className="px-4 py-3 text-right space-x-3">
+                  <Link href={`/admin/learners/${l.id}/id-card`} className="text-xs text-indigo-600 underline font-semibold">
+                    ID Card
+                  </Link>
+                  <Link href={`/reports/${l.id}`} className="text-xs text-blue-600 underline font-semibold">
+                    Report Card
+                  </Link>
+                  <form action={deleteLearnerAction} className="inline">
+                    <input type="hidden" name="id" value={l.id} />
+                    <button type="submit" className="text-xs text-red-600 underline">Delete</button>
+                  </form>
+                </td>
               </tr>
             ))}
             {learners.length === 0 && (

@@ -5,6 +5,7 @@ export default async function AdminHome() {
   const admin = await requireAdmin();
 
   const sections = [
+    { href: "/admin/learners", title: "Learner Records", desc: "Admit and manage learners, classes and streams." },
     { href: "/admin/settings", title: "School settings", desc: "Name, motto, contacts, social links." },
     { href: "/admin/news", title: "News & events", desc: "Publish news shown on the homepage." },
     { href: "/admin/staff", title: "Staff & Prefects", desc: "Manage Management, Teachers, and Prefects." },
@@ -14,8 +15,8 @@ export default async function AdminHome() {
   return (
     <div>
       <h1 className="font-serif text-2xl font-bold text-primary">Welcome, {admin.name}</h1>
-      <p className="mt-1 text-sm text-gray-600">This is the content management area.</p>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <p className="mt-1 text-sm text-gray-600">This is the management dashboard.</p>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {sections.map((s) => (
           <Link key={s.href} href={s.href} className="rounded-lg border border-primary/20 bg-white p-4 transition hover:border-primary">
             <h2 className="text-sm font-semibold text-primary">{s.title}</h2>

@@ -2,8 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  
+  // Protect all /admin routes EXCEPT the login page
   if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
-    const hasCookie = req.cookies.has("lc_admin_session");
+    // We updated the cookie name to match Phase 2
+    const hasCookie = req.cookies.has("lc_session");
+    
     if (!hasCookie) {
       const url = req.nextUrl.clone();
       url.pathname = "/admin/login";

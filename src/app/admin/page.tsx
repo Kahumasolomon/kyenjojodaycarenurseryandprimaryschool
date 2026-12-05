@@ -6,7 +6,8 @@ export default async function AdminHome() {
 
   const sections = [
     { href: "/admin/learners", title: "Learner Records", desc: "Admit and manage learners, classes and streams." },
-    { href: "/admin/parents", title: "Parent Accounts", desc: "Create parent logins and link them to learners." }, // NEW
+    { href: "/admin/parents", title: "Parent Accounts", desc: "Create parent logins and link them to learners." },
+    { href: "/admin/teachers", title: "Teacher Accounts", desc: "Create teacher logins and assign them to classes." }, // ADDED
     { href: "/admin/settings", title: "School settings", desc: "Name, motto, contacts, social links." },
     { href: "/admin/news", title: "News & events", desc: "Publish news shown on the homepage." },
     { href: "/admin/staff", title: "Staff & Prefects", desc: "Manage Management, Teachers, and Prefects." },

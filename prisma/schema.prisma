@@ -44,33 +44,37 @@ model Session {
 }
 
 model TeacherProfile {
-  id            String   @id @default(cuid())
-  userId        String   @unique
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String   @id @default(cuid())
+  userId         String?  @unique
+  user           User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   qualifications String?
-  bio           String?
-  photoPath     String?
+  bio            String?
+  photoPath      String?
+  assignedClass  String?  
+  assignedStream String? 
+  attendances    Attendance[]
 }
 
 model LearnerProfile {
   id          String   @id @default(cuid())
-  userId      String   @unique
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String?  @unique
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   admissionNo String   @unique
   firstName   String
   lastName    String
   dateOfBirth DateTime?
-  classLevel  String   // e.g., "P1", "Nursery"
-  stream      String?  // e.g., "East", "West"
+  classLevel  String   
+  stream      String?  
   guardians   LearnerGuardian[]
+  attendances Attendance[]
 }
 
 model GuardianProfile {
   id           String   @id @default(cuid())
-  userId       String   @unique
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String?  @unique
+  user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   phone        String?
-  relationship String?  // e.g., "Father", "Mother"
+  relationship String?  
   learners     LearnerGuardian[]
 }
 
@@ -83,7 +87,20 @@ model LearnerGuardian {
   @@id([learnerId, guardianId])
 }
 
-// Keep the CMS models exactly as they are
+model Attendance {
+  id        String   @id @default(cuid())
+  date      DateTime @default(now())
+  status    String   // "PRESENT", "ABSENT", "LATE"
+  learnerId String
+  teacherId String
+  
+  learner   LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  teacher   TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([learnerId, date]) 
+  @@index([date])
+}
+
 model SchoolSetting {
   key   String @id
   value String
@@ -104,7 +121,7 @@ model NewsItem {
 
 model StaffMember {
   id            String   @id @default(cuid())
-  category      String   // "MANAGEMENT", "TEACHER", "PREFECT"
+  category      String   
   name          String
   title         String
   bio           String?

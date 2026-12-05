@@ -11,6 +11,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-3 text-sm">
             <Link href="/admin" className="font-semibold">Dashboard</Link>
             <Link href="/admin/learners" className="hover:text-accent-light">Learners</Link>
+            <Link href="/admin/parents" className="hover:text-accent-light">Parents</Link>
+            <Link href="/admin/teachers" className="hover:text-accent-light">Teachers</Link> {/* ADDED */}
             <Link href="/admin/settings" className="hover:text-accent-light">Settings</Link>
             <Link href="/admin/news" className="hover:text-accent-light">News</Link>
             <Link href="/admin/staff" className="hover:text-accent-light">Staff</Link>

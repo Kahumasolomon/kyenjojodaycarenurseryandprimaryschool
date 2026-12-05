@@ -4,9 +4,13 @@ import { requireAdmin } from "@/lib/session";
 import { updateTeacherAction } from "../../actions";
 import TeacherForm from "@/components/admin/TeacherForm";
 
+export const dynamic = "force-dynamic";
+
 export default async function EditTeacherPage({ params }: { params: { id: string } }) {
   await requireAdmin();
-  const teacher = await prisma.user.findUnique({
+  
+  // FIXED: Changed findUnique to findFirst
+  const teacher = await prisma.user.findFirst({
     where: { id: params.id, role: "TEACHER" },
     include: { teacherProfile: true },
   });

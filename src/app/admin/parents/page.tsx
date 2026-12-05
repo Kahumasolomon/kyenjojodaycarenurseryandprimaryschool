@@ -2,6 +2,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 
+export const dynamic = "force-dynamic";
+
 export default async function ParentsListPage() {
   await requireAdmin();
   const parents = await prisma.user.findMany({

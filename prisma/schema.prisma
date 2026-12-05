@@ -23,11 +23,16 @@ model User {
   status       String    @default("ACTIVE")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
-  sessions     Session[]
   
-  teacherProfile  TeacherProfile?
+  sessions       Session[]
+  teacherProfile TeacherProfile?
   guardianProfile GuardianProfile?
   learnerProfile  LearnerProfile?
+  
+  // Messaging & Complaints
+  sentMessages     Message[]   @relation("SentMessages")
+  receivedMessages Message[]   @relation("ReceivedMessages")
+  complaints       Complaint[]
 }
 
 model Session {
@@ -41,6 +46,36 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  content    String
+  senderId   String
+  receiverId String
+  createdAt  DateTime @default(now())
+  readAt     DateTime?
+
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([senderId])
+  @@index([receiverId])
+}
+
+model Complaint {
+  id          String   @id @default(cuid())
+  ticketNo    String   @unique
+  parentId    String
+  subject     String
+  description String
+  status      String   @default("OPEN") // OPEN, RESOLVED
+  createdAt   DateTime @default(now())
+  resolvedAt  DateTime?
+
+  parent      User     @relation(fields: [parentId], references: [id], onDelete: Cascade)
+
+  @@index([parentId])
 }
 
 model TeacherProfile {
@@ -62,7 +97,7 @@ model LearnerProfile {
   userId      String?  @unique
   user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   admissionNo String   @unique
-  qrToken     String   @unique @default(cuid()) // NEW: Secure Token
+  qrToken     String   @unique @default(cuid())
   firstName   String
   lastName    String
   dateOfBirth DateTime?
@@ -72,7 +107,7 @@ model LearnerProfile {
   attendances Attendance[]
   invoices    FeeInvoice[]
   marks       Mark[]
-  gateLogs    GateLog[] // NEW
+  gateLogs    GateLog[]
 }
 
 model GuardianProfile {
@@ -107,13 +142,12 @@ model Attendance {
   @@index([date])
 }
 
-// NEW: Gate Scanner Log
 model GateLog {
   id        String   @id @default(cuid())
   learnerId String
-  type      String   // "ARRIVAL" or "DEPARTURE"
+  type      String   
   timestamp DateTime @default(now())
-  loggedBy  String   // User ID of the Guard/Admin
+  loggedBy  String   
   
   learner   LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
 

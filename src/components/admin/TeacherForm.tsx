@@ -5,7 +5,18 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { TeacherState } from "@/app/admin/teachers/actions";
 
-export default function TeacherForm({ action }: { action: (prev: TeacherState, fd: FormData) => Promise<TeacherState> }) {
+type Props = {
+  action: (prev: TeacherState, fd: FormData) => Promise<TeacherState>;
+  initial?: {
+    id?: string;
+    name: string;
+    email: string;
+    assignedClass: string;
+    assignedStream: string;
+  };
+};
+
+export default function TeacherForm({ action, initial }: Props) {
   const [state, formAction] = useFormState(action, { error: null, success: false });
   const router = useRouter();
 
@@ -18,22 +29,23 @@ export default function TeacherForm({ action }: { action: (prev: TeacherState, f
 
   return (
     <form action={formAction} className="space-y-4">
+      {initial?.id && <input type="hidden" name="id" value={initial.id} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="block text-sm font-medium">Teacher Name</label>
-          <input name="name" required className="mt-1 w-full rounded border border-gray-300 px-3 py-2" />
+          <input name="name" defaultValue={initial?.name} required className="mt-1 w-full rounded border border-gray-300 px-3 py-2" />
         </div>
         <div>
           <label className="block text-sm font-medium">Email (Login)</label>
-          <input name="email" type="email" required className="mt-1 w-full rounded border border-gray-300 px-3 py-2" />
+          <input name="email" type="email" defaultValue={initial?.email} required className="mt-1 w-full rounded border border-gray-300 px-3 py-2" />
         </div>
         <div>
-          <label className="block text-sm font-medium">Password</label>
-          <input name="password" type="text" required minLength={8} className="mt-1 w-full rounded border border-gray-300 px-3 py-2" />
+          <label className="block text-sm font-medium">Password {initial?.id && "(Leave blank to keep current)"}</label>
+          <input name="password" type="text" required={!initial?.id} minLength={8} className="mt-1 w-full rounded border border-gray-300 px-3 py-2" />
         </div>
         <div>
           <label className="block text-sm font-medium">Assigned Class</label>
-          <select name="assignedClass" required className="mt-1 w-full rounded border border-gray-300 px-3 py-2">
+          <select name="assignedClass" defaultValue={initial?.assignedClass || ""} required className="mt-1 w-full rounded border border-gray-300 px-3 py-2">
             <option value="">Select Class...</option>
             <option value="Daycare">Daycare</option>
             <option value="Baby Class">Baby Class</option>
@@ -50,12 +62,12 @@ export default function TeacherForm({ action }: { action: (prev: TeacherState, f
         </div>
         <div>
           <label className="block text-sm font-medium">Assigned Stream (Optional)</label>
-          <input name="assignedStream" placeholder="e.g. East, West" className="mt-1 w-full rounded border border-gray-300 px-3 py-2" />
+          <input name="assignedStream" defaultValue={initial?.assignedStream || ""} placeholder="e.g. East, West" className="mt-1 w-full rounded border border-gray-300 px-3 py-2" />
         </div>
       </div>
       {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
       <button type="submit" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
-        Create Teacher Account
+        {initial?.id ? "Save Changes" : "Create Teacher Account"}
       </button>
     </form>
   );

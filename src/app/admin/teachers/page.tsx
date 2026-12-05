@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
+import { deleteTeacherAction } from "./actions";
 
 export default async function TeachersListPage() {
   await requireAdmin();
@@ -26,6 +27,7 @@ export default async function TeachersListPage() {
               <th className="px-4 py-3">Name</th>
               <th className="px-4 py-3">Email</th>
               <th className="px-4 py-3">Assigned Class</th>
+              <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
@@ -34,6 +36,13 @@ export default async function TeachersListPage() {
                 <td className="px-4 py-3 font-medium text-primary">{t.name}</td>
                 <td className="px-4 py-3">{t.email}</td>
                 <td className="px-4 py-3">{t.teacherProfile?.assignedClass || "-"} {t.teacherProfile?.assignedStream}</td>
+                <td className="px-4 py-3 text-right">
+                  <Link href={`/admin/teachers/${t.id}/edit`} className="text-xs text-primary underline mr-3">Edit</Link>
+                  <form action={deleteTeacherAction} className="inline">
+                    <input type="hidden" name="id" value={t.id} />
+                    <button type="submit" className="text-xs text-red-600 underline">Delete</button>
+                  </form>
+                </td>
               </tr>
             ))}
           </tbody>

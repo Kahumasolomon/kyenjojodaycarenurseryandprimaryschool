@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { hashPassword } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 export type TeacherState = { error: string | null; success: boolean };
 
@@ -37,12 +38,64 @@ export async function createTeacherAction(_prev: TeacherState, formData: FormDat
       },
     });
   } catch (error: any) {
-    if (error.code === 'P2002') {
-      return { error: "A user with this email already exists.", success: false };
-    }
+    if (error.code === 'P2002') return { error: "A user with this email already exists.", success: false };
     return { error: "Could not create teacher account.", success: false };
   }
 
   revalidatePath("/admin/teachers");
   return { error: null, success: true };
+}
+
+export async function updateTeacherAction(_prev: TeacherState, formData: FormData): Promise<TeacherState> {
+  await requireAdmin();
+
+  const id = String(formData.get("id") || "");
+  const name = String(formData.get("name") || "").trim();
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const password = String(formData.get("password") || "").trim();
+  const assignedClass = String(formData.get("assignedClass") || "").trim();
+  const assignedStream = String(formData.get("assignedStream") || "").trim();
+
+  if (!id || !name || !email || !assignedClass) {
+    return { error: "Name, email, and class are required.", success: false };
+  }
+
+  try {
+    let updateData: any = { name, email };
+    
+    // Only update password if a new one was typed in
+    if (password) {
+      updateData.passwordHash = await hashPassword(password);
+    }
+
+    await prisma.user.update({
+      where: { id },
+      data: {
+        ...updateData,
+        teacherProfile: {
+          update: {
+            assignedClass,
+            assignedStream: assignedStream || null,
+          },
+        },
+      },
+    });
+  } catch (error: any) {
+    if (error.code === 'P2002') return { error: "This email is already in use.", success: false };
+    return { error: "Could not update teacher.", success: false };
+  }
+
+  revalidatePath("/admin/teachers");
+  return { error: null, success: true };
+}
+
+export async function deleteTeacherAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") || "");
+  if (id) {
+    // Deleting the User automatically deletes the TeacherProfile (Cascade)
+    await prisma.user.delete({ where: { id } }).catch(() => {});
+  }
+  revalidatePath("/admin/teachers");
+  redirect("/admin/teachers");
 }

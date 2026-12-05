@@ -10,7 +10,6 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  // Fetch the learner
   const learner = await prisma.learnerProfile.findUnique({
     where: { id: params.learnerId },
     include: {
@@ -21,29 +20,25 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
 
   if (!learner) notFound();
 
-  // Security check: Ensure the parent is only viewing their own child
   if (user.role === "PARENT") {
     const guardian = await prisma.guardianProfile.findUnique({
       where: { userId: user.id },
       include: { learners: true },
     });
     const isLinked = guardian?.learners.some((l) => l.learnerId === learner.id);
-    if (!isLinked) return <div className="p-10 text-center text-red-600 font-bold">Access Denied. You are not authorized to view this learner's report.</div>;
+    if (!isLinked) return <div className="p-10 text-center text-red-600 font-bold">Access Denied. You are not authorized to view this learner&apos;s report.</div>;
   }
 
   const settings = await getPublicSettings();
 
-  // Calculate Attendance Stats
   const totalDays = learner.attendances.length;
   const presentDays = learner.attendances.filter((a) => a.status === "PRESENT").length;
   const absentDays = learner.attendances.filter((a) => a.status === "ABSENT").length;
   const lateDays = learner.attendances.filter((a) => a.status === "LATE").length;
 
-  // Calculate Academic Stats (Assuming a simple grading scale for now)
   const totalScore = learner.marks.reduce((sum, mark) => sum + mark.score, 0);
   const averageScore = learner.marks.length > 0 ? (totalScore / learner.marks.length).toFixed(1) : "0.0";
 
-  // Helper to convert score to grade
   const getGrade = (score: number) => {
     if (score >= 90) return "A (Distinction)";
     if (score >= 80) return "B (Very Good)";
@@ -55,8 +50,6 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
 
   return (
     <main className="min-h-screen bg-gray-100 py-10 print:bg-white print:py-0">
-      
-      {/* Action Bar (Hidden when printing) */}
       <div className="mx-auto max-w-4xl px-4 mb-4 flex justify-between items-center print:hidden">
         <h1 className="text-xl font-bold text-primary">Learner Report Card</h1>
         <div className="flex gap-2">
@@ -67,10 +60,7 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
         </div>
       </div>
 
-      {/* A4 Paper Container */}
       <div className="mx-auto max-w-4xl bg-white p-10 shadow-lg print:shadow-none print:p-0 print:max-w-none">
-        
-        {/* School Header */}
         <div className="border-b-4 border-primary pb-4 mb-6 flex items-center justify-between text-center">
           <div className="w-24">
             {settings.logo_path ? (
@@ -84,9 +74,9 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
           <div className="flex-1">
             <h1 className="text-3xl font-serif font-bold text-primary uppercase">{settings.school_name}</h1>
             <p className="text-sm text-gray-600 mt-1">{settings.location} | {settings.phone}</p>
-            <p className="text-sm font-semibold text-accent-dark italic mt-1">"{settings.motto}"</p>
+            <p className="text-sm font-semibold text-accent-dark italic mt-1">&quot;{settings.motto}&quot;</p>
           </div>
-          <div className="w-24"></div> {/* Spacer for symmetry */}
+          <div className="w-24"></div>
         </div>
 
         <div className="text-center mb-6">
@@ -95,7 +85,6 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
           </h2>
         </div>
 
-        {/* Student Info */}
         <div className="grid grid-cols-2 gap-4 mb-8 text-sm">
           <div className="space-y-1">
             <p><span className="font-semibold text-gray-600">Learner Name:</span> <span className="font-bold text-lg">{learner.firstName} {learner.lastName}</span></p>
@@ -107,7 +96,6 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
           </div>
         </div>
 
-        {/* Academic Grades */}
         <div className="mb-8">
           <h3 className="font-bold text-primary border-b border-gray-300 pb-1 mb-3">Academic Performance</h3>
           {learner.marks.length === 0 ? (
@@ -141,7 +129,6 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
           )}
         </div>
 
-        {/* Attendance */}
         <div className="mb-8">
           <h3 className="font-bold text-primary border-b border-gray-300 pb-1 mb-3">Attendance Record</h3>
           <div className="grid grid-cols-4 gap-4 text-center">
@@ -164,25 +151,24 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
           </div>
         </div>
 
-        {/* Comments & Signatures */}
         <div className="mt-12 space-y-8 text-sm">
           <div>
-            <p className="font-semibold text-gray-600 mb-2">Class Teacher's Comment:</p>
+            <p className="font-semibold text-gray-600 mb-2">Class Teacher&apos;s Comment:</p>
             <div className="border-b border-gray-400 pb-2 h-10 w-full border-dashed"></div>
           </div>
           <div>
-            <p className="font-semibold text-gray-600 mb-2">Head Teacher's Comment:</p>
+            <p className="font-semibold text-gray-600 mb-2">Head Teacher&apos;s Comment:</p>
             <div className="border-b border-gray-400 pb-2 h-10 w-full border-dashed"></div>
           </div>
           
           <div className="flex justify-between items-end pt-8">
             <div className="text-center">
               <div className="w-48 border-t border-gray-500 mb-1"></div>
-              <p className="font-semibold text-gray-700">Class Teacher's Signature</p>
+              <p className="font-semibold text-gray-700">Class Teacher&apos;s Signature</p>
             </div>
             <div className="text-center">
               <div className="w-48 border-t border-gray-500 mb-1"></div>
-              <p className="font-semibold text-gray-700">Head Teacher's Signature / Stamp</p>
+              <p className="font-semibold text-gray-700">Head Teacher&apos;s Signature / Stamp</p>
             </div>
           </div>
         </div>
@@ -190,7 +176,6 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
         <div className="text-center text-[10px] text-gray-400 mt-12 print:mt-8">
           Generated by {settings.school_name} Management System on {new Date().toLocaleDateString()}
         </div>
-
       </div>
     </main>
   );

@@ -28,7 +28,7 @@ export default async function BlankReportPage() {
           <div className="flex-1">
             <h1 className="text-3xl font-serif font-bold text-primary uppercase">{settings.school_name}</h1>
             <p className="text-sm text-gray-600 mt-1">{settings.location} | {settings.phone}</p>
-            <p className="text-sm font-semibold text-accent-dark italic mt-1">"{settings.motto}"</p>
+            <p className="text-sm font-semibold text-accent-dark italic mt-1">&quot;{settings.motto}&quot;</p>
           </div>
           <div className="w-24"></div>
         </div>
@@ -74,22 +74,22 @@ export default async function BlankReportPage() {
 
         <div className="mt-12 space-y-8 text-sm">
           <div>
-            <p className="font-semibold text-gray-600 mb-2">Class Teacher's Comment:</p>
+            <p className="font-semibold text-gray-600 mb-2">Class Teacher&apos;s Comment:</p>
             <div className="border-b border-gray-400 pb-2 h-10 w-full border-dashed"></div>
           </div>
           <div>
-            <p className="font-semibold text-gray-600 mb-2">Head Teacher's Comment:</p>
+            <p className="font-semibold text-gray-600 mb-2">Head Teacher&apos;s Comment:</p>
             <div className="border-b border-gray-400 pb-2 h-10 w-full border-dashed"></div>
           </div>
           
           <div className="flex justify-between items-end pt-8">
             <div className="text-center">
               <div className="w-48 border-t border-gray-500 mb-1"></div>
-              <p className="font-semibold text-gray-700">Class Teacher's Signature</p>
+              <p className="font-semibold text-gray-700">Class Teacher&apos;s Signature</p>
             </div>
             <div className="text-center">
               <div className="w-48 border-t border-gray-500 mb-1"></div>
-              <p className="font-semibold text-gray-700">Head Teacher's Signature / Stamp</p>
+              <p className="font-semibold text-gray-700">Head Teacher&apos;s Signature / Stamp</p>
             </div>
           </div>
         </div>

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHmac, timingSafeEqual } from "crypto";
 import { prisma } from "./db";
+import { cache } from "react"; // <-- Import cache
 
 const COOKIE = "lc_session";
 const MAX_AGE = 60 * 60 * 24 * 7;
@@ -56,7 +57,8 @@ export async function destroySession() {
   cookies().delete(COOKIE);
 }
 
-export async function getCurrentUser() {
+// WE WRAP THIS IN cache() TO PREVENT DUPLICATE DB CALLS
+export const getCurrentUser = cache(async () => {
   const raw = cookies().get(COOKIE)?.value;
   if (!raw) return null;
   const id = unsign(raw);
@@ -68,7 +70,7 @@ export async function getCurrentUser() {
   if (!session) return null;
   if (session.expiresAt < new Date()) return null;
   return session.user;
-}
+});
 
 export async function requireAdmin() {
   const user = await getCurrentUser();

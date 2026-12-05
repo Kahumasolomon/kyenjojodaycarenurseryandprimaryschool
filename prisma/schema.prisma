@@ -130,8 +130,6 @@ model FeePayment {
   @@index([invoiceId])
 }
 
-// --- NEW EXAMS & GRADES MODELS ---
-
 model Subject {
   id    String @id @default(cuid())
   name  String @unique
@@ -141,16 +139,16 @@ model Subject {
 
 model Exam {
   id        String   @id @default(cuid())
-  name      String   // e.g., "Term 1 Midterm"
-  term      String   // e.g., "Term 1"
-  year      Int      // e.g., 2024
+  name      String   
+  term      String   
+  year      Int      
   createdAt DateTime @default(now())
   marks     Mark[]
 }
 
 model Mark {
   id        String   @id @default(cuid())
-  score     Int      // e.g., 85
+  score     Int      
   examId    String
   subjectId String
   learnerId String
@@ -161,5 +159,46 @@ model Mark {
   learner   LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
   teacher   TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
-  @@unique([examId, subjectId, learnerId]) // A learner can only have one score per subject per exam
+  @@unique([examId, subjectId, learnerId]) 
+}
+
+model SchoolSetting {
+  key   String @id
+  value String
+}
+
+model NewsItem {
+  id            String   @id @default(cuid())
+  title         String
+  summary       String
+  body          String?
+  publishedAt   DateTime @default(now())
+  isPlaceholder Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([publishedAt])
+}
+
+model StaffMember {
+  id            String   @id @default(cuid())
+  category      String   
+  name          String
+  title         String
+  bio           String?
+  photoPath     String?
+  isPlaceholder Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([category])
+}
+
+model GalleryPhoto {
+  id        String   @id @default(cuid())
+  caption   String
+  imagePath String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

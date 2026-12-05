@@ -20,7 +20,7 @@ model User {
   passwordHash String
   name         String
   role         Role      @default(PARENT)
-  status       String    @default("ACTIVE") // ACTIVE, INACTIVE
+  status       String    @default("ACTIVE")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   sessions     Session[]
@@ -67,6 +67,7 @@ model LearnerProfile {
   stream      String?  
   guardians   LearnerGuardian[]
   attendances Attendance[]
+  invoices    FeeInvoice[] // ADDED
 }
 
 model GuardianProfile {
@@ -100,6 +101,34 @@ model Attendance {
   @@unique([learnerId, date]) 
   @@index([date])
 }
+
+// ADDED FINANCE MODELS
+model FeeInvoice {
+  id        String   @id @default(cuid())
+  learnerId String
+  term      String   
+  amount    Int      
+  createdAt DateTime @default(now())
+  
+  learner   LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  payments  FeePayment[]
+
+  @@index([learnerId])
+}
+
+model FeePayment {
+  id        String   @id @default(cuid())
+  invoiceId String
+  amount    Int      
+  method    String   
+  reference String?  
+  createdAt DateTime @default(now())
+  
+  invoice   FeeInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+// END FINANCE MODELS
 
 model SchoolSetting {
   key   String @id

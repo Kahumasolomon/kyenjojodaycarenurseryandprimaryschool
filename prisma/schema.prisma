@@ -54,6 +54,7 @@ model TeacherProfile {
   assignedStream String? 
   attendances    Attendance[]
   marks          Mark[]
+  homeworks      Homework[] // ADDED
 }
 
 model LearnerProfile {
@@ -160,6 +161,35 @@ model Mark {
   teacher   TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
   @@unique([examId, subjectId, learnerId]) 
+}
+
+// --- NEW TIMETABLE & HOMEWORK MODELS ---
+
+model Timetable {
+  id         String   @id @default(cuid())
+  classLevel String
+  dayOfWeek  String   // "Monday", "Tuesday", etc.
+  startTime  String   // "08:00 AM"
+  endTime    String   // "09:00 AM"
+  subject    String
+  teacher    String?  // Teacher Name
+  createdAt  DateTime @default(now())
+
+  @@index([classLevel])
+}
+
+model Homework {
+  id          String   @id @default(cuid())
+  classLevel  String
+  subject     String
+  title       String
+  description String
+  dueDate     DateTime
+  teacherId   String
+  teacher     TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@index([classLevel])
 }
 
 model SchoolSetting {

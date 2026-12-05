@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -44,14 +45,20 @@ export default async function ParentDashboard() {
           
           return (
             <div key={learner.id} className="rounded-lg border border-primary/20 bg-white shadow-sm overflow-hidden">
-              <div className="bg-primary text-white px-4 py-3">
-                <h2 className="text-lg font-semibold">{learner.firstName} {learner.lastName}</h2>
-                <p className="text-xs text-white/80">Adm No: {learner.admissionNo} | Class: {learner.classLevel} {learner.stream}</p>
+              <div className="bg-primary text-white px-4 py-3 flex justify-between items-center">
+                <div>
+                  <h2 className="text-lg font-semibold">{learner.firstName} {learner.lastName}</h2>
+                  <p className="text-xs text-white/80">Adm No: {learner.admissionNo} | Class: {learner.classLevel} {learner.stream}</p>
+                </div>
+                {/* REPORT CARD LINK */}
+                <Link href={`/reports/${learner.id}`} className="bg-accent text-primary-dark font-bold px-3 py-1.5 rounded text-sm hover:bg-accent-light transition">
+                  View Report Card
+                </Link>
               </div>
               
               <div className="p-4 grid gap-6 md:grid-cols-2">
                 
-                {/* FEES & GRADES (Existing) */}
+                {/* FEES & GRADES */}
                 <div className="space-y-4">
                   <div>
                     <h3 className="font-semibold text-gray-800 mb-3 border-b pb-2">Fees</h3>
@@ -87,7 +94,7 @@ export default async function ParentDashboard() {
                   </div>
                 </div>
 
-                {/* TIMETABLE & HOMEWORK (New) */}
+                {/* TIMETABLE & HOMEWORK */}
                 <div className="space-y-4">
                   <ParentTimetable classLevel={learner.classLevel} />
                   <ParentHomework classLevel={learner.classLevel} />

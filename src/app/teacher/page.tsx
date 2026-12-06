@@ -48,10 +48,12 @@ export default async function TeacherDashboard() {
         </form>
       </div>
 
-      {/* NEW NAVIGATION TABS */}
-      <div className="mb-6 flex gap-4">
+      {/* NAVIGATION TABS (INCLUDING INBOX) */}
+      <div className="mb-6 flex flex-wrap gap-4">
         <a href="/teacher" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white">Attendance</a>
         <a href="/teacher/marks" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-300">Enter Grades</a>
+        <a href="/teacher/homework" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-300">Homework</a>
+        <a href="/teacher/messages" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-300">Inbox & Messages</a>
       </div>
 
       <div className="rounded-lg border border-primary/20 bg-white shadow-sm overflow-hidden">

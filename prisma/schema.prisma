@@ -107,22 +107,63 @@ model TeacherProfile {
 }
 
 model LearnerProfile {
-  id          String   @id @default(cuid())
-  userId      String?  @unique
-  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  admissionNo String   @unique
-  qrToken     String   @unique @default(cuid())
-  firstName   String
-  lastName    String
-  dateOfBirth DateTime?
-  classLevel  String   
-  stream      String?  
-  guardians   LearnerGuardian[]
-  attendances Attendance[]
-  invoices    FeeInvoice[]
-  marks       Mark[]
-  gateLogs    GateLog[]
-  collectors  LearnerCollector[]
+  id              String   @id @default(cuid())
+  userId          String?  @unique
+  user            User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  admissionNo     String   @unique
+  qrToken         String   @unique @default(cuid())
+  
+  // Bio & Photo
+  photoUrl        String?
+  firstName       String
+  middleName      String?
+  lastName        String
+  sex             String?
+  dateOfBirth     DateTime?
+  religion        String?
+  nationality     String?
+  
+  // Class
+  classLevel      String   
+  stream          String?  
+  busRoute        String?
+
+  // Location
+  country         String?
+  district        String?
+  subcounty       String?
+  parish          String?
+  village         String?
+  lc1Name         String?
+  lc1Contact      String?
+
+  // Health
+  sickness        String?
+  allergies       String?
+  specialNeeds    String?
+  bloodGroup      String?
+  emergencyName   String?
+  emergencyPhone  String?
+
+  // Parents
+  fatherName      String?
+  fatherPhone     String?
+  fatherOccupation String?
+  motherName      String?
+  motherPhone     String?
+  motherOccupation String?
+
+  // Academic
+  previousSchool  String?
+  lastClass       String?
+  reasonForTransfer String?
+
+  guardians       LearnerGuardian[]
+  attendances     Attendance[]
+  invoices        FeeInvoice[]
+  marks           Mark[]
+  gateLogs        GateLog[]
+  collectors      LearnerCollector[]
 }
 
 model GuardianProfile {

@@ -6,43 +6,83 @@ import { hashPassword } from "@/lib/auth";
 import { logAction } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { put } from "@vercel/blob";
+import crypto from "crypto";
 
 export type LearnerState = { error: string | null; success: boolean };
 
 export async function createLearnerAction(_prev: LearnerState, formData: FormData): Promise<LearnerState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   const admissionNo = String(formData.get("admissionNo") || "").trim();
   const firstName = String(formData.get("firstName") || "").trim();
   const lastName = String(formData.get("lastName") || "").trim();
-  const dateOfBirthRaw = String(formData.get("dateOfBirth") || "");
   const classLevel = String(formData.get("classLevel") || "").trim();
-  const stream = String(formData.get("stream") || "").trim();
 
   if (!admissionNo || !firstName || !lastName || !classLevel) {
     return { error: "Admission No, First Name, Last Name, and Class are required.", success: false };
   }
 
-  const dateOfBirth = dateOfBirthRaw ? new Date(dateOfBirthRaw) : null;
-  if (dateOfBirthRaw && isNaN(dateOfBirth!.getTime())) {
-    return { error: "Invalid Date of Birth.", success: false };
+  // Handle Photo Upload
+  let photoUrl = null;
+  const file = formData.get("photo") as File | null;
+  if (file && file.size > 0) {
+    if (file.size > 5 * 1024 * 1024) return { error: "Photo must be under 5MB.", success: false };
+    try {
+      const ext = file.name.split('.').pop() || "jpg";
+      const filename = `learners/${crypto.randomBytes(8).toString("hex")}.${ext}`;
+      const blob = await put(filename, file, { access: 'public' });
+      photoUrl = blob.url;
+    } catch (err) {
+      return { error: "Failed to upload photo.", success: false };
+    }
   }
 
+  const dobRaw = String(formData.get("dateOfBirth") || "");
+  const dateOfBirth = dobRaw ? new Date(dobRaw) : null;
+
+  const data = {
+    admissionNo,
+    firstName,
+    lastName,
+    classLevel,
+    photoUrl,
+    dateOfBirth,
+    middleName: String(formData.get("middleName") || ""),
+    sex: String(formData.get("sex") || ""),
+    religion: String(formData.get("religion") || ""),
+    nationality: String(formData.get("nationality") || ""),
+    stream: String(formData.get("stream") || ""),
+    busRoute: String(formData.get("busRoute") || ""),
+    country: String(formData.get("country") || ""),
+    district: String(formData.get("district") || ""),
+    subcounty: String(formData.get("subcounty") || ""),
+    parish: String(formData.get("parish") || ""),
+    village: String(formData.get("village") || ""),
+    lc1Name: String(formData.get("lc1Name") || ""),
+    lc1Contact: String(formData.get("lc1Contact") || ""),
+    sickness: String(formData.get("sickness") || ""),
+    allergies: String(formData.get("allergies") || ""),
+    specialNeeds: String(formData.get("specialNeeds") || ""),
+    bloodGroup: String(formData.get("bloodGroup") || ""),
+    emergencyName: String(formData.get("emergencyName") || ""),
+    emergencyPhone: String(formData.get("emergencyPhone") || ""),
+    fatherName: String(formData.get("fatherName") || ""),
+    fatherPhone: String(formData.get("fatherPhone") || ""),
+    fatherOccupation: String(formData.get("fatherOccupation") || ""),
+    motherName: String(formData.get("motherName") || ""),
+    motherPhone: String(formData.get("motherPhone") || ""),
+    motherOccupation: String(formData.get("motherOccupation") || ""),
+    previousSchool: String(formData.get("previousSchool") || ""),
+    lastClass: String(formData.get("lastClass") || ""),
+    reasonForTransfer: String(formData.get("reasonForTransfer") || ""),
+  };
+
   try {
-    await prisma.learnerProfile.create({
-      data: {
-        admissionNo,
-        firstName,
-        lastName,
-        dateOfBirth,
-        classLevel,
-        stream: stream || null,
-      },
-    });
+    await prisma.learnerProfile.create({ data });
+    await logAction(admin.id, "ADMIT_LEARNER", `Admitted ${firstName} ${lastName} (${admissionNo})`);
   } catch (error: any) {
-    if (error.code === 'P2002') {
-      return { error: "A learner with this Admission Number already exists.", success: false };
-    }
+    if (error.code === 'P2002') return { error: "Admission Number already exists.", success: false };
     return { error: "Could not admit learner. Try again.", success: false };
   }
 
@@ -53,23 +93,19 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
 export async function deleteLearnerAction(formData: FormData) {
   const admin = await requireAdmin();
   const id = String(formData.get("id") || "");
-  
   if (id) {
     const learner = await prisma.learnerProfile.findUnique({ where: { id } });
     if (learner) {
       await prisma.learnerProfile.delete({ where: { id } }).catch(() => {});
-      // LOG THE ACTION
-      await logAction(admin.id, "DELETE_LEARNER", `Deleted learner ${learner.firstName} ${learner.lastName} (${learner.admissionNo})`);
+      await logAction(admin.id, "DELETE_LEARNER", `Deleted ${learner.firstName} ${learner.lastName}`);
     }
   }
-  
   revalidatePath("/admin/learners");
   redirect("/admin/learners");
 }
 
 export async function createLearnerLoginAction(formData: FormData) {
   const admin = await requireAdmin();
-  
   const learnerId = String(formData.get("id") || "");
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
@@ -80,16 +116,11 @@ export async function createLearnerLoginAction(formData: FormData) {
     const passwordHash = await hashPassword(password);
     const learner = await prisma.learnerProfile.update({
       where: { id: learnerId },
-      data: {
-        user: {
-          create: { name: "Learner", email, passwordHash, role: "LEARNER" }
-        }
-      }
+      data: { user: { create: { name: "Learner", email, passwordHash, role: "LEARNER" } } }
     });
-    await logAction(admin.id, "CREATE_LEARNER_LOGIN", `Created login for ${learner.firstName} ${learner.lastName} (${email})`);
+    await logAction(admin.id, "CREATE_LEARNER_LOGIN", `Created login for ${learner.firstName} (${email})`);
   } catch (error) {
-    console.error("Failed to create learner login", error);
+    console.error("Failed to create login", error);
   }
-  
   revalidatePath("/admin/learners");
 }

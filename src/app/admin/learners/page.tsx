@@ -16,16 +16,21 @@ export default async function LearnersListPage() {
     <div>
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
         <h1 className="font-serif text-2xl font-bold text-primary">Learner Records</h1>
-        <Link href="/admin/learners/new" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
-          Admit Learner
-        </Link>
+        <div className="flex gap-2">
+          <Link href="/admin/learners/print" target="_blank" className="rounded border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            Print Blank Form
+          </Link>
+          <Link href="/admin/learners/new" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
+            Admit Learner
+          </Link>
+        </div>
       </div>
       
-      {/* SCROLLABLE TABLE CONTAINER */}
       <div className="overflow-x-auto rounded border border-gray-200 bg-white shadow-sm">
         <table className="w-full text-left text-sm whitespace-nowrap">
           <thead className="bg-gray-50 border-b border-gray-200 text-xs uppercase text-gray-600">
             <tr>
+              <th className="px-4 py-3">Photo</th>
               <th className="px-4 py-3">Adm No</th>
               <th className="px-4 py-3">Name</th>
               <th className="px-4 py-3">Class</th>
@@ -36,9 +41,16 @@ export default async function LearnersListPage() {
           <tbody className="divide-y divide-gray-200">
             {learners.map((l) => (
               <tr key={l.id}>
+                <td className="px-4 py-2">
+                  {l.photoUrl ? (
+                    <img src={l.photoUrl} alt="Photo" className="h-8 w-8 rounded-full object-cover" />
+                  ) : (
+                    <div className="h-8 w-8 rounded-full bg-gray-200 flex items-center justify-center text-[10px] text-gray-500">No Img</div>
+                  )}
+                </td>
                 <td className="px-4 py-3 font-medium text-primary">{l.admissionNo}</td>
                 <td className="px-4 py-3">{l.firstName} {l.lastName}</td>
-                <td className="px-4 py-3">{l.classLevel}</td>
+                <td className="px-4 py-3">{l.classLevel} {l.stream}</td>
                 <td className="px-4 py-3">
                   {l.user ? (
                     <span className="text-xs text-green-600 font-semibold bg-green-50 px-2 py-1 rounded">{l.user.email}</span>
@@ -63,7 +75,7 @@ export default async function LearnersListPage() {
             ))}
             {learners.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-gray-500">No learners admitted yet.</td>
+                <td colSpan={6} className="px-4 py-8 text-center text-gray-500">No learners admitted yet.</td>
               </tr>
             )}
           </tbody>

@@ -107,7 +107,7 @@ model LearnerProfile {
   invoices    FeeInvoice[]
   marks       Mark[]
   gateLogs    GateLog[]
-  collectors  LearnerCollector[] // ADDED
+  collectors  LearnerCollector[]
 }
 
 model GuardianProfile {
@@ -127,8 +127,6 @@ model LearnerGuardian {
 
   @@id([learnerId, guardianId])
 }
-
-// --- NEW SAFE COLLECTION MODELS ---
 
 model Collector {
   id           String   @id @default(cuid())
@@ -150,8 +148,6 @@ model LearnerCollector {
   @@id([learnerId, collectorId])
 }
 
-// --------------------------------
-
 model Attendance {
   id        String   @id @default(cuid())
   date      DateTime @default(now())
@@ -169,11 +165,11 @@ model Attendance {
 model GateLog {
   id            String   @id @default(cuid())
   learnerId     String
-  type          String   // "ARRIVAL" or "DEPARTURE"
+  type          String   
   timestamp     DateTime @default(now())
   loggedBy      String   
-  collectorId   String?  // ADDED
-  vehiclePlate  String?  // ADDED
+  collectorId   String?  
+  vehiclePlate  String?  
   
   learner       LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
   collector     Collector?     @relation(fields: [collectorId], references: [id], onDelete: SetNull)
@@ -305,4 +301,14 @@ model GalleryPhoto {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+model Document {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  fileUrl     String
+  fileType    String   
+  audience    String   @default("PUBLIC") 
+  createdAt   DateTime @default(now())
 }

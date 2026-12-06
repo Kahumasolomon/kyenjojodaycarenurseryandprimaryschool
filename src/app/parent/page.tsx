@@ -40,10 +40,24 @@ export default async function ParentDashboard() {
     orderBy: { createdAt: "desc" },
   });
 
-  const staff = await prisma.user.findMany({ 
-    where: { OR: [{ role: "ADMIN" }, { role: "TEACHER" }] }, 
+  // --- NEW LOGIC: Only fetch Admins AND Teachers assigned to this parent's children ---
+  const childClassLevels = guardian.learners.map(l => l.learner.classLevel);
+
+  const staff = await prisma.user.findMany({
+    where: {
+      OR: [
+        { role: "ADMIN" },
+        {
+          role: "TEACHER",
+          teacherProfile: {
+            assignedClass: { in: childClassLevels } // Only teachers for the child's class
+          }
+        }
+      ]
+    },
     select: { id: true, name: true, role: true } 
   });
+  // ---------------------------------------------------------------------------------
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
@@ -58,6 +72,7 @@ export default async function ParentDashboard() {
       </div>
 
       <div className="space-y-8">
+        {/* CHILDREN PROFILES */}
         {guardian.learners.map((link) => {
           const learner = link.learner;
           return (
@@ -113,10 +128,13 @@ export default async function ParentDashboard() {
           );
         })}
 
+        {/* COMMUNICATION & COMPLAINTS */}
         <div className="grid gap-6 md:grid-cols-2 mt-8 border-t pt-8">
+          
           <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
             <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Send a Message</h2>
             <ParentMessageForm staff={staff} />
+
             <h3 className="font-semibold text-sm mt-6 mb-2">My Messages</h3>
             <div className="space-y-2">
               {messages.map(m => (
@@ -133,6 +151,7 @@ export default async function ParentDashboard() {
           <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
             <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Lodge a Complaint</h2>
             <ParentComplaintForm />
+
             <h3 className="font-semibold text-sm mt-6 mb-2">My Complaints</h3>
             <div className="space-y-2">
               {complaints.map(c => (
@@ -148,6 +167,7 @@ export default async function ParentDashboard() {
             </div>
           </div>
         </div>
+
       </div>
     </main>
   );

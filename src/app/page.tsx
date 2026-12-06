@@ -132,7 +132,7 @@ export default async function HomePage() {
           <div className="flex items-end justify-between mb-8">
             <div>
               <h2 className="font-serif text-3xl font-bold text-primary">Latest News & Events</h2>
-              <p className="text-gray-600 mt-2">Stay updated with what's happening at school.</p>
+              <p className="text-gray-600 mt-2">Stay updated with what&apos;s happening at school.</p>
             </div>
             <Link href="/news" className="hidden sm:inline-flex text-sm font-bold text-accent hover:text-accent-dark underline">
               View all

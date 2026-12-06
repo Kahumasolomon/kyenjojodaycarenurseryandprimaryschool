@@ -1,11 +1,9 @@
 "use client";
 
 import { useFormState } from "react-dom";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 import { saveSettings, type SettingsState } from "./actions";
 
-const initial: SettingsState = { error: null, success: false };
+const initial: SettingsState = { error: null };
 
 export default function SettingsForm({
   initialValues,
@@ -13,14 +11,6 @@ export default function SettingsForm({
   initialValues: Record<string, string>;
 }) {
   const [state, action] = useFormState(saveSettings, initial);
-  const router = useRouter();
-
-  // Refresh the page data when save is successful
-  useEffect(() => {
-    if (state?.success) {
-      router.refresh();
-    }
-  }, [state?.success, router]);
 
   const field = (key: string, label: string, type = "text") => (
     <div>
@@ -39,11 +29,6 @@ export default function SettingsForm({
 
   return (
     <form action={action} className="mt-6 space-y-4">
-      {state?.success && (
-        <p className="rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
-          Settings saved successfully.
-        </p>
-      )}
       {field("school_name", "School name")}
       {field("motto", "Motto")}
       {field("location", "Location (e.g. Kyenjojo, Uganda)")}
@@ -54,9 +39,9 @@ export default function SettingsForm({
       {field("youtube", "YouTube URL", "url")}
       {field("tiktok", "TikTok URL", "url")}
       {field("facebook", "Facebook URL", "url")}
-      {field("logo_path", "Logo path (e.g. /uploads/logo.png)")}
+      {field("logo_path", "Logo path (e.g. /logo.png)")}
       
-      {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
+      {state.error && <p className="text-sm text-red-600">{state.error}</p>}
       
       <button
         type="submit"

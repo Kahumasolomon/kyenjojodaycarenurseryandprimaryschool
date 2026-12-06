@@ -1,25 +1,23 @@
 "use client";
 
 import { useFormState } from "react-dom";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { scanGateAction, type GateState } from "@/app/admin/gate/actions";
 
 const initial: GateState = { error: null, success: false, message: null };
 
 export default function GateScannerForm() {
   const [state, formAction] = useFormState(scanGateAction, initial);
+  const [scanType, setScanType] = useState("ARRIVAL");
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Auto-focus the input so scanners work immediately
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+  useEffect(() => { inputRef.current?.focus(); }, []);
 
-  // Clear form on success so next scan is ready
   useEffect(() => {
     if (state?.success) {
       formRef.current?.reset();
+      setScanType("ARRIVAL");
       inputRef.current?.focus();
     }
   }, [state?.success]);
@@ -28,13 +26,13 @@ export default function GateScannerForm() {
     <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
       <form ref={formRef} action={formAction} className="space-y-4">
         
-        <div className="flex gap-4">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="radio" name="type" value="ARRIVAL" defaultChecked className="text-primary focus:ring-primary" />
+        <div className="flex gap-4 p-2 bg-gray-50 rounded">
+          <label className="flex-1 flex items-center justify-center gap-2 cursor-pointer p-3 border rounded hover:bg-gray-100 transition">
+            <input type="radio" name="type" value="ARRIVAL" checked={scanType === "ARRIVAL"} onChange={() => setScanType("ARRIVAL")} className="text-primary" />
             <span className="font-semibold">Mark Arrival</span>
           </label>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="radio" name="type" value="DEPARTURE" className="text-red-500 focus:ring-red-500" />
+          <label className="flex-1 flex items-center justify-center gap-2 cursor-pointer p-3 border rounded hover:bg-gray-100 transition">
+            <input type="radio" name="type" value="DEPARTURE" checked={scanType === "DEPARTURE"} onChange={() => setScanType("DEPARTURE")} className="text-red-500" />
             <span className="font-semibold text-red-600">Mark Departure</span>
           </label>
         </div>
@@ -50,6 +48,22 @@ export default function GateScannerForm() {
             className="w-full rounded border-2 border-primary px-4 py-3 text-lg font-mono focus:outline-none focus:ring-2 focus:ring-accent" 
           />
         </div>
+
+        {scanType === "DEPARTURE" && (
+          <div className="p-4 bg-red-50 border border-red-200 rounded space-y-3">
+            <p className="text-sm font-bold text-red-800">Departure Verification Required</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold text-red-900 mb-1">Collector Name (Must be authorized)</label>
+                <input name="collectorName" required className="w-full rounded border px-3 py-2 text-sm" placeholder="e.g. Mary Nakato" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-red-900 mb-1">Vehicle / Motorcycle Plate (Optional)</label>
+                <input name="vehiclePlate" className="w-full rounded border px-3 py-2 text-sm" placeholder="e.g. UAX 123B" />
+              </div>
+            </div>
+          </div>
+        )}
 
         {state?.error && <p className="text-sm text-red-600 font-bold bg-red-50 p-2 rounded">{state.error}</p>}
         {state?.message && <p className="text-sm text-green-700 font-bold bg-green-50 p-2 rounded">{state.message}</p>}

@@ -29,7 +29,6 @@ model User {
   guardianProfile GuardianProfile?
   learnerProfile  LearnerProfile?
   
-  // Messaging & Complaints
   sentMessages     Message[]   @relation("SentMessages")
   receivedMessages Message[]   @relation("ReceivedMessages")
   complaints       Complaint[]
@@ -69,7 +68,7 @@ model Complaint {
   parentId    String
   subject     String
   description String
-  status      String   @default("OPEN") // OPEN, RESOLVED
+  status      String   @default("OPEN")
   createdAt   DateTime @default(now())
   resolvedAt  DateTime?
 
@@ -108,6 +107,7 @@ model LearnerProfile {
   invoices    FeeInvoice[]
   marks       Mark[]
   gateLogs    GateLog[]
+  collectors  LearnerCollector[] // ADDED
 }
 
 model GuardianProfile {
@@ -128,6 +128,30 @@ model LearnerGuardian {
   @@id([learnerId, guardianId])
 }
 
+// --- NEW SAFE COLLECTION MODELS ---
+
+model Collector {
+  id           String   @id @default(cuid())
+  name         String
+  relationship String?
+  phone        String?
+  createdAt    DateTime @default(now())
+  
+  learners     LearnerCollector[]
+  gateLogs     GateLog[]
+}
+
+model LearnerCollector {
+  learnerId   String
+  collectorId String
+  learner     LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  collector   Collector      @relation(fields: [collectorId], references: [id], onDelete: Cascade)
+
+  @@id([learnerId, collectorId])
+}
+
+// --------------------------------
+
 model Attendance {
   id        String   @id @default(cuid())
   date      DateTime @default(now())
@@ -143,13 +167,16 @@ model Attendance {
 }
 
 model GateLog {
-  id        String   @id @default(cuid())
-  learnerId String
-  type      String   
-  timestamp DateTime @default(now())
-  loggedBy  String   
+  id            String   @id @default(cuid())
+  learnerId     String
+  type          String   // "ARRIVAL" or "DEPARTURE"
+  timestamp     DateTime @default(now())
+  loggedBy      String   
+  collectorId   String?  // ADDED
+  vehiclePlate  String?  // ADDED
   
-  learner   LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  learner       LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  collector     Collector?     @relation(fields: [collectorId], references: [id], onDelete: SetNull)
 
   @@index([timestamp])
 }

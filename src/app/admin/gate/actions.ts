@@ -10,22 +10,42 @@ export async function scanGateAction(_prev: GateState, formData: FormData): Prom
   const user = await requireAdmin();
   
   const tokenOrAdm = String(formData.get("token") || "").trim();
-  const type = String(formData.get("type") || "ARRIVAL"); // ARRIVAL or DEPARTURE
+  const type = String(formData.get("type") || "ARRIVAL");
+  const collectorName = String(formData.get("collectorName") || "").trim();
+  const vehiclePlate = String(formData.get("vehiclePlate") || "").trim();
 
   if (!tokenOrAdm) return { error: "Please enter a code.", success: false, message: null };
 
-  // Find learner by QR Token OR Admission Number
   const learner = await prisma.learnerProfile.findFirst({
-    where: {
-      OR: [
-        { qrToken: tokenOrAdm },
-        { admissionNo: tokenOrAdm }
-      ]
-    }
+    where: { OR: [{ qrToken: tokenOrAdm }, { admissionNo: tokenOrAdm }] }
   });
 
-  if (!learner) {
-    return { error: "Learner not found. Invalid QR code or Admission Number.", success: false, message: null };
+  if (!learner) return { error: "Learner not found. Invalid QR code or Admission Number.", success: false, message: null };
+
+  let collectorId = null;
+
+  // SECURITY CHECK: If departure, verify collector authorization
+  if (type === "DEPARTURE") {
+    if (!collectorName) {
+      return { error: "Collector name is required for departure.", success: false, message: null };
+    }
+
+    const authorized = await prisma.learnerCollector.findFirst({
+      where: {
+        learnerId: learner.id,
+        collector: { name: { equals: collectorName, mode: 'insensitive' } }
+      },
+      include: { collector: true }
+    });
+
+    if (!authorized) {
+      return { 
+        error: `SECURITY BLOCK: ${collectorName} is NOT authorized to collect ${learner.firstName}. Do not release the child.`, 
+        success: false, 
+        message: null 
+      };
+    }
+    collectorId = authorized.collectorId;
   }
 
   try {
@@ -33,15 +53,19 @@ export async function scanGateAction(_prev: GateState, formData: FormData): Prom
       data: {
         learnerId: learner.id,
         type: type,
-        loggedBy: user.id
+        loggedBy: user.id,
+        collectorId: collectorId,
+        vehiclePlate: vehiclePlate || null
       }
     });
 
     const time = new Date().toLocaleTimeString("en-GB", { hour: '2-digit', minute: '2-digit' });
+    const collectorMsg = type === "DEPARTURE" ? ` to ${collectorName}` : "";
+    
     return { 
       error: null, 
       success: true, 
-      message: `${learner.firstName} ${learner.lastName} marked as ${type} at ${time}.` 
+      message: `${learner.firstName} ${learner.lastName} marked as ${type}${collectorMsg} at ${time}.` 
     };
   } catch (error) {
     return { error: "Database error while logging scan.", success: false, message: null };

@@ -12,7 +12,7 @@ export default function LoginPage() {
     <main className="mx-auto max-w-md px-4 py-16">
       <h1 className="font-serif text-2xl font-bold text-primary">Portal Login</h1>
       <p className="mt-1 text-sm text-gray-600">
-        Sign in to access the Parent or Teacher portal.
+        Sign in to access your dashboard.
       </p>
       <form action={formAction} className="mt-6 space-y-4">
         <div>
@@ -28,6 +28,11 @@ export default function LoginPage() {
           Sign in
         </button>
       </form>
+
+      <div className="mt-6 text-center text-sm text-gray-500 bg-gray-50 p-3 rounded">
+        Forgot your password? <br />
+        Please contact the school Admin to reset it for you.
+      </div>
     </main>
   );
 }

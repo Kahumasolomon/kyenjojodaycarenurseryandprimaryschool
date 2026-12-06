@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { navItems } from "@/lib/content";
+import { school, navItems } from "@/lib/content";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
@@ -12,68 +12,81 @@ export default function Header() {
     return () => { document.body.style.overflow = ""; };
   }, [open]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   return (
-    <header className="sticky top-0 z-40 border-b border-primary-dark/20 bg-primary text-white shadow-sm">
-      <a href="#main" className="skip-link">Skip to main content</a>
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
+    <header className="sticky top-0 z-50 bg-white border-b border-gray-100 shadow-sm">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+        
+        {/* Logo & Name */}
         <Link href="/" className="flex items-center gap-3" onClick={() => setOpen(false)}>
-          <div aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-accent text-primary font-bold">
-            LC
+          <div aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-lg bg-accent text-white font-bold text-xl">
+            K
           </div>
-          <div className="leading-tight">
-            <div className="text-sm font-semibold sm:text-base">Lords Care Junior School</div>
-            <div className="text-[11px] text-accent-light sm:text-xs">We Trust God For Success</div>
+          <div className="leading-tight hidden sm:block">
+            <div className="text-sm font-bold text-primary sm:text-lg">{school.name}</div>
+            <div className="text-[10px] text-accent font-semibold tracking-wider uppercase">{school.motto}</div>
           </div>
         </Link>
 
-        <nav aria-label="Primary" className="hidden xl:block">
-          <ul className="flex items-center gap-3 text-[13px]">
-            {navItems.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className="rounded px-1 py-1 hover:text-accent-light focus-visible:text-accent-light">
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+        {/* Desktop Nav */}
+        <nav aria-label="Primary" className="hidden md:flex items-center gap-6">
+          {navItems.map((item) => (
+            <Link key={item.href} href={item.href} className="text-sm font-semibold text-gray-700 hover:text-accent transition-colors">
+              {item.label}
+            </Link>
+          ))}
         </nav>
 
-        <button
-          type="button"
-          aria-label={open ? "Close menu" : "Open menu"}
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-          onClick={() => setOpen((v) => !v)}
-          className="rounded p-2 xl:hidden focus-visible:outline-accent-light"
-        >
-          <span aria-hidden="true" className="block h-0.5 w-6 bg-white" />
-          <span aria-hidden="true" className="mt-1.5 block h-0.5 w-6 bg-white" />
-          <span aria-hidden="true" className="mt-1.5 block h-0.5 w-6 bg-white" />
-        </button>
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2">
+          <Link 
+            href="/login" 
+            className="hidden sm:inline-flex rounded-lg bg-accent px-5 py-2 text-sm font-bold text-white shadow-md hover:bg-accent-dark transition"
+          >
+            Portal Login
+          </Link>
+          
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="md:hidden rounded-md p-2 text-primary hover:bg-gray-100"
+          >
+            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              {open ? (
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              ) : (
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              )}
+            </svg>
+          </button>
+        </div>
       </div>
 
+      {/* Mobile Menu Dropdown */}
       {open && (
-        <div id="mobile-menu" className="border-t border-primary-dark/30 bg-primary-dark xl:hidden">
-          <nav aria-label="Mobile primary" className="mx-auto max-w-7xl px-4 py-3">
-            <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-              {navItems.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={() => setOpen(false)}
-                    className="block rounded px-3 py-3 text-sm hover:bg-primary focus-visible:bg-primary"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+        <div className="md:hidden border-t border-gray-100 bg-white absolute w-full shadow-lg rounded-b-2xl">
+          <nav aria-label="Mobile primary" className="px-4 py-4 space-y-2">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                className="block rounded-lg px-4 py-3 text-base font-semibold text-gray-800 hover:bg-gray-50 hover:text-accent"
+              >
+                {item.label}
+              </Link>
+            ))}
+            <div className="pt-4 border-t border-gray-100 mt-2">
+              <Link
+                href="/login"
+                onClick={() => setOpen(false)}
+                className="block w-full text-center rounded-lg bg-accent px-4 py-3 text-base font-bold text-white shadow-md"
+              >
+                Portal Login
+              </Link>
+            </div>
           </nav>
         </div>
       )}

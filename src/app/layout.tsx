@@ -4,25 +4,17 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "Lords Care Junior School — We Trust God For Success",
-  description:
-    "Lords Care Junior School, Kyenjojo, Uganda. Nursery and Primary education. Academics, teachers, admissions, news and contact.",
-  metadataBase: new URL("https://placeholder-school-domain.example"),
-  openGraph: {
-    title: "Lords Care Junior School",
-    description:
-      "We Trust God For Success — Nursery & Primary School in Kyenjojo, Uganda.",
-    type: "website",
-  },
-  robots: { index: true, follow: true },
+  title: "Kyenjojo Day Care and Nursery School",
+  description: "Quality Daycare, Nursery, and Primary education in Kyenjojo, Uganda. We Trust God For Success.",
+  metadataBase: new URL("https://kyenjojodaycarenurseryandprimaryschool.online"),
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>
+      <body className="bg-background flex flex-col min-h-screen">
         <Header />
-        {children}
+        <main className="flex-grow">{children}</main>
         <Footer />
       </body>
     </html>

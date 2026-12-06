@@ -10,27 +10,19 @@ const config: Config = {
     extend: {
       colors: {
         primary: {
-          DEFAULT: "#1B4332",
-          dark: "#0F2A1F",
-          light: "#2D6A4F",
+          DEFAULT: "#1E40AF", // Deep Professional Blue
+          dark: "#1E3A8A",    // Darker Blue
+          light: "#3B82F6",   // Lighter Blue
         },
         accent: {
-          DEFAULT: "#C9A227",
-          light: "#E0C158",
-          dark: "#A8851A",
+          DEFAULT: "#D946EF", // Vibrant Magenta
+          light: "#F0ABFC",   // Soft Magenta
+          dark: "#A21CAF",    // Deep Magenta
         },
-        cream: "#F8FAF8",
+        background: "#F8FAFC",  // Off-White/Cream
       },
       fontFamily: {
-        sans: [
-          "system-ui",
-          "-apple-system",
-          "Segoe UI",
-          "Roboto",
-          "Helvetica Neue",
-          "Arial",
-          "sans-serif",
-        ],
+        sans: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
         serif: ["Georgia", "Cambria", "Times New Roman", "serif"],
       },
       keyframes: {

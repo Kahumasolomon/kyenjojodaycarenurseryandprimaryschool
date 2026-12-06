@@ -1,53 +1,73 @@
 import Link from "next/link";
-import { navItems } from "@/lib/content";
+import { school, navItems } from "@/lib/content";
 
 export default function Footer() {
   return (
-    <footer className="mt-16 bg-primary-dark text-white">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
+    <footer className="bg-primary-dark text-white pt-16 pb-8">
+      <div className="mx-auto max-w-7xl px-4 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+        
+        {/* Brand */}
         <div>
-          <div className="flex items-center gap-2">
-            <div className="grid h-9 w-9 place-items-center rounded-full bg-accent text-primary font-bold" aria-hidden="true">
-              LC
-            </div>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="grid h-10 w-10 place-items-center rounded-lg bg-accent text-white font-bold text-xl">K</div>
             <div>
-              <div className="text-sm font-semibold">Lords Care Junior School</div>
-              <div className="text-xs text-accent-light">We Trust God For Success</div>
+              <div className="text-sm font-bold leading-tight">{school.name}</div>
+              <div className="text-[10px] text-accent-light font-semibold tracking-wider uppercase mt-1">{school.motto}</div>
             </div>
           </div>
-          <p className="mt-3 text-xs text-white/70">Kyenjojo, Uganda</p>
+          <p className="text-sm text-blue-200 leading-relaxed">
+            Providing quality education and a safe environment for your children to learn, play, and grow.
+          </p>
         </div>
 
+        {/* Quick Links */}
         <div>
-          <h2 className="text-sm font-semibold text-accent-light">Contact</h2>
-          <ul className="mt-3 space-y-1 text-xs text-white/80">
-            <li>Phone, email and WhatsApp: see contact strip on the homepage.</li>
-            <li className="text-white/60">Details managed from the admin settings page.</li>
-          </ul>
-        </div>
-
-        <div>
-          <h2 className="text-sm font-semibold text-accent-light">Quick Links</h2>
-          <ul className="mt-3 grid grid-cols-2 gap-1 text-xs text-white/80">
-            {navItems.slice(1, 9).map((item) => (
+          <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Quick Links</h2>
+          <ul className="space-y-2 text-sm text-blue-200">
+            {navItems.map((item) => (
               <li key={item.href}>
-                <Link href={item.href} className="hover:text-accent-light">{item.label}</Link>
+                <Link href={item.href} className="hover:text-accent transition">{item.label}</Link>
               </li>
             ))}
+            <li><Link href="/downloads" className="hover:text-accent transition">Downloads</Link></li>
           </ul>
         </div>
 
+        {/* Portals */}
         <div>
-          <h2 className="text-sm font-semibold text-accent-light">Policies</h2>
-          <ul className="mt-3 space-y-1 text-xs text-white/80">
-            <li><Link href="/privacy" className="hover:text-accent-light">Privacy notice (placeholder)</Link></li>
-            <li><Link href="/child-protection" className="hover:text-accent-light">Child protection (placeholder)</Link></li>
-            <li className="text-white/50">Social links: to be supplied</li>
+          <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Portals</h2>
+          <ul className="space-y-2 text-sm text-blue-200">
+            <li><Link href="/login" className="hover:text-accent transition font-bold text-white">Parent Portal &rarr;</Link></li>
+            <li><Link href="/login" className="hover:text-accent transition">Teacher Login</Link></li>
+            <li><Link href="/login" className="hover:text-accent transition">Learner Portal</Link></li>
+            <li><Link href="/admin/login" className="hover:text-accent transition">Admin Access</Link></li>
           </ul>
         </div>
+
+        {/* Contact */}
+        <div>
+          <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Contact Us</h2>
+          <ul className="space-y-3 text-sm text-blue-200">
+            <li className="flex items-start gap-2">
+              <span className="text-accent">📍</span> Kyenjojo, Uganda
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-accent">📞</span> Contact details in admin settings
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-accent">✉️</span> info@kyenjojodaycare.online
+            </li>
+          </ul>
+        </div>
+
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs text-white/60">
-        © {new Date().getFullYear()} Lords Care Junior School. All rights reserved.
+      
+      <div className="mx-auto max-w-7xl px-4 mt-12 pt-8 border-t border-blue-900/50 flex flex-col sm:flex-row justify-between items-center text-xs text-blue-300">
+        <p>© {new Date().getFullYear()} {school.name}. All rights reserved.</p>
+        <div className="flex gap-4 mt-4 sm:mt-0">
+          <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
+          <Link href="/child-protection" className="hover:text-white">Child Protection</Link>
+        </div>
       </div>
     </footer>
   );

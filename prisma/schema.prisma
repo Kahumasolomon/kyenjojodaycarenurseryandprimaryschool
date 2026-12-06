@@ -312,3 +312,13 @@ model Document {
   audience    String   @default("PUBLIC") 
   createdAt   DateTime @default(now())
 }
+
+model CommunityProfile {
+  id        String   @id @default(cuid())
+  type      String   // "PTA" or "PREFECT"
+  name      String
+  title     String
+  bio       String?
+  photoUrl  String?
+  createdAt DateTime @default(now())
+}

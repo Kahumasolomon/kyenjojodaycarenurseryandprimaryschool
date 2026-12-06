@@ -22,6 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Link href="/admin/timetable" className="hover:text-accent-light">Timetable</Link>
             <Link href="/reports" className="hover:text-accent-light">Reports</Link>
             <Link href="/admin/documents" className="hover:text-accent-light">Documents</Link>
+            <Link href="/admin/community" className="hover:text-accent-light">PTA & Prefects</Link>
             <Link href="/admin/settings" className="hover:text-accent-light">Settings</Link>
             <Link href="/admin/news" className="hover:text-accent-light">News</Link>
             <Link href="/admin/staff" className="hover:text-accent-light">Staff</Link>

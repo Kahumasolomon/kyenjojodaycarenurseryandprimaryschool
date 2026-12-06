@@ -14,11 +14,7 @@ export async function replyMessageAction(formData: FormData) {
   if (!receiverId || !content) return;
 
   await prisma.message.create({
-    data: {
-      senderId: user.id,
-      receiverId,
-      content,
-    },
+    data: { senderId: user.id, receiverId, content },
   });
 
   revalidatePath("/admin/messages");

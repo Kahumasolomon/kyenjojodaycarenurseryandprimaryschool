@@ -4,7 +4,7 @@ import { useFormState } from "react-dom";
 import { sendMessageAction, submitComplaintAction } from "@/app/parent/actions";
 import { useEffect, useRef } from "react";
 
-export function ParentMessageForm({ admins }: { admins: { id: string; name: string }[] }) {
+export function ParentMessageForm({ staff }: { staff: { id: string; name: string; role: string }[] }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction] = useFormState(sendMessageAction, { success: false, error: null });
 
@@ -19,10 +19,10 @@ export function ParentMessageForm({ admins }: { admins: { id: string; name: stri
       
       <select name="receiverId" required className="w-full rounded border p-2 text-sm">
         <option value="">Select Recipient...</option>
-        {admins.map(a => <option key={a.id} value={a.id}>{a.name} (Admin)</option>)}
+        {staff.map(s => <option key={s.id} value={s.id}>{s.name} ({s.role})</option>)}
       </select>
       <textarea name="content" placeholder="Type your message here..." required rows={3} className="w-full rounded border p-2 text-sm" />
-      <button type="submit" className="bg-primary text-white px-4 py-2 rounded text-sm font-semibold w-full">Send Message</button>
+      <button type="submit" className="bg-primary text-white px-4 py-2 rounded text-sm font-semibold w-full hover:bg-primary-dark">Send Message</button>
     </form>
   );
 }
@@ -42,7 +42,7 @@ export function ParentComplaintForm() {
       
       <input name="subject" placeholder="Subject (e.g. Bullying, Fees)" required className="w-full rounded border p-2 text-sm" />
       <textarea name="description" placeholder="Explain the issue..." required rows={3} className="w-full rounded border p-2 text-sm" />
-      <button type="submit" className="bg-red-600 text-white px-4 py-2 rounded text-sm font-semibold w-full">Submit Ticket</button>
+      <button type="submit" className="bg-red-600 text-white px-4 py-2 rounded text-sm font-semibold w-full hover:bg-red-700">Submit Ticket</button>
     </form>
   );
 }

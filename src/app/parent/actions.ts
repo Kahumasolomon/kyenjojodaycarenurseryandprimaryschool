@@ -13,16 +13,21 @@ export async function sendMessageAction(_prev: ActionState, formData: FormData):
   const receiverId = String(formData.get("receiverId") || "");
   const content = String(formData.get("content") || "").trim();
 
-  if (!receiverId || !content) return { success: false, error: "Please fill all fields." };
+  if (!receiverId || !content) return { success: false, error: "Please select a recipient and type a message." };
 
   try {
     await prisma.message.create({
       data: { senderId: user.id, receiverId, content },
     });
+    
+    // Force the inboxes to update when the parent sends a message
     revalidatePath("/parent");
+    revalidatePath("/admin/messages");
+    revalidatePath("/teacher/messages");
+    
     return { success: true, error: null };
   } catch (error: any) {
-    return { success: false, error: "Could not send message." };
+    return { success: false, error: "Database error: Could not send message." };
   }
 }
 
@@ -41,9 +46,13 @@ export async function submitComplaintAction(_prev: ActionState, formData: FormDa
     await prisma.complaint.create({
       data: { ticketNo, parentId: user.id, subject, description },
     });
+    
+    // Force the admin inbox to update
     revalidatePath("/parent");
+    revalidatePath("/admin/messages");
+    
     return { success: true, error: null };
   } catch (error: any) {
-    return { success: false, error: "Could not submit complaint." };
+    return { success: false, error: "Database error: Could not submit complaint." };
   }
 }

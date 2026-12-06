@@ -29,7 +29,6 @@ export default async function ParentDashboard() {
 
   if (!guardian) return <div className="p-10 text-center text-red-600">Profile not found.</div>;
 
-  // Fetch messages and complaints (Show both sent and received)
   const messages = await prisma.message.findMany({
     where: { OR: [{ senderId: user.id }, { receiverId: user.id }] },
     include: { sender: true, receiver: true },
@@ -41,7 +40,10 @@ export default async function ParentDashboard() {
     orderBy: { createdAt: "desc" },
   });
 
-  const admins = await prisma.user.findMany({ where: { role: "ADMIN" }, select: { id: true, name: true } });
+  const staff = await prisma.user.findMany({ 
+    where: { OR: [{ role: "ADMIN" }, { role: "TEACHER" }] }, 
+    select: { id: true, name: true, role: true } 
+  });
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
@@ -56,7 +58,6 @@ export default async function ParentDashboard() {
       </div>
 
       <div className="space-y-8">
-        {/* CHILDREN PROFILES */}
         {guardian.learners.map((link) => {
           const learner = link.learner;
           return (
@@ -112,19 +113,16 @@ export default async function ParentDashboard() {
           );
         })}
 
-        {/* COMMUNICATION & COMPLAINTS */}
         <div className="grid gap-6 md:grid-cols-2 mt-8 border-t pt-8">
-          
           <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
-            <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Send a Message to Admin</h2>
-            <ParentMessageForm admins={admins} />
-
+            <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Send a Message</h2>
+            <ParentMessageForm staff={staff} />
             <h3 className="font-semibold text-sm mt-6 mb-2">My Messages</h3>
             <div className="space-y-2">
               {messages.map(m => (
                 <div key={m.id} className={`p-2 rounded text-xs ${m.senderId === user.id ? 'bg-blue-50' : 'bg-gray-50'}`}>
                   <p className="text-[10px] text-gray-500 mb-1">
-                    {m.senderId === user.id ? `To: Admin` : `From: Admin`} | {m.createdAt.toLocaleDateString()}
+                    {m.senderId === user.id ? `To: ${m.receiver.name}` : `From: ${m.sender.name}`} | {m.createdAt.toLocaleDateString()}
                   </p>
                   <p>{m.content}</p>
                 </div>
@@ -135,7 +133,6 @@ export default async function ParentDashboard() {
           <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
             <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Lodge a Complaint</h2>
             <ParentComplaintForm />
-
             <h3 className="font-semibold text-sm mt-6 mb-2">My Complaints</h3>
             <div className="space-y-2">
               {complaints.map(c => (
@@ -151,7 +148,6 @@ export default async function ParentDashboard() {
             </div>
           </div>
         </div>
-
       </div>
     </main>
   );

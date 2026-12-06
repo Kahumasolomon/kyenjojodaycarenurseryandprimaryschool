@@ -7,7 +7,6 @@ export const dynamic = "force-dynamic";
 export default async function AdminMessagesPage() {
   const admin = await requireAdmin();
 
-  // Show messages where admin is EITHER sender or receiver
   const messages = await prisma.message.findMany({
     where: { OR: [{ receiverId: admin.id }, { senderId: admin.id }] },
     include: { sender: true, receiver: true },
@@ -77,7 +76,6 @@ export default async function AdminMessagesPage() {
                     </p>
                     <p className="mb-2">{m.content}</p>
                     
-                    {/* Reply Form (only if the message was sent TO the admin) */}
                     {m.receiverId === admin.id && (
                       <form action={replyMessageAction} className="flex gap-2 mt-2">
                         <input type="hidden" name="receiverId" value={m.senderId} />

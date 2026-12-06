@@ -14,15 +14,16 @@ export default async function LearnersListPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
         <h1 className="font-serif text-2xl font-bold text-primary">Learner Records</h1>
-        <Link href="/admin/learners/new" className="rounded bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
+        <Link href="/admin/learners/new" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
           Admit Learner
         </Link>
       </div>
       
-      <div className="mt-4 overflow-hidden rounded border border-gray-200 bg-white">
-        <table className="w-full text-left text-sm">
+      {/* SCROLLABLE TABLE CONTAINER */}
+      <div className="overflow-x-auto rounded border border-gray-200 bg-white shadow-sm">
+        <table className="w-full text-left text-sm whitespace-nowrap">
           <thead className="bg-gray-50 border-b border-gray-200 text-xs uppercase text-gray-600">
             <tr>
               <th className="px-4 py-3">Adm No</th>

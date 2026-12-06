@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -45,33 +44,21 @@ const menuGroups = [
   }
 ];
 
-export default function AdminSidebar() {
-  const [isOpen, setIsOpen] = useState(false);
+export default function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean, setIsOpen: (val: boolean) => void }) {
   const pathname = usePathname();
 
   return (
     <>
-      {/* Mobile Top Header for Hamburger */}
-      <div className="lg:hidden bg-white border-b px-4 py-3 flex items-center justify-between sticky top-0 z-50">
-        <div className="flex items-center gap-2">
-          <img src="/logo.png" alt="Logo" className="h-8 w-auto" />
-          <span className="font-bold text-primary text-sm">Admin Portal</span>
-        </div>
-        <button onClick={() => setIsOpen(!isOpen)} className="p-2 text-gray-600 bg-gray-100 rounded-md">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
-        </button>
-      </div>
-
       {/* Backdrop for mobile */}
       {isOpen && (
         <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setIsOpen(false)} />
       )}
 
-      {/* Sidebar */}
+      {/* Sidebar Drawer */}
       <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 transform transition-transform duration-300 ease-in-out flex flex-col ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
         
-        {/* Desktop Sidebar Header */}
-        <div className="hidden lg:flex items-center gap-3 px-6 py-5 border-b border-gray-100">
+        {/* Sidebar Header */}
+        <div className="flex items-center gap-3 px-6 py-5 border-b border-gray-100 shrink-0">
           <img src="/logo.png" alt="Logo" className="h-10 w-auto" />
           <div>
             <div className="font-bold text-primary text-sm leading-tight">Kyenjojo Daycare</div>
@@ -80,7 +67,7 @@ export default function AdminSidebar() {
         </div>
 
         {/* Menu Links */}
-        <div className="flex-1 overflow-y-auto py-4 px-3 space-y-6 scrollbar-hide">
+        <div className="flex-1 overflow-y-auto py-4 px-3 space-y-6">
           {menuGroups.map((group, idx) => (
             <div key={idx}>
               <h3 className="px-3 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
@@ -98,7 +85,7 @@ export default function AdminSidebar() {
                           isActive ? "bg-blue-50 text-primary" : "text-gray-700 hover:bg-gray-50 hover:text-primary"
                         }`}
                       >
-                        <svg className={`w-5 h-5 ${isActive ? "text-primary" : "text-gray-400"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className={`w-5 h-5 shrink-0 ${isActive ? "text-primary" : "text-gray-400"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} />
                         </svg>
                         {item.name}

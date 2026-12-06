@@ -5,7 +5,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { LearnerState } from "@/app/admin/learners/actions";
 
-export default function LearnerForm({ action }: { action: (prev: LearnerState, fd: FormData) => Promise<LearnerState> }) {
+export default function LearnerForm({ 
+  action, 
+  initialData, 
+  isEdit = false 
+}: { 
+  action: (prev: LearnerState, fd: FormData) => Promise<LearnerState>;
+  initialData?: any;
+  isEdit?: boolean;
+}) {
   const [state, formAction] = useFormState(action, { error: null, success: false });
   const [step, setStep] = useState(1);
   const router = useRouter();
@@ -20,9 +28,16 @@ export default function LearnerForm({ action }: { action: (prev: LearnerState, f
   const nextStep = () => setStep((s) => Math.min(s + 1, 4));
   const prevStep = () => setStep((s) => Math.max(s - 1, 1));
 
+  // Format Date of Birth for the input field (YYYY-MM-DD)
+  const dob = initialData?.dateOfBirth ? new Date(initialData.dateOfBirth).toISOString().split('T')[0] : "";
+
   return (
     <form action={formAction} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
       
+      {/* HIDDEN INPUTS FOR EDITING */}
+      {initialData?.id && <input type="hidden" name="id" value={initialData.id} />}
+      {initialData?.photoUrl && <input type="hidden" name="existingPhoto" value={initialData.photoUrl} />}
+
       {/* PROGRESS BAR */}
       <div className="bg-gray-50 px-4 py-3 border-b border-gray-200 flex justify-between items-center text-xs font-semibold text-gray-500">
         <span className={step >= 1 ? "text-primary" : ""}>1. Bio</span>
@@ -40,26 +55,27 @@ export default function LearnerForm({ action }: { action: (prev: LearnerState, f
             <div>
               <label className="block text-sm font-medium mb-1">Learner Photo (Optional)</label>
               <input name="photo" type="file" accept="image/*" className="w-full text-sm border p-2 rounded" />
+              {initialData?.photoUrl && <p className="text-xs text-green-600 font-semibold mt-1">Current photo exists. Uploading a new one will replace it.</p>}
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Admission Number *</label>
-              <input name="admissionNo" required placeholder="e.g. KDC-001" className="w-full rounded border p-2.5 text-sm" />
+              <input name="admissionNo" defaultValue={initialData?.admissionNo} required className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">First Name *</label>
-              <input name="firstName" required className="w-full rounded border p-2.5 text-sm" />
+              <input name="firstName" defaultValue={initialData?.firstName} required className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Middle Name</label>
-              <input name="middleName" className="w-full rounded border p-2.5 text-sm" />
+              <input name="middleName" defaultValue={initialData?.middleName} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Last Name *</label>
-              <input name="lastName" required className="w-full rounded border p-2.5 text-sm" />
+              <input name="lastName" defaultValue={initialData?.lastName} required className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Sex</label>
-              <select name="sex" className="w-full rounded border p-2.5 text-sm">
+              <select name="sex" defaultValue={initialData?.sex} className="w-full rounded border p-2.5 text-sm">
                 <option value="">Select...</option>
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
@@ -67,19 +83,19 @@ export default function LearnerForm({ action }: { action: (prev: LearnerState, f
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Date of Birth</label>
-              <input type="date" name="dateOfBirth" className="w-full rounded border p-2.5 text-sm" />
+              <input type="date" name="dateOfBirth" defaultValue={dob} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Religion</label>
-              <input name="religion" className="w-full rounded border p-2.5 text-sm" />
+              <input name="religion" defaultValue={initialData?.religion} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Nationality</label>
-              <input name="nationality" defaultValue="Ugandan" className="w-full rounded border p-2.5 text-sm" />
+              <input name="nationality" defaultValue={initialData?.nationality || "Ugandan"} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Class Level *</label>
-              <select name="classLevel" required className="w-full rounded border p-2.5 text-sm">
+              <select name="classLevel" defaultValue={initialData?.classLevel} required className="w-full rounded border p-2.5 text-sm">
                 <option value="">Select Class...</option>
                 <option value="Daycare">Daycare</option>
                 <option value="Baby Class">Baby Class</option>
@@ -96,11 +112,11 @@ export default function LearnerForm({ action }: { action: (prev: LearnerState, f
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Stream</label>
-              <input name="stream" placeholder="e.g. East" className="w-full rounded border p-2.5 text-sm" />
+              <input name="stream" defaultValue={initialData?.stream} placeholder="e.g. East" className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Bus Route</label>
-              <input name="busRoute" placeholder="e.g. Route A" className="w-full rounded border p-2.5 text-sm" />
+              <input name="busRoute" defaultValue={initialData?.busRoute} placeholder="e.g. Route A" className="w-full rounded border p-2.5 text-sm" />
             </div>
           </div>
         </div>
@@ -111,31 +127,31 @@ export default function LearnerForm({ action }: { action: (prev: LearnerState, f
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-sm font-medium mb-1">Country</label>
-              <input name="country" defaultValue="Uganda" className="w-full rounded border p-2.5 text-sm" />
+              <input name="country" defaultValue={initialData?.country || "Uganda"} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">District</label>
-              <input name="district" className="w-full rounded border p-2.5 text-sm" />
+              <input name="district" defaultValue={initialData?.district} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Subcounty / Town Council</label>
-              <input name="subcounty" className="w-full rounded border p-2.5 text-sm" />
+              <input name="subcounty" defaultValue={initialData?.subcounty} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Parish</label>
-              <input name="parish" className="w-full rounded border p-2.5 text-sm" />
+              <input name="parish" defaultValue={initialData?.parish} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Village</label>
-              <input name="village" className="w-full rounded border p-2.5 text-sm" />
+              <input name="village" defaultValue={initialData?.village} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">LC1 Chairperson Name</label>
-              <input name="lc1Name" className="w-full rounded border p-2.5 text-sm" />
+              <input name="lc1Name" defaultValue={initialData?.lc1Name} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">LC1 Contact</label>
-              <input name="lc1Contact" className="w-full rounded border p-2.5 text-sm" />
+              <input name="lc1Contact" defaultValue={initialData?.lc1Contact} className="w-full rounded border p-2.5 text-sm" />
             </div>
           </div>
         </div>
@@ -146,27 +162,27 @@ export default function LearnerForm({ action }: { action: (prev: LearnerState, f
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-sm font-medium mb-1">Known Sickness / Chronic Illness</label>
-              <input name="sickness" placeholder="e.g. Asthma" className="w-full rounded border p-2.5 text-sm" />
+              <input name="sickness" defaultValue={initialData?.sickness} placeholder="e.g. Asthma" className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Allergies</label>
-              <input name="allergies" className="w-full rounded border p-2.5 text-sm" />
+              <input name="allergies" defaultValue={initialData?.allergies} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Special Needs / Disability</label>
-              <input name="specialNeeds" className="w-full rounded border p-2.5 text-sm" />
+              <input name="specialNeeds" defaultValue={initialData?.specialNeeds} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Blood Group</label>
-              <input name="bloodGroup" className="w-full rounded border p-2.5 text-sm" />
+              <input name="bloodGroup" defaultValue={initialData?.bloodGroup} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Emergency Contact Name</label>
-              <input name="emergencyName" className="w-full rounded border p-2.5 text-sm" />
+              <input name="emergencyName" defaultValue={initialData?.emergencyName} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Emergency Contact Phone</label>
-              <input name="emergencyPhone" className="w-full rounded border p-2.5 text-sm" />
+              <input name="emergencyPhone" defaultValue={initialData?.emergencyPhone} className="w-full rounded border p-2.5 text-sm" />
             </div>
           </div>
         </div>
@@ -177,27 +193,27 @@ export default function LearnerForm({ action }: { action: (prev: LearnerState, f
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-sm font-medium mb-1">Father's Full Name</label>
-              <input name="fatherName" className="w-full rounded border p-2.5 text-sm" />
+              <input name="fatherName" defaultValue={initialData?.fatherName} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Father's Phone</label>
-              <input name="fatherPhone" className="w-full rounded border p-2.5 text-sm" />
+              <input name="fatherPhone" defaultValue={initialData?.fatherPhone} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Mother's Full Name</label>
-              <input name="motherName" className="w-full rounded border p-2.5 text-sm" />
+              <input name="motherName" defaultValue={initialData?.motherName} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Mother's Phone</label>
-              <input name="motherPhone" className="w-full rounded border p-2.5 text-sm" />
+              <input name="motherPhone" defaultValue={initialData?.motherPhone} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Previous School Attended</label>
-              <input name="previousSchool" className="w-full rounded border p-2.5 text-sm" />
+              <input name="previousSchool" defaultValue={initialData?.previousSchool} className="w-full rounded border p-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Reason for Transfer</label>
-              <input name="reasonForTransfer" className="w-full rounded border p-2.5 text-sm" />
+              <input name="reasonForTransfer" defaultValue={initialData?.reasonForTransfer} className="w-full rounded border p-2.5 text-sm" />
             </div>
           </div>
         </div>
@@ -216,12 +232,12 @@ export default function LearnerForm({ action }: { action: (prev: LearnerState, f
         
         <div>
           {step < 4 ? (
-            <button type="button" onClick={nextStep} className="rounded bg-primary px-6 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
+            <button type="button" onClick={nextStep} className="rounded bg-primary px-6 py-2 text-sm font-semibold text-white hover:bg-primary-dark shadow-sm">
               Next Step &rarr;
             </button>
           ) : (
             <button type="submit" className="rounded bg-accent px-6 py-2 text-sm font-semibold text-white hover:bg-accent-dark shadow-md">
-              Save Learner
+              {isEdit ? "Save Changes" : "Save Learner"}
             </button>
           )}
         </div>

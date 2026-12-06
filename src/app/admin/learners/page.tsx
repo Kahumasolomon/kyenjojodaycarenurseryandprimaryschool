@@ -5,7 +5,7 @@ import { createLearnerLoginAction } from "./actions";
 import FilterBar from "@/components/admin/FilterBar";
 import DeleteButton from "@/components/admin/DeleteButton";
 import PrintMenu from "@/components/admin/PrintMenu";
-import DirectPDF from "@/components/admin/DirectPDF";
+import PrintModal from "@/components/admin/PrintModal";
 
 export const dynamic = "force-dynamic";
 
@@ -121,9 +121,9 @@ export default async function LearnersListPage({
             <div className="flex flex-wrap gap-2 pt-1 border-t items-center">
               <Link href={`/admin/learners/${l.id}/edit`} className="flex-1 text-center rounded-md bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-100 transition">Edit</Link>
               
-              {/* DIRECT PDF FOR MOBILE */}
+              {/* PRINT MODAL FOR MOBILE */}
               <div className="flex-1 flex justify-center">
-                <DirectPDF type="filled" learner={l} />
+                <PrintModal title="Learner Form" type="filled" learner={l} buttonStyle="icon" />
               </div>
 
               <Link href={`/admin/learners/${l.id}/id-card`} className="flex-1 text-center rounded-md bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-600 hover:bg-indigo-100 transition">ID Card</Link>
@@ -175,9 +175,9 @@ export default async function LearnersListPage({
                 <td className="px-4 py-3 text-right space-x-2 items-center">
                   <Link href={`/admin/learners/${l.id}/edit`} className="inline-block rounded-md bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-100 transition">Edit</Link>
                   
-                  {/* DIRECT PDF FOR DESKTOP */}
+                  {/* PRINT MODAL FOR DESKTOP */}
                   <div className="inline-block">
-                    <DirectPDF type="filled" learner={l} />
+                    <PrintModal title="Learner Form" type="filled" learner={l} buttonStyle="icon" />
                   </div>
 
                   <Link href={`/admin/learners/${l.id}/id-card`} className="inline-block rounded-md bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-600 hover:bg-indigo-100 transition">ID Card</Link>

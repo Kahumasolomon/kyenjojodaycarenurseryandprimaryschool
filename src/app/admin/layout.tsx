@@ -1,49 +1,58 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
 import NotificationBell from "@/components/NotificationBell";
+import AdminSidebar from "@/components/AdminSidebar";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
 
+  // If no user is logged in (e.g. they are on the login page), just show the page
+  if (!user) {
+    return <div className="min-h-screen bg-gray-50">{children}</div>;
+  }
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      {user && (
-        <nav className="border-b border-primary/10 bg-primary text-white">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-3 text-sm">
-            <Link href="/admin" className="font-semibold">Dashboard</Link>
-            <Link href="/admin/gate" className="text-accent font-bold hover:text-white">GATE SCANNER</Link>
-            <Link href="/admin/messages" className="hover:text-accent-light font-bold">INBOX</Link>
-            <Link href="/admin/users" className="hover:text-accent-light font-bold">USERS</Link>
-            <Link href="/admin/learners" className="hover:text-accent-light">Learners</Link>
-            <Link href="/admin/parents" className="hover:text-accent-light">Parents</Link>
-            <Link href="/admin/teachers" className="hover:text-accent-light">Teachers</Link>
-            <Link href="/admin/collectors" className="hover:text-accent-light">Collectors</Link>
-            <Link href="/admin/finance" className="hover:text-accent-light">Finance</Link>
-            <Link href="/admin/exams" className="hover:text-accent-light">Exams</Link>
-            <Link href="/admin/grading" className="hover:text-accent-light">Grading</Link>
-            <Link href="/admin/timetable" className="hover:text-accent-light">Timetable</Link>
-            <Link href="/reports" className="hover:text-accent-light">Reports</Link>
-            <Link href="/admin/documents" className="hover:text-accent-light">Documents</Link>
-            <Link href="/admin/community" className="hover:text-accent-light">PTA & Prefects</Link>
-            <Link href="/admin/audit" className="hover:text-accent-light text-red-200">Audit Log</Link>
-            <Link href="/admin/settings" className="hover:text-accent-light">Settings</Link>
-            <Link href="/admin/news" className="hover:text-accent-light">News</Link>
-            <Link href="/admin/staff" className="hover:text-accent-light">Staff</Link>
-            <Link href="/admin/gallery" className="hover:text-accent-light">Gallery</Link>
+    <div className="min-h-screen bg-gray-50 flex">
+      {/* Sidebar */}
+      <AdminSidebar />
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col lg:pl-64 w-full">
+        
+        {/* Top Navbar (Desktop only) */}
+        <header className="hidden lg:flex items-center justify-between px-8 py-4 bg-white border-b border-gray-200 sticky top-0 z-30">
+          <h1 className="text-lg font-semibold text-gray-800">School Management System</h1>
+          
+          <div className="flex items-center gap-6">
+            <NotificationBell />
             
-            <div className="ml-auto flex items-center gap-3">
-              <div className="bg-white rounded-full p-1">
-                <NotificationBell />
+            <div className="flex items-center gap-3 border-l border-gray-200 pl-6">
+              <div className="text-right">
+                <div className="text-sm font-bold text-gray-800">{user.name}</div>
+                <div className="text-xs text-gray-500">{user.role}</div>
               </div>
-              <span className="text-xs text-white/70">{user.email}</span>
               <form action="/admin/logout" method="post">
-                <button type="submit" className="rounded border border-white/40 px-2 py-1 text-xs hover:bg-white/10">Sign out</button>
+                <button type="submit" className="rounded-md bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-600 hover:bg-red-100 transition">
+                  Sign Out
+                </button>
               </form>
             </div>
           </div>
-        </nav>
-      )}
-      <div className="mx-auto max-w-7xl px-4 py-6">{children}</div>
+        </header>
+
+        {/* Mobile Top Bar (Shows just Logout & Bell next to the Sidebar Toggle) */}
+        <div className="lg:hidden flex items-center justify-end px-4 py-2 bg-white border-b gap-4">
+          <NotificationBell />
+          <form action="/admin/logout" method="post">
+             <button type="submit" className="text-xs font-bold text-red-600">Logout</button>
+          </form>
+        </div>
+
+        {/* Page Content */}
+        <main className="flex-1 p-4 sm:p-8">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

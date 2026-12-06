@@ -2,21 +2,22 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { school, navItems } from "@/lib/content";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
 
-  useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
-  }, [open]);
+  // Hide the public header completely on admin pages
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
 
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-gray-100 shadow-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2">
         
-        {/* Logo & Name - Visible on Mobile and Desktop */}
         <Link href="/" className="flex items-center gap-2 sm:gap-3" onClick={() => setOpen(false)}>
           <img src="/logo.png" alt="School Logo" className="h-10 sm:h-12 w-auto object-contain" />
           <div className="leading-tight">
@@ -29,7 +30,6 @@ export default function Header() {
           </div>
         </Link>
 
-        {/* Desktop Nav */}
         <nav aria-label="Primary" className="hidden lg:flex items-center gap-6">
           {navItems.map((item) => (
             <Link key={item.href} href={item.href} className="text-sm font-semibold text-gray-700 hover:text-accent transition-colors">
@@ -38,7 +38,6 @@ export default function Header() {
           ))}
         </nav>
 
-        {/* Action Buttons */}
         <div className="flex items-center gap-2">
           <Link 
             href="/login" 
@@ -47,11 +46,8 @@ export default function Header() {
             Portal Login
           </Link>
           
-          {/* Mobile Menu Toggle */}
           <button
             type="button"
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
             className="lg:hidden rounded-md p-1.5 text-primary hover:bg-gray-100"
           >
@@ -66,10 +62,9 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Mobile Menu Dropdown */}
       {open && (
         <div className="lg:hidden border-t border-gray-100 bg-white absolute w-full shadow-lg rounded-b-2xl">
-          <nav aria-label="Mobile primary" className="px-4 py-4 space-y-1">
+          <nav className="px-4 py-4 space-y-1">
             {navItems.map((item) => (
               <Link
                 key={item.href}

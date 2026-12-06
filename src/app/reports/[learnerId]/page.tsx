@@ -30,6 +30,7 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
   }
 
   const settings = await getPublicSettings();
+  const gradingScales = await prisma.gradingScale.findMany({ orderBy: { maxScore: "desc" } });
 
   const totalDays = learner.attendances.length;
   const presentDays = learner.attendances.filter((a) => a.status === "PRESENT").length;
@@ -39,13 +40,11 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
   const totalScore = learner.marks.reduce((sum, mark) => sum + mark.score, 0);
   const averageScore = learner.marks.length > 0 ? (totalScore / learner.marks.length).toFixed(1) : "0.0";
 
+  // USE DYNAMIC GRADING SCALES
   const getGrade = (score: number) => {
-    if (score >= 90) return "A (Distinction)";
-    if (score >= 80) return "B (Very Good)";
-    if (score >= 70) return "C (Good)";
-    if (score >= 60) return "D (Fair)";
-    if (score >= 50) return "E (Pass)";
-    return "F (Fail)";
+    const band = gradingScales.find(g => score >= g.minScore && score <= g.maxScore);
+    if (band) return `${band.grade} ${band.comment ? `(${band.comment})` : ""}`;
+    return `${score}%`; // Fallback if no scale matches
   };
 
   return (

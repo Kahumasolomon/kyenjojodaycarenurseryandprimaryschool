@@ -19,6 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Link href="/admin/collectors" className="hover:text-accent-light">Collectors</Link>
             <Link href="/admin/finance" className="hover:text-accent-light">Finance</Link>
             <Link href="/admin/exams" className="hover:text-accent-light">Exams</Link>
+            <Link href="/admin/grading" className="hover:text-accent-light">Grading</Link>
             <Link href="/admin/timetable" className="hover:text-accent-light">Timetable</Link>
             <Link href="/reports" className="hover:text-accent-light">Reports</Link>
             <Link href="/admin/documents" className="hover:text-accent-light">Documents</Link>

@@ -8,7 +8,6 @@ export default function DownloadPDFButton() {
   const handleDownload = async () => {
     setIsGenerating(true);
     try {
-      // Dynamic import to avoid SSR issues
       const html2pdf = (await import("html2pdf.js")).default;
       const element = document.getElementById("printable-form");
       
@@ -29,7 +28,7 @@ export default function DownloadPDFButton() {
       await html2pdf().set(opt).from(element).save();
     } catch (error) {
       console.error("PDF generation failed", error);
-      alert("Failed to generate PDF. Please try printing instead.");
+      alert("Failed to generate PDF. Please try again.");
     } finally {
       setIsGenerating(false);
     }
@@ -44,7 +43,7 @@ export default function DownloadPDFButton() {
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
       </svg>
-      {isGenerating ? "Generating PDF..." : "Download PDF (Mobile)"}
+      {isGenerating ? "Generating PDF..." : "Download PDF"}
     </button>
   );
 }

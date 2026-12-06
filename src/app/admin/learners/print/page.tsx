@@ -5,19 +5,10 @@ export default async function PrintBlankFormPage() {
   await requireAdmin();
 
   return (
-    <main className="min-h-screen bg-gray-100 print:bg-white flex flex-col items-center py-8 print:py-0">
+    <main className="min-h-screen bg-gray-100 flex flex-col items-center py-8">
       
-      {/* STRICT PRINT CSS */}
-      <style>{`
-        @media print {
-          @page { margin: 10mm; size: A4; }
-          body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .print-hidden { display: none !important; }
-        }
-      `}</style>
-
-      {/* INSTRUCTION BANNER (Hidden when printing) */}
-      <div className="print-hidden bg-white border border-blue-200 p-6 rounded-xl shadow-sm mb-6 max-w-4xl w-full mx-4">
+      {/* INSTRUCTION BANNER */}
+      <div className="bg-white border border-blue-200 p-6 rounded-xl shadow-sm mb-6 max-w-4xl w-full mx-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
             <h2 className="text-blue-900 font-bold text-lg flex items-center gap-2">
@@ -25,17 +16,16 @@ export default async function PrintBlankFormPage() {
               Ready to Download
             </h2>
             <p className="text-blue-700 text-sm mt-1">
-              On Mobile: Click the button to instantly download a PDF file.
-              <br/>On Desktop: Click to print or save as PDF.
-              <br/><span className="text-xs text-gray-500">(Desktop tip: Uncheck "Headers and footers" in print options).</span>
+              Click the button below to instantly download the admission form as a clean PDF document.
+              <br/>No website links, dates, or headers will be included on the document.
             </p>
           </div>
           <PrintButton />
         </div>
       </div>
 
-      {/* THE DOCUMENT - Note the id="printable-form" */}
-      <div id="printable-form" className="bg-white p-6 sm:p-12 shadow-xl print:shadow-none print:p-0 max-w-4xl w-full text-sm print:w-full mx-4">
+      {/* THE DOCUMENT - This is what gets converted to PDF */}
+      <div id="printable-form" className="bg-white p-6 sm:p-12 shadow-xl max-w-4xl w-full text-sm mx-4">
         
         {/* HEADER */}
         <div className="flex flex-col sm:flex-row items-center justify-between border-b-4 border-primary pb-4 mb-6 text-center sm:text-left gap-4">
@@ -44,16 +34,16 @@ export default async function PrintBlankFormPage() {
             <h1 className="text-xl sm:text-3xl font-serif font-bold text-primary uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
             <p className="text-[10px] sm:text-xs text-gray-600 mt-1">P.O. Box XXX, Kyenjojo, Uganda | Tel: 0783763036 / 0780448005</p>
             <p className="text-xs sm:text-sm font-semibold text-accent-dark italic mt-1">"Education is an investment"</p>
-            <h2 className="mt-3 text-base sm:text-lg font-bold border border-gray-400 inline-block px-4 py-1 print:border-black print:text-black">LEARNER ADMISSION FORM</h2>
+            <h2 className="mt-3 text-base sm:text-lg font-bold border border-gray-400 inline-block px-4 py-1">LEARNER ADMISSION FORM</h2>
           </div>
-          <div className="w-24 h-28 border-2 border-dashed border-gray-300 flex items-center justify-center text-center text-[10px] text-gray-400 print:border-gray-400">
+          <div className="w-24 h-28 border-2 border-dashed border-gray-300 flex items-center justify-center text-center text-[10px] text-gray-400">
             Affix Passport<br/>Photo Here
           </div>
         </div>
 
         {/* SECTION 1: BIO */}
         <div className="mb-4">
-          <h3 className="font-bold bg-gray-100 p-1.5 border border-gray-300 mb-3 print:bg-transparent print:border-black print:text-black">1. LEARNER BIO DATA</h3>
+          <h3 className="font-bold bg-gray-100 p-1.5 border border-gray-300 mb-3">1. LEARNER BIO DATA</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex items-end"><span className="w-32 text-xs sm:text-sm font-semibold text-gray-700">Admission No:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
             <div className="flex items-end"><span className="w-32 text-xs sm:text-sm font-semibold text-gray-700">Class:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
@@ -70,7 +60,7 @@ export default async function PrintBlankFormPage() {
 
         {/* SECTION 2: LOCATION */}
         <div className="mb-4">
-          <h3 className="font-bold bg-gray-100 p-1.5 border border-gray-300 mb-3 print:bg-transparent print:border-black print:text-black">2. LOCATION & ORIGIN</h3>
+          <h3 className="font-bold bg-gray-100 p-1.5 border border-gray-300 mb-3">2. LOCATION & ORIGIN</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex items-end"><span className="w-32 text-xs sm:text-sm font-semibold text-gray-700">District:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
             <div className="flex items-end"><span className="w-32 text-xs sm:text-sm font-semibold text-gray-700">Subcounty:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
@@ -83,7 +73,7 @@ export default async function PrintBlankFormPage() {
 
         {/* SECTION 3: HEALTH */}
         <div className="mb-4">
-          <h3 className="font-bold bg-gray-100 p-1.5 border border-gray-300 mb-3 print:bg-transparent print:border-black print:text-black">3. HEALTH & SPECIAL NEEDS</h3>
+          <h3 className="font-bold bg-gray-100 p-1.5 border border-gray-300 mb-3">3. HEALTH & SPECIAL NEEDS</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex items-end"><span className="w-32 text-xs sm:text-sm font-semibold text-gray-700">Known Sickness:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
             <div className="flex items-end"><span className="w-32 text-xs sm:text-sm font-semibold text-gray-700">Allergies:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
@@ -96,7 +86,7 @@ export default async function PrintBlankFormPage() {
 
         {/* SECTION 4: PARENTS */}
         <div className="mb-4">
-          <h3 className="font-bold bg-gray-100 p-1.5 border border-gray-300 mb-3 print:bg-transparent print:border-black print:text-black">4. PARENT / GUARDIAN DETAILS</h3>
+          <h3 className="font-bold bg-gray-100 p-1.5 border border-gray-300 mb-3">4. PARENT / GUARDIAN DETAILS</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex items-end"><span className="w-32 text-xs sm:text-sm font-semibold text-gray-700">Father's Name:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
             <div className="flex items-end"><span className="w-32 text-xs sm:text-sm font-semibold text-gray-700">Father's Phone:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
@@ -109,7 +99,7 @@ export default async function PrintBlankFormPage() {
 
         {/* SECTION 5: ACADEMIC */}
         <div className="mb-8">
-          <h3 className="font-bold bg-gray-100 p-1.5 border border-gray-300 mb-3 print:bg-transparent print:border-black print:text-black">5. ACADEMIC BACKGROUND</h3>
+          <h3 className="font-bold bg-gray-100 p-1.5 border border-gray-300 mb-3">5. ACADEMIC BACKGROUND</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex items-end"><span className="w-32 text-xs sm:text-sm font-semibold text-gray-700">Previous School:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
             <div className="flex items-end"><span className="w-32 text-xs sm:text-sm font-semibold text-gray-700">Last Class:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>

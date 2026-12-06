@@ -1,12 +1,12 @@
 export const school = {
-  name: "Kyenjojo Day Care and Nursery School",
-  motto: "We Trust God For Success",
+  name: "Kyenjojo Daycare Nursery and Primary School",
+  motto: "Education is an investment",
   location: "Kyenjojo, Uganda",
+  contacts: ["0783763036", "0780448005", "0778134691"],
 };
 
 export type NavItem = { label: string; href: string };
 
-// Minimal, App-Like Navigation
 export const navItems: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "About Us", href: "/about" },

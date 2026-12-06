@@ -1,15 +1,16 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import { requireAdmin } from "@/lib/session";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 const ALLOWED_KEYS = new Set([
   "school_name", "motto", "location", "phone", "email", "whatsapp",
   "map_url", "youtube", "tiktok", "facebook", "logo_path",
 ]);
 
-export type SettingsState = { error: string | null; success: boolean };
+export type SettingsState = { error: string | null };
 
 export async function saveSettings(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
   await requireAdmin();
@@ -25,12 +26,10 @@ export async function saveSettings(_prev: SettingsState, formData: FormData): Pr
       });
     }
   } catch {
-    return { error: "Could not save. Try again.", success: false };
+    return { error: "Could not save. Try again." };
   }
 
   revalidatePath("/admin/settings");
   revalidatePath("/");
-  
-  // Return success instead of redirecting
-  return { error: null, success: true };
+  redirect("/admin/settings?saved=1");
 }

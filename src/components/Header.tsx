@@ -14,21 +14,23 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-gray-100 shadow-sm">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2">
         
-        {/* Logo & Name */}
-        <Link href="/" className="flex items-center gap-3" onClick={() => setOpen(false)}>
-          <div aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-lg bg-accent text-white font-bold text-xl">
-            K
-          </div>
-          <div className="leading-tight hidden sm:block">
-            <div className="text-sm font-bold text-primary sm:text-lg">{school.name}</div>
-            <div className="text-[10px] text-accent font-semibold tracking-wider uppercase">{school.motto}</div>
+        {/* Logo & Name - Visible on Mobile and Desktop */}
+        <Link href="/" className="flex items-center gap-2 sm:gap-3" onClick={() => setOpen(false)}>
+          <img src="/logo.png" alt="School Logo" className="h-10 sm:h-12 w-auto object-contain" />
+          <div className="leading-tight">
+            <div className="text-xs sm:text-lg font-bold text-primary max-w-[200px] sm:max-w-none">
+              Kyenjojo Daycare Nursery and Primary School
+            </div>
+            <div className="text-[8px] sm:text-[10px] text-accent font-semibold tracking-wider uppercase mt-0.5">
+              {school.motto}
+            </div>
           </div>
         </Link>
 
         {/* Desktop Nav */}
-        <nav aria-label="Primary" className="hidden md:flex items-center gap-6">
+        <nav aria-label="Primary" className="hidden lg:flex items-center gap-6">
           {navItems.map((item) => (
             <Link key={item.href} href={item.href} className="text-sm font-semibold text-gray-700 hover:text-accent transition-colors">
               {item.label}
@@ -51,7 +53,7 @@ export default function Header() {
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-            className="md:hidden rounded-md p-2 text-primary hover:bg-gray-100"
+            className="lg:hidden rounded-md p-1.5 text-primary hover:bg-gray-100"
           >
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               {open ? (
@@ -66,23 +68,23 @@ export default function Header() {
 
       {/* Mobile Menu Dropdown */}
       {open && (
-        <div className="md:hidden border-t border-gray-100 bg-white absolute w-full shadow-lg rounded-b-2xl">
-          <nav aria-label="Mobile primary" className="px-4 py-4 space-y-2">
+        <div className="lg:hidden border-t border-gray-100 bg-white absolute w-full shadow-lg rounded-b-2xl">
+          <nav aria-label="Mobile primary" className="px-4 py-4 space-y-1">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="block rounded-lg px-4 py-3 text-base font-semibold text-gray-800 hover:bg-gray-50 hover:text-accent"
+                className="block rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50 hover:text-accent"
               >
                 {item.label}
               </Link>
             ))}
-            <div className="pt-4 border-t border-gray-100 mt-2">
+            <div className="pt-3 border-t border-gray-100 mt-2">
               <Link
                 href="/login"
                 onClick={() => setOpen(false)}
-                className="block w-full text-center rounded-lg bg-accent px-4 py-3 text-base font-bold text-white shadow-md"
+                className="block w-full text-center rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white shadow-md"
               >
                 Portal Login
               </Link>

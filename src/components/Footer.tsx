@@ -8,13 +8,15 @@ export default function Footer() {
         
         {/* Brand */}
         <div>
-          <div className="flex items-center gap-2 mb-4">
-            <div className="grid h-10 w-10 place-items-center rounded-lg bg-accent text-white font-bold text-xl">K</div>
+          <div className="flex items-center gap-3 mb-4">
+            <div className="bg-white p-1 rounded-lg">
+              <img src="/logo.png" alt="Logo" className="h-12 w-auto object-contain" />
+            </div>
             <div>
-              <div className="text-sm font-bold leading-tight">{school.name}</div>
-              <div className="text-[10px] text-accent-light font-semibold tracking-wider uppercase mt-1">{school.motto}</div>
+              <div className="text-sm font-bold leading-tight max-w-[180px]">Kyenjojo Daycare Nursery and Primary School</div>
             </div>
           </div>
+          <p className="text-xs text-accent-light font-semibold tracking-wider uppercase mb-3">{school.motto}</p>
           <p className="text-sm text-blue-200 leading-relaxed">
             Providing quality education and a safe environment for your children to learn, play, and grow.
           </p>
@@ -52,7 +54,12 @@ export default function Footer() {
               <span className="text-accent">📍</span> Kyenjojo, Uganda
             </li>
             <li className="flex items-start gap-2">
-              <span className="text-accent">📞</span> Contact details in admin settings
+              <span className="text-accent mt-0.5">📞</span> 
+              <div className="flex flex-col">
+                <span>0783763036</span>
+                <span>0780448005</span>
+                <span>0778134691</span>
+              </div>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-accent">✉️</span> info@kyenjojodaycare.online
@@ -63,7 +70,7 @@ export default function Footer() {
       </div>
       
       <div className="mx-auto max-w-7xl px-4 mt-12 pt-8 border-t border-blue-900/50 flex flex-col sm:flex-row justify-between items-center text-xs text-blue-300">
-        <p>© {new Date().getFullYear()} {school.name}. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} Kyenjojo Daycare Nursery and Primary School. All rights reserved.</p>
         <div className="flex gap-4 mt-4 sm:mt-0">
           <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
           <Link href="/child-protection" className="hover:text-white">Child Protection</Link>

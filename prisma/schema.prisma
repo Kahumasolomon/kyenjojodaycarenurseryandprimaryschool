@@ -323,12 +323,11 @@ model CommunityProfile {
   createdAt DateTime @default(now())
 }
 
-
 model GradingScale {
   id        String   @id @default(cuid())
   minScore  Int
   maxScore  Int
-  grade     String   // e.g., "D1", "A", "F"
-  comment   String?  // e.g., "Distinction", "Fail"
+  grade     String   
+  comment   String?  
   createdAt DateTime @default(now())
 }

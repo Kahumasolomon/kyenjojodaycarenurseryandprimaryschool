@@ -54,7 +54,7 @@ model Notification {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   title     String
   message   String
-  link      String?  // e.g., "/parent" or "/teacher"
+  link      String?  
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
 
@@ -103,6 +103,7 @@ model TeacherProfile {
   attendances    Attendance[]
   marks          Mark[]
   homeworks      Homework[] 
+  materials      LearningMaterial[]
 }
 
 model LearnerProfile {
@@ -269,6 +270,21 @@ model Homework {
   title       String
   description String
   dueDate     DateTime
+  teacherId   String
+  teacher     TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@index([classLevel])
+}
+
+model LearningMaterial {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  fileUrl     String
+  fileType    String   
+  classLevel  String
+  subject     String?
   teacherId   String
   teacher     TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())

@@ -315,7 +315,7 @@ model Document {
 
 model CommunityProfile {
   id        String   @id @default(cuid())
-  type      String   // "PTA" or "PREFECT"
+  type      String   
   name      String
   title     String
   bio       String?
@@ -330,4 +330,14 @@ model GradingScale {
   grade     String   
   comment   String?  
   createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String   // e.g. "DELETE_LEARNER", "RESET_PASSWORD"
+  details   String   // e.g. "Deleted learner John Doe (LC-001)"
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

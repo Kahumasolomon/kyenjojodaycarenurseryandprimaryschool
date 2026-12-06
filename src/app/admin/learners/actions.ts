@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { hashPassword } from "@/lib/auth";
+import { logAction } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -50,15 +51,24 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
 }
 
 export async function deleteLearnerAction(formData: FormData) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const id = String(formData.get("id") || "");
-  if (id) await prisma.learnerProfile.delete({ where: { id } }).catch(() => {});
+  
+  if (id) {
+    const learner = await prisma.learnerProfile.findUnique({ where: { id } });
+    if (learner) {
+      await prisma.learnerProfile.delete({ where: { id } }).catch(() => {});
+      // LOG THE ACTION
+      await logAction(admin.id, "DELETE_LEARNER", `Deleted learner ${learner.firstName} ${learner.lastName} (${learner.admissionNo})`);
+    }
+  }
+  
   revalidatePath("/admin/learners");
   redirect("/admin/learners");
 }
 
 export async function createLearnerLoginAction(formData: FormData) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   
   const learnerId = String(formData.get("id") || "");
   const email = String(formData.get("email") || "").trim().toLowerCase();
@@ -68,21 +78,15 @@ export async function createLearnerLoginAction(formData: FormData) {
 
   try {
     const passwordHash = await hashPassword(password);
-    
-    // Create the User and link it to the LearnerProfile
-    await prisma.learnerProfile.update({
+    const learner = await prisma.learnerProfile.update({
       where: { id: learnerId },
       data: {
         user: {
-          create: {
-            name: "Learner",
-            email,
-            passwordHash,
-            role: "LEARNER",
-          }
+          create: { name: "Learner", email, passwordHash, role: "LEARNER" }
         }
       }
     });
+    await logAction(admin.id, "CREATE_LEARNER_LOGIN", `Created login for ${learner.firstName} ${learner.lastName} (${email})`);
   } catch (error) {
     console.error("Failed to create learner login", error);
   }

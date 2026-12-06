@@ -23,7 +23,6 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
     return { error: "Admission No, First Name, Last Name, and Class are required.", success: false };
   }
 
-  // Handle Photo Upload
   let photoUrl = null;
   const file = formData.get("photo") as File | null;
   if (file && file.size > 0) {
@@ -42,12 +41,7 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
   const dateOfBirth = dobRaw ? new Date(dobRaw) : null;
 
   const data = {
-    admissionNo,
-    firstName,
-    lastName,
-    classLevel,
-    photoUrl,
-    dateOfBirth,
+    admissionNo, firstName, lastName, classLevel, photoUrl, dateOfBirth,
     middleName: String(formData.get("middleName") || ""),
     sex: String(formData.get("sex") || ""),
     religion: String(formData.get("religion") || ""),
@@ -84,6 +78,77 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
   } catch (error: any) {
     if (error.code === 'P2002') return { error: "Admission Number already exists.", success: false };
     return { error: "Could not admit learner. Try again.", success: false };
+  }
+
+  revalidatePath("/admin/learners");
+  return { error: null, success: true };
+}
+
+export async function updateLearnerAction(_prev: LearnerState, formData: FormData): Promise<LearnerState> {
+  const admin = await requireAdmin();
+  const id = String(formData.get("id") || "");
+  if (!id) return { error: "Missing ID.", success: false };
+
+  const firstName = String(formData.get("firstName") || "").trim();
+  const lastName = String(formData.get("lastName") || "").trim();
+  
+  let photoUrl = formData.get("existingPhoto") as string || null;
+  const file = formData.get("photo") as File | null;
+  if (file && file.size > 0) {
+    if (file.size > 5 * 1024 * 1024) return { error: "Photo must be under 5MB.", success: false };
+    try {
+      const ext = file.name.split('.').pop() || "jpg";
+      const filename = `learners/${crypto.randomBytes(8).toString("hex")}.${ext}`;
+      const blob = await put(filename, file, { access: 'public' });
+      photoUrl = blob.url;
+    } catch (err) {
+      return { error: "Failed to upload photo.", success: false };
+    }
+  }
+
+  const dobRaw = String(formData.get("dateOfBirth") || "");
+  const dateOfBirth = dobRaw ? new Date(dobRaw) : null;
+
+  const data = {
+    firstName, lastName, photoUrl, dateOfBirth,
+    admissionNo: String(formData.get("admissionNo") || ""),
+    classLevel: String(formData.get("classLevel") || ""),
+    middleName: String(formData.get("middleName") || ""),
+    sex: String(formData.get("sex") || ""),
+    religion: String(formData.get("religion") || ""),
+    nationality: String(formData.get("nationality") || ""),
+    stream: String(formData.get("stream") || ""),
+    busRoute: String(formData.get("busRoute") || ""),
+    country: String(formData.get("country") || ""),
+    district: String(formData.get("district") || ""),
+    subcounty: String(formData.get("subcounty") || ""),
+    parish: String(formData.get("parish") || ""),
+    village: String(formData.get("village") || ""),
+    lc1Name: String(formData.get("lc1Name") || ""),
+    lc1Contact: String(formData.get("lc1Contact") || ""),
+    sickness: String(formData.get("sickness") || ""),
+    allergies: String(formData.get("allergies") || ""),
+    specialNeeds: String(formData.get("specialNeeds") || ""),
+    bloodGroup: String(formData.get("bloodGroup") || ""),
+    emergencyName: String(formData.get("emergencyName") || ""),
+    emergencyPhone: String(formData.get("emergencyPhone") || ""),
+    fatherName: String(formData.get("fatherName") || ""),
+    fatherPhone: String(formData.get("fatherPhone") || ""),
+    fatherOccupation: String(formData.get("fatherOccupation") || ""),
+    motherName: String(formData.get("motherName") || ""),
+    motherPhone: String(formData.get("motherPhone") || ""),
+    motherOccupation: String(formData.get("motherOccupation") || ""),
+    previousSchool: String(formData.get("previousSchool") || ""),
+    lastClass: String(formData.get("lastClass") || ""),
+    reasonForTransfer: String(formData.get("reasonForTransfer") || ""),
+  };
+
+  try {
+    await prisma.learnerProfile.update({ where: { id }, data });
+    await logAction(admin.id, "EDIT_LEARNER", `Edited ${firstName} ${lastName} (${data.admissionNo})`);
+  } catch (error: any) {
+    if (error.code === 'P2002') return { error: "Admission Number already exists.", success: false };
+    return { error: "Could not update learner.", success: false };
   }
 
   revalidatePath("/admin/learners");

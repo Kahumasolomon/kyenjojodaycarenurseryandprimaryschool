@@ -169,27 +169,27 @@ export default function LearnerForm({ action }: { action: (prev: LearnerState, f
         <h2 className="text-lg font-bold text-primary border-b pb-2 mb-4">5. Parent / Guardian Details</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <label className="block text-sm font-medium">Father&apos;s Full Name</label>
+            <label className="block text-sm font-medium">Father's Full Name</label>
             <input name="fatherName" className="mt-1 w-full rounded border p-2 text-sm" />
           </div>
           <div>
-            <label className="block text-sm font-medium">Father&apos;s Phone</label>
+            <label className="block text-sm font-medium">Father's Phone</label>
             <input name="fatherPhone" className="mt-1 w-full rounded border p-2 text-sm" />
           </div>
           <div>
-            <label className="block text-sm font-medium">Father&apos;s Occupation</label>
+            <label className="block text-sm font-medium">Father's Occupation</label>
             <input name="fatherOccupation" className="mt-1 w-full rounded border p-2 text-sm" />
           </div>
           <div>
-            <label className="block text-sm font-medium">Mother&apos;s Full Name</label>
+            <label className="block text-sm font-medium">Mother's Full Name</label>
             <input name="motherName" className="mt-1 w-full rounded border p-2 text-sm" />
           </div>
           <div>
-            <label className="block text-sm font-medium">Mother&apos;s Phone</label>
+            <label className="block text-sm font-medium">Mother's Phone</label>
             <input name="motherPhone" className="mt-1 w-full rounded border p-2 text-sm" />
           </div>
           <div>
-            <label className="block text-sm font-medium">Mother&apos;s Occupation</label>
+            <label className="block text-sm font-medium">Mother's Occupation</label>
             <input name="motherOccupation" className="mt-1 w-full rounded border p-2 text-sm" />
           </div>
         </div>

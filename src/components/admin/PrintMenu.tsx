@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import DirectPDF from "./DirectPDF";
 
-export default function PrintMenu({ currentFilters }: { currentFilters: string }) {
+export default function PrintMenu({ learners }: { learners: any[] }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -21,24 +21,16 @@ export default function PrintMenu({ currentFilters }: { currentFilters: string }
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)}></div>
-          <div className="absolute right-0 mt-2 w-56 rounded-lg bg-white shadow-xl border border-gray-100 z-50 overflow-hidden">
-            <div className="py-1">
-              <Link 
-                href="/admin/learners/print?mode=blank" 
-                target="_blank"
-                onClick={() => setIsOpen(false)}
-                className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-              >
-                Blank Admission Form
-              </Link>
-              <Link 
-                href={`/admin/learners/print?mode=list${currentFilters}`} 
-                target="_blank"
-                onClick={() => setIsOpen(false)}
-                className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-              >
-                Print Filtered List
-              </Link>
+          <div className="absolute right-0 mt-2 w-64 rounded-lg bg-white shadow-xl border border-gray-100 z-50 overflow-hidden">
+            <div className="py-2 space-y-1 px-2">
+              <div className="px-2 py-1">
+                <DirectPDF type="blank" />
+                <p className="text-[10px] text-gray-500 mt-1 text-center">Blank Admission Form</p>
+              </div>
+              <div className="px-2 py-1 border-t border-gray-100">
+                <DirectPDF type="list" learners={learners} />
+                <p className="text-[10px] text-gray-500 mt-1 text-center">Filtered Learner List</p>
+              </div>
             </div>
           </div>
         </>

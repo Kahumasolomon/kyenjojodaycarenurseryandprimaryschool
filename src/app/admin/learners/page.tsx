@@ -5,6 +5,7 @@ import { createLearnerLoginAction } from "./actions";
 import FilterBar from "@/components/admin/FilterBar";
 import DeleteButton from "@/components/admin/DeleteButton";
 import PrintMenu from "@/components/admin/PrintMenu";
+import DirectPDF from "@/components/admin/DirectPDF";
 
 export const dynamic = "force-dynamic";
 
@@ -21,12 +22,6 @@ export default async function LearnersListPage({
   const fees = searchParams.fees || "";
   const att = searchParams.att || "";
   const dateStr = searchParams.date || "";
-
-  // Pass current query to the PrintMenu so it prints the filtered list
-  const currentQueryStr = new URLSearchParams(
-    Object.entries(searchParams).filter(([_, v]) => v !== undefined) as [string, string][]
-  ).toString();
-  const currentFilters = currentQueryStr ? `&${currentQueryStr}` : "";
 
   const targetDate = dateStr ? new Date(dateStr) : new Date();
   targetDate.setHours(0, 0, 0, 0);
@@ -81,7 +76,7 @@ export default async function LearnersListPage({
           <p className="text-sm text-gray-500 mt-1">{learners.length} learner(s) found</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <PrintMenu currentFilters={currentFilters} />
+          <PrintMenu learners={learners} />
           <Link 
             href="/admin/learners/new" 
             className="flex-1 sm:flex-none text-center rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-dark transition shadow-sm"
@@ -123,9 +118,14 @@ export default async function LearnersListPage({
               )}
             </div>
 
-            <div className="flex flex-wrap gap-2 pt-1 border-t">
+            <div className="flex flex-wrap gap-2 pt-1 border-t items-center">
               <Link href={`/admin/learners/${l.id}/edit`} className="flex-1 text-center rounded-md bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-100 transition">Edit</Link>
-              <Link href={`/admin/learners/print?mode=filled&id=${l.id}`} target="_blank" className="flex-1 text-center rounded-md bg-gray-100 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-200 transition">Print</Link>
+              
+              {/* DIRECT PDF FOR MOBILE */}
+              <div className="flex-1 flex justify-center">
+                <DirectPDF type="filled" learner={l} />
+              </div>
+
               <Link href={`/admin/learners/${l.id}/id-card`} className="flex-1 text-center rounded-md bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-600 hover:bg-indigo-100 transition">ID Card</Link>
               <Link href={`/reports/${l.id}`} className="flex-1 text-center rounded-md bg-green-50 px-3 py-1.5 text-xs font-bold text-green-600 hover:bg-green-100 transition">Report</Link>
               <DeleteButton id={l.id} />
@@ -172,9 +172,14 @@ export default async function LearnersListPage({
                     </form>
                   )}
                 </td>
-                <td className="px-4 py-3 text-right space-x-2">
+                <td className="px-4 py-3 text-right space-x-2 items-center">
                   <Link href={`/admin/learners/${l.id}/edit`} className="inline-block rounded-md bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-100 transition">Edit</Link>
-                  <Link href={`/admin/learners/print?mode=filled&id=${l.id}`} target="_blank" className="inline-block rounded-md bg-gray-100 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-200 transition">Print</Link>
+                  
+                  {/* DIRECT PDF FOR DESKTOP */}
+                  <div className="inline-block">
+                    <DirectPDF type="filled" learner={l} />
+                  </div>
+
                   <Link href={`/admin/learners/${l.id}/id-card`} className="inline-block rounded-md bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-600 hover:bg-indigo-100 transition">ID Card</Link>
                   <Link href={`/reports/${l.id}`} className="inline-block rounded-md bg-green-50 px-3 py-1.5 text-xs font-bold text-green-600 hover:bg-green-100 transition">Report</Link>
                   <DeleteButton id={l.id} />

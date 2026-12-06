@@ -31,8 +31,34 @@ export default function LearnerForm({
   // Format Date of Birth for the input field (YYYY-MM-DD)
   const dob = initialData?.dateOfBirth ? new Date(initialData.dateOfBirth).toISOString().split('T')[0] : "";
 
+  // Block the "Enter" key from submitting the form
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
+      e.preventDefault();
+    }
+  };
+
+  // THE ULTIMATE FAILSAFE: Prevents form submission unless on Step 4
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    if (step < 4) {
+      e.preventDefault(); // Block submission if not on the final step
+      return;
+    }
+
+    if (isEdit) {
+      if (!confirm("Are you sure you want to save these changes to the learner's record?")) {
+        e.preventDefault();
+      }
+    }
+  };
+
   return (
-    <form action={formAction} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <form 
+      action={formAction} 
+      onSubmit={handleSubmit}
+      onKeyDown={handleKeyDown} 
+      className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
+    >
       
       {/* HIDDEN INPUTS FOR EDITING */}
       {initialData?.id && <input type="hidden" name="id" value={initialData.id} />}
@@ -55,7 +81,7 @@ export default function LearnerForm({
             <div>
               <label className="block text-sm font-medium mb-1">Learner Photo (Optional)</label>
               <input name="photo" type="file" accept="image/*" className="w-full text-sm border p-2 rounded" />
-              {initialData?.photoUrl && <p className="text-xs text-green-600 font-semibold mt-1">Current photo exists. Uploading a new one will replace it.</p>}
+              {initialData?.photoUrl && <p className="text-xs text-green-600 font-semibold mt-1">Current photo exists.</p>}
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Admission Number *</label>
@@ -224,7 +250,11 @@ export default function LearnerForm({
       <div className="bg-gray-50 px-4 py-4 border-t border-gray-200 flex items-center justify-between">
         <div>
           {step > 1 && (
-            <button type="button" onClick={prevStep} className="rounded bg-white border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100">
+            <button 
+              type="button" 
+              onClick={prevStep} 
+              className="rounded bg-white border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100"
+            >
               &larr; Back
             </button>
           )}
@@ -232,11 +262,18 @@ export default function LearnerForm({
         
         <div>
           {step < 4 ? (
-            <button type="button" onClick={nextStep} className="rounded bg-primary px-6 py-2 text-sm font-semibold text-white hover:bg-primary-dark shadow-sm">
+            <button 
+              type="button" 
+              onClick={nextStep} 
+              className="rounded bg-primary px-6 py-2 text-sm font-semibold text-white hover:bg-primary-dark shadow-sm"
+            >
               Next Step &rarr;
             </button>
           ) : (
-            <button type="submit" className="rounded bg-accent px-6 py-2 text-sm font-semibold text-white hover:bg-accent-dark shadow-md">
+            <button 
+              type="submit" 
+              className="rounded bg-accent px-6 py-2 text-sm font-semibold text-white hover:bg-accent-dark shadow-md"
+            >
               {isEdit ? "Save Changes" : "Save Learner"}
             </button>
           )}

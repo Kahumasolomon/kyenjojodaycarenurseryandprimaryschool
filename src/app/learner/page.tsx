@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import LearningMaterials from "@/components/parent/LearningMaterials";
+import NotificationBell from "@/components/NotificationBell";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +10,6 @@ export default async function LearnerDashboard() {
   const user = await getCurrentUser();
   if (!user || user.role !== "LEARNER") redirect("/login");
 
-  // Fetch the learner profile linked to this user
   const learner = await prisma.learnerProfile.findUnique({
     where: { userId: user.id },
     include: {
@@ -20,7 +21,6 @@ export default async function LearnerDashboard() {
     return <div className="p-10 text-center text-red-600 font-bold">No learner profile linked to this account.</div>;
   }
 
-  // Fetch timetable and homework for their class
   const timetable = await prisma.timetable.findMany({ 
     where: { classLevel: learner.classLevel }, 
     orderBy: { startTime: "asc" } 
@@ -38,9 +38,14 @@ export default async function LearnerDashboard() {
           <h1 className="font-serif text-2xl font-bold">Welcome, {learner.firstName}</h1>
           <p className="text-xs text-white/80">Adm No: {learner.admissionNo} | Class: {learner.classLevel} {learner.stream}</p>
         </div>
-        <form action="/api/logout" method="post">
-           <button type="submit" className="rounded bg-white/20 px-3 py-1 text-sm font-semibold hover:bg-white/30">Sign out</button>
-        </form>
+        <div className="flex items-center gap-4">
+          <div className="bg-white rounded-full p-1">
+            <NotificationBell />
+          </div>
+          <form action="/api/logout" method="post">
+             <button type="submit" className="rounded bg-white/20 px-3 py-1 text-sm font-semibold hover:bg-white/30">Sign out</button>
+          </form>
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
@@ -96,6 +101,11 @@ export default async function LearnerDashboard() {
               ))}
             </div>
           )}
+        </div>
+
+        {/* LEARNING MATERIALS */}
+        <div className="md:col-span-2">
+          <LearningMaterials classLevel={learner.classLevel} />
         </div>
 
       </div>

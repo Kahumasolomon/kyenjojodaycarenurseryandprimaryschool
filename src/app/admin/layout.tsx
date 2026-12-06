@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
+import NotificationBell from "@/components/NotificationBell";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -29,7 +30,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Link href="/admin/news" className="hover:text-accent-light">News</Link>
             <Link href="/admin/staff" className="hover:text-accent-light">Staff</Link>
             <Link href="/admin/gallery" className="hover:text-accent-light">Gallery</Link>
+            
             <div className="ml-auto flex items-center gap-3">
+              <div className="bg-white rounded-full p-1">
+                <NotificationBell />
+              </div>
               <span className="text-xs text-white/70">{user.email}</span>
               <form action="/admin/logout" method="post">
                 <button type="submit" className="rounded border border-white/40 px-2 py-1 text-xs hover:bg-white/10">Sign out</button>

@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
+import { sendNotificationToGuardians } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
 
 export type GateState = { error: string | null; success: boolean; message: string | null };
@@ -24,49 +25,35 @@ export async function scanGateAction(_prev: GateState, formData: FormData): Prom
 
   let collectorId = null;
 
-  // SECURITY CHECK: If departure, verify collector authorization
   if (type === "DEPARTURE") {
-    if (!collectorName) {
-      return { error: "Collector name is required for departure.", success: false, message: null };
-    }
+    if (!collectorName) return { error: "Collector name is required for departure.", success: false, message: null };
 
     const authorized = await prisma.learnerCollector.findFirst({
-      where: {
-        learnerId: learner.id,
-        collector: { name: { equals: collectorName, mode: 'insensitive' } }
-      },
+      where: { learnerId: learner.id, collector: { name: { equals: collectorName, mode: 'insensitive' } } },
       include: { collector: true }
     });
 
     if (!authorized) {
-      return { 
-        error: `SECURITY BLOCK: ${collectorName} is NOT authorized to collect ${learner.firstName}. Do not release the child.`, 
-        success: false, 
-        message: null 
-      };
+      return { error: `SECURITY BLOCK: ${collectorName} is NOT authorized to collect ${learner.firstName}. Do not release the child.`, success: false, message: null };
     }
     collectorId = authorized.collectorId;
   }
 
   try {
     await prisma.gateLog.create({
-      data: {
-        learnerId: learner.id,
-        type: type,
-        loggedBy: user.id,
-        collectorId: collectorId,
-        vehiclePlate: vehiclePlate || null
-      }
+      data: { learnerId: learner.id, type: type, loggedBy: user.id, collectorId: collectorId, vehiclePlate: vehiclePlate || null }
     });
 
+    // --- SEND NOTIFICATION ---
     const time = new Date().toLocaleTimeString("en-GB", { hour: '2-digit', minute: '2-digit' });
+    if (type === "ARRIVAL") {
+      await sendNotificationToGuardians(learner.id, "Gate Arrival", `${learner.firstName} arrived at school at ${time}.`, "/parent");
+    } else {
+      await sendNotificationToGuardians(learner.id, "Gate Departure", `${learner.firstName} departed at ${time} with ${collectorName}.`, "/parent");
+    }
+
     const collectorMsg = type === "DEPARTURE" ? ` to ${collectorName}` : "";
-    
-    return { 
-      error: null, 
-      success: true, 
-      message: `${learner.firstName} ${learner.lastName} marked as ${type}${collectorMsg} at ${time}.` 
-    };
+    return { error: null, success: true, message: `${learner.firstName} ${learner.lastName} marked as ${type}${collectorMsg} at ${time}.` };
   } catch (error) {
     return { error: "Database error while logging scan.", success: false, message: null };
   }

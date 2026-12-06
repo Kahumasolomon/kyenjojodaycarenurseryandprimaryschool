@@ -24,14 +24,15 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   
-  sessions       Session[]
-  teacherProfile TeacherProfile?
+  sessions        Session[]
+  teacherProfile  TeacherProfile?
   guardianProfile GuardianProfile?
   learnerProfile  LearnerProfile?
   
-  sentMessages     Message[]   @relation("SentMessages")
-  receivedMessages Message[]   @relation("ReceivedMessages")
+  sentMessages     Message[]      @relation("SentMessages")
+  receivedMessages Message[]      @relation("ReceivedMessages")
   complaints       Complaint[]
+  notifications    Notification[]
 }
 
 model Session {
@@ -45,6 +46,19 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  link      String?  // e.g., "/parent" or "/teacher"
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model Message {
@@ -335,8 +349,8 @@ model GradingScale {
 model AuditLog {
   id        String   @id @default(cuid())
   userId    String
-  action    String   // e.g. "DELETE_LEARNER", "RESET_PASSWORD"
-  details   String   // e.g. "Deleted learner John Doe (LC-001)"
+  action    String   
+  details   String   
   createdAt DateTime @default(now())
 
   @@index([createdAt])

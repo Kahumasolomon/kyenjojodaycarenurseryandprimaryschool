@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { saveAttendanceAction } from "./actions";
+import NotificationBell from "@/components/NotificationBell";
 
 export const dynamic = "force-dynamic";
 
@@ -43,16 +44,20 @@ export default async function TeacherDashboard() {
           <h1 className="font-serif text-2xl font-bold text-primary">Welcome, {user.name}</h1>
           <p className="text-sm text-gray-600">Class: {teacher.assignedClass} {teacher.assignedStream}</p>
         </div>
-        <form action="/api/logout" method="post">
-           <button type="submit" className="rounded bg-gray-200 px-3 py-1 text-sm text-gray-800 hover:bg-gray-300">Sign out</button>
-        </form>
+        <div className="flex items-center gap-4">
+          <NotificationBell />
+          <form action="/api/logout" method="post">
+             <button type="submit" className="rounded bg-gray-200 px-3 py-1 text-sm text-gray-800 hover:bg-gray-300">Sign out</button>
+          </form>
+        </div>
       </div>
 
-      {/* NAVIGATION TABS (INCLUDING INBOX) */}
+      {/* NAVIGATION TABS */}
       <div className="mb-6 flex flex-wrap gap-4">
         <a href="/teacher" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white">Attendance</a>
         <a href="/teacher/marks" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-300">Enter Grades</a>
         <a href="/teacher/homework" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-300">Homework</a>
+        <a href="/teacher/materials" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-300">Materials</a>
         <a href="/teacher/messages" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-300">Inbox & Messages</a>
       </div>
 

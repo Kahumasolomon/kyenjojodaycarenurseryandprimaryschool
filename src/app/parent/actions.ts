@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
+import { sendNotification } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
 
 export type ActionState = { success: boolean; error: string | null };
@@ -20,7 +21,9 @@ export async function sendMessageAction(_prev: ActionState, formData: FormData):
       data: { senderId: user.id, receiverId, content },
     });
     
-    // Force the inboxes to update when the parent sends a message
+    // --- SEND NOTIFICATION ---
+    await sendNotification(receiverId, "New Message from Parent", content, "/admin/messages");
+
     revalidatePath("/parent");
     revalidatePath("/admin/messages");
     revalidatePath("/teacher/messages");
@@ -47,7 +50,6 @@ export async function submitComplaintAction(_prev: ActionState, formData: FormDa
       data: { ticketNo, parentId: user.id, subject, description },
     });
     
-    // Force the admin inbox to update
     revalidatePath("/parent");
     revalidatePath("/admin/messages");
     

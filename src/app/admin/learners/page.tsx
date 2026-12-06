@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/session";
 import { createLearnerLoginAction } from "./actions";
 import FilterBar from "@/components/admin/FilterBar";
 import DeleteButton from "@/components/admin/DeleteButton";
+import PrintMenu from "@/components/admin/PrintMenu";
 
 export const dynamic = "force-dynamic";
 
@@ -21,13 +22,17 @@ export default async function LearnersListPage({
   const att = searchParams.att || "";
   const dateStr = searchParams.date || "";
 
-  // Target date for attendance filtering (default to today)
+  // Pass current query to the PrintMenu so it prints the filtered list
+  const currentQueryStr = new URLSearchParams(
+    Object.entries(searchParams).filter(([_, v]) => v !== undefined) as [string, string][]
+  ).toString();
+  const currentFilters = currentQueryStr ? `&${currentQueryStr}` : "";
+
   const targetDate = dateStr ? new Date(dateStr) : new Date();
   targetDate.setHours(0, 0, 0, 0);
   const nextDay = new Date(targetDate);
   nextDay.setDate(nextDay.getDate() + 1);
 
-  // Build the Prisma query
   const where: any = {};
   if (query) {
     where.OR = [
@@ -39,7 +44,6 @@ export default async function LearnersListPage({
   if (cls) where.classLevel = cls;
   if (sex) where.sex = sex;
 
-  // Fetch learners with relations needed for filtering
   let learners = await prisma.learnerProfile.findMany({
     where,
     include: {
@@ -51,7 +55,6 @@ export default async function LearnersListPage({
     orderBy: { firstName: "asc" },
   });
 
-  // In-memory filtering for Fees
   if (fees === "cleared") {
     learners = learners.filter((l) => {
       const billed = l.invoices.reduce((sum, inv) => sum + inv.amount, 0);
@@ -66,31 +69,19 @@ export default async function LearnersListPage({
     });
   }
 
-  // In-memory filtering for Attendance / Gate status
-  if (att === "present") {
-    learners = learners.filter((l) => l.attendances.some((a) => a.status === "PRESENT") || l.gateLogs.some((g) => g.type === "ARRIVAL"));
-  } else if (att === "absent") {
-    learners = learners.filter((l) => l.attendances.some((a) => a.status === "ABSENT"));
-  } else if (att === "left") {
-    learners = learners.filter((l) => l.gateLogs.some((g) => g.type === "DEPARTURE"));
-  }
+  if (att === "present") learners = learners.filter((l) => l.attendances.some((a) => a.status === "PRESENT") || l.gateLogs.some((g) => g.type === "ARRIVAL"));
+  if (att === "absent") learners = learners.filter((l) => l.attendances.some((a) => a.status === "ABSENT"));
+  if (att === "left") learners = learners.filter((l) => l.gateLogs.some((g) => g.type === "DEPARTURE"));
 
   return (
     <div className="max-w-6xl mx-auto">
-      {/* HEADER */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
         <div>
           <h1 className="font-serif text-2xl font-bold text-primary">Learner Records</h1>
           <p className="text-sm text-gray-500 mt-1">{learners.length} learner(s) found</p>
         </div>
-        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-          <Link 
-            href="/admin/learners/print" 
-            target="_blank" 
-            className="flex-1 sm:flex-none text-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition"
-          >
-            Print Form
-          </Link>
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <PrintMenu currentFilters={currentFilters} />
           <Link 
             href="/admin/learners/new" 
             className="flex-1 sm:flex-none text-center rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-dark transition shadow-sm"
@@ -119,7 +110,7 @@ export default async function LearnersListPage({
             </div>
             
             <div className="bg-gray-50 rounded-lg p-2 flex items-center justify-between text-xs">
-              <span className="text-gray-500 font-medium">Login Status:</span>
+              <span className="text-gray-500 font-medium">Login:</span>
               {l.user ? (
                 <span className="text-green-600 font-bold truncate max-w-[150px]">{l.user.email}</span>
               ) : (
@@ -132,20 +123,15 @@ export default async function LearnersListPage({
               )}
             </div>
 
-            {/* ACTION BUTTONS */}
             <div className="flex flex-wrap gap-2 pt-1 border-t">
               <Link href={`/admin/learners/${l.id}/edit`} className="flex-1 text-center rounded-md bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-100 transition">Edit</Link>
+              <Link href={`/admin/learners/print?mode=filled&id=${l.id}`} target="_blank" className="flex-1 text-center rounded-md bg-gray-100 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-200 transition">Print</Link>
               <Link href={`/admin/learners/${l.id}/id-card`} className="flex-1 text-center rounded-md bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-600 hover:bg-indigo-100 transition">ID Card</Link>
               <Link href={`/reports/${l.id}`} className="flex-1 text-center rounded-md bg-green-50 px-3 py-1.5 text-xs font-bold text-green-600 hover:bg-green-100 transition">Report</Link>
               <DeleteButton id={l.id} />
             </div>
           </div>
         ))}
-        {learners.length === 0 && (
-          <div className="text-center py-10 bg-white rounded-xl border border-gray-200">
-            <p className="text-gray-500">No learners found matching your filters.</p>
-          </div>
-        )}
       </div>
 
       {/* DESKTOP VIEW (TABLE) */}
@@ -188,17 +174,13 @@ export default async function LearnersListPage({
                 </td>
                 <td className="px-4 py-3 text-right space-x-2">
                   <Link href={`/admin/learners/${l.id}/edit`} className="inline-block rounded-md bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-100 transition">Edit</Link>
+                  <Link href={`/admin/learners/print?mode=filled&id=${l.id}`} target="_blank" className="inline-block rounded-md bg-gray-100 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-200 transition">Print</Link>
                   <Link href={`/admin/learners/${l.id}/id-card`} className="inline-block rounded-md bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-600 hover:bg-indigo-100 transition">ID Card</Link>
                   <Link href={`/reports/${l.id}`} className="inline-block rounded-md bg-green-50 px-3 py-1.5 text-xs font-bold text-green-600 hover:bg-green-100 transition">Report</Link>
                   <DeleteButton id={l.id} />
                 </td>
               </tr>
             ))}
-            {learners.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-gray-500">No learners found matching your filters.</td>
-              </tr>
-            )}
           </tbody>
         </table>
       </div>

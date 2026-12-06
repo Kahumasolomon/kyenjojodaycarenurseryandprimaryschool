@@ -1,86 +1,118 @@
-import Link from "next/link";
-import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
-import { deleteLearnerAction, createLearnerLoginAction } from "./actions";
+import { getPublicSettings } from "@/lib/settings";
+import PrintButton from "@/components/PrintButton";
 
-export const dynamic = "force-dynamic";
-
-export default async function LearnersListPage() {
+export default async function PrintBlankFormPage() {
   await requireAdmin();
-  const learners = await prisma.learnerProfile.findMany({ 
-    orderBy: { firstName: "asc" },
-    include: { user: true }
-  });
+  const settings = await getPublicSettings();
 
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
-        <h1 className="font-serif text-2xl font-bold text-primary">Learner Records</h1>
+    <main className="min-h-screen bg-gray-100 py-10 print:bg-white print:py-0">
+      <div className="mx-auto max-w-4xl px-4 mb-4 flex justify-between items-center print:hidden">
+        <h1 className="text-xl font-bold text-primary">Printable Admission Form</h1>
         <div className="flex gap-2">
-          <Link href="/admin/learners/print" target="_blank" className="rounded border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-            Print Blank Form
-          </Link>
-          <Link href="/admin/learners/new" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
-            Admit Learner
-          </Link>
+          <a href="/admin/learners" className="rounded bg-gray-300 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-400">
+            Back
+          </a>
+          <PrintButton />
         </div>
       </div>
-      
-      <div className="overflow-x-auto rounded border border-gray-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm whitespace-nowrap">
-          <thead className="bg-gray-50 border-b border-gray-200 text-xs uppercase text-gray-600">
-            <tr>
-              <th className="px-4 py-3">Photo</th>
-              <th className="px-4 py-3">Adm No</th>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Class</th>
-              <th className="px-4 py-3">Login Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-200">
-            {learners.map((l) => (
-              <tr key={l.id}>
-                <td className="px-4 py-2">
-                  {l.photoUrl ? (
-                    <img src={l.photoUrl} alt="Photo" className="h-8 w-8 rounded-full object-cover" />
-                  ) : (
-                    <div className="h-8 w-8 rounded-full bg-gray-200 flex items-center justify-center text-[10px] text-gray-500">No Img</div>
-                  )}
-                </td>
-                <td className="px-4 py-3 font-medium text-primary">{l.admissionNo}</td>
-                <td className="px-4 py-3">{l.firstName} {l.lastName}</td>
-                <td className="px-4 py-3">{l.classLevel} {l.stream}</td>
-                <td className="px-4 py-3">
-                  {l.user ? (
-                    <span className="text-xs text-green-600 font-semibold bg-green-50 px-2 py-1 rounded">{l.user.email}</span>
-                  ) : (
-                    <form action={createLearnerLoginAction} className="flex gap-1">
-                      <input type="hidden" name="id" value={l.id} />
-                      <input name="email" type="email" placeholder="Email" required className="w-32 rounded border px-2 py-1 text-xs" />
-                      <input name="password" type="text" placeholder="Pass" required className="w-20 rounded border px-2 py-1 text-xs" />
-                      <button type="submit" className="bg-gray-800 text-white text-xs px-2 py-1 rounded">Create</button>
-                    </form>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-right space-x-3">
-                  <Link href={`/admin/learners/${l.id}/id-card`} className="text-xs text-indigo-600 underline font-semibold">ID Card</Link>
-                  <Link href={`/reports/${l.id}`} className="text-xs text-blue-600 underline font-semibold">Report</Link>
-                  <form action={deleteLearnerAction} className="inline">
-                    <input type="hidden" name="id" value={l.id} />
-                    <button type="submit" className="text-xs text-red-600 underline">Delete</button>
-                  </form>
-                </td>
-              </tr>
-            ))}
-            {learners.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-gray-500">No learners admitted yet.</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+
+      <div className="mx-auto max-w-4xl bg-white p-10 shadow-lg print:shadow-none print:p-0 print:max-w-none text-sm">
+        
+        {/* HEADER */}
+        <div className="flex items-center justify-between border-b-4 border-primary pb-4 mb-6">
+          <img src="/logo.png" alt="Logo" className="h-24 w-auto object-contain" />
+          <div className="text-center flex-1">
+            <h1 className="text-3xl font-serif font-bold text-primary uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
+            <p className="text-xs text-gray-600 mt-1">P.O. Box XXX, Kyenjojo, Uganda | Tel: 0783763036 / 0780448005</p>
+            <p className="text-sm font-semibold text-accent-dark italic mt-1">&quot;Education is an investment&quot;</p>
+            <h2 className="mt-3 text-lg font-bold border border-gray-400 inline-block px-4 py-1">LEARNER ADMISSION FORM</h2>
+          </div>
+          <div className="w-24 h-28 border-2 border-dashed border-gray-300 flex items-center justify-center text-center text-xs text-gray-400 print:border-gray-400">
+            Affix Passport<br/>Photo Here
+          </div>
+        </div>
+
+        {/* SECTION 1: BIO */}
+        <div className="mb-4">
+          <h3 className="font-bold bg-gray-100 p-1 border border-gray-300 mb-2">1. LEARNER BIO DATA</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex items-end"><span className="w-32 font-semibold">Admission No:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Class:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">First Name:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Middle Name:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Last Name:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Date of Birth:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Sex:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Nationality:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Religion:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Bus Route:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+          </div>
+        </div>
+
+        {/* SECTION 2: LOCATION */}
+        <div className="mb-4">
+          <h3 className="font-bold bg-gray-100 p-1 border border-gray-300 mb-2">2. LOCATION & ORIGIN</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex items-end"><span className="w-32 font-semibold">District:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Subcounty:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Parish:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Village:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">LC1 Chairperson:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">LC1 Contact:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+          </div>
+        </div>
+
+        {/* SECTION 3: HEALTH */}
+        <div className="mb-4">
+          <h3 className="font-bold bg-gray-100 p-1 border border-gray-300 mb-2">3. HEALTH & SPECIAL NEEDS</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex items-end"><span className="w-32 font-semibold">Known Sickness:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Allergies:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Special Needs:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Blood Group:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Emergency Name:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Emergency Phone:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+          </div>
+        </div>
+
+        {/* SECTION 4: PARENTS */}
+        <div className="mb-4">
+          <h3 className="font-bold bg-gray-100 p-1 border border-gray-300 mb-2">4. PARENT / GUARDIAN DETAILS</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex items-end"><span className="w-32 font-semibold">Father&apos;s Name:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Father&apos;s Phone:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Father&apos;s Job:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Mother&apos;s Name:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Mother&apos;s Phone:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Mother&apos;s Job:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+          </div>
+        </div>
+
+        {/* SECTION 5: ACADEMIC */}
+        <div className="mb-8">
+          <h3 className="font-bold bg-gray-100 p-1 border border-gray-300 mb-2">5. ACADEMIC BACKGROUND</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex items-end"><span className="w-32 font-semibold">Previous School:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="flex items-end"><span className="w-32 font-semibold">Last Class:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+            <div className="col-span-2 flex items-end"><span className="w-32 font-semibold">Reason for Transfer:</span> <span className="border-b border-gray-500 flex-1 pb-1"></span></div>
+          </div>
+        </div>
+
+        {/* SIGNATURES */}
+        <div className="mt-12 flex justify-between items-end pt-8">
+          <div className="text-center">
+            <div className="w-56 border-t border-gray-500 mb-1"></div>
+            <p className="font-semibold text-gray-700 text-xs">Parent / Guardian Signature</p>
+          </div>
+          <div className="text-center">
+            <div className="w-56 border-t border-gray-500 mb-1"></div>
+            <p className="font-semibold text-gray-700 text-xs">Head Teacher&apos;s Signature & Stamp</p>
+          </div>
+        </div>
+
       </div>
-    </div>
+    </main>
   );
 }

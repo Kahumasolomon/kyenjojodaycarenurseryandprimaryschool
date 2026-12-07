@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function LearnersListPage({
   searchParams,
 }: {
-  searchParams: { q?: string; class?: string; sex?: string; fees?: string; att?: string; date?: string; page?: string; status?: string };
+  searchParams: { q?: string; class?: string; sex?: string; fees?: string; att?: string; date?: string; page?: string; year?: string; status?: string };
 }) {
   await requireAdmin();
 
@@ -23,7 +23,6 @@ export default async function LearnersListPage({
   const att = searchParams.att || "";
   const dateStr = searchParams.date || "";
   
-  // Default to ACTIVE, but if "ALL" is selected, show everything.
   const statusFilter = searchParams.status === undefined ? "ACTIVE" : searchParams.status;
   
   const currentPage = parseInt(searchParams.page || "1", 10);
@@ -34,44 +33,82 @@ export default async function LearnersListPage({
   const nextDay = new Date(targetDate);
   nextDay.setDate(nextDay.getDate() + 1);
 
-  const where: any = {};
-  if (query) {
-    where.OR = [
-      { firstName: { contains: query, mode: "insensitive" } },
-      { lastName: { contains: query, mode: "insensitive" } },
-      { admissionNo: { contains: query, mode: "insensitive" } },
-    ];
-  }
-  if (cls) where.classLevel = cls;
-  if (sex) where.sex = sex;
-  
-  if (statusFilter && statusFilter !== "ALL") {
-    where.status = statusFilter;
-  }
+  // 1. Fetch Available Years
+  const academicYears = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
+  const currentAcademicYear = academicYears.find(y => y.isCurrent) || academicYears[0];
+  const selectedYearStr = searchParams.year || currentAcademicYear?.name;
 
   let allLearners: any[] = [];
 
   try {
-    allLearners = await prisma.learnerProfile.findMany({
-      where,
-      include: {
-        user: true,
-        invoices: { include: { payments: true } },
-        attendances: { where: { date: targetDate } },
-        gateLogs: { where: { timestamp: { gte: targetDate, lt: nextDay } } },
-      },
-      orderBy: { firstName: "asc" },
-    });
+    if (selectedYearStr && selectedYearStr !== currentAcademicYear?.name) {
+      // --- HISTORICAL VIEW (e.g., 2025) ---
+      const yearRecord = await prisma.academicYear.findUnique({ where: { name: selectedYearStr } });
+      if (yearRecord) {
+        const enrollments = await prisma.enrollment.findMany({
+          where: { academicYearId: yearRecord.id },
+          include: {
+            learner: {
+              include: {
+                user: true,
+                invoices: { include: { payments: true } },
+                attendances: { where: { date: targetDate } },
+                gateLogs: { where: { timestamp: { gte: targetDate, lt: nextDay } } },
+              }
+            }
+          }
+        });
+
+        // Map enrollments back to learner objects, overriding their class with the historical class
+        allLearners = enrollments.map(e => ({
+          ...e.learner,
+          classLevel: e.classLevel, // Use historical class
+          stream: e.stream,
+          status: e.status, // Use historical status
+        }));
+
+        // Apply filters manually to historical data
+        if (query) allLearners = allLearners.filter(l => 
+          l.firstName.toLowerCase().includes(query.toLowerCase()) || 
+          l.lastName.toLowerCase().includes(query.toLowerCase()) ||
+          l.admissionNo.toLowerCase().includes(query.toLowerCase())
+        );
+        if (cls) allLearners = allLearners.filter(l => l.classLevel === cls);
+        if (sex) allLearners = allLearners.filter(l => l.sex === sex);
+      }
+    } else {
+      // --- CURRENT VIEW (Live Data) ---
+      const where: any = {};
+      if (query) {
+        where.OR = [
+          { firstName: { contains: query, mode: "insensitive" } },
+          { lastName: { contains: query, mode: "insensitive" } },
+          { admissionNo: { contains: query, mode: "insensitive" } },
+        ];
+      }
+      if (cls) where.classLevel = cls;
+      if (sex) where.sex = sex;
+      
+      if (statusFilter && statusFilter !== "ALL") {
+        where.status = statusFilter;
+      }
+
+      allLearners = await prisma.learnerProfile.findMany({
+        where,
+        include: {
+          user: true,
+          invoices: { include: { payments: true } },
+          attendances: { where: { date: targetDate } },
+          gateLogs: { where: { timestamp: { gte: targetDate, lt: nextDay } } },
+        },
+        orderBy: { firstName: "asc" },
+      });
+    }
   } catch (error) {
-    console.error("Database error fetching learners:", error);
-    return (
-      <div className="p-8 text-center bg-white rounded-lg border border-red-200 m-6 max-w-xl mx-auto">
-        <h2 className="text-xl font-bold text-red-600 mb-2">Database Connection Error</h2>
-        <p className="text-sm text-gray-700">The server could not connect to the database. Please ensure your Neon database is active.</p>
-      </div>
-    );
+    console.error("DB Error:", error);
   }
 
+  // Apply In-Memory Filters (Fees & Attendance)
   if (fees === "cleared") {
     allLearners = allLearners.filter((l) => {
       const billed = l.invoices.reduce((sum: number, inv: any) => sum + inv.amount, 0);
@@ -102,7 +139,28 @@ export default async function LearnersListPage({
           <h1 className="font-serif text-2xl font-bold text-primary">Learner Records</h1>
           <p className="text-sm text-gray-500 mt-1">{totalFiltered} learner(s) found</p>
         </div>
+        
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          {/* THE TIME MACHINE DROPDOWN */}
+          <div className="flex items-center gap-2 bg-white border-2 border-gray-300 rounded-md px-3 py-1.5 shadow-sm">
+            <svg className="w-4 h-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            <select 
+              defaultValue={selectedYearStr}
+              onChange={(e) => {
+                const params = new URLSearchParams(searchParams as any);
+                params.set("year", e.target.value);
+                window.location.href = `/admin/learners?${params.toString()}`;
+              }}
+              className="text-sm font-bold text-gray-800 outline-none bg-transparent cursor-pointer"
+            >
+              {academicYears.map(y => (
+                <option key={y.id} value={y.name}>
+                  {y.name} {y.isCurrent ? "(Current)" : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+          
           <PrintMenu learners={allLearners} />
           <Link href="/admin/learners/new" className="flex-1 sm:flex-none text-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black transition shadow-sm">
             + Admit Learner

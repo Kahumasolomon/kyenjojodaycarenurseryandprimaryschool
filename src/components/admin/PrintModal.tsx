@@ -31,7 +31,12 @@ export default function PrintModal({
         margin:       0,
         filename:     `${title.replace(/\s+/g, '_')}.pdf`,
         image:        { type: 'jpeg', quality: 0.98 },
-        html2canvas:  { scale: 2, useCORS: true, allowTaint: true },
+        html2canvas:  { 
+          scale: 2, 
+          useCORS: true, 
+          letterRendering: true,
+          backgroundColor: '#ffffff' // Forces white background
+        },
         jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
       };
 
@@ -50,7 +55,7 @@ export default function PrintModal({
 
   return (
     <>
-      {/* THE TRIGGER BUTTONS - Clean, compact, and professional */}
+      {/* TRIGGER BUTTONS */}
       {buttonStyle === "icon" ? (
         <button 
           onClick={() => setIsOpen(true)}
@@ -73,7 +78,6 @@ export default function PrintModal({
       {isOpen && (
         <div className="fixed inset-0 z-[100] flex flex-col bg-gray-900/60 backdrop-blur-sm animate-in fade-in duration-200">
           
-          {/* MODAL HEADER */}
           <div className="flex items-center justify-between bg-white px-4 py-3 shadow-sm border-b">
             <div>
               <h2 className="text-lg font-bold text-gray-800">{title}</h2>
@@ -97,94 +101,96 @@ export default function PrintModal({
             </div>
           </div>
 
-          {/* SCROLLABLE DOCUMENT PREVIEW */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-8 flex justify-center">
-            
             <div className="bg-white shadow-xl w-full max-w-[210mm] min-h-[297mm] relative overflow-hidden">
               
-              {/* THIS IS THE ELEMENT THAT BECOMES THE PDF */}
-              <div ref={documentRef} className="p-8 sm:p-12 bg-white text-sm font-sans text-gray-800 h-full">
+              {/* PDF CONTENT (Using Inline Styles for Colors) */}
+              <div ref={documentRef} className="p-8 sm:p-12 bg-white text-sm font-sans h-full">
                 
-                {/* ===== DOCUMENT HEADER ===== */}
-                <div className="flex items-center justify-between border-b-2 border-gray-800 pb-4 mb-6">
-                  <img src="/logo.png" alt="Logo" className="h-16 w-auto object-contain" />
-                  <div className="text-center flex-1">
-                    <h1 className="text-xl font-serif font-bold text-gray-900 uppercase leading-tight">Kyenjojo Daycare Nursery and Primary School</h1>
+                {/* HEADER */}
+                <div className="flex items-center justify-between border-b-4 pb-4 mb-6" style={{ borderColor: '#1E40AF' }}>
+                  <img src="/logo.png" alt="Logo" className="h-20 w-auto object-contain" />
+                  <div className="text-center flex-1 px-4">
+                    <h1 className="text-2xl font-serif font-bold uppercase leading-tight" style={{ color: '#1E40AF' }}>Kyenjojo Daycare Nursery and Primary School</h1>
                     <p className="text-[10px] text-gray-600 mt-1">P.O. Box XXX, Kyenjojo, Uganda | Tel: 0783763036 / 0780448005</p>
-                    <p className="text-xs font-semibold text-gray-700 italic mt-1">"Education is an investment"</p>
-                    <h2 className="mt-2 text-xs font-bold border border-gray-800 inline-block px-3 py-1 text-gray-900">{title.toUpperCase()}</h2>
+                    <p className="text-xs font-semibold italic mt-1" style={{ color: '#A21CAF' }}>"Education is an investment"</p>
+                    <h2 className="mt-2 text-xs font-bold border px-3 py-1 inline-block" style={{ borderColor: '#1E40AF', color: '#1E40AF' }}>{title.toUpperCase()}</h2>
                   </div>
-                  <div className="w-16 h-20 border border-dashed border-gray-400 flex items-center justify-center text-center text-[8px] text-gray-400 overflow-hidden">
+                  
+                  {/* PHOTO FIX: exact dimensions and object-fit */}
+                  <div className="w-[80px] h-[96px] border border-gray-400 overflow-hidden flex-shrink-0">
                     {learner?.photoUrl ? (
-                      <img src={learner.photoUrl} className="w-full h-full object-cover" alt="Passport" />
+                      <img 
+                        src={learner.photoUrl} 
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                        alt="Passport" 
+                        crossOrigin="anonymous"
+                      />
                     ) : (
-                      <span>Affix Photo<br/>Here</span>
+                      <div className="w-full h-full flex items-center justify-center text-center text-[8px] text-gray-400">
+                        Affix Photo<br/>Here
+                      </div>
                     )}
                   </div>
                 </div>
 
-                {/* ===== MODE 1 & 2: BLANK OR FILLED FORM ===== */}
+                {/* FORM CONTENT */}
                 {(type === "blank" || type === "filled") && (
-                  <div className="space-y-4">
-                    {/* 1. BIO */}
+                  <div className="space-y-4 text-gray-800">
                     <div>
                       <h3 className="font-bold bg-gray-100 p-1 border border-gray-300 mb-2 text-xs">1. LEARNER BIO DATA</h3>
                       <div className="grid grid-cols-2 gap-4">
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Admission No:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.admissionNo || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Class:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner ? `${learner.classLevel} ${learner.stream || ""}` : ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">First Name:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.firstName || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Middle Name:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.middleName || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Last Name:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.lastName || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Date of Birth:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{dob}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Sex:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.sex || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Nationality:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.nationality || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Religion:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.religion || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Bus Route:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.busRoute || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Admission No:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.admissionNo || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Class:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner ? `${learner.classLevel} ${learner.stream || ""}` : ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">First Name:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.firstName || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Middle Name:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.middleName || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Last Name:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.lastName || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Date of Birth:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{dob}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Sex:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.sex || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Nationality:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.nationality || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Religion:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.religion || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Bus Route:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.busRoute || ""}</span></div>
                       </div>
                     </div>
 
-                    {/* 2. LOCATION */}
                     <div>
                       <h3 className="font-bold bg-gray-100 p-1 border border-gray-300 mb-2 text-xs">2. LOCATION & ORIGIN</h3>
                       <div className="grid grid-cols-2 gap-4">
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">District:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.district || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Subcounty:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.subcounty || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Parish:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.parish || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Village:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.village || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">LC1 Chairperson:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.lc1Name || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">LC1 Contact:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.lc1Contact || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">District:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.district || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Subcounty:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.subcounty || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Parish:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.parish || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Village:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.village || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">LC1 Chairperson:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.lc1Name || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">LC1 Contact:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.lc1Contact || ""}</span></div>
                       </div>
                     </div>
 
-                    {/* 3. HEALTH */}
                     <div>
                       <h3 className="font-bold bg-gray-100 p-1 border border-gray-300 mb-2 text-xs">3. HEALTH & SPECIAL NEEDS</h3>
                       <div className="grid grid-cols-2 gap-4">
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Known Sickness:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.sickness || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Allergies:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.allergies || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Special Needs:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.specialNeeds || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Blood Group:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.bloodGroup || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Emergency Name:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.emergencyName || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Emergency Phone:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.emergencyPhone || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Known Sickness:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.sickness || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Allergies:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.allergies || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Special Needs:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.specialNeeds || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Blood Group:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.bloodGroup || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Emergency Name:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.emergencyName || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Emergency Phone:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.emergencyPhone || ""}</span></div>
                       </div>
                     </div>
 
-                    {/* 4. PARENTS */}
                     <div>
                       <h3 className="font-bold bg-gray-100 p-1 border border-gray-300 mb-2 text-xs">4. PARENT / GUARDIAN DETAILS</h3>
                       <div className="grid grid-cols-2 gap-4">
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Father's Name:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.fatherName || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Father's Phone:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.fatherPhone || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Father's Job:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.fatherOccupation || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Mother's Name:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.motherName || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Mother's Phone:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.motherPhone || ""}</span></div>
-                        <div className="flex items-end"><span className="w-28 font-semibold text-gray-700 text-[11px]">Mother's Job:</span> <span className="border-b border-gray-400 flex-1 pb-1 font-medium">{learner?.motherOccupation || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Father's Name:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.fatherName || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Father's Phone:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.fatherPhone || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Father's Job:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.fatherOccupation || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Mother's Name:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.motherName || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Mother's Phone:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.motherPhone || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Mother's Job:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.motherOccupation || ""}</span></div>
                       </div>
                     </div>
                   </div>
                 )}
 
-                {/* ===== MODE 3: FILTERED LIST ===== */}
                 {type === "list" && (
                   <table className="w-full text-left border-collapse mt-4">
                     <thead>
@@ -215,15 +221,14 @@ export default function PrintModal({
                   </table>
                 )}
 
-                {/* SIGNATURES */}
                 <div className="mt-16 flex justify-between items-end pt-8">
                   <div className="text-center w-48">
                     <div className="border-t border-gray-500 mb-1"></div>
-                    <p className="font-semibold text-gray-700 text-[10px]">Parent / Guardian Signature</p>
+                    <p className="font-semibold text-[10px]">Parent / Guardian Signature</p>
                   </div>
                   <div className="text-center w-48">
                     <div className="border-t border-gray-500 mb-1"></div>
-                    <p className="font-semibold text-gray-700 text-[10px]">Head Teacher's Signature & Stamp</p>
+                    <p className="font-semibold text-[10px]">Head Teacher's Signature & Stamp</p>
                   </div>
                 </div>
 

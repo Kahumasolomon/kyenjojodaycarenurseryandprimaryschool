@@ -6,13 +6,14 @@ import FilterBar from "@/components/admin/FilterBar";
 import DeleteButton from "@/components/admin/DeleteButton";
 import PrintMenu from "@/components/admin/PrintMenu";
 import PrintModal from "@/components/admin/PrintModal";
+import Pagination from "@/components/admin/Pagination";
 
 export const dynamic = "force-dynamic";
 
 export default async function LearnersListPage({
   searchParams,
 }: {
-  searchParams: { q?: string; class?: string; sex?: string; fees?: string; att?: string; date?: string };
+  searchParams: { q?: string; class?: string; sex?: string; fees?: string; att?: string; date?: string; page?: string };
 }) {
   await requireAdmin();
 
@@ -22,6 +23,10 @@ export default async function LearnersListPage({
   const fees = searchParams.fees || "";
   const att = searchParams.att || "";
   const dateStr = searchParams.date || "";
+  
+  // Pagination Logic
+  const currentPage = parseInt(searchParams.page || "1", 10);
+  const ITEMS_PER_PAGE = 15;
 
   const targetDate = dateStr ? new Date(dateStr) : new Date();
   targetDate.setHours(0, 0, 0, 0);
@@ -39,7 +44,8 @@ export default async function LearnersListPage({
   if (cls) where.classLevel = cls;
   if (sex) where.sex = sex;
 
-  let learners = await prisma.learnerProfile.findMany({
+  // 1. Fetch all matching database records (before in-memory filtering)
+  let allLearners = await prisma.learnerProfile.findMany({
     where,
     include: {
       user: true,
@@ -50,33 +56,42 @@ export default async function LearnersListPage({
     orderBy: { firstName: "asc" },
   });
 
+  // 2. Apply In-Memory Filters (Fees & Attendance)
   if (fees === "cleared") {
-    learners = learners.filter((l) => {
+    allLearners = allLearners.filter((l) => {
       const billed = l.invoices.reduce((sum, inv) => sum + inv.amount, 0);
       const paid = l.invoices.reduce((sum, inv) => sum + inv.payments.reduce((s, p) => s + p.amount, 0), 0);
       return billed > 0 && billed <= paid;
     });
   } else if (fees === "owing") {
-    learners = learners.filter((l) => {
+    allLearners = allLearners.filter((l) => {
       const billed = l.invoices.reduce((sum, inv) => sum + inv.amount, 0);
       const paid = l.invoices.reduce((sum, inv) => sum + inv.payments.reduce((s, p) => s + p.amount, 0), 0);
       return billed > paid;
     });
   }
 
-  if (att === "present") learners = learners.filter((l) => l.attendances.some((a) => a.status === "PRESENT") || l.gateLogs.some((g) => g.type === "ARRIVAL"));
-  if (att === "absent") learners = learners.filter((l) => l.attendances.some((a) => a.status === "ABSENT"));
-  if (att === "left") learners = learners.filter((l) => l.gateLogs.some((g) => g.type === "DEPARTURE"));
+  if (att === "present") allLearners = allLearners.filter((l) => l.attendances.some((a) => a.status === "PRESENT") || l.gateLogs.some((g) => g.type === "ARRIVAL"));
+  if (att === "absent") allLearners = allLearners.filter((l) => l.attendances.some((a) => a.status === "ABSENT"));
+  if (att === "left") allLearners = allLearners.filter((l) => l.gateLogs.some((g) => g.type === "DEPARTURE"));
+
+  // 3. Calculate Pagination
+  const totalFiltered = allLearners.length;
+  const totalPages = Math.ceil(totalFiltered / ITEMS_PER_PAGE);
+  
+  // 4. Slice the learners for the current page
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const learners = allLearners.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   return (
     <div className="max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
         <div>
           <h1 className="font-serif text-2xl font-bold text-primary">Learner Records</h1>
-          <p className="text-sm text-gray-500 mt-1">{learners.length} learner(s) found</p>
+          <p className="text-sm text-gray-500 mt-1">{totalFiltered} learner(s) found</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <PrintMenu learners={learners} />
+          <PrintMenu learners={allLearners} />
           <Link 
             href="/admin/learners/new" 
             className="flex-1 sm:flex-none text-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black transition shadow-sm"
@@ -88,12 +103,10 @@ export default async function LearnersListPage({
 
       <FilterBar />
 
-      {/* MOBILE VIEW (Clean Cards with <details>) */}
+      {/* MOBILE VIEW */}
       <div className="md:hidden space-y-3">
         {learners.map((l) => (
           <details key={l.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden group">
-            
-            {/* SUMMARY (Always visible) */}
             <summary className="p-4 flex items-center gap-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
               {l.photoUrl ? (
                 <img src={l.photoUrl} alt="Photo" className="h-12 w-12 rounded-full object-cover border" />
@@ -109,9 +122,7 @@ export default async function LearnersListPage({
               </div>
             </summary>
 
-            {/* DETAILS (Hidden by default) */}
             <div className="px-4 pb-4 border-t border-gray-100 pt-3">
-              
               <div className="bg-gray-50 rounded-lg p-2 flex flex-col gap-1 text-xs mb-3">
                 <span className="text-gray-500 font-medium">Login Status:</span>
                 {l.user ? (
@@ -137,13 +148,12 @@ export default async function LearnersListPage({
                   <DeleteButton id={l.id} />
                 </div>
               </div>
-
             </div>
           </details>
         ))}
       </div>
 
-      {/* DESKTOP VIEW (TABLE) */}
+      {/* DESKTOP VIEW */}
       <div className="hidden md:block overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
         <table className="w-full text-left text-sm whitespace-nowrap">
           <thead className="bg-gray-50 border-b border-gray-200 text-xs uppercase text-gray-600">
@@ -193,6 +203,10 @@ export default async function LearnersListPage({
           </tbody>
         </table>
       </div>
+
+      {/* PAGINATION COMPONENT */}
+      <Pagination currentPage={currentPage} totalPages={totalPages} searchParams={searchParams} />
+      
     </div>
   );
 }

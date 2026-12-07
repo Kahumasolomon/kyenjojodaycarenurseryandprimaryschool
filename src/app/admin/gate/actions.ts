@@ -23,6 +23,15 @@ export async function scanGateAction(_prev: GateState, formData: FormData): Prom
 
   if (!learner) return { error: "Learner not found. Invalid QR code or Admission Number.", success: false, message: null };
 
+  // --- SECURITY CHECK: BLOCK NON-ACTIVE LEARNERS ---
+  if (learner.status !== "ACTIVE") {
+    return { 
+      error: `SECURITY ALERT: ${learner.firstName} is currently ${learner.status}. Entry is DENIED.`, 
+      success: false, 
+      message: null 
+    };
+  }
+
   let collectorId = null;
 
   if (type === "DEPARTURE") {
@@ -44,7 +53,6 @@ export async function scanGateAction(_prev: GateState, formData: FormData): Prom
       data: { learnerId: learner.id, type: type, loggedBy: user.id, collectorId: collectorId, vehiclePlate: vehiclePlate || null }
     });
 
-    // --- SEND NOTIFICATION ---
     const time = new Date().toLocaleTimeString("en-GB", { hour: '2-digit', minute: '2-digit' });
     if (type === "ARRIVAL") {
       await sendNotificationToGuardians(learner.id, "Gate Arrival", `${learner.firstName} arrived at school at ${time}.`, "/parent");

@@ -40,11 +40,14 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
   const dobRaw = String(formData.get("dateOfBirth") || "");
   const dateOfBirth = dobRaw ? new Date(dobRaw) : null;
 
-  const admissionDateRaw = String(formData.get("admissionDate") || "");
-  const admissionDate = admissionDateRaw ? new Date(admissionDateRaw) : new Date();
+  const appDateRaw = String(formData.get("applicationDate") || "");
+  const applicationDate = appDateRaw ? new Date(appDateRaw) : new Date();
+
+  const admDateRaw = String(formData.get("admissionDate") || "");
+  const admissionDate = admDateRaw ? new Date(admDateRaw) : new Date();
 
   const data = {
-    admissionNo, firstName, lastName, classLevel, photoUrl, dateOfBirth, admissionDate,
+    admissionNo, firstName, lastName, classLevel, photoUrl, dateOfBirth, admissionDate, applicationDate,
     boardingStatus: String(formData.get("boardingStatus") || "DAY"),
     status: String(formData.get("status") || "ACTIVE"),
     medicalAlert: String(formData.get("medicalAlert") || ""),
@@ -116,11 +119,14 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
   const dobRaw = String(formData.get("dateOfBirth") || "");
   const dateOfBirth = dobRaw ? new Date(dobRaw) : null;
 
-  const admissionDateRaw = String(formData.get("admissionDate") || "");
-  const admissionDate = admissionDateRaw ? new Date(admissionDateRaw) : new Date();
+  const appDateRaw = String(formData.get("applicationDate") || "");
+  const applicationDate = appDateRaw ? new Date(appDateRaw) : new Date();
+
+  const admDateRaw = String(formData.get("admissionDate") || "");
+  const admissionDate = admDateRaw ? new Date(admDateRaw) : new Date();
 
   const data = {
-    firstName, lastName, photoUrl, dateOfBirth, admissionDate,
+    firstName, lastName, photoUrl, dateOfBirth, admissionDate, applicationDate,
     boardingStatus: String(formData.get("boardingStatus") || "DAY"),
     status: String(formData.get("status") || "ACTIVE"),
     medicalAlert: String(formData.get("medicalAlert") || ""),

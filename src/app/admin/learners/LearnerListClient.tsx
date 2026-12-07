@@ -37,9 +37,14 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
                   {l.firstName} {l.lastName}
                   {l.medicalAlert && <span className="ml-2 text-red-500 font-bold" title={l.medicalAlert}>⚠️</span>}
                 </h3>
-                <p className="text-xs text-primary font-semibold mt-0.5">
+                <p className="text-xs text-primary font-semibold mt-0.5 flex items-center gap-2 flex-wrap">
                   {l.admissionNo} • {l.classLevel} {l.stream}
-                  {l.boardingStatus === "BOARDER" && <span className="ml-2 bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded text-[10px]">BOARDER</span>}
+                  {l.boardingStatus === "BOARDER" && <span className="bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded text-[10px]">BOARDER</span>}
+                  
+                  {/* STATUS BADGES */}
+                  {l.status === "SUSPENDED" && <span className="bg-red-100 text-red-700 px-1.5 py-0.5 rounded text-[10px]">SUSPENDED</span>}
+                  {l.status === "TRANSFERRED" && <span className="bg-gray-200 text-gray-700 px-1.5 py-0.5 rounded text-[10px]">TRANSFERRED</span>}
+                  {l.status === "GRADUATED" && <span className="bg-gray-200 text-gray-700 px-1.5 py-0.5 rounded text-[10px]">GRADUATED</span>}
                 </p>
               </div>
             </div>
@@ -110,9 +115,14 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
                   {l.firstName} {l.lastName}
                   {l.medicalAlert && <span className="ml-2 text-red-500 font-bold" title={l.medicalAlert}>⚠️</span>}
                 </td>
-                <td className="px-4 py-3 text-gray-600">
+                <td className="px-4 py-3 text-gray-600 flex items-center gap-2">
                   {l.classLevel} {l.stream}
-                  {l.boardingStatus === "BOARDER" && <span className="ml-2 bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded text-[10px]">BOARDER</span>}
+                  {l.boardingStatus === "BOARDER" && <span className="bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded text-[10px]">BOARDER</span>}
+                  
+                  {/* STATUS BADGES */}
+                  {l.status === "SUSPENDED" && <span className="bg-red-100 text-red-700 px-1.5 py-0.5 rounded text-[10px]">SUSPENDED</span>}
+                  {l.status === "TRANSFERRED" && <span className="bg-gray-200 text-gray-700 px-1.5 py-0.5 rounded text-[10px]">TRANSFERRED</span>}
+                  {l.status === "GRADUATED" && <span className="bg-gray-200 text-gray-700 px-1.5 py-0.5 rounded text-[10px]">GRADUATED</span>}
                 </td>
                 <td className="px-4 py-3">
                   {l.user ? (
@@ -139,7 +149,11 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
         </table>
       </div>
 
-      <BulkActionBar selectedIds={selectedIds} clearSelection={() => setSelectedIds([])} />
+      <BulkActionBar 
+        selectedIds={selectedIds} 
+        allLearners={learners} 
+        clearSelection={() => setSelectedIds([])} 
+      />
     </div>
   );
 }

@@ -8,6 +8,23 @@ export async function bulkPromoteAction(learnerIds: string[], targetClass: strin
   await requireAdmin();
   if (!learnerIds.length || !targetClass) return;
 
+  const currentYear = new Date().getFullYear().toString();
+  
+  let academicYear = await prisma.academicYear.findFirst({ where: { isCurrent: true } });
+  if (!academicYear) {
+    academicYear = await prisma.academicYear.create({ data: { name: currentYear, isCurrent: true } });
+  }
+
+  const learners = await prisma.learnerProfile.findMany({ where: { id: { in: learnerIds } } });
+
+  for (const l of learners) {
+    await prisma.enrollment.upsert({
+      where: { learnerId_academicYearId: { learnerId: l.id, academicYearId: academicYear.id } },
+      update: { classLevel: l.classLevel, stream: l.stream },
+      create: { learnerId: l.id, academicYearId: academicYear.id, classLevel: l.classLevel, stream: l.stream }
+    });
+  }
+
   if (targetClass === "GRADUATE") {
     await prisma.learnerProfile.updateMany({
       where: { id: { in: learnerIds } },
@@ -30,6 +47,18 @@ export async function bulkTransferAction(learnerIds: string[]) {
   await prisma.learnerProfile.updateMany({
     where: { id: { in: learnerIds } },
     data: { status: "TRANSFERRED" },
+  });
+
+  revalidatePath("/admin/learners");
+}
+
+export async function bulkStatusAction(learnerIds: string[], status: string) {
+  await requireAdmin();
+  if (!learnerIds.length || !status) return;
+
+  await prisma.learnerProfile.updateMany({
+    where: { id: { in: learnerIds } },
+    data: { status },
   });
 
   revalidatePath("/admin/learners");

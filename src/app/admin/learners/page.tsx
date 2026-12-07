@@ -5,6 +5,7 @@ import FilterBar from "@/components/admin/FilterBar";
 import PrintMenu from "@/components/admin/PrintMenu";
 import Pagination from "@/components/admin/Pagination";
 import LearnerListClient from "./LearnerListClient";
+import YearSelector from "@/components/admin/YearSelector"; // <--- NEW IMPORT
 import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
@@ -105,21 +106,8 @@ export default async function LearnersListPage({
           </div>
           
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <div className="flex items-center gap-2 bg-white border-2 border-gray-300 rounded-md px-3 py-1.5 shadow-sm">
-              <svg className="w-4 h-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-              <select 
-                defaultValue={selectedYearStr}
-                onChange={(e) => {
-                  const params = new URLSearchParams(searchParams as any);
-                  params.set("year", e.target.value);
-                  window.location.href = `/admin/learners?${params.toString()}`;
-                }}
-                className="text-sm font-bold text-gray-800 outline-none bg-transparent cursor-pointer"
-              >
-                {academicYears.length === 0 && <option value={currentYearStr}>{currentYearStr} (Current)</option>}
-                {academicYears.map(y => <option key={y.id} value={y.name}>{y.name} {y.isCurrent ? "(Current)" : ""}</option>)}
-              </select>
-            </div>
+            {/* USE THE CLIENT COMPONENT HERE */}
+            <YearSelector academicYears={academicYears} selectedYear={selectedYearStr} />
             
             <PrintMenu learners={allLearners} />
             <Link href="/admin/learners/new" className="flex-1 sm:flex-none text-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black transition shadow-sm">
@@ -137,17 +125,12 @@ export default async function LearnersListPage({
       </div>
     );
   } catch (error: any) {
-    // THIS WILL SHOW THE EXACT ERROR ON THE SCREEN INSTEAD OF CRASHING
     return (
       <div className="p-8 max-w-2xl mx-auto bg-white border border-red-200 rounded-lg m-6 shadow-sm">
         <h2 className="text-xl font-bold text-red-600 mb-2">Database Error Caught</h2>
-        <p className="text-sm text-gray-700 mb-4">The server crashed while loading this page. Here is the exact reason:</p>
         <pre className="bg-red-50 text-red-800 p-4 rounded text-xs overflow-auto whitespace-pre-wrap border border-red-100">
           {error.message}
         </pre>
-        <p className="mt-4 text-sm text-gray-600">
-          <strong>What to do:</strong> Take a screenshot of this page or copy the red text above and send it to me. This will tell us exactly which table or column is missing.
-        </p>
       </div>
     );
   }

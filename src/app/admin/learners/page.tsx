@@ -22,7 +22,9 @@ export default async function LearnersListPage({
   const att = searchParams.att || "";
   const dateStr = searchParams.date || "";
   const yearFilter = searchParams.year || "";
-  const statusFilter = searchParams.status || "ACTIVE"; // Default to ACTIVE
+  
+  // Fix: Default to ACTIVE, but if "ALL" is selected, show everything.
+  const statusFilter = searchParams.status === undefined ? "ACTIVE" : searchParams.status;
   
   const currentPage = parseInt(searchParams.page || "1", 10);
   const ITEMS_PER_PAGE = 15;
@@ -42,7 +44,11 @@ export default async function LearnersListPage({
   }
   if (cls) where.classLevel = cls;
   if (sex) where.sex = sex;
-  if (statusFilter) where.status = statusFilter; // Apply Status Filter
+  
+  // Apply status filter ONLY if it's not "ALL"
+  if (statusFilter && statusFilter !== "ALL") {
+    where.status = statusFilter;
+  }
 
   let allLearners = await prisma.learnerProfile.findMany({
     where,

@@ -14,7 +14,7 @@ export default function FilterBar() {
   const [fees, setFees] = useState("");
   const [att, setAtt] = useState("");
   const [date, setDate] = useState("");
-  const [status, setStatus] = useState("ACTIVE"); // Default to active
+  const [status, setStatus] = useState("ACTIVE");
 
   useEffect(() => {
     setQ(searchParams.get("q") || "");
@@ -35,7 +35,9 @@ export default function FilterBar() {
     if (fees) params.set("fees", fees);
     if (att) params.set("att", att);
     if (date) params.set("date", date);
-    if (status) params.set("status", status);
+    
+    // If "ALL" is selected, we don't set the param, so it shows all.
+    if (status && status !== "ALL") params.set("status", status);
 
     router.push(`/admin/learners?${params.toString()}`);
     setIsOpen(false);
@@ -60,7 +62,7 @@ export default function FilterBar() {
   if (searchParams.get("fees") === "owing") activeFilters.push({ label: `Fees: Owing`, key: "fees" });
   if (searchParams.get("att")) activeFilters.push({ label: `Status: ${searchParams.get("att")}`, key: "att" });
   if (searchParams.get("date")) activeFilters.push({ label: `Date: ${searchParams.get("date")}`, key: "date" });
-  if (searchParams.get("status") && searchParams.get("status") !== "ACTIVE") activeFilters.push({ label: `Status: ${searchParams.get("status")}`, key: "status" });
+  if (searchParams.get("status")) activeFilters.push({ label: `Status: ${searchParams.get("status")}`, key: "status" });
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-200 mb-6 overflow-hidden transition-all duration-300">
@@ -116,7 +118,7 @@ export default function FilterBar() {
                 <option value="SUSPENDED">Suspended</option>
                 <option value="TRANSFERRED">Transferred</option>
                 <option value="GRADUATED">Graduated</option>
-                <option value="">All Statuses</option>
+                <option value="ALL">All Statuses</option>
               </select>
             </div>
             <div>

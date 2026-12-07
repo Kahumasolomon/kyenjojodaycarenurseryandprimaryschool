@@ -1,13 +1,12 @@
 import { requireAdmin } from "@/lib/session";
-import GateScannerForm from "@/components/admin/GateScannerForm";
 import { prisma } from "@/lib/db";
+import GateScannerClient from "@/components/admin/GateScannerClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function GateScannerPage() {
   await requireAdmin();
 
-  // Get today's recent logs to display below
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -22,13 +21,15 @@ export default async function GateScannerPage() {
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
         <h1 className="font-serif text-3xl font-bold text-primary text-center">Gate Security Scanner</h1>
-        <p className="text-center text-gray-600 mt-1">Scan learner ID cards here.</p>
+        <p className="text-center text-gray-600 mt-1">Use your phone's camera or enter an ID manually.</p>
       </div>
 
-      <GateScannerForm />
+      {/* This is the new client component */}
+      <GateScannerClient />
 
+      {/* Recent Activity Log */}
       <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
-        <div className="bg-gray-50 px-4 py-2 font-semibold text-sm border-b">Today&apos;s Gate Activity</div>
+        <div className="bg-gray-50 px-4 py-2 font-semibold text-sm border-b">Today's Gate Activity</div>
         {recentLogs.length === 0 ? (
           <p className="p-4 text-sm text-gray-500">No gate activity recorded today.</p>
         ) : (

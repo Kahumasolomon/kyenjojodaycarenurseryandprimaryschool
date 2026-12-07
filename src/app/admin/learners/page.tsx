@@ -79,7 +79,7 @@ export default async function LearnersListPage({
           <PrintMenu learners={learners} />
           <Link 
             href="/admin/learners/new" 
-            className="flex-1 sm:flex-none text-center rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-dark transition shadow-sm"
+            className="flex-1 sm:flex-none text-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black transition shadow-sm"
           >
             + Admit Learner
           </Link>
@@ -118,17 +118,20 @@ export default async function LearnersListPage({
               )}
             </div>
 
-            <div className="flex flex-wrap gap-2 pt-1 border-t items-center">
-              <Link href={`/admin/learners/${l.id}/edit`} className="flex-1 text-center rounded-md bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-100 transition">Edit</Link>
+            {/* ACTION BUTTONS - Compact, uniform style */}
+            <div className="flex flex-wrap gap-2 pt-2 border-t items-center justify-between">
+              <Link href={`/admin/learners/${l.id}/edit`} className="flex-1 text-center rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">Edit</Link>
               
-              {/* PRINT MODAL FOR MOBILE */}
               <div className="flex-1 flex justify-center">
                 <PrintModal title="Learner Form" type="filled" learner={l} buttonStyle="icon" />
               </div>
 
-              <Link href={`/admin/learners/${l.id}/id-card`} className="flex-1 text-center rounded-md bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-600 hover:bg-indigo-100 transition">ID Card</Link>
-              <Link href={`/reports/${l.id}`} className="flex-1 text-center rounded-md bg-green-50 px-3 py-1.5 text-xs font-bold text-green-600 hover:bg-green-100 transition">Report</Link>
-              <DeleteButton id={l.id} />
+              <Link href={`/admin/learners/${l.id}/id-card`} className="flex-1 text-center rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">ID Card</Link>
+              <Link href={`/reports/${l.id}`} className="flex-1 text-center rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">Report</Link>
+              
+              <div className="flex-1 flex justify-center">
+                <DeleteButton id={l.id} />
+              </div>
             </div>
           </div>
         ))}
@@ -172,17 +175,21 @@ export default async function LearnersListPage({
                     </form>
                   )}
                 </td>
-                <td className="px-4 py-3 text-right space-x-2 items-center">
-                  <Link href={`/admin/learners/${l.id}/edit`} className="inline-block rounded-md bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-100 transition">Edit</Link>
+                
+                {/* ACTION BUTTONS - Uniform, clean */}
+                <td className="px-4 py-3 text-right space-x-1.5 items-center">
+                  <Link href={`/admin/learners/${l.id}/edit`} className="inline-block rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">Edit</Link>
                   
-                  {/* PRINT MODAL FOR DESKTOP */}
                   <div className="inline-block">
                     <PrintModal title="Learner Form" type="filled" learner={l} buttonStyle="icon" />
                   </div>
 
-                  <Link href={`/admin/learners/${l.id}/id-card`} className="inline-block rounded-md bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-600 hover:bg-indigo-100 transition">ID Card</Link>
-                  <Link href={`/reports/${l.id}`} className="inline-block rounded-md bg-green-50 px-3 py-1.5 text-xs font-bold text-green-600 hover:bg-green-100 transition">Report</Link>
-                  <DeleteButton id={l.id} />
+                  <Link href={`/admin/learners/${l.id}/id-card`} className="inline-block rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">ID Card</Link>
+                  <Link href={`/reports/${l.id}`} className="inline-block rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">Report</Link>
+                  
+                  <div className="inline-block">
+                    <DeleteButton id={l.id} />
+                  </div>
                 </td>
               </tr>
             ))}

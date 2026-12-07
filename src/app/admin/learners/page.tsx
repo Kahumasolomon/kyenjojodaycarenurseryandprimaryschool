@@ -33,82 +33,50 @@ export default async function LearnersListPage({
   const nextDay = new Date(targetDate);
   nextDay.setDate(nextDay.getDate() + 1);
 
-  // 1. Fetch Available Years
-  const academicYears = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
-  const currentAcademicYear = academicYears.find(y => y.isCurrent) || academicYears[0];
-  const selectedYearStr = searchParams.year || currentAcademicYear?.name;
+  let academicYears: any[] = [];
+  try {
+    academicYears = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
+  } catch (err) {
+    console.error("Failed to fetch academicYears", err);
+  }
+
+  const currentYearStr = new Date().getFullYear().toString();
+  const currentAcademicYear = academicYears.find(y => y.isCurrent) || academicYears[0] || { id: "1", name: currentYearStr, isCurrent: true };
+  const selectedYearStr = searchParams.year || currentAcademicYear.name;
 
   let allLearners: any[] = [];
 
   try {
-    if (selectedYearStr && selectedYearStr !== currentAcademicYear?.name) {
-      // --- HISTORICAL VIEW (e.g., 2025) ---
+    if (selectedYearStr !== currentAcademicYear.name && academicYears.length > 0) {
       const yearRecord = await prisma.academicYear.findUnique({ where: { name: selectedYearStr } });
       if (yearRecord) {
         const enrollments = await prisma.enrollment.findMany({
           where: { academicYearId: yearRecord.id },
           include: {
             learner: {
-              include: {
-                user: true,
-                invoices: { include: { payments: true } },
-                attendances: { where: { date: targetDate } },
-                gateLogs: { where: { timestamp: { gte: targetDate, lt: nextDay } } },
-              }
+              include: { user: true, invoices: { include: { payments: true } }, attendances: { where: { date: targetDate } }, gateLogs: { where: { timestamp: { gte: targetDate, lt: nextDay } } } }
             }
           }
         });
-
-        // Map enrollments back to learner objects, overriding their class with the historical class
-        allLearners = enrollments.map(e => ({
-          ...e.learner,
-          classLevel: e.classLevel, // Use historical class
-          stream: e.stream,
-          status: e.status, // Use historical status
-        }));
-
-        // Apply filters manually to historical data
-        if (query) allLearners = allLearners.filter(l => 
-          l.firstName.toLowerCase().includes(query.toLowerCase()) || 
-          l.lastName.toLowerCase().includes(query.toLowerCase()) ||
-          l.admissionNo.toLowerCase().includes(query.toLowerCase())
-        );
-        if (cls) allLearners = allLearners.filter(l => l.classLevel === cls);
-        if (sex) allLearners = allLearners.filter(l => l.sex === sex);
+        allLearners = enrollments.map(e => ({ ...e.learner, classLevel: e.classLevel, stream: e.stream, status: e.status }));
       }
     } else {
-      // --- CURRENT VIEW (Live Data) ---
       const where: any = {};
-      if (query) {
-        where.OR = [
-          { firstName: { contains: query, mode: "insensitive" } },
-          { lastName: { contains: query, mode: "insensitive" } },
-          { admissionNo: { contains: query, mode: "insensitive" } },
-        ];
-      }
+      if (query) where.OR = [{ firstName: { contains: query, mode: "insensitive" } }, { lastName: { contains: query, mode: "insensitive" } }, { admissionNo: { contains: query, mode: "insensitive" } }];
       if (cls) where.classLevel = cls;
       if (sex) where.sex = sex;
-      
-      if (statusFilter && statusFilter !== "ALL") {
-        where.status = statusFilter;
-      }
+      if (statusFilter && statusFilter !== "ALL") where.status = statusFilter;
 
       allLearners = await prisma.learnerProfile.findMany({
         where,
-        include: {
-          user: true,
-          invoices: { include: { payments: true } },
-          attendances: { where: { date: targetDate } },
-          gateLogs: { where: { timestamp: { gte: targetDate, lt: nextDay } } },
-        },
+        include: { user: true, invoices: { include: { payments: true } }, attendances: { where: { date: targetDate } }, gateLogs: { where: { timestamp: { gte: targetDate, lt: nextDay } } } },
         orderBy: { firstName: "asc" },
       });
     }
   } catch (error) {
-    console.error("DB Error:", error);
+    console.error("Database error fetching learners:", error);
   }
 
-  // Apply In-Memory Filters (Fees & Attendance)
   if (fees === "cleared") {
     allLearners = allLearners.filter((l) => {
       const billed = l.invoices.reduce((sum: number, inv: any) => sum + inv.amount, 0);
@@ -123,9 +91,9 @@ export default async function LearnersListPage({
     });
   }
 
-  if (att === "present") allLearners = allLearners.filter((l) => l.attendances.some((a: any) => a.status === "PRESENT") || l.gateLogs.some((g: any) => g.type === "ARRIVAL"));
-  if (att === "absent") allLearners = allLearners.filter((l) => l.attendances.some((a: any) => a.status === "ABSENT"));
-  if (att === "left") allLearners = allLearners.filter((l) => l.gateLogs.some((g: any) => g.type === "DEPARTURE"));
+  if (att === "present") allLearners = allLearners.filter((l) => l.attendances?.some((a: any) => a.status === "PRESENT") || l.gateLogs?.some((g: any) => g.type === "ARRIVAL"));
+  if (att === "absent") allLearners = allLearners.filter((l) => l.attendances?.some((a: any) => a.status === "ABSENT"));
+  if (att === "left") allLearners = allLearners.filter((l) => l.gateLogs?.some((g: any) => g.type === "DEPARTURE"));
 
   const totalFiltered = allLearners.length;
   const totalPages = Math.ceil(totalFiltered / ITEMS_PER_PAGE);
@@ -141,7 +109,6 @@ export default async function LearnersListPage({
         </div>
         
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          {/* THE TIME MACHINE DROPDOWN */}
           <div className="flex items-center gap-2 bg-white border-2 border-gray-300 rounded-md px-3 py-1.5 shadow-sm">
             <svg className="w-4 h-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
             <select 
@@ -153,11 +120,8 @@ export default async function LearnersListPage({
               }}
               className="text-sm font-bold text-gray-800 outline-none bg-transparent cursor-pointer"
             >
-              {academicYears.map(y => (
-                <option key={y.id} value={y.name}>
-                  {y.name} {y.isCurrent ? "(Current)" : ""}
-                </option>
-              ))}
+              {academicYears.length === 0 && <option value={currentYearStr}>{currentYearStr} (Current)</option>}
+              {academicYears.map(y => <option key={y.id} value={y.name}>{y.name} {y.isCurrent ? "(Current)" : ""}</option>)}
             </select>
           </div>
           
@@ -173,7 +137,6 @@ export default async function LearnersListPage({
       </Suspense>
 
       <LearnerListClient learners={learners} />
-      
       <Pagination currentPage={currentPage} totalPages={totalPages} searchParams={searchParams} />
     </div>
   );

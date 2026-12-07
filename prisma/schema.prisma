@@ -93,7 +93,7 @@ model Complaint {
 
 model AcademicYear {
   id        String   @id @default(cuid())
-  name      String   @unique // e.g., "2024", "2025"
+  name      String   @unique 
   isCurrent Boolean  @default(false)
   enrollments Enrollment[]
 }
@@ -134,10 +134,10 @@ model LearnerProfile {
   admissionNo     String   @unique
   qrToken         String   @unique @default(cuid())
   
-  applicationDate DateTime @default(now()) // NEW
+  applicationDate DateTime @default(now()) 
   admissionDate   DateTime @default(now())
   boardingStatus  String   @default("DAY") 
-  status          String   @default("ACTIVE") // ACTIVE, SUSPENDED, TRANSFERRED, GRADUATED
+  status          String   @default("ACTIVE") 
   medicalAlert    String?  
   house           String?  
 

@@ -35,8 +35,6 @@ export default function FilterBar() {
     if (fees) params.set("fees", fees);
     if (att) params.set("att", att);
     if (date) params.set("date", date);
-    
-    // If "ALL" is selected, we don't set the param, so it shows all.
     if (status && status !== "ALL") params.set("status", status);
 
     router.push(`/admin/learners?${params.toString()}`);
@@ -98,60 +96,38 @@ export default function FilterBar() {
               <label className="block text-xs font-semibold text-gray-600 mb-1">Class</label>
               <select value={cls} onChange={(e) => setCls(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
                 <option value="">All Classes</option>
-                <option value="Daycare">Daycare</option>
-                <option value="Baby Class">Baby Class</option>
-                <option value="Middle Class">Middle Class</option>
-                <option value="Top Class">Top Class</option>
-                <option value="P1">P1</option>
-                <option value="P2">P2</option>
-                <option value="P3">P3</option>
-                <option value="P4">P4</option>
-                <option value="P5">P5</option>
-                <option value="P6">P6</option>
-                <option value="P7">P7</option>
+                <option value="Daycare">Daycare</option><option value="Baby Class">Baby Class</option><option value="Middle Class">Middle Class</option><option value="Top Class">Top Class</option><option value="P1">P1</option><option value="P2">P2</option><option value="P3">P3</option><option value="P4">P4</option><option value="P5">P5</option><option value="P6">P6</option><option value="P7">P7</option>
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-600 mb-1">Status</label>
               <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
-                <option value="ACTIVE">Active</option>
-                <option value="SUSPENDED">Suspended</option>
-                <option value="TRANSFERRED">Transferred</option>
-                <option value="GRADUATED">Graduated</option>
-                <option value="ALL">All Statuses</option>
+                <option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="TRANSFERRED">Transferred</option><option value="GRADUATED">Graduated</option><option value="ALL">All Statuses</option>
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-600 mb-1">Sex</label>
               <select value={sex} onChange={(e) => setSex(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
-                <option value="">All</option>
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
+                <option value="">All</option><option value="Male">Male</option><option value="Female">Female</option>
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-600 mb-1">Fees Status</label>
               <select value={fees} onChange={(e) => setFees(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
-                <option value="">All</option>
-                <option value="cleared">Cleared</option>
-                <option value="owing">Owing Balance</option>
+                <option value="">All</option><option value="cleared">Cleared</option><option value="owing">Owing Balance</option>
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-600 mb-1">Attendance</label>
               <select value={att} onChange={(e) => setAtt(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
-                <option value="">All</option>
-                <option value="present">Present</option>
-                <option value="absent">Absent</option>
-                <option value="left">Departed (Left)</option>
+                <option value="">All</option><option value="present">Present</option><option value="absent">Absent</option><option value="left">Departed</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Date (Attendance)</label>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Date</label>
               <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none" />
             </div>
           </div>
-          
           <div className="flex gap-2 justify-end pt-2">
             <button type="button" onClick={() => setIsOpen(false)} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">Cancel</button>
             <button type="submit" className="rounded-lg bg-primary px-6 py-2 text-sm font-semibold text-white hover:bg-primary-dark transition shadow-sm">Apply Filters</button>

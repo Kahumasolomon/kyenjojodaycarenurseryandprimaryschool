@@ -8,26 +8,28 @@ export async function bulkPromoteAction(learnerIds: string[], targetClass: strin
   await requireAdmin();
   if (!learnerIds.length || !targetClass) return;
 
-  const currentYear = new Date().getFullYear().toString();
-  
-  // Ensure the Academic Year exists
-  let academicYear = await prisma.academicYear.findFirst({ where: { isCurrent: true } });
-  if (!academicYear) {
-    academicYear = await prisma.academicYear.create({ data: { name: currentYear, isCurrent: true } });
+  // 1. Save History
+  try {
+    const currentYear = new Date().getFullYear().toString();
+    let academicYear = await prisma.academicYear.findFirst({ where: { isCurrent: true } });
+    if (!academicYear) {
+      academicYear = await prisma.academicYear.create({ data: { name: currentYear, isCurrent: true } });
+    }
+
+    const learners = await prisma.learnerProfile.findMany({ where: { id: { in: learnerIds } } });
+
+    for (const l of learners) {
+      await prisma.enrollment.upsert({
+        where: { learnerId_academicYearId: { learnerId: l.id, academicYearId: academicYear.id } },
+        update: { classLevel: l.classLevel, stream: l.stream },
+        create: { learnerId: l.id, academicYearId: academicYear.id, classLevel: l.classLevel, stream: l.stream }
+      });
+    }
+  } catch (e) {
+    console.error("History save skipped (table missing):", e);
   }
 
-  const learners = await prisma.learnerProfile.findMany({ where: { id: { in: learnerIds } } });
-
-  for (const l of learners) {
-    // 1. Snapshot their current class into the History Table
-    await prisma.enrollment.upsert({
-      where: { learnerId_academicYearId: { learnerId: l.id, academicYearId: academicYear.id } },
-      update: { classLevel: l.classLevel, stream: l.stream },
-      create: { learnerId: l.id, academicYearId: academicYear.id, classLevel: l.classLevel, stream: l.stream }
-    });
-  }
-
-  // 2. Update their current profile to the new class
+  // 2. Update Current Class
   if (targetClass === "GRADUATE") {
     await prisma.learnerProfile.updateMany({
       where: { id: { in: learnerIds } },

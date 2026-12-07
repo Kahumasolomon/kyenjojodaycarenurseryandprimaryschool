@@ -5,6 +5,7 @@ import FilterBar from "@/components/admin/FilterBar";
 import PrintMenu from "@/components/admin/PrintMenu";
 import Pagination from "@/components/admin/Pagination";
 import LearnerListClient from "./LearnerListClient";
+import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function LearnersListPage({
   const dateStr = searchParams.date || "";
   const yearFilter = searchParams.year || "";
   
-  // Fix: Default to ACTIVE, but if "ALL" is selected, show everything.
+  // Default to ACTIVE, but if "ALL" is selected, show everything.
   const statusFilter = searchParams.status === undefined ? "ACTIVE" : searchParams.status;
   
   const currentPage = parseInt(searchParams.page || "1", 10);
@@ -45,21 +46,42 @@ export default async function LearnersListPage({
   if (cls) where.classLevel = cls;
   if (sex) where.sex = sex;
   
-  // Apply status filter ONLY if it's not "ALL"
   if (statusFilter && statusFilter !== "ALL") {
     where.status = statusFilter;
   }
 
-  let allLearners = await prisma.learnerProfile.findMany({
-    where,
-    include: {
-      user: true,
-      invoices: { include: { payments: true } },
-      attendances: { where: { date: targetDate } },
-      gateLogs: { where: { timestamp: { gte: targetDate, lt: nextDay } } },
-    },
-    orderBy: { firstName: "asc" },
-  });
+  let allLearners: any[] = [];
+  let years: any[] = [];
+
+  try {
+    // 1. Fetch Learners Safely
+    allLearners = await prisma.learnerProfile.findMany({
+      where,
+      include: {
+        user: true,
+        invoices: { include: { payments: true } },
+        attendances: { where: { date: targetDate } },
+        gateLogs: { where: { timestamp: { gte: targetDate, lt: nextDay } } },
+      },
+      orderBy: { firstName: "asc" },
+    });
+
+    // 2. Fetch Academic Years Safely (Prevents crash if table is missing)
+    years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
+
+  } catch (error) {
+    console.error("Database Error:", error);
+    return (
+      <div className="p-10 text-center bg-white rounded-lg border border-red-200 m-6 max-w-2xl mx-auto">
+        <h2 className="text-xl font-bold text-red-600 mb-2">Database Error</h2>
+        <p className="text-sm text-gray-700">
+          The system could not load learners. This usually means the database is missing the latest tables (like AcademicYear).
+          <br /><br />
+          <strong>Fix:</strong> Go to your Command Prompt and run <code className="bg-gray-100 px-1">pnpm db:push</code> again, then refresh this page.
+        </p>
+      </div>
+    );
+  }
 
   if (yearFilter) {
     const enrollments = await prisma.enrollment.findMany({
@@ -71,28 +93,26 @@ export default async function LearnersListPage({
 
   if (fees === "cleared") {
     allLearners = allLearners.filter((l) => {
-      const billed = l.invoices.reduce((sum, inv) => sum + inv.amount, 0);
-      const paid = l.invoices.reduce((sum, inv) => sum + inv.payments.reduce((s, p) => s + p.amount, 0), 0);
+      const billed = l.invoices.reduce((sum: number, inv: any) => sum + inv.amount, 0);
+      const paid = l.invoices.reduce((sum: number, inv: any) => sum + inv.payments.reduce((s: number, p: any) => s + p.amount, 0), 0);
       return billed > 0 && billed <= paid;
     });
   } else if (fees === "owing") {
     allLearners = allLearners.filter((l) => {
-      const billed = l.invoices.reduce((sum, inv) => sum + inv.amount, 0);
-      const paid = l.invoices.reduce((sum, inv) => sum + inv.payments.reduce((s, p) => s + p.amount, 0), 0);
+      const billed = l.invoices.reduce((sum: number, inv: any) => sum + inv.amount, 0);
+      const paid = l.invoices.reduce((sum: number, inv: any) => sum + inv.payments.reduce((s: number, p: any) => s + p.amount, 0), 0);
       return billed > paid;
     });
   }
 
-  if (att === "present") allLearners = allLearners.filter((l) => l.attendances.some((a) => a.status === "PRESENT") || l.gateLogs.some((g) => g.type === "ARRIVAL"));
-  if (att === "absent") allLearners = allLearners.filter((l) => l.attendances.some((a) => a.status === "ABSENT"));
-  if (att === "left") allLearners = allLearners.filter((l) => l.gateLogs.some((g) => g.type === "DEPARTURE"));
+  if (att === "present") allLearners = allLearners.filter((l) => l.attendances.some((a: any) => a.status === "PRESENT") || l.gateLogs.some((g: any) => g.type === "ARRIVAL"));
+  if (att === "absent") allLearners = allLearners.filter((l) => l.attendances.some((a: any) => a.status === "ABSENT"));
+  if (att === "left") allLearners = allLearners.filter((l) => l.gateLogs.some((g: any) => g.type === "DEPARTURE"));
 
   const totalFiltered = allLearners.length;
   const totalPages = Math.ceil(totalFiltered / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const learners = allLearners.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-
-  const years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -125,8 +145,13 @@ export default async function LearnersListPage({
         </div>
       </div>
 
-      <FilterBar />
+      {/* SUSPENSE BOUNDARY TO PREVENT SEARCHPARAMS CRASH */}
+      <Suspense fallback={<div className="p-4 text-center text-gray-500 text-sm mb-6">Loading filters...</div>}>
+        <FilterBar />
+      </Suspense>
+
       <LearnerListClient learners={learners} />
+      
       <Pagination currentPage={currentPage} totalPages={totalPages} searchParams={searchParams} />
     </div>
   );

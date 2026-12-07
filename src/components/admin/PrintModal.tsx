@@ -35,7 +35,7 @@ export default function PrintModal({
           scale: 2, 
           useCORS: true, 
           letterRendering: true,
-          backgroundColor: '#ffffff' // Forces white background
+          backgroundColor: '#ffffff'
         },
         jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
       };
@@ -52,6 +52,7 @@ export default function PrintModal({
   };
 
   const dob = learner?.dateOfBirth ? new Date(learner.dateOfBirth).toLocaleDateString() : "";
+  const printDate = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
     <>
@@ -104,11 +105,10 @@ export default function PrintModal({
           <div className="flex-1 overflow-y-auto p-4 sm:p-8 flex justify-center">
             <div className="bg-white shadow-xl w-full max-w-[210mm] min-h-[297mm] relative overflow-hidden">
               
-              {/* PDF CONTENT (Using Inline Styles for Colors) */}
-              <div ref={documentRef} className="p-8 sm:p-12 bg-white text-sm font-sans h-full">
+              <div ref={documentRef} className="p-8 sm:p-12 bg-white text-sm font-sans h-full flex flex-col">
                 
                 {/* HEADER */}
-                <div className="flex items-center justify-between border-b-4 pb-4 mb-6" style={{ borderColor: '#1E40AF' }}>
+                <div className="flex items-center justify-between border-b-4 pb-4 mb-6 shrink-0" style={{ borderColor: '#1E40AF' }}>
                   <img src="/logo.png" alt="Logo" className="h-20 w-auto object-contain" />
                   <div className="text-center flex-1 px-4">
                     <h1 className="text-2xl font-serif font-bold uppercase leading-tight" style={{ color: '#1E40AF' }}>Kyenjojo Daycare Nursery and Primary School</h1>
@@ -117,26 +117,28 @@ export default function PrintModal({
                     <h2 className="mt-2 text-xs font-bold border px-3 py-1 inline-block" style={{ borderColor: '#1E40AF', color: '#1E40AF' }}>{title.toUpperCase()}</h2>
                   </div>
                   
-                  {/* PHOTO FIX: exact dimensions and object-fit */}
-                  <div className="w-[80px] h-[96px] border border-gray-400 overflow-hidden flex-shrink-0">
-                    {learner?.photoUrl ? (
-                      <img 
-                        src={learner.photoUrl} 
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
-                        alt="Passport" 
-                        crossOrigin="anonymous"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-center text-[8px] text-gray-400">
-                        Affix Photo<br/>Here
-                      </div>
-                    )}
-                  </div>
+                  {/* PHOTO (Only shows for individual forms) */}
+                  {(type === "blank" || type === "filled") && (
+                    <div className="w-[80px] h-[96px] border border-gray-400 overflow-hidden flex-shrink-0">
+                      {learner?.photoUrl ? (
+                        <img 
+                          src={learner.photoUrl} 
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                          alt="Passport" 
+                          crossOrigin="anonymous"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-center text-[8px] text-gray-400">
+                          Affix Photo<br/>Here
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
-                {/* FORM CONTENT */}
+                {/* FORM CONTENT (Blank or Filled) */}
                 {(type === "blank" || type === "filled") && (
-                  <div className="space-y-4 text-gray-800">
+                  <div className="space-y-4 text-gray-800 flex-1">
                     <div>
                       <h3 className="font-bold bg-gray-100 p-1 border border-gray-300 mb-2 text-xs">1. LEARNER BIO DATA</h3>
                       <div className="grid grid-cols-2 gap-4">
@@ -191,41 +193,52 @@ export default function PrintModal({
                   </div>
                 )}
 
+                {/* LIST CONTENT */}
                 {type === "list" && (
-                  <table className="w-full text-left border-collapse mt-4">
-                    <thead>
-                      <tr className="bg-gray-100">
-                        <th className="border border-gray-400 px-3 py-2 text-xs">Adm No</th>
-                        <th className="border border-gray-400 px-3 py-2 text-xs">Name</th>
-                        <th className="border border-gray-400 px-3 py-2 text-xs">Class</th>
-                        <th className="border border-gray-400 px-3 py-2 text-xs">Sex</th>
-                        <th className="border border-gray-400 px-3 py-2 text-xs">Fee Balance</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {learners?.map((l) => {
-                        const billed = l.invoices.reduce((s: number, i: any) => s + i.amount, 0);
-                        const paid = l.invoices.reduce((s: number, i: any) => s + i.payments.reduce((ps: number, p: any) => ps + p.amount, 0), 0);
-                        const bal = billed - paid;
-                        return (
-                          <tr key={l.id}>
-                            <td className="border border-gray-400 px-3 py-1 text-xs">{l.admissionNo}</td>
-                            <td className="border border-gray-400 px-3 py-1 text-xs">{l.firstName} {l.lastName}</td>
-                            <td className="border border-gray-400 px-3 py-1 text-xs">{l.classLevel} {l.stream || ""}</td>
-                            <td className="border border-gray-400 px-3 py-1 text-xs">{l.sex || "-"}</td>
-                            <td className="border border-gray-400 px-3 py-1 text-xs">{bal > 0 ? `${bal.toLocaleString()} UGX` : "Cleared"}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                  <div className="flex-1">
+                    <table className="w-full text-left border-collapse mt-2">
+                      <thead>
+                        <tr className="bg-gray-100">
+                          <th className="border border-gray-400 px-3 py-2 text-xs font-bold" style={{ color: '#1E40AF' }}>Adm No</th>
+                          <th className="border border-gray-400 px-3 py-2 text-xs font-bold" style={{ color: '#1E40AF' }}>Name</th>
+                          <th className="border border-gray-400 px-3 py-2 text-xs font-bold" style={{ color: '#1E40AF' }}>Class</th>
+                          <th className="border border-gray-400 px-3 py-2 text-xs font-bold" style={{ color: '#1E40AF' }}>Sex</th>
+                          <th className="border border-gray-400 px-3 py-2 text-xs font-bold" style={{ color: '#1E40AF' }}>Fee Balance</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {learners?.map((l) => {
+                          const billed = l.invoices.reduce((s: number, i: any) => s + i.amount, 0);
+                          const paid = l.invoices.reduce((s: number, i: any) => s + i.payments.reduce((ps: number, p: any) => ps + p.amount, 0), 0);
+                          const bal = billed - paid;
+                          return (
+                            <tr key={l.id}>
+                              <td className="border border-gray-400 px-3 py-1.5 text-xs">{l.admissionNo}</td>
+                              <td className="border border-gray-400 px-3 py-1.5 text-xs">{l.firstName} {l.lastName}</td>
+                              <td className="border border-gray-400 px-3 py-1.5 text-xs">{l.classLevel} {l.stream || ""}</td>
+                              <td className="border border-gray-400 px-3 py-1.5 text-xs">{l.sex || "-"}</td>
+                              <td className="border border-gray-400 px-3 py-1.5 text-xs font-semibold" style={{ color: bal > 0 ? '#dc2626' : '#16a34a' }}>
+                                {bal > 0 ? `${bal.toLocaleString()} UGX` : "Cleared"}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                    <div className="mt-4 text-right text-xs text-gray-500 italic">
+                      Total Learners: {learners?.length} | Printed on: {printDate}
+                    </div>
+                  </div>
                 )}
 
-                <div className="mt-16 flex justify-between items-end pt-8">
-                  <div className="text-center w-48">
-                    <div className="border-t border-gray-500 mb-1"></div>
-                    <p className="font-semibold text-[10px]">Parent / Guardian Signature</p>
-                  </div>
+                {/* SIGNATURES - CONDITIONAL LOGIC */}
+                <div className={`mt-12 flex ${type === "list" ? "justify-end" : "justify-between"} items-end pt-8 shrink-0`}>
+                  {(type === "blank" || type === "filled") && (
+                    <div className="text-center w-48">
+                      <div className="border-t border-gray-500 mb-1"></div>
+                      <p className="font-semibold text-[10px]">Parent / Guardian Signature</p>
+                    </div>
+                  )}
                   <div className="text-center w-48">
                     <div className="border-t border-gray-500 mb-1"></div>
                     <p className="font-semibold text-[10px]">Head Teacher's Signature & Stamp</p>

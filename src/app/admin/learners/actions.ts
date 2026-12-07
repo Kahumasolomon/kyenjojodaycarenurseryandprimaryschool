@@ -40,8 +40,15 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
   const dobRaw = String(formData.get("dateOfBirth") || "");
   const dateOfBirth = dobRaw ? new Date(dobRaw) : null;
 
+  const admissionDateRaw = String(formData.get("admissionDate") || "");
+  const admissionDate = admissionDateRaw ? new Date(admissionDateRaw) : new Date();
+
   const data = {
-    admissionNo, firstName, lastName, classLevel, photoUrl, dateOfBirth,
+    admissionNo, firstName, lastName, classLevel, photoUrl, dateOfBirth, admissionDate,
+    boardingStatus: String(formData.get("boardingStatus") || "DAY"),
+    status: String(formData.get("status") || "ACTIVE"),
+    medicalAlert: String(formData.get("medicalAlert") || ""),
+    house: String(formData.get("house") || ""),
     middleName: String(formData.get("middleName") || ""),
     sex: String(formData.get("sex") || ""),
     religion: String(formData.get("religion") || ""),
@@ -109,8 +116,15 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
   const dobRaw = String(formData.get("dateOfBirth") || "");
   const dateOfBirth = dobRaw ? new Date(dobRaw) : null;
 
+  const admissionDateRaw = String(formData.get("admissionDate") || "");
+  const admissionDate = admissionDateRaw ? new Date(admissionDateRaw) : new Date();
+
   const data = {
-    firstName, lastName, photoUrl, dateOfBirth,
+    firstName, lastName, photoUrl, dateOfBirth, admissionDate,
+    boardingStatus: String(formData.get("boardingStatus") || "DAY"),
+    status: String(formData.get("status") || "ACTIVE"),
+    medicalAlert: String(formData.get("medicalAlert") || ""),
+    house: String(formData.get("house") || ""),
     admissionNo: String(formData.get("admissionNo") || ""),
     classLevel: String(formData.get("classLevel") || ""),
     middleName: String(formData.get("middleName") || ""),

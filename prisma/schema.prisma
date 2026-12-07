@@ -113,6 +113,13 @@ model LearnerProfile {
   admissionNo     String   @unique
   qrToken         String   @unique @default(cuid())
   
+  // New Fields Added
+  admissionDate   DateTime @default(now())
+  boardingStatus  String   @default("DAY") // "DAY" or "BOARDER"
+  status          String   @default("ACTIVE") // "ACTIVE", "GRADUATED", "TRANSFERRED"
+  medicalAlert    String?  
+  house           String?  
+
   // Bio & Photo
   photoUrl        String?
   firstName       String

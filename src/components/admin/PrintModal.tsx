@@ -52,11 +52,10 @@ export default function PrintModal({
   };
 
   const dob = learner?.dateOfBirth ? new Date(learner.dateOfBirth).toLocaleDateString() : "";
-  const printDate = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const admDate = learner?.admissionDate ? new Date(learner.admissionDate).toLocaleDateString() : "";
 
   return (
     <>
-      {/* TRIGGER BUTTONS */}
       {buttonStyle === "icon" ? (
         <button 
           onClick={() => setIsOpen(true)}
@@ -75,27 +74,16 @@ export default function PrintModal({
         </button>
       )}
 
-      {/* THE PREVIEW MODAL */}
       {isOpen && (
         <div className="fixed inset-0 z-[100] flex flex-col bg-gray-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-          
           <div className="flex items-center justify-between bg-white px-4 py-3 shadow-sm border-b">
             <div>
               <h2 className="text-lg font-bold text-gray-800">{title}</h2>
               <p className="text-xs text-gray-500">Preview and download as PDF</p>
             </div>
             <div className="flex items-center gap-3">
-              <button 
-                onClick={() => setIsOpen(false)}
-                className="rounded-md px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 transition"
-              >
-                Cancel
-              </button>
-              <button 
-                onClick={handleDownload}
-                disabled={isGenerating}
-                className="flex items-center gap-2 rounded-md bg-gray-900 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-black transition disabled:opacity-50"
-              >
+              <button onClick={() => setIsOpen(false)} className="rounded-md px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">Cancel</button>
+              <button onClick={handleDownload} disabled={isGenerating} className="flex items-center gap-2 rounded-md bg-gray-900 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-black transition disabled:opacity-50">
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                 {isGenerating ? "Saving..." : "Download PDF"}
               </button>
@@ -104,7 +92,6 @@ export default function PrintModal({
 
           <div className="flex-1 overflow-y-auto p-4 sm:p-8 flex justify-center">
             <div className="bg-white shadow-xl w-full max-w-[210mm] min-h-[297mm] relative overflow-hidden">
-              
               <div ref={documentRef} className="p-8 sm:p-12 bg-white text-sm font-sans h-full flex flex-col">
                 
                 {/* HEADER */}
@@ -116,34 +103,26 @@ export default function PrintModal({
                     <p className="text-xs font-semibold italic mt-1" style={{ color: '#A21CAF' }}>"Education is an investment"</p>
                     <h2 className="mt-2 text-xs font-bold border px-3 py-1 inline-block" style={{ borderColor: '#1E40AF', color: '#1E40AF' }}>{title.toUpperCase()}</h2>
                   </div>
-                  
-                  {/* PHOTO (Only shows for individual forms) */}
                   {(type === "blank" || type === "filled") && (
                     <div className="w-[80px] h-[96px] border border-gray-400 overflow-hidden flex-shrink-0">
                       {learner?.photoUrl ? (
-                        <img 
-                          src={learner.photoUrl} 
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
-                          alt="Passport" 
-                          crossOrigin="anonymous"
-                        />
+                        <img src={learner.photoUrl} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="Passport" crossOrigin="anonymous" />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-center text-[8px] text-gray-400">
-                          Affix Photo<br/>Here
-                        </div>
+                        <div className="w-full h-full flex items-center justify-center text-center text-[8px] text-gray-400">Affix Photo<br/>Here</div>
                       )}
                     </div>
                   )}
                 </div>
 
-                {/* FORM CONTENT (Blank or Filled) */}
                 {(type === "blank" || type === "filled") && (
                   <div className="space-y-4 text-gray-800 flex-1">
                     <div>
                       <h3 className="font-bold bg-gray-100 p-1 border border-gray-300 mb-2 text-xs">1. LEARNER BIO DATA</h3>
                       <div className="grid grid-cols-2 gap-4">
                         <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Admission No:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.admissionNo || ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Admission Date:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{admDate}</span></div>
                         <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Class:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner ? `${learner.classLevel} ${learner.stream || ""}` : ""}</span></div>
+                        <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Boarding:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.boardingStatus || "DAY"}</span></div>
                         <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">First Name:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.firstName || ""}</span></div>
                         <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Middle Name:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.middleName || ""}</span></div>
                         <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Last Name:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.lastName || ""}</span></div>
@@ -177,6 +156,12 @@ export default function PrintModal({
                         <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Emergency Name:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.emergencyName || ""}</span></div>
                         <div className="flex items-end"><span className="w-28 font-semibold text-[11px]">Emergency Phone:</span> <span className="border-b border-gray-500 flex-1 pb-1 font-medium">{learner?.emergencyPhone || ""}</span></div>
                       </div>
+                      {learner?.medicalAlert && (
+                        <div className="mt-2 flex items-center gap-2 p-2 bg-red-50 border border-red-200 rounded">
+                          <span className="font-bold text-[11px] text-red-600 uppercase">Medical Alert:</span>
+                          <span className="font-bold text-[11px] text-red-700">{learner.medicalAlert}</span>
+                        </div>
+                      )}
                     </div>
 
                     <div>
@@ -193,7 +178,6 @@ export default function PrintModal({
                   </div>
                 )}
 
-                {/* LIST CONTENT */}
                 {type === "list" && (
                   <div className="flex-1">
                     <table className="w-full text-left border-collapse mt-2">
@@ -202,7 +186,7 @@ export default function PrintModal({
                           <th className="border border-gray-400 px-3 py-2 text-xs font-bold" style={{ color: '#1E40AF' }}>Adm No</th>
                           <th className="border border-gray-400 px-3 py-2 text-xs font-bold" style={{ color: '#1E40AF' }}>Name</th>
                           <th className="border border-gray-400 px-3 py-2 text-xs font-bold" style={{ color: '#1E40AF' }}>Class</th>
-                          <th className="border border-gray-400 px-3 py-2 text-xs font-bold" style={{ color: '#1E40AF' }}>Sex</th>
+                          <th className="border border-gray-400 px-3 py-2 text-xs font-bold" style={{ color: '#1E40AF' }}>Status</th>
                           <th className="border border-gray-400 px-3 py-2 text-xs font-bold" style={{ color: '#1E40AF' }}>Fee Balance</th>
                         </tr>
                       </thead>
@@ -216,7 +200,7 @@ export default function PrintModal({
                               <td className="border border-gray-400 px-3 py-1.5 text-xs">{l.admissionNo}</td>
                               <td className="border border-gray-400 px-3 py-1.5 text-xs">{l.firstName} {l.lastName}</td>
                               <td className="border border-gray-400 px-3 py-1.5 text-xs">{l.classLevel} {l.stream || ""}</td>
-                              <td className="border border-gray-400 px-3 py-1.5 text-xs">{l.sex || "-"}</td>
+                              <td className="border border-gray-400 px-3 py-1.5 text-xs">{l.boardingStatus === "BOARDER" ? "Boarder" : "Day"}</td>
                               <td className="border border-gray-400 px-3 py-1.5 text-xs font-semibold" style={{ color: bal > 0 ? '#dc2626' : '#16a34a' }}>
                                 {bal > 0 ? `${bal.toLocaleString()} UGX` : "Cleared"}
                               </td>
@@ -225,13 +209,9 @@ export default function PrintModal({
                         })}
                       </tbody>
                     </table>
-                    <div className="mt-4 text-right text-xs text-gray-500 italic">
-                      Total Learners: {learners?.length} | Printed on: {printDate}
-                    </div>
                   </div>
                 )}
 
-                {/* SIGNATURES - CONDITIONAL LOGIC */}
                 <div className={`mt-12 flex ${type === "list" ? "justify-end" : "justify-between"} items-end pt-8 shrink-0`}>
                   {(type === "blank" || type === "filled") && (
                     <div className="text-center w-48">
@@ -244,7 +224,6 @@ export default function PrintModal({
                     <p className="font-semibold text-[10px]">Head Teacher's Signature & Stamp</p>
                   </div>
                 </div>
-
               </div>
             </div>
           </div>

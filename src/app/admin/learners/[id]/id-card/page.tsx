@@ -25,67 +25,84 @@ export default async function LearnerIDCardPage({ params }: { params: { id: stri
         <IDCardDownloader learnerName={`${learner.firstName}_${learner.lastName}`} />
       </div>
 
-      {/* ID CARD DESIGN - Using strict Table Layout to prevent text cut-off */}
+      {/* ID CARD DESIGN - Pure Table Layout for 100% PDF Accuracy */}
       <div 
         id="id-card-element"
-        className="bg-white shadow-2xl overflow-hidden relative"
+        className="bg-white shadow-2xl overflow-hidden"
         style={{ width: '340px', height: '214px', borderRadius: '12px', border: '1px solid #e5e7eb' }}
       >
-        <table className="w-full h-full border-collapse">
+        <table style={{ width: '100%', height: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
           <tbody>
             {/* Header */}
             <tr>
-              <td colSpan={2} className="bg-primary text-white p-2">
-                <div className="flex items-center gap-2">
-                  <div className="bg-white rounded-full p-0.5 flex items-center justify-center shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <img src="/logo.png" alt="Logo" className="w-full h-full object-contain rounded-full" crossOrigin="anonymous" />
-                  </div>
-                  <div className="leading-tight">
-                    <h1 className="text-[10px] font-bold uppercase tracking-wide">Kyenjojo Daycare & Nursery</h1>
-                    <p className="text-[7px] text-accent-light">Education is an investment</p>
-                  </div>
-                </div>
+              <td colSpan={3} style={{ backgroundColor: '#1E40AF', padding: '8px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <tbody>
+                    <tr>
+                      <td style={{ width: '40px', verticalAlign: 'middle' }}>
+                        <div style={{ width: '36px', height: '36px', backgroundColor: '#ffffff', borderRadius: '50%', padding: '2px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <img src="/logo.png" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '50%' }} crossOrigin="anonymous" />
+                        </div>
+                      </td>
+                      <td style={{ verticalAlign: 'middle', paddingLeft: '8px' }}>
+                        <h1 style={{ fontSize: '11px', fontWeight: 'bold', color: '#ffffff', margin: 0, textTransform: 'uppercase' }}>Kyenjojo Daycare & Nursery</h1>
+                        <p style={{ fontSize: '7px', color: '#F0ABFC', margin: 0, marginTop: '2px' }}>Education is an investment</p>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </td>
             </tr>
+            
             {/* Body */}
             <tr>
-              <td className="p-2 align-top" style={{ width: '80px' }}>
-                <div className="bg-gray-100 border border-gray-200 rounded-lg overflow-hidden" style={{ width: '70px', height: '85px' }}>
+              {/* Photo Column */}
+              <td style={{ width: '80px', padding: '8px', verticalAlign: 'top' }}>
+                <div style={{ width: '70px', height: '85px', backgroundColor: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '8px', overflow: 'hidden' }}>
                   {learner.photoUrl ? (
-                    <img src={learner.photoUrl} alt="Photo" className="w-full h-full object-cover object-top" crossOrigin="anonymous" />
+                    <img src={learner.photoUrl} alt="Photo" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }} crossOrigin="anonymous" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-[7px] text-gray-400 text-center p-1">No Photo</div>
+                    <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '7px', color: '#9ca3af' }}>No Photo</div>
                   )}
                 </div>
               </td>
-              <td className="p-2 align-top">
-                <div className="flex flex-col h-full justify-center">
-                  <h2 className="text-[11px] font-bold text-gray-900 leading-tight uppercase break-words line-clamp-2">
-                    {learner.firstName} {learner.lastName}
-                  </h2>
-                  <div className="text-[8px] text-gray-600 mt-1 space-y-0.5">
-                    <p><strong>Adm No:</strong> {learner.admissionNo}</p>
-                    <p><strong>Class:</strong> {learner.classLevel} {learner.stream || ""}</p>
-                    <p><strong>Status:</strong> {learner.boardingStatus === "BOARDER" ? "Boarder" : "Day Scholar"}</p>
-                  </div>
+              
+              {/* Details Column */}
+              <td style={{ padding: '8px', verticalAlign: 'middle' }}>
+                <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#111827', lineHeight: '1.2', wordWrap: 'break-word', textTransform: 'uppercase' }}>
+                  {learner.firstName} {learner.lastName}
+                </div>
+                <div style={{ fontSize: '8.5px', color: '#4b5563', marginTop: '4px', lineHeight: '1.4' }}>
+                  <div><strong>Adm No:</strong> {learner.admissionNo}</div>
+                  <div><strong>Class:</strong> {learner.classLevel} {learner.stream || ""}</div>
+                  <div><strong>Status:</strong> {learner.boardingStatus === "BOARDER" ? "Boarder" : "Day Scholar"}</div>
                 </div>
               </td>
-              <td className="p-2 align-middle text-center" style={{ width: '80px' }}>
-                <img src={qrDataUrl} alt="QR" className="w-[65px] h-[65px] mx-auto" crossOrigin="anonymous" />
-                <p className="text-[6px] text-gray-500 mt-1">Scan to Verify</p>
+
+              {/* QR Column */}
+              <td style={{ width: '80px', padding: '8px', verticalAlign: 'middle', textAlign: 'center' }}>
+                <img src={qrDataUrl} alt="QR" style={{ width: '65px', height: '65px', margin: '0 auto' }} crossOrigin="anonymous" />
+                <p style={{ fontSize: '6px', color: '#6b7280', margin: 0, marginTop: '2px' }}>Scan to Verify</p>
               </td>
             </tr>
+            
             {/* Footer */}
             <tr>
-              <td colSpan={3} className="bg-gray-50 border-t border-gray-200 p-2 align-bottom">
-                <div className="flex justify-between items-end">
-                  <div>
-                    <p className="text-[7px] text-gray-600 font-semibold">Contact Us:</p>
-                    <p className="text-[6.5px] text-gray-500">0783763036 / 0780448005</p>
-                    <p className="text-[6.5px] text-gray-500">info@kyenjojodaycare.online</p>
-                  </div>
-                  <p className="text-[6px] text-gray-400 font-bold">LC-2026</p>
-                </div>
+              <td colSpan={3} style={{ backgroundColor: '#f9fafb', borderTop: '1px solid #e5e7eb', padding: '8px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <p style={{ fontSize: '7px', fontWeight: 'bold', color: '#4b5563', margin: 0 }}>Contact Us:</p>
+                        <p style={{ fontSize: '6.5px', color: '#6b7280', margin: 0, marginTop: '1px' }}>0783763036 / 0780448005</p>
+                        <p style={{ fontSize: '6.5px', color: '#6b7280', margin: 0 }}>info@kyenjojodaycare.online</p>
+                      </td>
+                      <td style={{ textAlign: 'right', verticalAlign: 'bottom' }}>
+                        <p style={{ fontSize: '6.5px', color: '#9ca3af', fontWeight: 'bold', margin: 0 }}>LC-2026</p>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </td>
             </tr>
           </tbody>

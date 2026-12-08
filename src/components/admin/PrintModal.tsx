@@ -31,13 +31,7 @@ export default function PrintModal({
         margin:       10, 
         filename:     `${title.replace(/\s+/g, '_')}.pdf`,
         image:        { type: 'jpeg', quality: 0.98 },
-        html2canvas:  { 
-          scale: 2, 
-          useCORS: true, 
-          allowTaint: true, 
-          letterRendering: true, 
-          backgroundColor: '#ffffff' 
-        },
+        html2canvas:  { scale: 2, useCORS: true, allowTaint: true, letterRendering: true, backgroundColor: '#ffffff' },
         jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
         pagebreak:    { mode: ['avoid-all', 'css'] }
       };
@@ -98,7 +92,7 @@ export default function PrintModal({
               
               <div ref={documentRef} className="bg-white text-black font-sans w-full text-xs">
                 
-                {/* HEADER - Forced Image Sizes */}
+                {/* HEADER */}
                 <table className="w-full border-collapse border-b-4 pb-4 mb-4" style={{ borderBottomColor: '#1E40AF' }}>
                   <tbody>
                     <tr>

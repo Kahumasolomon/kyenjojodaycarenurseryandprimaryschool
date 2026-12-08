@@ -30,18 +30,18 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
               <input type="checkbox" checked={selectedIds.includes(l.id)} onChange={() => toggleOne(l.id)} className="w-5 h-5 text-primary rounded border-gray-300 focus:ring-primary shrink-0" />
               
               {/* CLICKABLE MOBILE AREA */}
-              <Link href={`/admin/learners/${l.id}`} className="flex items-center gap-3 flex-1 min-w-0">
+              <Link href={`/admin/learners/${l.id}`} className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
                 {l.photoUrl ? (
                   <img src={l.photoUrl} alt="Photo" className="h-12 w-12 rounded-full object-cover border shrink-0" />
                 ) : (
                   <div className="h-12 w-12 rounded-full bg-gray-100 border flex items-center justify-center text-xs text-gray-400 shrink-0">No Img</div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-gray-800 text-base leading-tight truncate hover:text-accent transition">
+                  <h3 className="font-bold text-gray-800 text-base leading-tight truncate">
                     {l.firstName} {l.lastName}
                     {l.medicalAlert && <span className="ml-2 text-red-500 font-bold" title={l.medicalAlert}>⚠️</span>}
                   </h3>
-                  <p className="text-xs text-primary font-semibold mt-0.5 flex items-center gap-2 flex-wrap hover:text-accent transition">
+                  <p className="text-xs text-primary font-semibold mt-0.5 flex items-center gap-2 flex-wrap">
                     {l.admissionNo} • {l.classLevel} {l.stream}
                     {l.boardingStatus === "BOARDER" && <span className="bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded text-[10px]">BOARDER</span>}
                   </p>
@@ -107,7 +107,7 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
                 
                 {/* CLICKABLE DESKTOP PHOTO */}
                 <td className="px-4 py-2">
-                  <Link href={`/admin/learners/${l.id}`} title="View Full Profile">
+                  <Link href={`/admin/learners/${l.id}`} className="cursor-pointer block">
                     {l.photoUrl ? (
                       <img src={l.photoUrl} alt="Photo" className="h-9 w-9 rounded-full object-cover border hover:opacity-70 hover:scale-105 transition-all" />
                     ) : (
@@ -118,14 +118,14 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
                 
                 {/* CLICKABLE DESKTOP ADM NO */}
                 <td className="px-4 py-3 font-bold text-primary">
-                  <Link href={`/admin/learners/${l.id}`} className="hover:underline hover:text-accent transition">
+                  <Link href={`/admin/learners/${l.id}`} className="cursor-pointer hover:underline hover:text-accent transition">
                     {l.admissionNo}
                   </Link>
                 </td>
                 
                 {/* CLICKABLE DESKTOP NAME */}
                 <td className="px-4 py-3 font-medium text-gray-800">
-                  <Link href={`/admin/learners/${l.id}`} className="hover:underline hover:text-accent transition">
+                  <Link href={`/admin/learners/${l.id}`} className="cursor-pointer hover:underline hover:text-accent transition">
                     {l.firstName} {l.lastName}
                   </Link>
                   {l.medicalAlert && <span className="ml-2 text-red-500 font-bold" title={l.medicalAlert}>⚠️</span>}

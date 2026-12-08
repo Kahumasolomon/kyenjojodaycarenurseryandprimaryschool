@@ -7,9 +7,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ==========================================
-// ENUMS
-// ==========================================
 enum Role {
   ADMIN
   TEACHER
@@ -17,9 +14,6 @@ enum Role {
   LEARNER
 }
 
-// ==========================================
-// USER & AUTHENTICATION
-// ==========================================
 model User {
   id           String    @id @default(cuid())
   email        String    @unique
@@ -54,9 +48,6 @@ model Session {
   @@index([expiresAt])
 }
 
-// ==========================================
-// NOTIFICATIONS & COMMUNICATIONS
-// ==========================================
 model Notification {
   id        String   @id @default(cuid())
   userId    String
@@ -100,12 +91,9 @@ model Complaint {
   @@index([parentId])
 }
 
-// ==========================================
-// ACADEMIC STRUCTURE & HISTORY
-// ==========================================
 model AcademicYear {
   id        String   @id @default(cuid())
-  name      String   @unique // e.g., "2024", "2025", "2026"
+  name      String   @unique 
   isCurrent Boolean  @default(false)
   enrollments Enrollment[]
 }
@@ -124,9 +112,6 @@ model Enrollment {
   @@unique([learnerId, academicYearId])
 }
 
-// ==========================================
-// PEOPLE: LEARNERS, TEACHERS, GUARDIANS
-// ==========================================
 model TeacherProfile {
   id             String   @id @default(cuid())
   userId         String?  @unique
@@ -149,15 +134,13 @@ model LearnerProfile {
   admissionNo     String   @unique
   qrToken         String   @unique @default(cuid())
   
-  // Dates & Status
   applicationDate DateTime @default(now()) 
   admissionDate   DateTime @default(now())
-  boardingStatus  String   @default("DAY") // "DAY" or "BOARDER"
-  status          String   @default("ACTIVE") // "ACTIVE", "SUSPENDED", "TRANSFERRED", "GRADUATED"
+  boardingStatus  String   @default("DAY") 
+  status          String   @default("ACTIVE") 
   medicalAlert    String?  
   house           String?  
 
-  // Bio
   photoUrl        String?
   firstName       String
   middleName      String?
@@ -167,12 +150,10 @@ model LearnerProfile {
   religion        String?
   nationality     String?
   
-  // Class
   classLevel      String   
   stream          String?  
   busRoute        String?
 
-  // Location
   country         String?
   district        String?
   subcounty       String?
@@ -181,7 +162,6 @@ model LearnerProfile {
   lc1Name         String?
   lc1Contact      String?
 
-  // Health
   sickness        String?
   allergies       String?
   specialNeeds    String?
@@ -189,7 +169,6 @@ model LearnerProfile {
   emergencyName   String?
   emergencyPhone  String?
 
-  // Parents
   fatherName      String?
   fatherPhone     String?
   fatherOccupation String?
@@ -197,12 +176,10 @@ model LearnerProfile {
   motherPhone     String?
   motherOccupation String?
 
-  // Academic
   previousSchool  String?
   lastClass       String?
   reasonForTransfer String?
 
-  // Relations
   guardians       LearnerGuardian[]
   attendances     Attendance[]
   invoices        FeeInvoice[]
@@ -210,6 +187,21 @@ model LearnerProfile {
   gateLogs        GateLog[]
   collectors      LearnerCollector[]
   enrollments     Enrollment[] 
+  disciplines     DisciplineLog[] // NEW
+}
+
+// NEW: Discipline Log Model
+model DisciplineLog {
+  id          String   @id @default(cuid())
+  learnerId   String
+  incident    String   // e.g., "Late to class", "Fighting"
+  actionTaken String   // e.g., "Verbal warning", "Parent called"
+  reportedBy  String   // Name of the teacher/admin
+  date        DateTime @default(now())
+  
+  learner     LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+
+  @@index([learnerId])
 }
 
 model GuardianProfile {
@@ -230,9 +222,6 @@ model LearnerGuardian {
   @@id([learnerId, guardianId])
 }
 
-// ==========================================
-// GATE & SAFE COLLECTION
-// ==========================================
 model Collector {
   id           String   @id @default(cuid())
   name         String
@@ -253,10 +242,24 @@ model LearnerCollector {
   @@id([learnerId, collectorId])
 }
 
+model Attendance {
+  id        String   @id @default(cuid())
+  date      DateTime @default(now())
+  status    String   
+  learnerId String
+  teacherId String
+  
+  learner   LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  teacher   TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([learnerId, date]) 
+  @@index([date])
+}
+
 model GateLog {
   id            String   @id @default(cuid())
   learnerId     String
-  type          String   // "ARRIVAL" or "DEPARTURE"
+  type          String   
   timestamp     DateTime @default(now())
   loggedBy      String   
   collectorId   String?  
@@ -268,39 +271,6 @@ model GateLog {
   @@index([timestamp])
 }
 
-// ==========================================
-// ATTENDANCE & TIMETABLE
-// ==========================================
-model Attendance {
-  id        String   @id @default(cuid())
-  date      DateTime @default(now())
-  status    String   // "PRESENT", "ABSENT", "LATE"
-  learnerId String
-  teacherId String
-  
-  learner   LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
-  teacher   TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-
-  @@unique([learnerId, date]) 
-  @@index([date])
-}
-
-model Timetable {
-  id         String   @id @default(cuid())
-  classLevel String
-  dayOfWeek  String   
-  startTime  String   
-  endTime    String   
-  subject    String
-  teacher    String?  
-  createdAt  DateTime @default(now())
-
-  @@index([classLevel])
-}
-
-// ==========================================
-// FINANCES
-// ==========================================
 model FeeInvoice {
   id        String   @id @default(cuid())
   learnerId String
@@ -327,20 +297,17 @@ model FeePayment {
   @@index([invoiceId])
 }
 
-// ==========================================
-// ACADEMICS: SUBJECTS, EXAMS, MARKS
-// ==========================================
 model Subject {
   id        String   @id @default(cuid())
   name      String   @unique
   code      String?  @unique
   marks     Mark[]
-  classes   ClassSubject[] // Links to the classes that take this subject
+  classes   ClassSubject[]
 }
 
 model ClassSubject {
   id         String   @id @default(cuid())
-  classLevel String   // e.g., "P1", "Top Nursery"
+  classLevel String   
   subjectId  String
   subject    Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   createdAt  DateTime @default(now())
@@ -374,9 +341,19 @@ model Mark {
   @@unique([examId, subjectId, learnerId]) 
 }
 
-// ==========================================
-// HOMEWORK & MATERIALS
-// ==========================================
+model Timetable {
+  id         String   @id @default(cuid())
+  classLevel String
+  dayOfWeek  String   
+  startTime  String   
+  endTime    String   
+  subject    String
+  teacher    String?  
+  createdAt  DateTime @default(now())
+
+  @@index([classLevel])
+}
+
 model Homework {
   id          String   @id @default(cuid())
   classLevel  String
@@ -406,9 +383,6 @@ model LearningMaterial {
   @@index([classLevel])
 }
 
-// ==========================================
-// WEBSITE CMS & PUBLIC DATA
-// ==========================================
 model SchoolSetting {
   key   String @id
   value String
@@ -470,9 +444,6 @@ model CommunityProfile {
   createdAt DateTime @default(now())
 }
 
-// ==========================================
-// GRADING & AUDIT
-// ==========================================
 model GradingScale {
   id        String   @id @default(cuid())
   minScore  Int

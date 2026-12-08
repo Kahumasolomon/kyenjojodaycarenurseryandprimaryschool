@@ -10,16 +10,24 @@ export default async function SubjectAllocationPage() {
 
   const subjects = await prisma.subject.findMany({ orderBy: { name: "asc" } });
   const allocations = await prisma.classSubject.findMany();
+  
+  // Fetch marks to calculate top performing subjects
+  const marks = await prisma.mark.findMany({
+    include: {
+      subject: true,
+      learner: true
+    }
+  });
+
   const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="font-serif text-2xl font-bold text-primary">Subject Allocation</h1>
-          <p className="text-sm text-gray-500 mt-1">Select which subjects are taught in each class.</p>
+          <p className="text-sm text-gray-500 mt-1">Select which subjects are taught in each class and view performance insights.</p>
         </div>
-        {/* Show this button if the user hasn't added many subjects yet */}
         {subjects.length < 5 && <DefaultSubjectsButton />}
       </div>
 
@@ -27,6 +35,7 @@ export default async function SubjectAllocationPage() {
         subjects={subjects} 
         allocations={allocations} 
         classes={classes} 
+        allMarks={marks}
       />
     </div>
   );

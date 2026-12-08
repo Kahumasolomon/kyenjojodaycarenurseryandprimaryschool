@@ -6,7 +6,7 @@ import LearnerProfileClient from "@/components/admin/LearnerProfileClient";
 export const dynamic = "force-dynamic";
 
 export default async function LearnerProfilePage({ params }: { params: { id: string } }) {
-  // 1. Verify the user is logged in and is an Admin or Teacher
+  // 1. Verify the user is logged in
   const user = await getCurrentUser();
   if (!user || (user.role !== "ADMIN" && user.role !== "TEACHER")) {
     redirect("/login");
@@ -21,14 +21,12 @@ export default async function LearnerProfilePage({ params }: { params: { id: str
       gateLogs: { orderBy: { timestamp: "desc" }, take: 10 },
       invoices: { include: { payments: true } },
       guardians: { include: { guardian: { include: { user: true } } } },
-      disciplines: { orderBy: { date: "desc" } },
+      disciplines: { orderBy: { date: "desc" } }, // Requires DisciplineLog table
     },
   });
 
-  // 3. If no learner is found with that ID, show 404
   if (!learner) notFound();
 
-  // 4. Render the interactive profile client
   return (
     <LearnerProfileClient 
       learner={learner} 

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-// FIXED: Using the correct absolute path for the actions file
 import { createLearnerLoginAction } from "@/app/admin/learners/actions";
 import DeleteButton from "@/components/admin/DeleteButton";
 import PrintModal from "@/components/admin/PrintModal";
@@ -28,10 +27,9 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
           <div key={l.id} className={`bg-white rounded-xl shadow-sm border p-4 flex flex-col gap-3 transition ${selectedIds.includes(l.id) ? 'border-primary ring-1 ring-primary' : 'border-gray-200'}`}>
             
             <div className="flex items-center gap-3">
-              {/* Checkbox stays separate so it doesn't trigger navigation */}
               <input type="checkbox" checked={selectedIds.includes(l.id)} onChange={() => toggleOne(l.id)} className="w-5 h-5 text-primary rounded border-gray-300 focus:ring-primary shrink-0" />
               
-              {/* Clickable Profile Area */}
+              {/* CLICKABLE MOBILE AREA */}
               <Link href={`/admin/learners/${l.id}`} className="flex items-center gap-3 flex-1 min-w-0">
                 {l.photoUrl ? (
                   <img src={l.photoUrl} alt="Photo" className="h-12 w-12 rounded-full object-cover border shrink-0" />
@@ -39,16 +37,13 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
                   <div className="h-12 w-12 rounded-full bg-gray-100 border flex items-center justify-center text-xs text-gray-400 shrink-0">No Img</div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-gray-800 text-base leading-tight truncate">
+                  <h3 className="font-bold text-gray-800 text-base leading-tight truncate hover:text-accent transition">
                     {l.firstName} {l.lastName}
                     {l.medicalAlert && <span className="ml-2 text-red-500 font-bold" title={l.medicalAlert}>⚠️</span>}
                   </h3>
-                  <p className="text-xs text-primary font-semibold mt-0.5 flex items-center gap-2 flex-wrap">
+                  <p className="text-xs text-primary font-semibold mt-0.5 flex items-center gap-2 flex-wrap hover:text-accent transition">
                     {l.admissionNo} • {l.classLevel} {l.stream}
                     {l.boardingStatus === "BOARDER" && <span className="bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded text-[10px]">BOARDER</span>}
-                    {l.status === "SUSPENDED" && <span className="bg-red-100 text-red-700 px-1.5 py-0.5 rounded text-[10px]">SUSPENDED</span>}
-                    {l.status === "TRANSFERRED" && <span className="bg-gray-200 text-gray-700 px-1.5 py-0.5 rounded text-[10px]">TRANSFERRED</span>}
-                    {l.status === "GRADUATED" && <span className="bg-gray-200 text-gray-700 px-1.5 py-0.5 rounded text-[10px]">GRADUATED</span>}
                   </p>
                 </div>
               </Link>
@@ -110,27 +105,27 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
                   <input type="checkbox" checked={selectedIds.includes(l.id)} onChange={() => toggleOne(l.id)} className="w-4 h-4 text-primary rounded border-gray-300 focus:ring-primary" />
                 </td>
                 
-                {/* Clickable Photo */}
+                {/* CLICKABLE DESKTOP PHOTO */}
                 <td className="px-4 py-2">
-                  <Link href={`/admin/learners/${l.id}`}>
+                  <Link href={`/admin/learners/${l.id}`} title="View Full Profile">
                     {l.photoUrl ? (
-                      <img src={l.photoUrl} alt="Photo" className="h-9 w-9 rounded-full object-cover border hover:opacity-80 transition" />
+                      <img src={l.photoUrl} alt="Photo" className="h-9 w-9 rounded-full object-cover border hover:opacity-70 hover:scale-105 transition-all" />
                     ) : (
-                      <div className="h-9 w-9 rounded-full bg-gray-100 border flex items-center justify-center text-[10px] text-gray-400 hover:bg-gray-200 transition">No Img</div>
+                      <div className="h-9 w-9 rounded-full bg-gray-100 border flex items-center justify-center text-[10px] text-gray-400 hover:bg-gray-200 hover:scale-105 transition-all">No Img</div>
                     )}
                   </Link>
                 </td>
                 
-                {/* Clickable Admission Number */}
+                {/* CLICKABLE DESKTOP ADM NO */}
                 <td className="px-4 py-3 font-bold text-primary">
                   <Link href={`/admin/learners/${l.id}`} className="hover:underline hover:text-accent transition">
                     {l.admissionNo}
                   </Link>
                 </td>
                 
-                {/* Clickable Name */}
+                {/* CLICKABLE DESKTOP NAME */}
                 <td className="px-4 py-3 font-medium text-gray-800">
-                  <Link href={`/admin/learners/${l.id}`} className="hover:underline hover:text-primary transition">
+                  <Link href={`/admin/learners/${l.id}`} className="hover:underline hover:text-accent transition">
                     {l.firstName} {l.lastName}
                   </Link>
                   {l.medicalAlert && <span className="ml-2 text-red-500 font-bold" title={l.medicalAlert}>⚠️</span>}

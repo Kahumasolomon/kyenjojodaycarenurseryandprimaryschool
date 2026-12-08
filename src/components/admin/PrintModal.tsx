@@ -31,9 +31,15 @@ export default function PrintModal({
         margin:       10, 
         filename:     `${title.replace(/\s+/g, '_')}.pdf`,
         image:        { type: 'jpeg', quality: 0.98 },
-        html2canvas:  { scale: 2, useCORS: true, allowTaint: true, letterRendering: true, backgroundColor: '#ffffff' },
+        html2canvas:  { 
+          scale: 2, 
+          useCORS: true, 
+          allowTaint: true, 
+          letterRendering: true, 
+          backgroundColor: '#ffffff' 
+        },
         jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak:    { mode: ['avoid-all', 'css'] } // Prevents cutting off rows in lists
+        pagebreak:    { mode: ['avoid-all', 'css'] }
       };
 
       // @ts-ignore
@@ -52,11 +58,10 @@ export default function PrintModal({
   const appDate = learner?.applicationDate ? new Date(learner.applicationDate).toLocaleDateString() : "";
   const printDate = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
-  // Helper to render inputs and values safely
   const Field = ({ label, value }: { label: string; value?: string | null }) => (
-    <td className="w-1/2 py-1.5 align-bottom">
-      <span className="font-bold text-[11px]">{label}:</span>{" "}
-      <span className="border-b border-gray-500 inline-block w-[60%] pl-2 text-gray-800">
+    <td className="w-1/2 py-1 align-bottom">
+      <span className="font-bold text-[10px]">{label}:</span>{" "}
+      <span className="border-b border-gray-500 inline-block w-[55%] pl-2 text-gray-800 text-[10px] break-words">
         {type === "filled" ? (value || "") : ""}
       </span>
     </td>
@@ -91,28 +96,28 @@ export default function PrintModal({
           <div className="flex-1 overflow-y-auto p-4 flex justify-center">
             <div className="bg-white shadow-xl w-full max-w-[210mm] min-h-[297mm] p-8">
               
-              <div ref={documentRef} className="bg-white text-black font-sans w-full text-sm">
+              <div ref={documentRef} className="bg-white text-black font-sans w-full text-xs">
                 
-                {/* HEADER */}
-                <table className="w-full border-collapse border-b-4 pb-4 mb-6" style={{ borderBottomColor: '#1E40AF' }}>
+                {/* HEADER - Forced Image Sizes */}
+                <table className="w-full border-collapse border-b-4 pb-4 mb-4" style={{ borderBottomColor: '#1E40AF' }}>
                   <tbody>
                     <tr>
-                      <td className="w-1/4 align-middle">
-                        <img src="/logo.png" alt="Logo" style={{ height: '80px', width: 'auto', objectFit: 'contain' }} crossOrigin="anonymous" />
+                      <td className="w-[20%] align-middle">
+                        <img src="/logo.png" alt="Logo" style={{ height: '50px', width: 'auto', objectFit: 'contain', maxWidth: '100px' }} crossOrigin="anonymous" />
                       </td>
-                      <td className="w-2/4 align-middle text-center">
-                        <h1 className="text-xl font-serif font-bold uppercase leading-tight" style={{ color: '#1E40AF' }}>Kyenjojo Daycare Nursery and Primary School</h1>
-                        <p className="text-[9px] text-gray-600 mt-1">P.O. Box XXX, Kyenjojo, Uganda | Tel: 0783763036 / 0780448005</p>
-                        <p className="text-[10px] font-bold italic mt-1" style={{ color: '#A21CAF' }}>"Education is an investment"</p>
-                        <h2 className="mt-2 text-[11px] font-bold border px-3 py-1 inline-block" style={{ borderColor: '#1E40AF', color: '#1E40AF' }}>{title.toUpperCase()}</h2>
+                      <td className="w-[60%] align-middle text-center">
+                        <h1 className="text-lg font-serif font-bold uppercase leading-tight" style={{ color: '#1E40AF' }}>Kyenjojo Daycare Nursery and Primary School</h1>
+                        <p className="text-[8px] text-gray-600 mt-1">P.O. Box XXX, Kyenjojo, Uganda | Tel: 0783763036 / 0780448005</p>
+                        <p className="text-[9px] font-bold italic mt-1" style={{ color: '#A21CAF' }}>"Education is an investment"</p>
+                        <h2 className="mt-1 text-[10px] font-bold border px-3 py-1 inline-block" style={{ borderColor: '#1E40AF', color: '#1E40AF' }}>{title.toUpperCase()}</h2>
                       </td>
-                      <td className="w-1/4 align-middle text-right">
+                      <td className="w-[20%] align-middle text-right">
                         {(type === "blank" || type === "filled") && (
-                          <div style={{ width: '75px', height: '90px', border: '1px solid #9CA3AF', marginLeft: 'auto', overflow: 'hidden' }}>
+                          <div style={{ width: '60px', height: '70px', border: '1px solid #9CA3AF', marginLeft: 'auto', overflow: 'hidden' }}>
                             {type === "filled" && learner?.photoUrl ? (
                               <img src={learner.photoUrl} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }} alt="Passport" crossOrigin="anonymous" />
                             ) : (
-                              <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: '#9CA3AF', textAlign: 'center' }}>Affix Photo<br/>Here</div>
+                              <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '7px', color: '#9CA3AF', textAlign: 'center' }}>Affix Photo<br/>Here</div>
                             )}
                           </div>
                         )}
@@ -121,12 +126,11 @@ export default function PrintModal({
                   </tbody>
                 </table>
 
-                {/* ================== FORM SECTIONS ================== */}
+                {/* FORM SECTIONS */}
                 {(type === "blank" || type === "filled") && (
-                  <div className="space-y-4">
-                    {/* 1. LEARNER BIO */}
+                  <div className="space-y-3">
                     <div>
-                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-2 text-[11px]">1. LEARNER BIO DATA</h3>
+                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-1 text-[10px]">1. LEARNER BIO DATA</h3>
                       <table className="w-full">
                         <tbody>
                           <tr><Field label="Admission No" value={learner?.admissionNo} /><Field label="Application Date" value={appDate} /></tr>
@@ -141,9 +145,8 @@ export default function PrintModal({
                       </table>
                     </div>
 
-                    {/* 2. LOCATION */}
                     <div>
-                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-2 text-[11px] mt-4">2. LOCATION & ORIGIN</h3>
+                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-1 text-[10px]">2. LOCATION & ORIGIN</h3>
                       <table className="w-full">
                         <tbody>
                           <tr><Field label="Country" value={learner?.country} /><Field label="District" value={learner?.district} /></tr>
@@ -154,9 +157,8 @@ export default function PrintModal({
                       </table>
                     </div>
 
-                    {/* 3. HEALTH */}
                     <div>
-                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-2 text-[11px] mt-4">3. HEALTH & SPECIAL NEEDS</h3>
+                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-1 text-[10px]">3. HEALTH & SPECIAL NEEDS</h3>
                       <table className="w-full">
                         <tbody>
                           <tr><Field label="Known Sickness" value={learner?.sickness} /><Field label="Allergies" value={learner?.allergies} /></tr>
@@ -167,9 +169,8 @@ export default function PrintModal({
                       </table>
                     </div>
 
-                    {/* 4. PARENTS */}
                     <div>
-                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-2 text-[11px] mt-4">4. PARENT / GUARDIAN DETAILS</h3>
+                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-1 text-[10px]">4. PARENT / GUARDIAN DETAILS</h3>
                       <table className="w-full">
                         <tbody>
                           <tr><Field label="Father's Name" value={learner?.fatherName} /><Field label="Father's Phone" value={learner?.fatherPhone} /></tr>
@@ -180,9 +181,8 @@ export default function PrintModal({
                       </table>
                     </div>
 
-                    {/* 5. ACADEMIC */}
                     <div>
-                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-2 text-[11px] mt-4">5. ACADEMIC BACKGROUND</h3>
+                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-1 text-[10px]">5. ACADEMIC BACKGROUND</h3>
                       <table className="w-full">
                         <tbody>
                           <tr><Field label="Previous School" value={learner?.previousSchool} /><Field label="Last Class" value={learner?.lastClass} /></tr>
@@ -193,10 +193,10 @@ export default function PrintModal({
                   </div>
                 )}
 
-                {/* ================== FILTERED LIST ================== */}
+                {/* FILTERED LIST */}
                 {type === "list" && (
                   <>
-                    <table className="w-full border-collapse mb-4 text-[11px]">
+                    <table className="w-full border-collapse mb-4 text-[10px]">
                       <thead>
                         <tr className="bg-gray-200">
                           <th className="border border-gray-400 px-2 py-1 text-left font-bold">Adm No</th>
@@ -233,25 +233,25 @@ export default function PrintModal({
                         )}
                       </tbody>
                     </table>
-                    <div className="text-right text-[10px] text-gray-500 italic mt-2">
+                    <div className="text-right text-[9px] text-gray-500 italic mt-2">
                       Total Learners: {learners?.length || 0} | Printed on: {printDate}
                     </div>
                   </>
                 )}
 
-                {/* ================= SIGNATURES ================= */}
-                <table className="w-full mt-16 pt-8">
+                {/* SIGNATURES */}
+                <table className="w-full mt-10 pt-4">
                   <tbody>
                     <tr>
                       {(type === "blank" || type === "filled") && (
                         <td className="w-1/2 text-center align-bottom">
                           <div className="border-t border-gray-500 mb-1 w-48 mx-auto"></div>
-                          <p className="font-semibold text-[10px]">Parent / Guardian Signature</p>
+                          <p className="font-semibold text-[9px]">Parent / Guardian Signature</p>
                         </td>
                       )}
                       <td className={`${type === "list" ? 'w-full text-right' : 'w-1/2 text-center'} align-bottom`}>
                         <div className={`border-t border-gray-500 mb-1 w-48 mx-auto ${type === "list" ? 'mr-0' : ''}`}></div>
-                        <p className="font-semibold text-[10px]">Head Teacher's Signature & Stamp</p>
+                        <p className="font-semibold text-[9px]">Head Teacher's Signature & Stamp</p>
                       </td>
                     </tr>
                   </tbody>

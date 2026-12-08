@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-// FIXED: Using absolute path for PrintModal
-import PrintModal from "@/components/admin/PrintModal";
+import PrintModal from "@/components/admin/PrintModal"; // Absolute path ensures it works
 
 export default function LearnerProfileClient({ learner, userRole }: { learner: any, userRole: string }) {
   const [activeTab, setActiveTab] = useState("overview");
   const isAdmin = userRole === "ADMIN";
 
-  // Calculate Fee Balance
   const totalBilled = learner.invoices.reduce((sum: number, inv: any) => sum + inv.amount, 0);
   const totalPaid = learner.invoices.reduce((sum: number, inv: any) => sum + inv.payments.reduce((s: number, p: any) => s + p.amount, 0), 0);
   const balance = totalBilled - totalPaid;
@@ -21,7 +19,6 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
     { id: "discipline", label: "Discipline" },
   ];
 
-  // Only Admin can see Finance and Parents tabs
   if (isAdmin) {
     tabs.push({ id: "finance", label: "Finance" });
     tabs.push({ id: "parents", label: "Parents" });
@@ -29,8 +26,6 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      
-      {/* HEADER SECTION */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="bg-primary p-6 text-white flex flex-col sm:flex-row items-center sm:items-start gap-6">
           <div className="w-24 h-24 sm:w-32 sm:h-32 bg-white rounded-lg overflow-hidden shrink-0 border-4 border-white/20">
@@ -50,7 +45,6 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
             </div>
           </div>
           
-          {/* QUICK ACTIONS (Admin Only) */}
           {isAdmin && (
             <div className="flex flex-col gap-2 w-full sm:w-auto shrink-0">
               <Link href={`/admin/learners/${learner.id}/edit`} className="bg-white text-primary px-4 py-2 rounded font-bold text-sm text-center hover:bg-gray-100 transition shadow-sm">
@@ -64,7 +58,6 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
           )}
         </div>
 
-        {/* TABS NAVIGATION */}
         <div className="flex overflow-x-auto border-b border-gray-200 bg-gray-50 hide-scrollbar">
           {tabs.map(tab => (
             <button
@@ -80,10 +73,7 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
         </div>
       </div>
 
-      {/* TAB CONTENT */}
       <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200 min-h-[300px]">
-        
-        {/* 1. OVERVIEW */}
         {activeTab === "overview" && (
           <div className="grid sm:grid-cols-2 gap-6">
             <div>
@@ -108,7 +98,6 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
           </div>
         )}
 
-        {/* 2. ACADEMICS */}
         {activeTab === "academics" && (
           <div>
             <h3 className="font-bold text-gray-800 mb-4">Recent Grades</h3>
@@ -136,7 +125,6 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
           </div>
         )}
 
-        {/* 3. ATTENDANCE */}
         {activeTab === "attendance" && (
           <div>
             <h3 className="font-bold text-gray-800 mb-4">Recent Attendance</h3>
@@ -157,7 +145,6 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
           </div>
         )}
 
-        {/* 4. DISCIPLINE */}
         {activeTab === "discipline" && (
           <div>
             <h3 className="font-bold text-gray-800 mb-4">Discipline Log</h3>
@@ -174,7 +161,6 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
           </div>
         )}
 
-        {/* 5. FINANCE (Admin Only) */}
         {activeTab === "finance" && isAdmin && (
           <div>
             <div className="flex justify-between items-center bg-gray-50 p-4 rounded-lg mb-6 border">
@@ -198,7 +184,6 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
           </div>
         )}
 
-        {/* 6. PARENTS (Admin Only) */}
         {activeTab === "parents" && isAdmin && (
           <div>
             <h3 className="font-bold text-gray-800 mb-4">Linked Guardians</h3>
@@ -214,7 +199,6 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
             </div>
           </div>
         )}
-
       </div>
     </div>
   );

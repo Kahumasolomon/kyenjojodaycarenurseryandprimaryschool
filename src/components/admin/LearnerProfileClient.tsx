@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import PrintModal from "./PrintModal";
+// FIXED: Using absolute path for PrintModal
+import PrintModal from "@/components/admin/PrintModal";
 
 export default function LearnerProfileClient({ learner, userRole }: { learner: any, userRole: string }) {
   const [activeTab, setActiveTab] = useState("overview");
@@ -51,7 +52,7 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
           
           {/* QUICK ACTIONS (Admin Only) */}
           {isAdmin && (
-            <div className="flex flex-col gap-2 w-full sm:w-auto">
+            <div className="flex flex-col gap-2 w-full sm:w-auto shrink-0">
               <Link href={`/admin/learners/${learner.id}/edit`} className="bg-white text-primary px-4 py-2 rounded font-bold text-sm text-center hover:bg-gray-100 transition shadow-sm">
                 Edit Profile
               </Link>
@@ -64,7 +65,7 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
         </div>
 
         {/* TABS NAVIGATION */}
-        <div className="flex overflow-x-auto border-b border-gray-200 bg-gray-50">
+        <div className="flex overflow-x-auto border-b border-gray-200 bg-gray-50 hide-scrollbar">
           {tabs.map(tab => (
             <button
               key={tab.id}
@@ -111,7 +112,7 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
         {activeTab === "academics" && (
           <div>
             <h3 className="font-bold text-gray-800 mb-4">Recent Grades</h3>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded border border-gray-200">
               <table className="w-full text-left text-sm">
                 <thead className="bg-gray-50 border-b">
                   <tr>
@@ -128,7 +129,7 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
                       <td className="px-4 py-2 font-bold text-primary">{mark.score}/100</td>
                     </tr>
                   ))}
-                  {learner.marks.length === 0 && <tr><td colSpan={3} className="px-4 py-4 text-center text-gray-500">No grades recorded yet.</td></tr>}
+                  {learner.marks.length === 0 && <tr><td colSpan={3} className="px-4 py-8 text-center text-gray-500 italic">No grades recorded yet.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -142,8 +143,8 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
             <ul className="space-y-2">
               {learner.attendances.map((att: any) => (
                 <li key={att.id} className="flex justify-between items-center p-3 bg-gray-50 rounded border text-sm">
-                  <span>{new Date(att.date).toLocaleDateString()}</span>
-                  <span className={`font-bold px-2 py-1 rounded text-xs ${
+                  <span className="font-medium text-gray-700">{new Date(att.date).toLocaleDateString()}</span>
+                  <span className={`font-bold px-3 py-1 rounded-md text-xs ${
                     att.status === "PRESENT" ? "bg-green-100 text-green-700" :
                     att.status === "ABSENT" ? "bg-red-100 text-red-700" : "bg-yellow-100 text-yellow-700"
                   }`}>
@@ -151,7 +152,7 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
                   </span>
                 </li>
               ))}
-              {learner.attendances.length === 0 && <p className="text-gray-500 text-sm">No attendance records found.</p>}
+              {learner.attendances.length === 0 && <p className="text-gray-500 text-sm italic">No attendance records found.</p>}
             </ul>
           </div>
         )}
@@ -162,13 +163,13 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
             <h3 className="font-bold text-gray-800 mb-4">Discipline Log</h3>
             <div className="space-y-3">
               {learner.disciplines.map((log: any) => (
-                <div key={log.id} className="p-3 border-l-4 border-red-500 bg-red-50 text-sm">
-                  <p className="font-bold text-red-800">{log.incident}</p>
-                  <p className="text-gray-700 mt-1"><strong>Action:</strong> {log.actionTaken}</p>
+                <div key={log.id} className="p-4 border-l-4 border-red-500 bg-red-50 text-sm rounded-r-lg">
+                  <p className="font-bold text-red-800 text-base">{log.incident}</p>
+                  <p className="text-gray-700 mt-1"><strong>Action Taken:</strong> {log.actionTaken}</p>
                   <p className="text-xs text-gray-500 mt-2">Reported by {log.reportedBy} on {new Date(log.date).toLocaleDateString()}</p>
                 </div>
               ))}
-              {learner.disciplines.length === 0 && <p className="text-gray-500 text-sm">No discipline incidents recorded. Excellent behavior!</p>}
+              {learner.disciplines.length === 0 && <p className="text-gray-500 text-sm italic">No discipline incidents recorded. Excellent behavior!</p>}
             </div>
           </div>
         )}
@@ -176,22 +177,23 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
         {/* 5. FINANCE (Admin Only) */}
         {activeTab === "finance" && isAdmin && (
           <div>
-            <div className="flex justify-between items-center bg-gray-50 p-4 rounded-lg mb-4 border">
+            <div className="flex justify-between items-center bg-gray-50 p-4 rounded-lg mb-6 border">
               <div>
-                <p className="text-xs text-gray-500 uppercase font-bold">Current Balance</p>
-                <p className={`text-2xl font-bold ${balance > 0 ? "text-red-600" : "text-green-600"}`}>
+                <p className="text-xs text-gray-500 uppercase font-bold tracking-wider">Current Balance</p>
+                <p className={`text-3xl font-bold ${balance > 0 ? "text-red-600" : "text-green-600"}`}>
                   {balance > 0 ? `${balance.toLocaleString()} UGX` : "Cleared"}
                 </p>
               </div>
             </div>
-            <h3 className="font-bold text-gray-800 mb-2">Invoices</h3>
+            <h3 className="font-bold text-gray-800 mb-3">Invoices</h3>
             <ul className="space-y-2 text-sm">
               {learner.invoices.map((inv: any) => (
                 <li key={inv.id} className="flex justify-between p-3 bg-white border rounded">
-                  <span>{inv.term}</span>
-                  <span className="font-bold">{inv.amount.toLocaleString()} UGX</span>
+                  <span className="font-medium">{inv.term}</span>
+                  <span className="font-bold text-primary">{inv.amount.toLocaleString()} UGX</span>
                 </li>
               ))}
+              {learner.invoices.length === 0 && <p className="text-gray-500 italic">No invoices generated.</p>}
             </ul>
           </div>
         )}
@@ -203,12 +205,12 @@ export default function LearnerProfileClient({ learner, userRole }: { learner: a
             <div className="grid sm:grid-cols-2 gap-4">
               {learner.guardians.map((link: any) => (
                 <div key={link.guardian.id} className="p-4 border rounded-lg bg-gray-50">
-                  <p className="font-bold text-primary">{link.guardian.user?.name || "Unknown Name"}</p>
+                  <p className="font-bold text-primary text-lg">{link.guardian.user?.name || "Unknown Name"}</p>
                   <p className="text-sm text-gray-600">{link.guardian.relationship || "Guardian"}</p>
-                  <p className="text-sm font-mono mt-2">{link.guardian.phone || "No Phone"}</p>
+                  <p className="text-sm font-mono mt-2 bg-white px-2 py-1 rounded border inline-block">{link.guardian.phone || "No Phone"}</p>
                 </div>
               ))}
-              {learner.guardians.length === 0 && <p className="text-gray-500 text-sm">No guardians linked.</p>}
+              {learner.guardians.length === 0 && <p className="text-gray-500 text-sm italic">No guardians linked.</p>}
             </div>
           </div>
         )}

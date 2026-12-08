@@ -11,7 +11,6 @@ export default async function LearnerIDCardPage({ params }: { params: { id: stri
   const learner = await prisma.learnerProfile.findUnique({ where: { id: params.id } });
   if (!learner) notFound();
 
-  // The QR code now encodes a URL that directly opens the learner's admin profile when scanned.
   const qrUrl = `https://kyenjojodaycarenurseryandprimaryschool.online/admin/learners/${learner.id}/edit`;
   const qrDataUrl = await generateQRCode(qrUrl);
 
@@ -33,7 +32,7 @@ export default async function LearnerIDCardPage({ params }: { params: { id: stri
         style={{ width: '340px', height: '214px', borderRadius: '12px', border: '1px solid #e5e7eb' }}
       >
         
-        {/* Top Header with Rounded Logo */}
+        {/* Top Header */}
         <div className="bg-primary text-white h-[55px] flex items-center px-3 gap-3">
           <div className="bg-white rounded-full p-1 shrink-0 flex items-center justify-center" style={{ width: '42px', height: '42px' }}>
              <img src="/logo.png" alt="Logo" className="w-full h-full object-contain rounded-full" crossOrigin="anonymous" />
@@ -47,7 +46,7 @@ export default async function LearnerIDCardPage({ params }: { params: { id: stri
         {/* Body */}
         <div className="flex p-3 gap-3 h-[110px]">
           
-          {/* Photo with Curved Edges */}
+          {/* Photo */}
           <div className="w-[70px] h-[90px] bg-gray-100 border-2 border-gray-200 rounded-xl overflow-hidden shrink-0 flex items-center justify-center">
             {learner.photoUrl ? (
               <img src={learner.photoUrl} alt="Photo" className="w-full h-full object-cover object-top" crossOrigin="anonymous" />
@@ -57,28 +56,28 @@ export default async function LearnerIDCardPage({ params }: { params: { id: stri
           </div>
           
           {/* Details */}
-          <div className="flex-1 flex flex-col justify-center">
-            <h2 className="text-[13px] font-bold text-gray-900 leading-tight uppercase line-clamp-2">
+          <div className="flex-1 flex flex-col justify-center min-w-0">
+            <h2 className="text-[12px] font-bold text-gray-900 leading-tight uppercase break-words line-clamp-2">
               {learner.firstName} {learner.lastName}
             </h2>
-            <p className="text-[8.5px] text-gray-600 mt-1"><strong>Adm No:</strong> {learner.admissionNo}</p>
-            <p className="text-[8.5px] text-gray-600"><strong>Class:</strong> {learner.classLevel} {learner.stream}</p>
-            <p className="text-[8.5px] text-gray-600"><strong>Status:</strong> {learner.boardingStatus === "BOARDER" ? "Boarder" : "Day Scholar"}</p>
+            <p className="text-[8.5px] text-gray-600 mt-1 truncate"><strong>Adm No:</strong> {learner.admissionNo}</p>
+            <p className="text-[8.5px] text-gray-600 truncate"><strong>Class:</strong> {learner.classLevel} {learner.stream || ""}</p>
+            <p className="text-[8.5px] text-gray-600 truncate"><strong>Status:</strong> {learner.boardingStatus === "BOARDER" ? "Boarder" : "Day Scholar"}</p>
           </div>
 
-          {/* Big QR Code linking to learner data */}
+          {/* QR */}
           <div className="w-[75px] flex flex-col items-center justify-center shrink-0">
              <img src={qrDataUrl} alt="QR" className="w-[70px] h-[70px]" crossOrigin="anonymous" />
              <p className="text-[6px] text-gray-500 text-center mt-1">Scan to Verify</p>
           </div>
         </div>
 
-        {/* Footer with Contacts */}
+        {/* Footer */}
         <div className="absolute bottom-0 left-0 w-full bg-gray-50 h-[46px] flex items-center justify-between px-3 border-t border-gray-200">
           <div>
             <p className="text-[6.5px] text-gray-600 font-semibold">Contact Us:</p>
-            <p className="text-[6px] text-gray-500">0783763036 / 0780448005</p>
-            <p className="text-[6px] text-gray-500">info@kyenjojodaycare.online</p>
+            <p className="text-[6px] text-gray-500 truncate">0783763036 / 0780448005</p>
+            <p className="text-[6px] text-gray-500 truncate">info@kyenjojodaycare.online</p>
           </div>
           <p className="text-[6px] text-gray-400 font-bold self-end mb-1">LC-2026</p>
         </div>

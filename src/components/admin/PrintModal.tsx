@@ -33,7 +33,7 @@ export default function PrintModal({
         image:        { type: 'jpeg', quality: 0.98 },
         html2canvas:  { scale: 2, useCORS: true, allowTaint: true, letterRendering: true, backgroundColor: '#ffffff' },
         jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] } // Prevents cutting rows
+        pagebreak:    { mode: ['avoid-all', 'css'] } // Prevents cutting off rows in lists
       };
 
       // @ts-ignore
@@ -49,7 +49,18 @@ export default function PrintModal({
 
   const dob = learner?.dateOfBirth ? new Date(learner.dateOfBirth).toLocaleDateString() : "";
   const admDate = learner?.admissionDate ? new Date(learner.admissionDate).toLocaleDateString() : "";
+  const appDate = learner?.applicationDate ? new Date(learner.applicationDate).toLocaleDateString() : "";
   const printDate = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  // Helper to render inputs and values safely
+  const Field = ({ label, value }: { label: string; value?: string | null }) => (
+    <td className="w-1/2 py-1.5 align-bottom">
+      <span className="font-bold text-[11px]">{label}:</span>{" "}
+      <span className="border-b border-gray-500 inline-block w-[60%] pl-2 text-gray-800">
+        {type === "filled" ? (value || "") : ""}
+      </span>
+    </td>
+  );
 
   return (
     <>
@@ -68,13 +79,10 @@ export default function PrintModal({
       {isOpen && (
         <div className="fixed inset-0 z-[100] flex flex-col bg-gray-900/80 backdrop-blur-sm print:hidden">
           <div className="flex items-center justify-between bg-white px-4 py-3 shadow-sm border-b">
-            <div>
-              <h2 className="text-lg font-bold text-gray-800">{title}</h2>
-            </div>
+            <h2 className="text-lg font-bold text-gray-800">{title}</h2>
             <div className="flex items-center gap-3">
               <button onClick={() => setIsOpen(false)} className="rounded-md px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">Close</button>
               <button onClick={handleDownload} disabled={isGenerating} className="flex items-center gap-2 rounded-md bg-gray-900 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-black transition disabled:opacity-50">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                 {isGenerating ? "Saving..." : "Download PDF"}
               </button>
             </div>
@@ -85,7 +93,7 @@ export default function PrintModal({
               
               <div ref={documentRef} className="bg-white text-black font-sans w-full text-sm">
                 
-                {/* ================= HEADER ================= */}
+                {/* HEADER */}
                 <table className="w-full border-collapse border-b-4 pb-4 mb-6" style={{ borderBottomColor: '#1E40AF' }}>
                   <tbody>
                     <tr>
@@ -101,7 +109,7 @@ export default function PrintModal({
                       <td className="w-1/4 align-middle text-right">
                         {(type === "blank" || type === "filled") && (
                           <div style={{ width: '75px', height: '90px', border: '1px solid #9CA3AF', marginLeft: 'auto', overflow: 'hidden' }}>
-                            {learner?.photoUrl ? (
+                            {type === "filled" && learner?.photoUrl ? (
                               <img src={learner.photoUrl} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }} alt="Passport" crossOrigin="anonymous" />
                             ) : (
                               <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: '#9CA3AF', textAlign: 'center' }}>Affix Photo<br/>Here</div>
@@ -113,47 +121,79 @@ export default function PrintModal({
                   </tbody>
                 </table>
 
-                {/* ================= CONTENT ================= */}
+                {/* ================== FORM SECTIONS ================== */}
                 {(type === "blank" || type === "filled") && (
-                  <>
-                    <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-2 text-[11px]">1. LEARNER BIO DATA</h3>
-                    <table className="w-full mb-4 border-collapse">
-                      <tbody>
-                        <tr>
-                          <td className="w-1/2 py-1"><span className="font-bold text-[11px]">Admission No:</span> <span className="border-b border-gray-500 inline-block w-48 pl-2">{learner?.admissionNo || ""}</span></td>
-                          <td className="w-1/2 py-1"><span className="font-bold text-[11px]">Admission Date:</span> <span className="border-b border-gray-500 inline-block w-48 pl-2">{admDate}</span></td>
-                        </tr>
-                        <tr>
-                          <td className="w-1/2 py-1"><span className="font-bold text-[11px]">Class:</span> <span className="border-b border-gray-500 inline-block w-48 pl-2">{learner ? `${learner.classLevel} ${learner.stream || ""}` : ""}</span></td>
-                          <td className="w-1/2 py-1"><span className="font-bold text-[11px]">Boarding:</span> <span className="border-b border-gray-500 inline-block w-48 pl-2">{learner?.boardingStatus || "DAY"}</span></td>
-                        </tr>
-                        <tr>
-                          <td className="w-1/2 py-1"><span className="font-bold text-[11px]">First Name:</span> <span className="border-b border-gray-500 inline-block w-48 pl-2">{learner?.firstName || ""}</span></td>
-                          <td className="w-1/2 py-1"><span className="font-bold text-[11px]">Middle Name:</span> <span className="border-b border-gray-500 inline-block w-48 pl-2">{learner?.middleName || ""}</span></td>
-                        </tr>
-                        <tr>
-                          <td className="w-1/2 py-1"><span className="font-bold text-[11px]">Last Name:</span> <span className="border-b border-gray-500 inline-block w-48 pl-2">{learner?.lastName || ""}</span></td>
-                          <td className="w-1/2 py-1"><span className="font-bold text-[11px]">Date of Birth:</span> <span className="border-b border-gray-500 inline-block w-48 pl-2">{dob}</span></td>
-                        </tr>
-                      </tbody>
-                    </table>
+                  <div className="space-y-4">
+                    {/* 1. LEARNER BIO */}
+                    <div>
+                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-2 text-[11px]">1. LEARNER BIO DATA</h3>
+                      <table className="w-full">
+                        <tbody>
+                          <tr><Field label="Admission No" value={learner?.admissionNo} /><Field label="Application Date" value={appDate} /></tr>
+                          <tr><Field label="First Name" value={learner?.firstName} /><Field label="Admission Date" value={admDate} /></tr>
+                          <tr><Field label="Middle Name" value={learner?.middleName} /><Field label="Date of Birth" value={dob} /></tr>
+                          <tr><Field label="Last Name" value={learner?.lastName} /><Field label="Sex" value={learner?.sex} /></tr>
+                          <tr><Field label="Class Level" value={learner?.classLevel} /><Field label="Stream" value={learner?.stream} /></tr>
+                          <tr><Field label="Boarding" value={learner?.boardingStatus} /><Field label="Bus Route" value={learner?.busRoute} /></tr>
+                          <tr><Field label="Nationality" value={learner?.nationality} /><Field label="Religion" value={learner?.religion} /></tr>
+                          <tr><Field label="House/Team" value={learner?.house} /><Field label="Status" value={learner?.status} /></tr>
+                        </tbody>
+                      </table>
+                    </div>
 
-                    <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-2 text-[11px]">2. PARENT / GUARDIAN DETAILS</h3>
-                    <table className="w-full mb-4 border-collapse">
-                      <tbody>
-                        <tr>
-                          <td className="w-1/2 py-1"><span className="font-bold text-[11px]">Father's Name:</span> <span className="border-b border-gray-500 inline-block w-48 pl-2">{learner?.fatherName || ""}</span></td>
-                          <td className="w-1/2 py-1"><span className="font-bold text-[11px]">Father's Phone:</span> <span className="border-b border-gray-500 inline-block w-48 pl-2">{learner?.fatherPhone || ""}</span></td>
-                        </tr>
-                        <tr>
-                          <td className="w-1/2 py-1"><span className="font-bold text-[11px]">Mother's Name:</span> <span className="border-b border-gray-500 inline-block w-48 pl-2">{learner?.motherName || ""}</span></td>
-                          <td className="w-1/2 py-1"><span className="font-bold text-[11px]">Mother's Phone:</span> <span className="border-b border-gray-500 inline-block w-48 pl-2">{learner?.motherPhone || ""}</span></td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </>
+                    {/* 2. LOCATION */}
+                    <div>
+                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-2 text-[11px] mt-4">2. LOCATION & ORIGIN</h3>
+                      <table className="w-full">
+                        <tbody>
+                          <tr><Field label="Country" value={learner?.country} /><Field label="District" value={learner?.district} /></tr>
+                          <tr><Field label="Subcounty" value={learner?.subcounty} /><Field label="Parish" value={learner?.parish} /></tr>
+                          <tr><Field label="Village" value={learner?.village} /><Field label="LC1 Chairperson" value={learner?.lc1Name} /></tr>
+                          <tr><Field label="LC1 Contact" value={learner?.lc1Contact} /><td className="w-1/2"></td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* 3. HEALTH */}
+                    <div>
+                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-2 text-[11px] mt-4">3. HEALTH & SPECIAL NEEDS</h3>
+                      <table className="w-full">
+                        <tbody>
+                          <tr><Field label="Known Sickness" value={learner?.sickness} /><Field label="Allergies" value={learner?.allergies} /></tr>
+                          <tr><Field label="Special Needs" value={learner?.specialNeeds} /><Field label="Blood Group" value={learner?.bloodGroup} /></tr>
+                          <tr><Field label="Emergency Name" value={learner?.emergencyName} /><Field label="Emergency Phone" value={learner?.emergencyPhone} /></tr>
+                          <tr><Field label="Medical Alert" value={learner?.medicalAlert} /><td className="w-1/2"></td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* 4. PARENTS */}
+                    <div>
+                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-2 text-[11px] mt-4">4. PARENT / GUARDIAN DETAILS</h3>
+                      <table className="w-full">
+                        <tbody>
+                          <tr><Field label="Father's Name" value={learner?.fatherName} /><Field label="Father's Phone" value={learner?.fatherPhone} /></tr>
+                          <tr><Field label="Father's Job" value={learner?.fatherOccupation} /><td className="w-1/2"></td></tr>
+                          <tr><Field label="Mother's Name" value={learner?.motherName} /><Field label="Mother's Phone" value={learner?.motherPhone} /></tr>
+                          <tr><Field label="Mother's Job" value={learner?.motherOccupation} /><td className="w-1/2"></td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* 5. ACADEMIC */}
+                    <div>
+                      <h3 className="font-bold bg-gray-100 p-1 border border-gray-400 mb-2 text-[11px] mt-4">5. ACADEMIC BACKGROUND</h3>
+                      <table className="w-full">
+                        <tbody>
+                          <tr><Field label="Previous School" value={learner?.previousSchool} /><Field label="Last Class" value={learner?.lastClass} /></tr>
+                          <tr><Field label="Reason for Transfer" value={learner?.reasonForTransfer} /><td className="w-1/2"></td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
                 )}
 
+                {/* ================== FILTERED LIST ================== */}
                 {type === "list" && (
                   <>
                     <table className="w-full border-collapse mb-4 text-[11px]">
@@ -173,7 +213,7 @@ export default function PrintModal({
                             const paid = l.invoices?.reduce((s: number, i: any) => s + i.payments.reduce((ps: number, p: any) => ps + p.amount, 0), 0) || 0;
                             const bal = billed - paid;
                             return (
-                              <tr key={l.id}>
+                              <tr key={l.id} style={{ pageBreakInside: 'avoid' }}>
                                 <td className="border border-gray-400 px-2 py-1">{l.admissionNo}</td>
                                 <td className="border border-gray-400 px-2 py-1">{l.firstName} {l.lastName}</td>
                                 <td className="border border-gray-400 px-2 py-1">{l.classLevel} {l.stream || ""}</td>

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { createLearnerLoginAction } from "./actions";
+// FIXED: Using the correct absolute path for the actions file
+import { createLearnerLoginAction } from "@/app/admin/learners/actions";
 import DeleteButton from "@/components/admin/DeleteButton";
 import PrintModal from "@/components/admin/PrintModal";
 import BulkActionBar from "@/components/admin/BulkActionBar";

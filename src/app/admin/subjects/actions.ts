@@ -4,13 +4,10 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 
-export async function saveClassSubjectsAction(formData: FormData) {
+export async function saveClassSubjectsAction(classLevel: string, subjectIds: string[]): Promise<{ success: boolean }> {
   await requireAdmin();
-  
-  const classLevel = String(formData.get("classLevel") || "");
-  const subjectIds = formData.getAll("subjectIds") as string[];
 
-  if (!classLevel) return;
+  if (!classLevel) return { success: false };
 
   try {
     // 1. Remove all existing subjects for this class
@@ -24,9 +21,11 @@ export async function saveClassSubjectsAction(formData: FormData) {
     }
   } catch (error) {
     console.error("Failed to save class subjects", error);
+    return { success: false };
   }
 
   revalidatePath("/admin/subjects");
+  return { success: true };
 }
 
 export async function loadDefaultSubjectsAction(): Promise<{ success: boolean }> {

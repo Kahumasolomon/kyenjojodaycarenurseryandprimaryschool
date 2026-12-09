@@ -31,12 +31,7 @@ export default function QRScanner({
                   onClose();
                 }
               }}
-              onError={(err) => setError("Camera access denied. Please enable camera permissions.")}
-              components={{
-                audio: true,
-                onOff: true,
-                finder: true,
-              }}
+              onError={(err) => setError("Camera access denied. Please enable camera permissions in your browser settings.")}
             />
           </div>
           

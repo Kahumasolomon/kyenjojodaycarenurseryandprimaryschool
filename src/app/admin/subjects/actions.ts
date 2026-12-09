@@ -28,3 +28,30 @@ export async function saveClassSubjectsAction(formData: FormData) {
 
   revalidatePath("/admin/subjects");
 }
+
+export async function loadDefaultSubjectsAction() {
+  await requireAdmin();
+
+  const defaultSubjects = [
+    { name: "English", code: "ENG" },
+    { name: "Mathematics", code: "MATH" },
+    { name: "Science", code: "SCI" },
+    { name: "Social Studies", code: "SST" },
+    { name: "Religious Education", code: "RE" },
+  ];
+
+  try {
+    for (const sub of defaultSubjects) {
+      await prisma.subject.upsert({
+        where: { name: sub.name },
+        update: {},
+        create: sub,
+      });
+    }
+  } catch (error) {
+    console.error("Failed to load default subjects", error);
+  }
+
+  revalidatePath("/admin/subjects");
+  revalidatePath("/admin/exams");
+}

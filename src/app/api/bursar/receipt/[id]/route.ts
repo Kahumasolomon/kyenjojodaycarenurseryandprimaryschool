@@ -1,0 +1,38 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { getCurrentUser } from "@/lib/session";
+
+export async function GET(req: Request, { params }: { params: { id: string } }) {
+  const user = await getCurrentUser();
+  if (!user || (user.role !== "BURSAR" && user.role !== "ADMIN")) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const payment = await prisma.feePayment.findUnique({
+    where: { id: params.id },
+    include: { invoice: { include: { learner: true } } }
+  });
+
+  if (!payment) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  // Calculate balance for this invoice
+  const allPayments = await prisma.feePayment.aggregate({
+    where: { invoiceId: payment.invoiceId },
+    _sum: { amount: true }
+  });
+  
+  const totalPaid = allPayments._sum.amount || 0;
+  const balance = payment.invoice.amount - totalPaid;
+
+  return NextResponse.json({
+    receiptNo: `RCPT-${payment.id.slice(0, 6).toUpperCase()}`,
+    date: new Date(payment.createdAt).toLocaleDateString(),
+    learnerName: `${payment.invoice.learner.firstName} ${payment.invoice.learner.lastName}`,
+    admissionNo: payment.invoice.learner.admissionNo,
+    classLevel: payment.invoice.learner.classLevel,
+    term: payment.invoice.term,
+    amount: payment.amount,
+    method: payment.method,
+    balance: balance > 0 ? balance : 0,
+  });
+}

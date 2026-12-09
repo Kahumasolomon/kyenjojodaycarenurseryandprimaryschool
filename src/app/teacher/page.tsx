@@ -23,9 +23,11 @@ export default async function TeacherDashboard() {
     );
   }
 
+  // FILTER: ONLY ACTIVE LEARNERS
   const learners = await prisma.learnerProfile.findMany({
     where: { 
       classLevel: teacher.assignedClass,
+      status: "ACTIVE", // <--- ADDED THIS
       ...(teacher.assignedStream ? { stream: teacher.assignedStream } : {})
     },
     orderBy: { firstName: "asc" }
@@ -52,7 +54,6 @@ export default async function TeacherDashboard() {
         </div>
       </div>
 
-      {/* NAVIGATION TABS */}
       <div className="mb-6 flex flex-wrap gap-4">
         <a href="/teacher" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white">Attendance</a>
         <a href="/teacher/marks" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-300">Enter Grades</a>
@@ -68,7 +69,7 @@ export default async function TeacherDashboard() {
         
         <form action={saveAttendanceAction} className="p-4">
           {learners.length === 0 ? (
-            <p className="text-sm text-gray-500">No learners found in your assigned class.</p>
+            <p className="text-sm text-gray-500">No active learners found in your assigned class.</p>
           ) : (
             <table className="w-full text-left text-sm mb-4">
               <thead className="bg-gray-50 text-xs uppercase text-gray-600">
@@ -86,7 +87,10 @@ export default async function TeacherDashboard() {
                   return (
                     <tr key={learner.id}>
                       <td className="px-3 py-3 text-gray-600">{learner.admissionNo}</td>
-                      <td className="px-3 py-3 font-medium">{learner.firstName} {learner.lastName}</td>
+                      <td className="px-3 py-3 font-medium">
+                        {learner.firstName} {learner.lastName}
+                        {learner.medicalAlert && <span className="ml-2 text-red-500 font-bold" title={learner.medicalAlert}>⚠️</span>}
+                      </td>
                       <td className="px-3 py-3 text-center space-x-2">
                         <input type="hidden" name="learnerIds" value={learner.id} />
                         

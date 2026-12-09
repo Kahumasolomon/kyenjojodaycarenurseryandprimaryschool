@@ -29,7 +29,7 @@ export async function saveClassSubjectsAction(formData: FormData) {
   revalidatePath("/admin/subjects");
 }
 
-export async function loadDefaultSubjectsAction() {
+export async function loadDefaultSubjectsAction(): Promise<{ success: boolean }> {
   await requireAdmin();
 
   const defaultSubjects = [
@@ -50,8 +50,10 @@ export async function loadDefaultSubjectsAction() {
     }
   } catch (error) {
     console.error("Failed to load default subjects", error);
+    return { success: false };
   }
 
   revalidatePath("/admin/subjects");
   revalidatePath("/admin/exams");
+  return { success: true };
 }

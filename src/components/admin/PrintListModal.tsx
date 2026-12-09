@@ -1,0 +1,92 @@
+"use client";
+
+import { useState, useRef } from "react";
+
+export default function PrintListModal({ data, year, title }: { data: any[], year: string, title: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const documentRef = useRef<HTMLDivElement>(null);
+
+  const handleDownload = async () => {
+    if (!documentRef.current) return;
+    setIsGenerating(true);
+    try {
+      const html2pdf = (await import("html2pdf.js")).default;
+      const opt = {
+        margin: 10,
+        filename: `${title.replace(/\s+/g, '_')}_${year}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+      };
+      // @ts-ignore
+      await html2pdf().set(opt).from(documentRef.current).save();
+      setIsOpen(false);
+    } catch (error) {
+      alert("Failed to generate PDF.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  return (
+    <>
+      <button 
+        onClick={() => setIsOpen(true)} 
+        className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 shadow-sm transition flex items-center gap-2"
+      >
+        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+        Print PDF
+      </button>
+
+      {isOpen && (
+        <div className="fixed inset-0 z-[100] flex flex-col bg-gray-900/60 backdrop-blur-sm">
+          <div className="flex justify-between items-center bg-white px-4 py-3 shadow-sm border-b">
+            <h2 className="text-lg font-bold text-gray-800">Print Preview: {title}</h2>
+            <div className="flex gap-2">
+              <button onClick={() => setIsOpen(false)} className="px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 rounded-md">Cancel</button>
+              <button onClick={handleDownload} disabled={isGenerating} className="bg-gray-900 text-white px-5 py-2 rounded-md font-bold hover:bg-black disabled:opacity-50">
+                {isGenerating ? "Saving..." : "Download PDF"}
+              </button>
+            </div>
+          </div>
+          
+          <div className="flex-1 overflow-auto p-4 flex justify-center">
+            <div ref={documentRef} className="bg-white p-8 w-[297mm] min-h-[210mm] shadow-xl text-sm">
+              <div className="text-center mb-6 border-b-2 border-gray-800 pb-4">
+                <h1 className="text-2xl font-bold text-gray-900 uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
+                <p className="text-sm font-semibold">{title} - Academic Year: {year || "All"}</p>
+                <p className="text-xs text-gray-500 mt-1">Generated on: {new Date().toLocaleString()}</p>
+              </div>
+
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-gray-100">
+                    <th className="border px-2 py-2">Adm No</th>
+                    <th className="border px-2 py-2">Learner Name</th>
+                    <th className="border px-2 py-2">Class</th>
+                    <th className="border px-2 py-2 text-right">Billed (UGX)</th>
+                    <th className="border px-2 py-2 text-right">Paid (UGX)</th>
+                    <th className="border px-2 py-2 text-right font-bold">Balance (UGX)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.map((l, idx) => (
+                    <tr key={idx}>
+                      <td className="border px-2 py-1">{l.admissionNo}</td>
+                      <td className="border px-2 py-1">{l.name}</td>
+                      <td className="border px-2 py-1">{l.classLevel}</td>
+                      <td className="border px-2 py-1 text-right">{l.billed.toLocaleString()}</td>
+                      <td className="border px-2 py-1 text-right">{l.paid.toLocaleString()}</td>
+                      <td className="border px-2 py-1 text-right font-bold">{l.balance.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

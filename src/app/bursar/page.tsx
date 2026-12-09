@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function BursarDashboard({
   searchParams,
 }: {
-  searchParams: { year?: string; tab?: string; q?: string; class?: string };
+  searchParams: { year?: string; q?: string; class?: string };
 }) {
   const user = await getCurrentUser();
   if (!user || (user.role !== "BURSAR" && user.role !== "ADMIN")) {
@@ -16,20 +16,16 @@ export default async function BursarDashboard({
   }
 
   const yearFilter = searchParams.year || "";
-  const tab = searchParams.tab || "defaulters"; // Default to debtors to chase money
   const query = searchParams.q || "";
   const classFilter = searchParams.class || "";
 
-  // 1. Fetch Academic Years for dropdown
   const years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
 
-  // 2. Fetch Learners with filters
   const where: any = {};
   if (query) {
     where.OR = [
       { firstName: { contains: query, mode: "insensitive" } },
       { lastName: { contains: query, mode: "insensitive" } },
-      { admissionNo: { contains: query, mode: "insensitive" } },
     ];
   }
   if (classFilter) where.classLevel = classFilter;
@@ -42,34 +38,40 @@ export default async function BursarDashboard({
         include: { payments: true }
       },
       guardians: { include: { guardian: true } },
-      enrollments: { where: yearFilter ? { academicYear: { name: yearFilter } } : {} },
     },
     orderBy: { firstName: "asc" },
   });
 
-  // 3. Process Data for UI
+  // All invoices for the dropdown in "Record Payment"
+  const allInvoicesRaw = await prisma.feeInvoice.findMany({
+    include: { payments: true }
+  });
+
+  const allInvoices = allInvoicesRaw.map(inv => {
+    const paid = inv.payments.reduce((s, p) => s + p.amount, 0);
+    return {
+      ...inv,
+      balance: inv.amount - paid
+    };
+  });
+
   const processedLearners = learners.map(l => {
     const billed = l.invoices.reduce((s, i) => s + i.amount, 0);
     const paid = l.invoices.reduce((s, i) => s + i.payments.reduce((ps, p) => ps + p.amount, 0), 0);
     const balance = billed - paid;
-    
-    // If we are looking at a historical year, use the class they were in that year
-    const historicalClass = yearFilter && l.enrollments.length > 0 ? l.enrollments[0].classLevel : l.classLevel;
 
     return {
       id: l.id,
       admissionNo: l.admissionNo,
       name: `${l.firstName} ${l.lastName}`,
-      classLevel: historicalClass,
+      classLevel: l.classLevel,
       billed,
       paid,
       balance,
       parentPhone: l.guardians[0]?.guardian.phone || "No Phone",
-      status: balance <= 0 && billed > 0 ? "PAID" : (billed === 0 ? "UNBILLED" : "OWING")
     };
   });
 
-  // 4. Calculate Stats (only based on current filter)
   const totalBilled = processedLearners.reduce((s, l) => s + l.billed, 0);
   const totalPaid = processedLearners.reduce((s, l) => s + l.paid, 0);
   const totalBalance = processedLearners.reduce((s, l) => s + (l.balance > 0 ? l.balance : 0), 0);
@@ -82,8 +84,10 @@ export default async function BursarDashboard({
       years={years}
       currentYear={yearFilter}
       stats={{ totalBilled, totalPaid, totalBalance, defaultersCount }}
-      currentTab={tab}
+      currentTab="overview"
       searchParams={searchParams}
+      allInvoices={allInvoices}
+      allPayments={[]}
     />
   );
 }

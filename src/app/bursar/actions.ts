@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/session"; // We reuse requireAdmin logic for Bursar too
+import { requireAdmin } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 
 export type FinanceState = { error: string | null; success: boolean; receiptId?: string };
@@ -24,7 +24,6 @@ export async function createInvoiceAction(_prev: FinanceState, formData: FormDat
       data: { learnerId, term, amount, academicYearId: yearId || null },
     });
     revalidatePath("/bursar");
-    revalidatePath("/bursar/invoices");
     return { error: null, success: true };
   } catch (error) {
     return { error: "Failed to create invoice.", success: false };
@@ -50,10 +49,6 @@ export async function recordPaymentAction(_prev: FinanceState, formData: FormDat
     });
     
     revalidatePath("/bursar");
-    revalidatePath("/bursar/payments");
-    revalidatePath("/bursar/invoices");
-    
-    // Return the payment ID so the UI can show the receipt immediately
     return { error: null, success: true, receiptId: payment.id };
   } catch (error) {
     return { error: "Failed to record payment.", success: false };

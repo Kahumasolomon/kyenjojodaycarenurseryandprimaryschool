@@ -47,7 +47,6 @@ export async function recordPaymentAction(_prev: FinanceState, formData: FormDat
     const payment = await prisma.feePayment.create({
       data: { invoiceId, amount, method, reference: reference || null },
     });
-    
     revalidatePath("/bursar");
     return { error: null, success: true, receiptId: payment.id };
   } catch (error) {

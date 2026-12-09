@@ -61,8 +61,6 @@ export default function ReceiptModal({ paymentId, buttonText = "Print Receipt", 
                 <p className="text-center text-gray-500">Loading receipt...</p>
               ) : paymentData ? (
                 <div ref={documentRef} className="bg-white p-6 shadow-sm text-sm" style={{ width: '210mm', height: '148mm' }}>
-                  
-                  {/* RECEIPT HEADER */}
                   <div className="flex justify-between border-b-2 border-gray-800 pb-3 mb-4">
                     <div>
                       <h1 className="text-xl font-bold text-gray-900 uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
@@ -109,7 +107,6 @@ export default function ReceiptModal({ paymentId, buttonText = "Print Receipt", 
                       <p className="text-xs font-bold text-gray-700">Bursar Signature</p>
                     </div>
                   </div>
-
                 </div>
               ) : (
                 <p className="text-center text-red-500">Failed to load receipt data.</p>

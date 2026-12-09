@@ -1,61 +1,54 @@
+import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
-import { InvoiceForm, PaymentForm } from "@/components/admin/FinanceForms";
-import { createInvoiceAction, recordPaymentAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function FinancePage() {
+export default async function AdminFinancePage() {
   await requireAdmin();
   
-  const learners = await prisma.learnerProfile.findMany({ orderBy: { firstName: "asc" } });
-  const invoices = await prisma.feeInvoice.findMany({
-    include: { learner: true, payments: true },
+  const payments = await prisma.feePayment.findMany({
+    include: { invoice: { include: { learner: true } } },
     orderBy: { createdAt: "desc" }
   });
 
   return (
-    <div>
-      <h1 className="font-serif text-2xl font-bold text-primary mb-6">Fees & Finance</h1>
-      
-      <div className="grid gap-6 md:grid-cols-3">
-        <div className="md:col-span-1">
-          <InvoiceForm action={createInvoiceAction} learners={learners} />
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-primary">Finance Overview</h1>
+          <p className="text-sm text-gray-500">Monitor Bursar transactions and set school fees.</p>
         </div>
+        <Link href="/admin/finance/settings" className="rounded bg-gray-900 text-white px-4 py-2 text-sm font-bold hover:bg-black transition">
+          Manage Fee Structure
+        </Link>
+      </div>
 
-        <div className="md:col-span-2 space-y-4">
-          <h2 className="text-lg font-bold text-primary">Recent Invoices</h2>
-          {invoices.length === 0 && <p className="text-sm text-gray-500">No invoices generated yet.</p>}
-          
-          {invoices.map((inv) => {
-            const totalPaid = inv.payments.reduce((sum, p) => sum + p.amount, 0);
-            const balance = inv.amount - totalPaid;
-            const isPaid = balance <= 0;
-
-            return (
-              <div key={inv.id} className="rounded border border-gray-200 bg-white p-4">
-                <div className="flex justify-between items-start mb-2">
-                  <div>
-                    <h3 className="font-semibold text-primary">{inv.learner.firstName} {inv.learner.lastName}</h3>
-                    <p className="text-sm text-gray-600">{inv.term}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold text-primary">{inv.amount.toLocaleString()} UGX</p>
-                    <p className={`text-xs font-semibold ${isPaid ? 'text-green-600' : 'text-red-600'}`}>
-                      Balance: {balance.toLocaleString()} UGX
-                    </p>
-                  </div>
-                </div>
-                
-                <div className="text-xs text-gray-500 mb-2">
-                  Paid so far: {totalPaid.toLocaleString()} UGX
-                </div>
-
-                {!isPaid && <PaymentForm action={recordPaymentAction} invoiceId={inv.id} />}
-              </div>
-            );
-          })}
-        </div>
+      <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+        <div className="p-4 border-b bg-gray-50 font-bold">All Transactions (Recorded by Bursar)</div>
+        <table className="w-full text-left text-sm">
+          <thead className="border-b">
+            <tr>
+              <th className="px-4 py-3">Date</th>
+              <th className="px-4 py-3">Learner</th>
+              <th className="px-4 py-3">Term</th>
+              <th className="px-4 py-3">Method</th>
+              <th className="px-4 py-3 text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {payments.map(p => (
+              <tr key={p.id}>
+                <td className="px-4 py-3">{new Date(p.createdAt).toLocaleDateString()}</td>
+                <td className="px-4 py-3 font-semibold">{p.invoice.learner.firstName} {p.invoice.learner.lastName}</td>
+                <td className="px-4 py-3">{p.invoice.term}</td>
+                <td className="px-4 py-3">{p.method}</td>
+                <td className="px-4 py-3 text-right font-bold text-green-600">{p.amount.toLocaleString()} UGX</td>
+              </tr>
+            ))}
+            {payments.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-gray-500">No transactions yet.</td></tr>}
+          </tbody>
+        </table>
       </div>
     </div>
   );

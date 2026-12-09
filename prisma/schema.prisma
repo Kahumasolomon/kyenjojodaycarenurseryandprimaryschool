@@ -92,13 +92,13 @@ model Complaint {
   @@index([parentId])
 }
 
-// --- ACADEMIC YEAR & ENROLLMENT TRACKING ---
 model AcademicYear {
   id         String   @id @default(cuid())
-  name       String   @unique // e.g., "2024", "2025"
+  name       String   @unique 
   isCurrent  Boolean  @default(false)
   enrollments Enrollment[]
   invoices    FeeInvoice[]
+  feeStructures FeeStructure[]
 }
 
 model Enrollment {
@@ -114,7 +114,6 @@ model Enrollment {
 
   @@unique([learnerId, academicYearId])
 }
-// ------------------------------------------
 
 model TeacherProfile {
   id             String   @id @default(cuid())
@@ -138,15 +137,13 @@ model LearnerProfile {
   admissionNo     String   @unique
   qrToken         String   @unique @default(cuid())
   
-  // Dates & Status
   applicationDate DateTime @default(now())
   admissionDate   DateTime @default(now())
-  boardingStatus  String   @default("DAY") // "DAY" or "BOARDER"
-  status          String   @default("ACTIVE") // ACTIVE, SUSPENDED, TRANSFERRED, GRADUATED
+  boardingStatus  String   @default("DAY") 
+  status          String   @default("ACTIVE") 
   medicalAlert    String?  
   house           String?  
 
-  // Bio & Photo
   photoUrl        String?
   firstName       String
   middleName      String?
@@ -156,12 +153,10 @@ model LearnerProfile {
   religion        String?
   nationality     String?
   
-  // Class
   classLevel      String   
   stream          String?  
   busRoute        String?
 
-  // Location
   country         String?
   district        String?
   subcounty       String?
@@ -170,7 +165,6 @@ model LearnerProfile {
   lc1Name         String?
   lc1Contact      String?
 
-  // Health
   sickness        String?
   allergies       String?
   specialNeeds    String?
@@ -178,7 +172,6 @@ model LearnerProfile {
   emergencyName   String?
   emergencyPhone  String?
 
-  // Parents
   fatherName      String?
   fatherPhone     String?
   fatherOccupation String?
@@ -186,7 +179,6 @@ model LearnerProfile {
   motherPhone     String?
   motherOccupation String?
 
-  // Academic Background
   previousSchool  String?
   lastClass       String?
   reasonForTransfer String?
@@ -267,7 +259,17 @@ model GateLog {
   @@index([timestamp])
 }
 
-// --- FINANCE MODELS ---
+model FeeStructure {
+  id             String   @id @default(cuid())
+  classLevel     String
+  term           String
+  amount         Int
+  academicYearId String?
+  academicYear   AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+
+  @@unique([classLevel, term, academicYearId])
+}
+
 model FeeInvoice {
   id             String   @id @default(cuid())
   learnerId      String
@@ -295,9 +297,7 @@ model FeePayment {
 
   @@index([invoiceId])
 }
-// ----------------------
 
-// --- ACADEMICS MODELS ---
 model Subject {
   id            String         @id @default(cuid())
   name          String         @unique
@@ -381,9 +381,7 @@ model LearningMaterial {
 
   @@index([classLevel])
 }
-// ------------------------
 
-// --- CMS MODELS ---
 model SchoolSetting {
   key   String @id
   value String

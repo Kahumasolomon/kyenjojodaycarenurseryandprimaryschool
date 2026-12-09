@@ -15,7 +15,6 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
 
   if (!payment) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  // Calculate balance for this invoice
   const allPayments = await prisma.feePayment.aggregate({
     where: { invoiceId: payment.invoiceId },
     _sum: { amount: true }

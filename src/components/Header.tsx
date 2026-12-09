@@ -9,8 +9,8 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
-  // Hide the public header completely on admin pages
-  if (pathname?.startsWith("/admin")) {
+  // Hide the public header completely on admin and bursar pages
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/bursar")) {
     return null;
   }
 

@@ -12,6 +12,7 @@ enum Role {
   TEACHER
   PARENT
   LEARNER
+  BURSAR
 }
 
 model User {
@@ -91,9 +92,10 @@ model Complaint {
   @@index([parentId])
 }
 
+// --- YEAR TRACKING MODELS ---
 model AcademicYear {
   id        String   @id @default(cuid())
-  name      String   @unique 
+  name      String   @unique // e.g., "2024", "2025"
   isCurrent Boolean  @default(false)
   enrollments Enrollment[]
 }
@@ -111,6 +113,7 @@ model Enrollment {
 
   @@unique([learnerId, academicYearId])
 }
+// --------------------------------
 
 model TeacherProfile {
   id             String   @id @default(cuid())
@@ -134,13 +137,15 @@ model LearnerProfile {
   admissionNo     String   @unique
   qrToken         String   @unique @default(cuid())
   
-  applicationDate DateTime @default(now()) 
+  // Dates & Status
+  applicationDate DateTime @default(now())
   admissionDate   DateTime @default(now())
-  boardingStatus  String   @default("DAY") 
-  status          String   @default("ACTIVE") 
+  boardingStatus  String   @default("DAY") // "DAY" or "BOARDER"
+  status          String   @default("ACTIVE") // ACTIVE, SUSPENDED, TRANSFERRED, GRADUATED
   medicalAlert    String?  
   house           String?  
 
+  // Bio & Photo
   photoUrl        String?
   firstName       String
   middleName      String?
@@ -150,10 +155,12 @@ model LearnerProfile {
   religion        String?
   nationality     String?
   
+  // Class
   classLevel      String   
   stream          String?  
   busRoute        String?
 
+  // Location
   country         String?
   district        String?
   subcounty       String?
@@ -162,6 +169,7 @@ model LearnerProfile {
   lc1Name         String?
   lc1Contact      String?
 
+  // Health
   sickness        String?
   allergies       String?
   specialNeeds    String?
@@ -169,6 +177,7 @@ model LearnerProfile {
   emergencyName   String?
   emergencyPhone  String?
 
+  // Parents
   fatherName      String?
   fatherPhone     String?
   fatherOccupation String?
@@ -176,6 +185,7 @@ model LearnerProfile {
   motherPhone     String?
   motherOccupation String?
 
+  // Academic
   previousSchool  String?
   lastClass       String?
   reasonForTransfer String?
@@ -187,21 +197,6 @@ model LearnerProfile {
   gateLogs        GateLog[]
   collectors      LearnerCollector[]
   enrollments     Enrollment[] 
-  disciplines     DisciplineLog[] // NEW
-}
-
-// NEW: Discipline Log Model
-model DisciplineLog {
-  id          String   @id @default(cuid())
-  learnerId   String
-  incident    String   // e.g., "Late to class", "Fighting"
-  actionTaken String   // e.g., "Verbal warning", "Parent called"
-  reportedBy  String   // Name of the teacher/admin
-  date        DateTime @default(now())
-  
-  learner     LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
-
-  @@index([learnerId])
 }
 
 model GuardianProfile {
@@ -298,22 +293,10 @@ model FeePayment {
 }
 
 model Subject {
-  id        String   @id @default(cuid())
-  name      String   @unique
-  code      String?  @unique
-  marks     Mark[]
-  classes   ClassSubject[]
-}
-
-model ClassSubject {
-  id         String   @id @default(cuid())
-  classLevel String   
-  subjectId  String
-  subject    Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-  createdAt  DateTime @default(now())
-
-  @@unique([classLevel, subjectId])
-  @@index([classLevel])
+  id    String @id @default(cuid())
+  name  String @unique
+  code  String? @unique
+  marks Mark[]
 }
 
 model Exam {

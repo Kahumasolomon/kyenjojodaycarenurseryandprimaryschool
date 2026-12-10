@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useFormState } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createInvoiceAction, recordPaymentAction } from "./actions";
@@ -20,11 +20,16 @@ export default function BursarClient({
   const [showPayModal, setShowPayModal] = useState(false);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
 
+  // Global Search State (For filtering tables)
+  const [globalSearch, setGlobalSearch] = useState("");
+
+  // Payment Form State
   const [payState, payAction] = useFormState(recordPaymentAction, { error: null, success: false });
   const [selectedLearnerId, setSelectedLearnerId] = useState("");
   const [learnerInvoices, setLearnerInvoices] = useState<any[]>([]);
   const [paySearch, setPaySearch] = useState("");
 
+  // Invoice Form State
   const [invState, invAction] = useFormState(createInvoiceAction, { error: null, success: false });
   const [invoiceLearnerId, setInvoiceLearnerId] = useState("");
   const [suggestedAmount, setSuggestedAmount] = useState("");
@@ -37,15 +42,56 @@ export default function BursarClient({
     router.push(`/bursar?${params.toString()}`);
   };
 
+  // --- SMART SEARCH LOGIC ---
+  // Filter Transactions based on global search
+  const filteredTransactions = useMemo(() => {
+    if (!globalSearch) return transactions;
+    const lower = globalSearch.toLowerCase();
+    return transactions.filter(t => 
+      t.learnerName.toLowerCase().includes(lower) || 
+      t.admissionNo.toLowerCase().includes(lower) ||
+      t.method.toLowerCase().includes(lower) ||
+      new Date(t.date).toLocaleDateString().includes(lower) ||
+      t.amount.toString().includes(lower)
+    );
+  }, [transactions, globalSearch]);
+
+  // Filter Invoices based on global search
+  const filteredInvoices = useMemo(() => {
+    if (!globalSearch) return allInvoices;
+    const lower = globalSearch.toLowerCase();
+    return allInvoices.filter(inv => 
+      inv.learner.firstName.toLowerCase().includes(lower) || 
+      inv.learner.lastName.toLowerCase().includes(lower) ||
+      inv.learner.admissionNo.toLowerCase().includes(lower) ||
+      inv.term.toLowerCase().includes(lower) ||
+      inv.amount.toString().includes(lower)
+    );
+  }, [allInvoices, globalSearch]);
+
+  // Filter Learners (Debtors) based on global search
+  const filteredDebtors = useMemo(() => {
+    const debtors = learners.filter(l => l.balance > 0);
+    if (!globalSearch) return debtors;
+    const lower = globalSearch.toLowerCase();
+    return debtors.filter(l => 
+      l.name.toLowerCase().includes(lower) || 
+      l.admissionNo.toLowerCase().includes(lower) ||
+      l.classLevel.toLowerCase().includes(lower) ||
+      l.parentName.toLowerCase().includes(lower)
+    );
+  }, [learners, globalSearch]);
+
+  // Search for Modal inputs
   const filteredPayLearners = learners.filter(l => 
     l.name.toLowerCase().includes(paySearch.toLowerCase()) || 
     l.admissionNo.toLowerCase().includes(paySearch.toLowerCase())
-  ).slice(0, 5);
+  ).slice(0, 10); // Increased to 10 for better usability
 
   const filteredInvLearners = learners.filter(l => 
     l.name.toLowerCase().includes(invSearch.toLowerCase()) || 
     l.admissionNo.toLowerCase().includes(invSearch.toLowerCase())
-  ).slice(0, 5);
+  ).slice(0, 10);
 
   const handleSelectLearnerForPay = (id: string) => {
     setSelectedLearnerId(id);
@@ -71,7 +117,6 @@ export default function BursarClient({
     setPaySearch(""); setInvSearch(""); setSelectedLearnerId(""); setInvoiceLearnerId(""); setLearnerInvoices([]);
   };
 
-  // Define Navigation Items
   const navItems = [
     { id: "overview", label: "Dashboard Overview" },
     { id: "invoices", label: "Invoices" },
@@ -82,22 +127,20 @@ export default function BursarClient({
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row relative">
       
-      {/* MOBILE HEADER (Combined Menu & Logout) */}
-      <div className="md:hidden bg-gray-900 text-white flex justify-between items-center p-4 sticky top-0 z-50 shadow-md">
+      {/* MOBILE HEADER */}
+      <div className="md:hidden bg-gray-900 text-white flex justify-between items-center p-4 sticky top-0 z-40 shadow-md">
         <div className="flex items-center gap-3">
           <img src="/logo.png" alt="Logo" className="h-8 w-auto bg-white rounded p-0.5" />
           <span className="font-bold text-sm">Finance Portal</span>
         </div>
-        <div className="flex items-center gap-3">
-          <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 bg-gray-800 rounded-md">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
-          </button>
-        </div>
+        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 bg-gray-800 rounded-md">
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+        </button>
       </div>
 
-      {/* MOBILE SLIDE-OUT MENU */}
+      {/* MOBILE MENU */}
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-40 bg-black/50" onClick={() => setIsMobileMenuOpen(false)}>
+        <div className="md:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)}>
           <div className="w-64 h-full bg-gray-900 text-white p-4 flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-800">
               <span className="font-bold text-sm">Menu</span>
@@ -105,7 +148,7 @@ export default function BursarClient({
             </div>
             <div className="space-y-2 flex-1">
               {navItems.map(item => (
-                <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>
+                <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); setGlobalSearch(""); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>
                   {item.label}
                 </button>
               ))}
@@ -132,7 +175,7 @@ export default function BursarClient({
         </div>
         <div className="p-4 space-y-2 flex-1">
           {navItems.map(item => (
-            <button key={item.id} onClick={() => setActiveTab(item.id)} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>
+            <button key={item.id} onClick={() => { setActiveTab(item.id); setGlobalSearch(""); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>
               {item.label}
             </button>
           ))}
@@ -149,7 +192,7 @@ export default function BursarClient({
       {/* MAIN CONTENT */}
       <main className="flex-1 p-4 sm:p-8 h-screen overflow-y-auto">
         
-        {/* PAGE TITLE & ACTIONS */}
+        {/* HEADER & ACTIONS */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
           <div>
             <h1 className="text-2xl font-bold text-gray-800">Finance Management</h1>
@@ -165,32 +208,55 @@ export default function BursarClient({
           </div>
         </div>
 
-        {/* PROFESSIONAL FILTER BAR */}
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Academic Year</label>
-            <select value={currentYear} onChange={(e) => handleFilter("year", e.target.value)} className="w-full rounded-lg border-gray-300 bg-gray-50 p-2.5 text-sm font-semibold focus:ring-2 focus:ring-primary outline-none">
-              <option value="">All Years</option>
-              {years.map(y => <option key={y.id} value={y.name}>{y.name}</option>)}
-            </select>
+        {/* SMART GLOBAL FILTER BAR */}
+        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-6 space-y-4">
+          {/* Global Search Input */}
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <svg className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            </div>
+            <input 
+              type="text" 
+              placeholder={`Search ${activeTab === 'transactions' ? 'payments, dates, amounts...' : activeTab === 'debtors' ? 'debtors, classes, parents...' : 'invoices, terms, amounts...'}`}
+              value={globalSearch}
+              onChange={(e) => setGlobalSearch(e.target.value)}
+              className="w-full pl-10 pr-4 py-3 rounded-lg border-gray-300 bg-gray-50 text-sm focus:ring-2 focus:ring-primary focus:bg-white transition"
+            />
+            {globalSearch && (
+              <button onClick={() => setGlobalSearch("")} className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600">
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            )}
           </div>
-          <div>
-            <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Class</label>
-            <select value={currentClass} onChange={(e) => handleFilter("class", e.target.value)} className="w-full rounded-lg border-gray-300 bg-gray-50 p-2.5 text-sm font-semibold focus:ring-2 focus:ring-primary outline-none">
-              <option value="">All Classes</option>
-              {classes.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Gender</label>
-            <select value={currentSex} onChange={(e) => handleFilter("sex", e.target.value)} className="w-full rounded-lg border-gray-300 bg-gray-50 p-2.5 text-sm font-semibold focus:ring-2 focus:ring-primary outline-none">
-              <option value="">All Genders</option>
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-            </select>
+
+          {/* Server-side Filters (Year, Class, Sex) */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t">
+            <div>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Academic Year</label>
+              <select value={currentYear} onChange={(e) => handleFilter("year", e.target.value)} className="w-full rounded-lg border-gray-300 bg-white p-2 text-sm font-semibold focus:ring-2 focus:ring-primary outline-none">
+                <option value="">All Years</option>
+                {years.map(y => <option key={y.id} value={y.name}>{y.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Class</label>
+              <select value={currentClass} onChange={(e) => handleFilter("class", e.target.value)} className="w-full rounded-lg border-gray-300 bg-white p-2 text-sm font-semibold focus:ring-2 focus:ring-primary outline-none">
+                <option value="">All Classes</option>
+                {classes.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Gender</label>
+              <select value={currentSex} onChange={(e) => handleFilter("sex", e.target.value)} className="w-full rounded-lg border-gray-300 bg-white p-2 text-sm font-semibold focus:ring-2 focus:ring-primary outline-none">
+                <option value="">All Genders</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
           </div>
         </div>
 
+        {/* TAB 1: OVERVIEW */}
         {activeTab === "overview" && (
           <div className="space-y-6 animate-in fade-in">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -242,6 +308,7 @@ export default function BursarClient({
           </div>
         )}
 
+        {/* TAB 2: INVOICES */}
         {activeTab === "invoices" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <div className="overflow-x-auto">
@@ -255,9 +322,9 @@ export default function BursarClient({
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {allInvoices.map(inv => (
+                  {filteredInvoices.map(inv => (
                     <tr key={inv.id} className="hover:bg-gray-50">
-                      <td className="p-3 font-bold">{inv.learner.firstName} {inv.learner.lastName}</td>
+                      <td className="p-3 font-bold">{inv.learner.firstName} {inv.learner.lastName} <span className="text-xs text-gray-500 font-normal">({inv.learner.admissionNo})</span></td>
                       <td className="p-3">{inv.term}</td>
                       <td className="p-3 text-right font-semibold">{inv.amount.toLocaleString()} UGX</td>
                       <td className="p-3 text-right">
@@ -265,12 +332,14 @@ export default function BursarClient({
                       </td>
                     </tr>
                   ))}
+                  {filteredInvoices.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-gray-500">No invoices found.</td></tr>}
                 </tbody>
               </table>
             </div>
           </div>
         )}
 
+        {/* TAB 3: TRANSACTIONS */}
         {activeTab === "transactions" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <div className="overflow-x-auto">
@@ -285,29 +354,29 @@ export default function BursarClient({
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {transactions.map(t => (
+                  {filteredTransactions.map(t => (
                     <tr key={t.id} className="hover:bg-gray-50">
                       <td className="p-3 text-gray-500">{new Date(t.date).toLocaleDateString()}</td>
-                      <td className="p-3 font-bold">{t.learnerName}</td>
+                      <td className="p-3 font-bold">{t.learnerName} <span className="text-xs text-gray-500 font-normal">({t.admissionNo})</span></td>
                       <td className="p-3"><span className="bg-gray-100 px-2 py-1 rounded text-xs font-bold">{t.method}</span></td>
                       <td className="p-3 text-right font-bold text-green-600">{t.amount.toLocaleString()} UGX</td>
                       <td className="p-3 text-right"><ReceiptModal paymentId={t.id} buttonStyle="icon" /></td>
                     </tr>
                   ))}
+                  {filteredTransactions.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-gray-500">No transactions found.</td></tr>}
                 </tbody>
               </table>
             </div>
           </div>
         )}
 
+        {/* TAB 4: DEBTORS */}
         {activeTab === "debtors" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <div className="p-4 border-b bg-gray-50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <h2 className="font-bold text-red-600">Outstanding Balances</h2>
-              
-              {/* DYNAMIC TITLE FOR PRINTING */}
+              <h2 className="font-bold text-red-600">Outstanding Balances ({filteredDebtors.length})</h2>
               <PrintListModal 
-                data={learners.filter(l => l.balance > 0)} 
+                data={filteredDebtors} 
                 year={currentYear || "All"} 
                 title={`${currentClass || "All Classes"} ${currentSex ? currentSex : "Students"} Debtors`} 
               />
@@ -324,7 +393,7 @@ export default function BursarClient({
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {learners.filter(l => l.balance > 0).map(l => (
+                  {filteredDebtors.map(l => (
                     <tr key={l.id} className="hover:bg-gray-50">
                       <td className="p-3 font-bold">{l.name} <span className="text-xs text-gray-500 font-normal">({l.admissionNo})</span></td>
                       <td className="p-3">{l.classLevel}</td>
@@ -333,6 +402,7 @@ export default function BursarClient({
                       <td className="p-3 text-right"><a href={`tel:${l.parentPhone}`} className="bg-blue-50 text-blue-600 px-3 py-1.5 rounded-md font-bold text-xs hover:bg-blue-100 transition">Call</a></td>
                     </tr>
                   ))}
+                  {filteredDebtors.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-gray-500">No debtors found.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -341,11 +411,11 @@ export default function BursarClient({
 
       </main>
 
-      {/* MODALS REMAIN UNCHANGED (Pay & Invoice) */}
+      {/* MODALS REMAIN UNCHANGED */}
       {showPayModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">
-            <div className="flex justify-between items-center p-4 border-b bg-gray-50">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
+            <div className="flex justify-between items-center p-4 border-b bg-gray-50 rounded-t-xl">
               <h3 className="font-bold text-gray-800">Record Payment</h3>
               <button onClick={handleCloseModals} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
             </div>
@@ -353,12 +423,15 @@ export default function BursarClient({
               <form action={payAction} className="space-y-4">
                 <div className="relative">
                   <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
-                  <input type="text" placeholder="Type name or adm no..." value={paySearch} onChange={(e) => setPaySearch(e.target.value)} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary" />
+                  <input type="text" placeholder="Type name or adm no..." value={paySearch} onChange={(e) => { setPaySearch(e.target.value); setSelectedLearnerId(""); }} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary" />
                   {paySearch && !selectedLearnerId && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                    <div className="absolute z-[110] w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-48 overflow-y-auto">
                       {filteredPayLearners.map(l => (
-                        <div key={l.id} onClick={() => handleSelectLearnerForPay(l.id)} className="p-2 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-0"><span className="font-bold">{l.name}</span> ({l.admissionNo})</div>
+                        <div key={l.id} onClick={() => handleSelectLearnerForPay(l.id)} className="p-3 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-0">
+                          <span className="font-bold">{l.name}</span> ({l.admissionNo}) - {l.classLevel}
+                        </div>
                       ))}
+                      {filteredPayLearners.length === 0 && <div className="p-3 text-sm text-gray-500">No learners found.</div>}
                     </div>
                   )}
                   <input type="hidden" name="learnerId" value={selectedLearnerId} required />
@@ -397,8 +470,8 @@ export default function BursarClient({
 
       {showInvoiceModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">
-            <div className="flex justify-between items-center p-4 border-b bg-gray-50">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
+            <div className="flex justify-between items-center p-4 border-b bg-gray-50 rounded-t-xl">
               <h3 className="font-bold text-gray-800">Create Fee Invoice</h3>
               <button onClick={handleCloseModals} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
             </div>
@@ -406,12 +479,15 @@ export default function BursarClient({
               <form action={invAction} className="space-y-4">
                 <div className="relative">
                   <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
-                  <input type="text" placeholder="Type name or adm no..." value={invSearch} onChange={(e) => setInvSearch(e.target.value)} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary" />
+                  <input type="text" placeholder="Type name or adm no..." value={invSearch} onChange={(e) => { setInvSearch(e.target.value); setInvoiceLearnerId(""); }} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary" />
                   {invSearch && !invoiceLearnerId && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                    <div className="absolute z-[110] w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-48 overflow-y-auto">
                       {filteredInvLearners.map(l => (
-                        <div key={l.id} onClick={() => handleSelectLearnerForInvoice(l.id)} className="p-2 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-0"><span className="font-bold">{l.name}</span> ({l.admissionNo}) - {l.classLevel}</div>
+                        <div key={l.id} onClick={() => handleSelectLearnerForInvoice(l.id)} className="p-3 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-0">
+                          <span className="font-bold">{l.name}</span> ({l.admissionNo}) - {l.classLevel}
+                        </div>
                       ))}
+                      {filteredInvLearners.length === 0 && <div className="p-3 text-sm text-gray-500">No learners found.</div>}
                     </div>
                   )}
                   <input type="hidden" name="learnerId" value={invoiceLearnerId} required />

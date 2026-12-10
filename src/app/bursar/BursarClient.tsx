@@ -10,7 +10,7 @@ import PrintListModal from "@/components/admin/PrintListModal";
 export default function BursarClient({ 
   user, learners, years, currentYear, currentClass, classes, stats, allInvoices, feeStructures, transactions, classPerformance
 }: { 
-  user: any, learners: any[], years: any[], currentYear: string, currentClass: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: any 
+  user: any, learners: any[], years: any[], currentYear: string, currentClass: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }> 
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -19,13 +19,11 @@ export default function BursarClient({
   const [showPayModal, setShowPayModal] = useState(false);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
 
-  // Payment Form State
   const [payState, payAction] = useFormState(recordPaymentAction, { error: null, success: false });
   const [selectedLearnerId, setSelectedLearnerId] = useState("");
   const [learnerInvoices, setLearnerInvoices] = useState<any[]>([]);
   const [paySearch, setPaySearch] = useState("");
 
-  // Invoice Form State
   const [invState, invAction] = useFormState(createInvoiceAction, { error: null, success: false });
   const [invoiceLearnerId, setInvoiceLearnerId] = useState("");
   const [suggestedAmount, setSuggestedAmount] = useState("");
@@ -75,7 +73,6 @@ export default function BursarClient({
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row relative">
       
-      {/* SIDEBAR */}
       <aside className="w-full md:w-64 bg-gray-900 text-white flex flex-col shrink-0 md:h-screen md:sticky md:top-0">
         <div className="p-6 border-b border-gray-800 flex items-center gap-3">
           <img src="/logo.png" alt="Logo" className="h-10 w-auto bg-white rounded p-1" />
@@ -99,10 +96,7 @@ export default function BursarClient({
         </div>
       </aside>
 
-      {/* MAIN CONTENT */}
       <main className="flex-1 p-4 sm:p-8 h-screen overflow-y-auto">
-        
-        {/* HEADER */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
           <div>
             <h1 className="text-2xl font-bold text-gray-800">Finance Management</h1>
@@ -118,7 +112,6 @@ export default function BursarClient({
           </div>
         </div>
 
-        {/* GLOBAL FILTER BAR */}
         <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-6 flex flex-col sm:flex-row gap-4">
           <div className="flex-1">
             <label className="block text-xs font-bold text-gray-500 mb-1">Academic Year</label>
@@ -136,10 +129,8 @@ export default function BursarClient({
           </div>
         </div>
 
-        {/* TAB CONTENT: OVERVIEW */}
         {activeTab === "overview" && (
           <div className="space-y-6 animate-in fade-in">
-            {/* STAT CARDS */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-primary">
                 <p className="text-xs font-bold text-gray-500 uppercase">Total Billed</p>
@@ -159,12 +150,14 @@ export default function BursarClient({
               </div>
             </div>
 
-            {/* CLASS PERFORMANCE CHART */}
             <div className="bg-white p-6 rounded-xl border shadow-sm">
               <h2 className="text-lg font-bold text-gray-800 mb-6">Fee Collection by Class</h2>
               <div className="space-y-5">
                 {Object.entries(classPerformance).map(([className, data]) => {
-                  const percent = data.billed > 0 ? Math.round((data.paid / data.billed) * 100) : 0;
+                  // FIXED TYPESCRIPT ERROR HERE
+                  const typedData = data as { billed: number, paid: number, balance: number };
+                  const percent = typedData.billed > 0 ? Math.round((typedData.paid / typedData.billed) * 100) : 0;
+                  
                   return (
                     <div key={className}>
                       <div className="flex justify-between text-sm mb-1">
@@ -176,8 +169,8 @@ export default function BursarClient({
                         <div className="bg-red-400 h-3 rounded-r-full" style={{ width: `${100 - percent}%` }}></div>
                       </div>
                       <div className="flex justify-between text-xs mt-1 text-gray-500">
-                        <span>Paid: {data.paid.toLocaleString()}</span>
-                        <span>Bal: {data.balance.toLocaleString()}</span>
+                        <span>Paid: {typedData.paid.toLocaleString()}</span>
+                        <span>Bal: {typedData.balance.toLocaleString()}</span>
                       </div>
                     </div>
                   );
@@ -188,7 +181,6 @@ export default function BursarClient({
           </div>
         )}
 
-        {/* TAB CONTENT: INVOICES */}
         {activeTab === "invoices" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <table className="w-full text-left text-sm">
@@ -216,7 +208,6 @@ export default function BursarClient({
           </div>
         )}
 
-        {/* TAB CONTENT: TRANSACTIONS */}
         {activeTab === "transactions" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <table className="w-full text-left text-sm">
@@ -244,7 +235,6 @@ export default function BursarClient({
           </div>
         )}
 
-        {/* TAB CONTENT: DEBTORS */}
         {activeTab === "debtors" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <div className="p-4 border-b bg-gray-50 flex justify-between items-center">
@@ -278,8 +268,6 @@ export default function BursarClient({
 
       </main>
 
-      {/* MODALS REMAIN THE SAME AS PREVIOUS STEP */}
-      {/* MODAL: RECORD PAYMENT */}
       {showPayModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">
@@ -333,7 +321,6 @@ export default function BursarClient({
         </div>
       )}
 
-      {/* MODAL: CREATE INVOICE */}
       {showInvoiceModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">

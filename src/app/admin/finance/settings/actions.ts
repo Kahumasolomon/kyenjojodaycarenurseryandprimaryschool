@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 
 export async function saveFeeStructureAction(formData: FormData) {
   await requireAdmin();
+  
   const classLevel = String(formData.get("classLevel") || "");
   const term = String(formData.get("term") || "");
   const amount = parseInt(String(formData.get("amount") || "0"), 10);
@@ -13,11 +14,36 @@ export async function saveFeeStructureAction(formData: FormData) {
 
   if (!classLevel || !term || isNaN(amount)) return;
 
-  await prisma.feeStructure.upsert({
-    where: { classLevel_term_academicYearId: { classLevel, term, academicYearId: yearId || null } },
-    update: { amount },
-    create: { classLevel, term, amount, academicYearId: yearId || null }
-  });
+  try {
+    // Check if this fee structure already exists
+    const existing = await prisma.feeStructure.findFirst({
+      where: {
+        classLevel,
+        term,
+        academicYearId: yearId || null
+      }
+    });
+
+    if (existing) {
+      // Update if it exists
+      await prisma.feeStructure.update({
+        where: { id: existing.id },
+        data: { amount }
+      });
+    } else {
+      // Create if it doesn't
+      await prisma.feeStructure.create({
+        data: {
+          classLevel,
+          term,
+          amount,
+          academicYearId: yearId || null
+        }
+      });
+    }
+  } catch (error) {
+    console.error("Failed to save fee structure", error);
+  }
 
   revalidatePath("/admin/finance/settings");
 }

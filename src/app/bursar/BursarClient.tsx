@@ -21,27 +21,37 @@ export default function BursarClient({
   const [payState, payAction] = useFormState(recordPaymentAction, { error: null, success: false });
   const [selectedLearnerId, setSelectedLearnerId] = useState("");
   const [learnerInvoices, setLearnerInvoices] = useState<any[]>([]);
-  
+  const [paySearch, setPaySearch] = useState("");
+
   // Invoice Form State
   const [invState, invAction] = useFormState(createInvoiceAction, { error: null, success: false });
   const [invoiceLearnerId, setInvoiceLearnerId] = useState("");
   const [suggestedAmount, setSuggestedAmount] = useState("");
+  const [invSearch, setInvSearch] = useState("");
 
-  const handleLearnerChangeForPay = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const id = e.target.value;
+  // Search filters
+  const filteredPayLearners = learners.filter(l => 
+    l.name.toLowerCase().includes(paySearch.toLowerCase()) || 
+    l.admissionNo.toLowerCase().includes(paySearch.toLowerCase())
+  ).slice(0, 5); // Show max 5 results to keep it clean
+
+  const filteredInvLearners = learners.filter(l => 
+    l.name.toLowerCase().includes(invSearch.toLowerCase()) || 
+    l.admissionNo.toLowerCase().includes(invSearch.toLowerCase())
+  ).slice(0, 5);
+
+  const handleSelectLearnerForPay = (id: string) => {
     setSelectedLearnerId(id);
-    if (id) {
-      setLearnerInvoices(allInvoices.filter(inv => inv.learnerId === id && inv.balance > 0));
-    } else {
-      setLearnerInvoices([]);
-    }
+    setLearnerInvoices(allInvoices.filter(inv => inv.learnerId === id && inv.balance > 0));
+    const learner = learners.find(l => l.id === id);
+    if (learner) setPaySearch(learner.name);
   };
 
-  const handleLearnerChangeForInvoice = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const id = e.target.value;
+  const handleSelectLearnerForInvoice = (id: string) => {
     setInvoiceLearnerId(id);
     const learner = learners.find(l => l.id === id);
     if (learner) {
+      setInvSearch(learner.name);
       const fee = feeStructures.find(f => f.classLevel === learner.classLevel);
       if (fee) setSuggestedAmount(fee.amount.toString());
       else setSuggestedAmount("");
@@ -51,6 +61,7 @@ export default function BursarClient({
   const handleCloseModals = () => {
     setShowPayModal(false);
     setShowInvoiceModal(false);
+    setPaySearch(""); setInvSearch(""); setSelectedLearnerId(""); setInvoiceLearnerId(""); setLearnerInvoices([]);
   };
 
   return (
@@ -117,7 +128,7 @@ export default function BursarClient({
               </thead>
               <tbody className="divide-y">
                 {transactions.map(t => (
-                  <tr key={t.id} className="hover:bg-gray-50">
+                  <tr key={t.id} className="hover:bg-gray-50 transition">
                     <td className="p-3 text-gray-500">{new Date(t.date).toLocaleDateString()}</td>
                     <td className="p-3 font-bold">{t.learnerName}</td>
                     <td className="p-3"><span className="bg-gray-100 px-2 py-1 rounded text-xs font-bold">{t.method}</span></td>
@@ -149,7 +160,7 @@ export default function BursarClient({
               </thead>
               <tbody className="divide-y">
                 {learners.filter(l => l.balance > 0).map(l => (
-                  <tr key={l.id} className="hover:bg-gray-50">
+                  <tr key={l.id} className="hover:bg-gray-50 transition">
                     <td className="p-3"><p className="font-bold">{l.name}</p><p className="text-xs text-gray-500">{l.admissionNo}</p></td>
                     <td className="p-3 font-medium">{l.classLevel}</td>
                     <td className="p-3 text-right font-bold text-red-600">{l.balance.toLocaleString()}</td>
@@ -171,25 +182,6 @@ export default function BursarClient({
               <div className="bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-red-500"><p className="text-xs font-bold text-red-500 uppercase">Outstanding</p><p className="text-2xl font-bold text-red-600">{stats.totalBalance.toLocaleString()} UGX</p></div>
               <div className="bg-white p-5 rounded-xl border shadow-sm"><p className="text-xs font-bold text-gray-500 uppercase">Debtors</p><p className="text-2xl font-bold text-orange-500">{stats.defaultersCount} Learners</p></div>
             </div>
-
-            <div className="bg-white p-4 rounded-xl border shadow-sm flex justify-between items-center">
-              <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5">
-                <span className="text-xs font-bold text-gray-500 uppercase">Filter Year:</span>
-                <select 
-                  value={currentYear} 
-                  onChange={(e) => {
-                    const params = new URLSearchParams(searchParams);
-                    if (e.target.value) params.set("year", e.target.value);
-                    else params.delete("year");
-                    window.location.href = `/bursar?${params.toString()}`;
-                  }}
-                  className="text-sm font-bold text-gray-800 outline-none bg-transparent cursor-pointer"
-                >
-                  <option value="">All Years</option>
-                  {years.map(y => <option key={y.id} value={y.name}>{y.name}</option>)}
-                </select>
-              </div>
-            </div>
           </div>
         )}
 
@@ -205,25 +197,53 @@ export default function BursarClient({
             </div>
             <div className="p-6">
               <form action={payAction} className="space-y-4">
-                <select required name="learnerId" value={selectedLearnerId} onChange={handleLearnerChangeForPay} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
-                  <option value="">-- Select Learner --</option>
-                  {learners.map(l => <option key={l.id} value={l.id}>{l.name} ({l.admissionNo})</option>)}
-                </select>
+                
+                {/* SEARCH INPUT FOR LEARNER */}
+                <div className="relative">
+                  <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
+                  <input 
+                    type="text" 
+                    placeholder="Type name or adm no..." 
+                    value={paySearch}
+                    onChange={(e) => setPaySearch(e.target.value)}
+                    className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary" 
+                  />
+                  {paySearch && !selectedLearnerId && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                      {filteredPayLearners.map(l => (
+                        <div key={l.id} onClick={() => handleSelectLearnerForPay(l.id)} className="p-2 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-0">
+                          <span className="font-bold">{l.name}</span> ({l.admissionNo})
+                        </div>
+                      ))}
+                      {filteredPayLearners.length === 0 && <div className="p-2 text-sm text-gray-500">No learners found.</div>}
+                    </div>
+                  )}
+                  <input type="hidden" name="learnerId" value={selectedLearnerId} required />
+                </div>
 
                 {selectedLearnerId && learnerInvoices.length === 0 && <p className="text-yellow-700 bg-yellow-50 p-2 text-sm rounded font-semibold">No unpaid invoices. Create one first.</p>}
 
                 {learnerInvoices.length > 0 && (
                   <>
-                    <select required name="invoiceId" className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
-                      <option value="">-- Select Invoice --</option>
-                      {learnerInvoices.map(inv => <option key={inv.id} value={inv.id}>{inv.term} - Bal: {inv.balance.toLocaleString()}</option>)}
-                    </select>
-                    <div className="grid grid-cols-2 gap-4">
-                      <input type="number" name="amount" placeholder="Amount (UGX)" required className="rounded border p-3 text-sm focus:ring-2 focus:ring-primary" />
-                      <select name="method" className="rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
-                        <option value="CASH">Cash</option>
-                        <option value="MOBILE_MONEY">Mobile Money</option>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-600 mb-1">Select Invoice</label>
+                      <select required name="invoiceId" className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
+                        <option value="">-- Select Invoice --</option>
+                        {learnerInvoices.map(inv => <option key={inv.id} value={inv.id}>{inv.term} - Bal: {inv.balance.toLocaleString()}</option>)}
                       </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-gray-600 mb-1">Amount (UGX)</label>
+                        <input type="number" name="amount" required className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-gray-600 mb-1">Method</label>
+                        <select name="method" className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
+                          <option value="CASH">Cash</option>
+                          <option value="MOBILE_MONEY">Mobile Money</option>
+                        </select>
+                      </div>
                     </div>
                     {payState?.error && <p className="text-red-600 font-bold text-sm bg-red-50 p-2 rounded">{payState.error}</p>}
                     <button type="submit" className="w-full bg-gray-900 text-white font-bold py-3 rounded-lg hover:bg-black transition">Save Payment</button>
@@ -251,34 +271,57 @@ export default function BursarClient({
             </div>
             <div className="p-6">
               <form action={invAction} className="space-y-4">
-                <select required name="learnerId" value={invoiceLearnerId} onChange={handleLearnerChangeForInvoice} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
-                  <option value="">-- Select Learner --</option>
-                  {learners.map(l => <option key={l.id} value={l.id}>{l.name} - {l.classLevel}</option>)}
-                </select>
                 
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-gray-600 mb-1">Term</label>
-                    <input name="term" placeholder="e.g. Term 1" required className="w-full rounded border p-3 text-sm" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-gray-600 mb-1">Amount (UGX)</label>
-                    <input type="number" name="amount" value={suggestedAmount} onChange={(e) => setSuggestedAmount(e.target.value)} required className="w-full rounded border p-3 text-sm border-primary/50 bg-blue-50/30" />
-                  </div>
-                </div>
-                
-                <div>
-                  <label className="block text-xs font-bold text-gray-600 mb-1">Year</label>
-                  <select name="yearId" className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
-                    <option value="">-- Current Year --</option>
-                    {years.map(y => <option key={y.id} value={y.id}>{y.name}</option>)}
-                  </select>
+                {/* SEARCH INPUT FOR LEARNER */}
+                <div className="relative">
+                  <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
+                  <input 
+                    type="text" 
+                    placeholder="Type name or adm no..." 
+                    value={invSearch}
+                    onChange={(e) => setInvSearch(e.target.value)}
+                    className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary" 
+                  />
+                  {invSearch && !invoiceLearnerId && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                      {filteredInvLearners.map(l => (
+                        <div key={l.id} onClick={() => handleSelectLearnerForInvoice(l.id)} className="p-2 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-0">
+                          <span className="font-bold">{l.name}</span> ({l.admissionNo}) - {l.classLevel}
+                        </div>
+                      ))}
+                      {filteredInvLearners.length === 0 && <div className="p-2 text-sm text-gray-500">No learners found.</div>}
+                    </div>
+                  )}
+                  <input type="hidden" name="learnerId" value={invoiceLearnerId} required />
                 </div>
 
-                {invState?.error && <p className="text-red-600 font-bold text-sm bg-red-50 p-2 rounded">{invState.error}</p>}
-                {invState?.success && <p className="text-green-600 font-bold text-sm bg-green-50 p-2 rounded">Invoice Generated!</p>}
-                
-                <button type="submit" className="w-full bg-primary text-white font-bold py-3 rounded-lg hover:bg-primary-dark transition">Generate Invoice</button>
+                {invoiceLearnerId && (
+                  <>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-gray-600 mb-1">Term</label>
+                        <input name="term" placeholder="e.g. Term 1" required className="w-full rounded border p-3 text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-gray-600 mb-1">Amount (UGX)</label>
+                        <input type="number" name="amount" value={suggestedAmount} onChange={(e) => setSuggestedAmount(e.target.value)} required className="w-full rounded border p-3 text-sm border-primary/50 bg-blue-50/30" />
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <label className="block text-xs font-bold text-gray-600 mb-1">Year</label>
+                      <select name="yearId" className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
+                        <option value="">-- Current Year --</option>
+                        {years.map(y => <option key={y.id} value={y.id}>{y.name}</option>)}
+                      </select>
+                    </div>
+
+                    {invState?.error && <p className="text-red-600 font-bold text-sm bg-red-50 p-2 rounded">{invState.error}</p>}
+                    {invState?.success && <p className="text-green-600 font-bold text-sm bg-green-50 p-2 rounded">Invoice Generated!</p>}
+                    
+                    <button type="submit" className="w-full bg-primary text-white font-bold py-3 rounded-lg hover:bg-primary-dark transition">Generate Invoice</button>
+                  </>
+                )}
               </form>
             </div>
           </div>

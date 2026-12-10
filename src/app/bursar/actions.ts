@@ -1,14 +1,16 @@
 "use server";
 
 import { prisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session"; // Changed from requireAdmin
 import { revalidatePath } from "next/cache";
 
 export type FinanceState = { error: string | null; success: boolean; receiptId?: string };
 
 export async function createInvoiceAction(_prev: FinanceState, formData: FormData): Promise<FinanceState> {
-  const user = await requireAdmin();
-  if (user.role !== "BURSAR" && user.role !== "ADMIN") return { error: "Unauthorized", success: false };
+  const user = await getCurrentUser();
+  if (!user || (user.role !== "BURSAR" && user.role !== "ADMIN")) {
+    return { error: "Unauthorized access.", success: false };
+  }
 
   const learnerId = String(formData.get("learnerId") || "");
   const term = String(formData.get("term") || "");
@@ -31,8 +33,10 @@ export async function createInvoiceAction(_prev: FinanceState, formData: FormDat
 }
 
 export async function recordPaymentAction(_prev: FinanceState, formData: FormData): Promise<FinanceState> {
-  const user = await requireAdmin();
-  if (user.role !== "BURSAR" && user.role !== "ADMIN") return { error: "Unauthorized", success: false };
+  const user = await getCurrentUser();
+  if (!user || (user.role !== "BURSAR" && user.role !== "ADMIN")) {
+    return { error: "Unauthorized access.", success: false };
+  }
 
   const invoiceId = String(formData.get("invoiceId") || "");
   const amount = parseInt(String(formData.get("amount") || "0"), 10);

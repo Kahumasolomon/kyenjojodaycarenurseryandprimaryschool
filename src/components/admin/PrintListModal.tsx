@@ -17,7 +17,7 @@ export default function PrintListModal({ data, year, title }: { data: any[], yea
         filename: `${title.replace(/\s+/g, '_')}_${year}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-        jsPDF: { unit: 'mm', format: 'b5', orientation: 'landscape' } // B5 Landscape for Lists
+        jsPDF: { unit: 'mm', format: 'b5', orientation: 'landscape' }
       };
       // @ts-ignore
       await html2pdf().set(opt).from(documentRef.current).save();
@@ -53,13 +53,13 @@ export default function PrintListModal({ data, year, title }: { data: any[], yea
               ref={documentRef} 
               className="bg-white p-8 shadow-xl text-sm"
               style={{ 
-                width: '250mm', minHeight: '176mm', // B5 Landscape
+                width: '250mm', minHeight: '176mm',
                 WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' 
               }}
             >
               <div className="text-center mb-6 border-b-2 border-gray-800 pb-4">
                 <h1 className="text-2xl font-bold text-gray-900 uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
-                <p className="text-sm font-semibold">{title} - Academic Year: {year || "All"}</p>
+                <p className="text-sm font-semibold">{title} - Year: {year || "All"}</p>
                 <p className="text-xs text-gray-500 mt-1">Generated on: {new Date().toLocaleString()}</p>
               </div>
 
@@ -69,6 +69,7 @@ export default function PrintListModal({ data, year, title }: { data: any[], yea
                     <th className="border px-3 py-2">Adm No</th>
                     <th className="border px-3 py-2">Learner Name</th>
                     <th className="border px-3 py-2">Class</th>
+                    <th className="border px-3 py-2">Sex</th>
                     <th className="border px-3 py-2 text-right">Billed (UGX)</th>
                     <th className="border px-3 py-2 text-right">Paid (UGX)</th>
                     <th className="border px-3 py-2 text-right font-bold">Balance (UGX)</th>
@@ -80,6 +81,7 @@ export default function PrintListModal({ data, year, title }: { data: any[], yea
                       <td className="border px-3 py-2">{l.admissionNo}</td>
                       <td className="border px-3 py-2">{l.name}</td>
                       <td className="border px-3 py-2">{l.classLevel}</td>
+                      <td className="border px-3 py-2">{l.sex}</td>
                       <td className="border px-3 py-2 text-right">{l.billed.toLocaleString()}</td>
                       <td className="border px-3 py-2 text-right text-green-700">{l.paid.toLocaleString()}</td>
                       <td className="border px-3 py-2 text-right font-bold text-red-600">{l.balance.toLocaleString()}</td>

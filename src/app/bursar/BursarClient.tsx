@@ -8,14 +8,15 @@ import ReceiptModal from "@/components/admin/ReceiptModal";
 import PrintListModal from "@/components/admin/PrintListModal";
 
 export default function BursarClient({ 
-  user, learners, years, currentYear, currentClass, classes, stats, allInvoices, feeStructures, transactions, classPerformance
+  user, learners, years, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance
 }: { 
-  user: any, learners: any[], years: any[], currentYear: string, currentClass: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }> 
+  user: any, learners: any[], years: any[], currentYear: string, currentClass: string, currentSex: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }> 
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   
   const [activeTab, setActiveTab] = useState("overview");
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showPayModal, setShowPayModal] = useState(false);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
 
@@ -70,10 +71,58 @@ export default function BursarClient({
     setPaySearch(""); setInvSearch(""); setSelectedLearnerId(""); setInvoiceLearnerId(""); setLearnerInvoices([]);
   };
 
+  // Define Navigation Items
+  const navItems = [
+    { id: "overview", label: "Dashboard Overview" },
+    { id: "invoices", label: "Invoices" },
+    { id: "transactions", label: "Payment Ledger" },
+    { id: "debtors", label: "Debtors (Owing)" },
+  ];
+
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row relative">
       
-      <aside className="w-full md:w-64 bg-gray-900 text-white flex flex-col shrink-0 md:h-screen md:sticky md:top-0">
+      {/* MOBILE HEADER (Combined Menu & Logout) */}
+      <div className="md:hidden bg-gray-900 text-white flex justify-between items-center p-4 sticky top-0 z-50 shadow-md">
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="Logo" className="h-8 w-auto bg-white rounded p-0.5" />
+          <span className="font-bold text-sm">Finance Portal</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 bg-gray-800 rounded-md">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+        </div>
+      </div>
+
+      {/* MOBILE SLIDE-OUT MENU */}
+      {isMobileMenuOpen && (
+        <div className="md:hidden fixed inset-0 z-40 bg-black/50" onClick={() => setIsMobileMenuOpen(false)}>
+          <div className="w-64 h-full bg-gray-900 text-white p-4 flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-800">
+              <span className="font-bold text-sm">Menu</span>
+              <button onClick={() => setIsMobileMenuOpen(false)} className="text-gray-400 hover:text-white text-xl">&times;</button>
+            </div>
+            <div className="space-y-2 flex-1">
+              {navItems.map(item => (
+                <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <div className="pt-4 border-t border-gray-800">
+              <div className="text-xs text-gray-400 mb-2">Logged in as:</div>
+              <div className="text-sm font-bold mb-3">{user.name}</div>
+              <form action="/api/logout" method="post">
+                <button type="submit" className="w-full rounded bg-red-600/20 text-red-500 px-3 py-2 text-xs font-bold hover:bg-red-600/30 transition">Sign Out</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DESKTOP SIDEBAR */}
+      <aside className="hidden md:flex w-64 bg-gray-900 text-white flex-col shrink-0 h-screen sticky top-0">
         <div className="p-6 border-b border-gray-800 flex items-center gap-3">
           <img src="/logo.png" alt="Logo" className="h-10 w-auto bg-white rounded p-1" />
           <div>
@@ -82,10 +131,11 @@ export default function BursarClient({
           </div>
         </div>
         <div className="p-4 space-y-2 flex-1">
-          <button onClick={() => setActiveTab("overview")} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === 'overview' ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>Dashboard Overview</button>
-          <button onClick={() => setActiveTab("invoices")} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === 'invoices' ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>Invoices</button>
-          <button onClick={() => setActiveTab("transactions")} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === 'transactions' ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>Payment Ledger</button>
-          <button onClick={() => setActiveTab("debtors")} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === 'debtors' ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>Debtors (Owing)</button>
+          {navItems.map(item => (
+            <button key={item.id} onClick={() => setActiveTab(item.id)} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>
+              {item.label}
+            </button>
+          ))}
         </div>
         <div className="p-4 border-t border-gray-800">
           <div className="text-xs text-gray-400 mb-2">Logged in as:</div>
@@ -96,35 +146,47 @@ export default function BursarClient({
         </div>
       </aside>
 
+      {/* MAIN CONTENT */}
       <main className="flex-1 p-4 sm:p-8 h-screen overflow-y-auto">
+        
+        {/* PAGE TITLE & ACTIONS */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
           <div>
             <h1 className="text-2xl font-bold text-gray-800">Finance Management</h1>
-            <p className="text-sm text-gray-500">Manage fees, invoices, and transactions.</p>
+            <p className="text-sm text-gray-500 hidden sm:block">Manage fees, invoices, and transactions.</p>
           </div>
-          <div className="flex flex-wrap gap-3 w-full lg:w-auto">
-            <button onClick={() => setShowInvoiceModal(true)} className="flex-1 lg:flex-none rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition">
-              + Create Invoice
+          <div className="flex flex-wrap gap-2 w-full lg:w-auto">
+            <button onClick={() => setShowInvoiceModal(true)} className="flex-1 lg:flex-none rounded-md border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition">
+              + Invoice
             </button>
-            <button onClick={() => setShowPayModal(true)} className="flex-1 lg:flex-none rounded-md bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary-dark shadow-sm transition">
+            <button onClick={() => setShowPayModal(true)} className="flex-1 lg:flex-none rounded-md bg-primary px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-primary-dark shadow-sm transition">
               + Record Payment
             </button>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-6 flex flex-col sm:flex-row gap-4">
-          <div className="flex-1">
-            <label className="block text-xs font-bold text-gray-500 mb-1">Academic Year</label>
-            <select value={currentYear} onChange={(e) => handleFilter("year", e.target.value)} className="w-full rounded border p-2.5 text-sm font-semibold">
+        {/* PROFESSIONAL FILTER BAR */}
+        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Academic Year</label>
+            <select value={currentYear} onChange={(e) => handleFilter("year", e.target.value)} className="w-full rounded-lg border-gray-300 bg-gray-50 p-2.5 text-sm font-semibold focus:ring-2 focus:ring-primary outline-none">
               <option value="">All Years</option>
               {years.map(y => <option key={y.id} value={y.name}>{y.name}</option>)}
             </select>
           </div>
-          <div className="flex-1">
-            <label className="block text-xs font-bold text-gray-500 mb-1">Class Filter</label>
-            <select value={currentClass} onChange={(e) => handleFilter("class", e.target.value)} className="w-full rounded border p-2.5 text-sm font-semibold">
+          <div>
+            <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Class</label>
+            <select value={currentClass} onChange={(e) => handleFilter("class", e.target.value)} className="w-full rounded-lg border-gray-300 bg-gray-50 p-2.5 text-sm font-semibold focus:ring-2 focus:ring-primary outline-none">
               <option value="">All Classes</option>
               {classes.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Gender</label>
+            <select value={currentSex} onChange={(e) => handleFilter("sex", e.target.value)} className="w-full rounded-lg border-gray-300 bg-gray-50 p-2.5 text-sm font-semibold focus:ring-2 focus:ring-primary outline-none">
+              <option value="">All Genders</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
             </select>
           </div>
         </div>
@@ -154,7 +216,6 @@ export default function BursarClient({
               <h2 className="text-lg font-bold text-gray-800 mb-6">Fee Collection by Class</h2>
               <div className="space-y-5">
                 {Object.entries(classPerformance).map(([className, data]) => {
-                  // FIXED TYPESCRIPT ERROR HERE
                   const typedData = data as { billed: number, paid: number, balance: number };
                   const percent = typedData.billed > 0 ? Math.round((typedData.paid / typedData.billed) * 100) : 0;
                   
@@ -183,91 +244,104 @@ export default function BursarClient({
 
         {activeTab === "invoices" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 border-b">
-                <tr>
-                  <th className="p-3">Learner</th>
-                  <th className="p-3">Term</th>
-                  <th className="p-3 text-right">Amount</th>
-                  <th className="p-3 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {allInvoices.map(inv => (
-                  <tr key={inv.id} className="hover:bg-gray-50">
-                    <td className="p-3 font-bold">{inv.learner.firstName} {inv.learner.lastName}</td>
-                    <td className="p-3">{inv.term}</td>
-                    <td className="p-3 text-right font-semibold">{inv.amount.toLocaleString()} UGX</td>
-                    <td className="p-3 text-right">
-                      {inv.balance <= 0 ? <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">PAID</span> : <span className="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold">OWING</span>}
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm whitespace-nowrap">
+                <thead className="bg-gray-50 border-b">
+                  <tr>
+                    <th className="p-3">Learner</th>
+                    <th className="p-3">Term</th>
+                    <th className="p-3 text-right">Amount</th>
+                    <th className="p-3 text-right">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y">
+                  {allInvoices.map(inv => (
+                    <tr key={inv.id} className="hover:bg-gray-50">
+                      <td className="p-3 font-bold">{inv.learner.firstName} {inv.learner.lastName}</td>
+                      <td className="p-3">{inv.term}</td>
+                      <td className="p-3 text-right font-semibold">{inv.amount.toLocaleString()} UGX</td>
+                      <td className="p-3 text-right">
+                        {inv.balance <= 0 ? <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">PAID</span> : <span className="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold">OWING</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
         {activeTab === "transactions" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 border-b">
-                <tr>
-                  <th className="p-3">Date</th>
-                  <th className="p-3">Learner</th>
-                  <th className="p-3">Method</th>
-                  <th className="p-3 text-right">Amount</th>
-                  <th className="p-3 text-right">Receipt</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {transactions.map(t => (
-                  <tr key={t.id} className="hover:bg-gray-50">
-                    <td className="p-3 text-gray-500">{new Date(t.date).toLocaleDateString()}</td>
-                    <td className="p-3 font-bold">{t.learnerName}</td>
-                    <td className="p-3"><span className="bg-gray-100 px-2 py-1 rounded text-xs font-bold">{t.method}</span></td>
-                    <td className="p-3 text-right font-bold text-green-600">{t.amount.toLocaleString()} UGX</td>
-                    <td className="p-3 text-right"><ReceiptModal paymentId={t.id} buttonStyle="icon" /></td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm whitespace-nowrap">
+                <thead className="bg-gray-50 border-b">
+                  <tr>
+                    <th className="p-3">Date</th>
+                    <th className="p-3">Learner</th>
+                    <th className="p-3">Method</th>
+                    <th className="p-3 text-right">Amount</th>
+                    <th className="p-3 text-right">Receipt</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y">
+                  {transactions.map(t => (
+                    <tr key={t.id} className="hover:bg-gray-50">
+                      <td className="p-3 text-gray-500">{new Date(t.date).toLocaleDateString()}</td>
+                      <td className="p-3 font-bold">{t.learnerName}</td>
+                      <td className="p-3"><span className="bg-gray-100 px-2 py-1 rounded text-xs font-bold">{t.method}</span></td>
+                      <td className="p-3 text-right font-bold text-green-600">{t.amount.toLocaleString()} UGX</td>
+                      <td className="p-3 text-right"><ReceiptModal paymentId={t.id} buttonStyle="icon" /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
         {activeTab === "debtors" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
-            <div className="p-4 border-b bg-gray-50 flex justify-between items-center">
-              <h2 className="font-bold text-red-600">Outstanding Balances (Debtors)</h2>
-              <PrintListModal data={learners.filter(l => l.balance > 0)} year={currentYear || "Current"} title="Debtors List" />
+            <div className="p-4 border-b bg-gray-50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <h2 className="font-bold text-red-600">Outstanding Balances</h2>
+              
+              {/* DYNAMIC TITLE FOR PRINTING */}
+              <PrintListModal 
+                data={learners.filter(l => l.balance > 0)} 
+                year={currentYear || "All"} 
+                title={`${currentClass || "All Classes"} ${currentSex ? currentSex : "Students"} Debtors`} 
+              />
             </div>
-            <table className="w-full text-left text-sm">
-              <thead className="border-b">
-                <tr>
-                  <th className="p-3">Learner</th>
-                  <th className="p-3">Class</th>
-                  <th className="p-3 text-right">Balance</th>
-                  <th className="p-3">Parent Contact</th>
-                  <th className="p-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {learners.filter(l => l.balance > 0).map(l => (
-                  <tr key={l.id} className="hover:bg-gray-50">
-                    <td className="p-3 font-bold">{l.name} <span className="text-xs text-gray-500 font-normal">({l.admissionNo})</span></td>
-                    <td className="p-3">{l.classLevel}</td>
-                    <td className="p-3 text-right font-bold text-red-600">{l.balance.toLocaleString()}</td>
-                    <td className="p-3"><p className="text-sm font-semibold">{l.parentName}</p><p className="text-xs text-gray-500">{l.parentPhone}</p></td>
-                    <td className="p-3 text-right"><a href={`tel:${l.parentPhone}`} className="bg-blue-50 text-blue-600 px-3 py-1.5 rounded-md font-bold text-xs hover:bg-blue-100 transition">Call</a></td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm whitespace-nowrap">
+                <thead className="border-b">
+                  <tr>
+                    <th className="p-3">Learner</th>
+                    <th className="p-3">Class</th>
+                    <th className="p-3 text-right">Balance</th>
+                    <th className="p-3">Parent Contact</th>
+                    <th className="p-3 text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y">
+                  {learners.filter(l => l.balance > 0).map(l => (
+                    <tr key={l.id} className="hover:bg-gray-50">
+                      <td className="p-3 font-bold">{l.name} <span className="text-xs text-gray-500 font-normal">({l.admissionNo})</span></td>
+                      <td className="p-3">{l.classLevel}</td>
+                      <td className="p-3 text-right font-bold text-red-600">{l.balance.toLocaleString()}</td>
+                      <td className="p-3"><p className="text-sm font-semibold">{l.parentName}</p><p className="text-xs text-gray-500">{l.parentPhone}</p></td>
+                      <td className="p-3 text-right"><a href={`tel:${l.parentPhone}`} className="bg-blue-50 text-blue-600 px-3 py-1.5 rounded-md font-bold text-xs hover:bg-blue-100 transition">Call</a></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
       </main>
 
+      {/* MODALS REMAIN UNCHANGED (Pay & Invoice) */}
       {showPayModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">

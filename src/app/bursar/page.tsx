@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function BursarDashboard({ 
   searchParams 
 }: { 
-  searchParams: { year?: string; class?: string } 
+  searchParams: { year?: string; class?: string; sex?: string } 
 }) {
   const user = await getCurrentUser();
   if (!user || (user.role !== "BURSAR" && user.role !== "ADMIN")) {
@@ -17,12 +17,14 @@ export default async function BursarDashboard({
 
   const yearFilter = searchParams.year || "";
   const classFilter = searchParams.class || "";
+  const sexFilter = searchParams.sex || "";
 
   const years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
   const feeStructures = await prisma.feeStructure.findMany();
 
   const where: any = {};
   if (classFilter) where.classLevel = classFilter;
+  if (sexFilter) where.sex = sexFilter;
 
   const learnersRaw = await prisma.learnerProfile.findMany({
     where,
@@ -34,7 +36,7 @@ export default async function BursarDashboard({
       guardians: { 
         include: { 
           guardian: { 
-            include: { user: true } // <--- FIX: Include the User relation to get the name
+            include: { user: true }
           } 
         } 
       },
@@ -67,7 +69,6 @@ export default async function BursarDashboard({
     const billed = l.invoices.reduce((s, i) => s + i.amount, 0);
     const paid = l.invoices.reduce((s, i) => s + i.payments.reduce((ps, p) => ps + p.amount, 0), 0);
     
-    // Safe access to guardian's user name
     const primaryGuardian = l.guardians[0]?.guardian;
     
     return {
@@ -75,21 +76,20 @@ export default async function BursarDashboard({
       admissionNo: l.admissionNo, 
       name: `${l.firstName} ${l.lastName}`, 
       classLevel: l.classLevel,
+      sex: l.sex || "N/A",
       billed, 
       paid, 
       balance: billed - paid, 
-      parentName: primaryGuardian?.user?.name || "N/A", // <--- FIX: Access user.name
+      parentName: primaryGuardian?.user?.name || "N/A",
       parentPhone: primaryGuardian?.phone || "No Phone",
     };
   });
 
-  // Calculate Global Stats
   const totalBilled = processedLearners.reduce((s, l) => s + l.billed, 0);
   const totalPaid = processedLearners.reduce((s, l) => s + l.paid, 0);
   const totalBalance = processedLearners.reduce((s, l) => s + (l.balance > 0 ? l.balance : 0), 0);
   const defaultersCount = processedLearners.filter(l => l.balance > 0).length;
 
-  // Calculate Class Performance for Charts
   const classPerformance: Record<string, { billed: number, paid: number, balance: number }> = {};
   processedLearners.forEach(l => {
     if (!classPerformance[l.classLevel]) {
@@ -109,6 +109,7 @@ export default async function BursarDashboard({
       years={years} 
       currentYear={yearFilter} 
       currentClass={classFilter}
+      currentSex={sexFilter}
       classes={classes}
       stats={{ totalBilled, totalPaid, totalBalance, defaultersCount }}
       allInvoices={allInvoices} 

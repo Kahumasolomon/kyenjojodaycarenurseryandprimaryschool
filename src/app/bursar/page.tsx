@@ -5,32 +5,42 @@ import BursarClient from "./BursarClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function BursarDashboard({ searchParams }: { searchParams: { year?: string; q?: string; class?: string } }) {
+export default async function BursarDashboard({ 
+  searchParams 
+}: { 
+  searchParams: { year?: string; class?: string } 
+}) {
   const user = await getCurrentUser();
-  if (!user || (user.role !== "BURSAR" && user.role !== "ADMIN")) redirect("/login");
+  if (!user || (user.role !== "BURSAR" && user.role !== "ADMIN")) {
+    redirect("/login");
+  }
 
   const yearFilter = searchParams.year || "";
-  const query = searchParams.q || "";
   const classFilter = searchParams.class || "";
 
   const years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
   const feeStructures = await prisma.feeStructure.findMany();
 
   const where: any = {};
-  if (query) where.OR = [{ firstName: { contains: query, mode: "insensitive" } }, { lastName: { contains: query, mode: "insensitive" } }];
   if (classFilter) where.classLevel = classFilter;
 
   const learnersRaw = await prisma.learnerProfile.findMany({
     where,
     include: {
-      invoices: { where: yearFilter ? { academicYear: { name: yearFilter } } : {}, include: { payments: true } },
+      invoices: { 
+        where: yearFilter ? { academicYear: { name: yearFilter } } : {}, 
+        include: { payments: true } 
+      },
       guardians: { include: { guardian: true } },
     },
     orderBy: { firstName: "asc" },
   });
 
-  const allInvoicesRaw = await prisma.feeInvoice.findMany({ include: { payments: true } });
-  const allInvoices = allInvoicesRaw.map(inv => ({ ...inv, balance: inv.amount - inv.payments.reduce((s, p) => s + p.amount, 0) }));
+  const allInvoicesRaw = await prisma.feeInvoice.findMany({ include: { payments: true, learner: true } });
+  const allInvoices = allInvoicesRaw.map(inv => ({ 
+    ...inv, 
+    balance: inv.amount - inv.payments.reduce((s, p) => s + p.amount, 0) 
+  }));
 
   const paymentsRaw = await prisma.feePayment.findMany({
     include: { invoice: { include: { learner: true } } },
@@ -43,6 +53,7 @@ export default async function BursarDashboard({ searchParams }: { searchParams: 
     amount: p.amount,
     method: p.method,
     learnerName: `${p.invoice.learner.firstName} ${p.invoice.learner.lastName}`,
+    admissionNo: p.invoice.learner.admissionNo,
     term: p.invoice.term
   }));
 
@@ -50,22 +61,50 @@ export default async function BursarDashboard({ searchParams }: { searchParams: 
     const billed = l.invoices.reduce((s, i) => s + i.amount, 0);
     const paid = l.invoices.reduce((s, i) => s + i.payments.reduce((ps, p) => ps + p.amount, 0), 0);
     return {
-      id: l.id, admissionNo: l.admissionNo, name: `${l.firstName} ${l.lastName}`, classLevel: l.classLevel,
-      billed, paid, balance: billed - paid, parentPhone: l.guardians[0]?.guardian.phone || "No Phone",
+      id: l.id, 
+      admissionNo: l.admissionNo, 
+      name: `${l.firstName} ${l.lastName}`, 
+      classLevel: l.classLevel,
+      billed, 
+      paid, 
+      balance: billed - paid, 
+      parentName: l.guardians[0]?.guardian.name || "N/A",
+      parentPhone: l.guardians[0]?.guardian.phone || "No Phone",
     };
   });
 
-  const stats = {
-    totalBilled: processedLearners.reduce((s, l) => s + l.billed, 0),
-    totalPaid: processedLearners.reduce((s, l) => s + l.paid, 0),
-    totalBalance: processedLearners.reduce((s, l) => s + (l.balance > 0 ? l.balance : 0), 0),
-    defaultersCount: processedLearners.filter(l => l.balance > 0).length,
-  };
+  // Calculate Global Stats
+  const totalBilled = processedLearners.reduce((s, l) => s + l.billed, 0);
+  const totalPaid = processedLearners.reduce((s, l) => s + l.paid, 0);
+  const totalBalance = processedLearners.reduce((s, l) => s + (l.balance > 0 ? l.balance : 0), 0);
+  const defaultersCount = processedLearners.filter(l => l.balance > 0).length;
+
+  // Calculate Class Performance for Charts
+  const classPerformance: Record<string, { billed: number, paid: number, balance: number }> = {};
+  processedLearners.forEach(l => {
+    if (!classPerformance[l.classLevel]) {
+      classPerformance[l.classLevel] = { billed: 0, paid: 0, balance: 0 };
+    }
+    classPerformance[l.classLevel].billed += l.billed;
+    classPerformance[l.classLevel].paid += l.paid;
+    classPerformance[l.classLevel].balance += l.balance > 0 ? l.balance : 0;
+  });
+
+  const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 
   return (
     <BursarClient 
-      user={user} learners={processedLearners} years={years} currentYear={yearFilter} stats={stats} searchParams={searchParams}
-      allInvoices={allInvoices} feeStructures={feeStructures} transactions={transactions}
+      user={user} 
+      learners={processedLearners} 
+      years={years} 
+      currentYear={yearFilter} 
+      currentClass={classFilter}
+      classes={classes}
+      stats={{ totalBilled, totalPaid, totalBalance, defaultersCount }}
+      allInvoices={allInvoices} 
+      feeStructures={feeStructures} 
+      transactions={transactions}
+      classPerformance={classPerformance}
     />
   );
 }

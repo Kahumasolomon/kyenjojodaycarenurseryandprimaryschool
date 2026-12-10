@@ -34,11 +34,7 @@ export default async function BursarDashboard({
         include: { payments: true } 
       },
       guardians: { 
-        include: { 
-          guardian: { 
-            include: { user: true }
-          } 
-        } 
+        include: { guardian: { include: { user: true } } } 
       },
     },
     orderBy: { firstName: "asc" },
@@ -62,13 +58,13 @@ export default async function BursarDashboard({
     method: p.method,
     learnerName: `${p.invoice.learner.firstName} ${p.invoice.learner.lastName}`,
     admissionNo: p.invoice.learner.admissionNo,
+    photoUrl: p.invoice.learner.photoUrl,
     term: p.invoice.term
   }));
 
   const processedLearners = learnersRaw.map(l => {
     const billed = l.invoices.reduce((s, i) => s + i.amount, 0);
     const paid = l.invoices.reduce((s, i) => s + i.payments.reduce((ps, p) => ps + p.amount, 0), 0);
-    
     const primaryGuardian = l.guardians[0]?.guardian;
     
     return {
@@ -77,11 +73,21 @@ export default async function BursarDashboard({
       name: `${l.firstName} ${l.lastName}`, 
       classLevel: l.classLevel,
       sex: l.sex || "N/A",
+      photoUrl: l.photoUrl, // ADDED PHOTO
       billed, 
       paid, 
       balance: billed - paid, 
       parentName: primaryGuardian?.user?.name || "N/A",
       parentPhone: primaryGuardian?.phone || "No Phone",
+      allInvoices: l.invoices.map(inv => ({
+        id: inv.id,
+        term: inv.term,
+        amount: inv.amount,
+        paid: inv.payments.reduce((s, p) => s + p.amount, 0),
+        balance: inv.amount - inv.payments.reduce((s, p) => s + p.amount, 0),
+        date: inv.createdAt,
+        payments: inv.payments.map(p => ({ date: p.createdAt, amount: p.amount, method: p.method }))
+      }))
     };
   });
 

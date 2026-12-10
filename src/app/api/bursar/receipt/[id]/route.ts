@@ -30,6 +30,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
       learnerName: `${payment.invoice.learner.firstName} ${payment.invoice.learner.lastName}`,
       admissionNo: payment.invoice.learner.admissionNo,
       classLevel: payment.invoice.learner.classLevel,
+      photoUrl: payment.invoice.learner.photoUrl,
       term: payment.invoice.term,
       amount: payment.amount,
       method: payment.method,

@@ -17,10 +17,15 @@ export default function BursarClient({
   
   const [activeTab, setActiveTab] = useState("overview");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false); // NEW: Collapsible filter state
+  
   const [showPayModal, setShowPayModal] = useState(false);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
+  
+  // Learner History Modal
+  const [selectedHistoryLearner, setSelectedHistoryLearner] = useState<any>(null);
 
-  // Global Search State (For filtering tables)
+  // Global Search State
   const [globalSearch, setGlobalSearch] = useState("");
 
   // Payment Form State
@@ -43,7 +48,6 @@ export default function BursarClient({
   };
 
   // --- SMART SEARCH LOGIC ---
-  // Filter Transactions based on global search
   const filteredTransactions = useMemo(() => {
     if (!globalSearch) return transactions;
     const lower = globalSearch.toLowerCase();
@@ -56,7 +60,6 @@ export default function BursarClient({
     );
   }, [transactions, globalSearch]);
 
-  // Filter Invoices based on global search
   const filteredInvoices = useMemo(() => {
     if (!globalSearch) return allInvoices;
     const lower = globalSearch.toLowerCase();
@@ -69,7 +72,6 @@ export default function BursarClient({
     );
   }, [allInvoices, globalSearch]);
 
-  // Filter Learners (Debtors) based on global search
   const filteredDebtors = useMemo(() => {
     const debtors = learners.filter(l => l.balance > 0);
     if (!globalSearch) return debtors;
@@ -82,11 +84,11 @@ export default function BursarClient({
     );
   }, [learners, globalSearch]);
 
-  // Search for Modal inputs
+  // Modal Searches
   const filteredPayLearners = learners.filter(l => 
     l.name.toLowerCase().includes(paySearch.toLowerCase()) || 
     l.admissionNo.toLowerCase().includes(paySearch.toLowerCase())
-  ).slice(0, 10); // Increased to 10 for better usability
+  ).slice(0, 10);
 
   const filteredInvLearners = learners.filter(l => 
     l.name.toLowerCase().includes(invSearch.toLowerCase()) || 
@@ -208,53 +210,63 @@ export default function BursarClient({
           </div>
         </div>
 
-        {/* SMART GLOBAL FILTER BAR */}
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-6 space-y-4">
-          {/* Global Search Input */}
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <svg className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-            </div>
-            <input 
-              type="text" 
-              placeholder={`Search ${activeTab === 'transactions' ? 'payments, dates, amounts...' : activeTab === 'debtors' ? 'debtors, classes, parents...' : 'invoices, terms, amounts...'}`}
-              value={globalSearch}
-              onChange={(e) => setGlobalSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 rounded-lg border-gray-300 bg-gray-50 text-sm focus:ring-2 focus:ring-primary focus:bg-white transition"
-            />
-            {globalSearch && (
-              <button onClick={() => setGlobalSearch("")} className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600">
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-              </button>
+        {/* COLLAPSIBLE FILTER BAR (HIDDEN ON OVERVIEW) */}
+        {activeTab !== "overview" && (
+          <div className="mb-6 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            {/* Toggle Button */}
+            <button 
+              onClick={() => setIsFilterOpen(!isFilterOpen)} 
+              className="w-full flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 transition"
+            >
+              <div className="flex items-center gap-2 text-primary font-bold text-sm">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
+                Filter & Search
+              </div>
+              <svg className={`w-5 h-5 text-gray-500 transition-transform ${isFilterOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+            </button>
+
+            {/* Expandable Content */}
+            {isFilterOpen && (
+              <div className="p-4 border-t bg-white space-y-4 animate-in slide-in-from-top-2">
+                {/* Search Input */}
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                  </div>
+                  <input 
+                    type="text" 
+                    placeholder="Search by name, amount, date, term..."
+                    value={globalSearch}
+                    onChange={(e) => setGlobalSearch(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border-gray-300 bg-gray-50 text-sm focus:ring-2 focus:ring-primary focus:bg-white transition"
+                  />
+                </div>
+
+                {/* Other Filters */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <select value={currentYear} onChange={(e) => handleFilter("year", e.target.value)} className="w-full rounded-lg border-gray-300 bg-gray-50 p-2 text-sm font-semibold">
+                    <option value="">All Years</option>
+                    {years.map(y => <option key={y.id} value={y.name}>{y.name}</option>)}
+                  </select>
+                  <select value={currentClass} onChange={(e) => handleFilter("class", e.target.value)} className="w-full rounded-lg border-gray-300 bg-gray-50 p-2 text-sm font-semibold">
+                    <option value="">All Classes</option>
+                    {classes.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <select value={currentSex} onChange={(e) => handleFilter("sex", e.target.value)} className="w-full rounded-lg border-gray-300 bg-gray-50 p-2 text-sm font-semibold">
+                    <option value="">All Genders</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+
+                {/* Close Button */}
+                <div className="flex justify-end pt-2">
+                  <button onClick={() => setIsFilterOpen(false)} className="text-sm font-bold text-primary hover:underline">Close Filters</button>
+                </div>
+              </div>
             )}
           </div>
-
-          {/* Server-side Filters (Year, Class, Sex) */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t">
-            <div>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Academic Year</label>
-              <select value={currentYear} onChange={(e) => handleFilter("year", e.target.value)} className="w-full rounded-lg border-gray-300 bg-white p-2 text-sm font-semibold focus:ring-2 focus:ring-primary outline-none">
-                <option value="">All Years</option>
-                {years.map(y => <option key={y.id} value={y.name}>{y.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Class</label>
-              <select value={currentClass} onChange={(e) => handleFilter("class", e.target.value)} className="w-full rounded-lg border-gray-300 bg-white p-2 text-sm font-semibold focus:ring-2 focus:ring-primary outline-none">
-                <option value="">All Classes</option>
-                {classes.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Gender</label>
-              <select value={currentSex} onChange={(e) => handleFilter("sex", e.target.value)} className="w-full rounded-lg border-gray-300 bg-white p-2 text-sm font-semibold focus:ring-2 focus:ring-primary outline-none">
-                <option value="">All Genders</option>
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-              </select>
-            </div>
-          </div>
-        </div>
+        )}
 
         {/* TAB 1: OVERVIEW */}
         {activeTab === "overview" && (
@@ -302,7 +314,6 @@ export default function BursarClient({
                     </div>
                   );
                 })}
-                {Object.keys(classPerformance).length === 0 && <p className="text-sm text-gray-500">No data to display.</p>}
               </div>
             </div>
           </div>
@@ -324,7 +335,19 @@ export default function BursarClient({
                 <tbody className="divide-y">
                   {filteredInvoices.map(inv => (
                     <tr key={inv.id} className="hover:bg-gray-50">
-                      <td className="p-3 font-bold">{inv.learner.firstName} {inv.learner.lastName} <span className="text-xs text-gray-500 font-normal">({inv.learner.admissionNo})</span></td>
+                      <td className="p-3">
+                        <button onClick={() => setSelectedHistoryLearner(learners.find(l => l.id === inv.learnerId))} className="flex items-center gap-2 hover:underline text-left">
+                          {inv.learner.photoUrl ? (
+                            <img src={inv.learner.photoUrl} className="h-8 w-8 rounded-full object-cover" />
+                          ) : (
+                            <div className="h-8 w-8 rounded-full bg-gray-200" />
+                          )}
+                          <div>
+                            <p className="font-bold text-gray-800">{inv.learner.firstName} {inv.learner.lastName}</p>
+                            <p className="text-xs text-gray-500">{inv.learner.admissionNo}</p>
+                          </div>
+                        </button>
+                      </td>
                       <td className="p-3">{inv.term}</td>
                       <td className="p-3 text-right font-semibold">{inv.amount.toLocaleString()} UGX</td>
                       <td className="p-3 text-right">
@@ -357,7 +380,19 @@ export default function BursarClient({
                   {filteredTransactions.map(t => (
                     <tr key={t.id} className="hover:bg-gray-50">
                       <td className="p-3 text-gray-500">{new Date(t.date).toLocaleDateString()}</td>
-                      <td className="p-3 font-bold">{t.learnerName} <span className="text-xs text-gray-500 font-normal">({t.admissionNo})</span></td>
+                      <td className="p-3">
+                        <button onClick={() => setSelectedHistoryLearner(learners.find(l => l.admissionNo === t.admissionNo))} className="flex items-center gap-2 hover:underline text-left">
+                          {t.photoUrl ? (
+                            <img src={t.photoUrl} className="h-8 w-8 rounded-full object-cover" />
+                          ) : (
+                            <div className="h-8 w-8 rounded-full bg-gray-200" />
+                          )}
+                          <div>
+                            <p className="font-bold text-gray-800">{t.learnerName}</p>
+                            <p className="text-xs text-gray-500">{t.admissionNo}</p>
+                          </div>
+                        </button>
+                      </td>
                       <td className="p-3"><span className="bg-gray-100 px-2 py-1 rounded text-xs font-bold">{t.method}</span></td>
                       <td className="p-3 text-right font-bold text-green-600">{t.amount.toLocaleString()} UGX</td>
                       <td className="p-3 text-right"><ReceiptModal paymentId={t.id} buttonStyle="icon" /></td>
@@ -375,11 +410,7 @@ export default function BursarClient({
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <div className="p-4 border-b bg-gray-50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <h2 className="font-bold text-red-600">Outstanding Balances ({filteredDebtors.length})</h2>
-              <PrintListModal 
-                data={filteredDebtors} 
-                year={currentYear || "All"} 
-                title={`${currentClass || "All Classes"} ${currentSex ? currentSex : "Students"} Debtors`} 
-              />
+              <PrintListModal data={filteredDebtors} year={currentYear || "All"} title={`${currentClass || "All Classes"} ${currentSex ? currentSex : "Students"} Debtors`} />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm whitespace-nowrap">
@@ -395,7 +426,19 @@ export default function BursarClient({
                 <tbody className="divide-y">
                   {filteredDebtors.map(l => (
                     <tr key={l.id} className="hover:bg-gray-50">
-                      <td className="p-3 font-bold">{l.name} <span className="text-xs text-gray-500 font-normal">({l.admissionNo})</span></td>
+                      <td className="p-3">
+                        <button onClick={() => setSelectedHistoryLearner(l)} className="flex items-center gap-2 hover:underline text-left">
+                          {l.photoUrl ? (
+                            <img src={l.photoUrl} className="h-8 w-8 rounded-full object-cover" />
+                          ) : (
+                            <div className="h-8 w-8 rounded-full bg-gray-200" />
+                          )}
+                          <div>
+                            <p className="font-bold text-gray-800">{l.name}</p>
+                            <p className="text-xs text-gray-500">{l.admissionNo}</p>
+                          </div>
+                        </button>
+                      </td>
                       <td className="p-3">{l.classLevel}</td>
                       <td className="p-3 text-right font-bold text-red-600">{l.balance.toLocaleString()}</td>
                       <td className="p-3"><p className="text-sm font-semibold">{l.parentName}</p><p className="text-xs text-gray-500">{l.parentPhone}</p></td>
@@ -411,7 +454,57 @@ export default function BursarClient({
 
       </main>
 
-      {/* MODALS REMAIN UNCHANGED */}
+      {/* LEARNER FINANCIAL HISTORY MODAL */}
+      {selectedHistoryLearner && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="flex justify-between items-center p-4 border-b bg-gray-50">
+              <h3 className="font-bold text-gray-800">Financial History</h3>
+              <button onClick={() => setSelectedHistoryLearner(null)} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto space-y-6">
+              <div className="flex items-center gap-4 border-b pb-4">
+                {selectedHistoryLearner.photoUrl ? (
+                  <img src={selectedHistoryLearner.photoUrl} className="h-16 w-16 rounded-full object-cover border" />
+                ) : (
+                  <div className="h-16 w-16 rounded-full bg-gray-200 flex items-center justify-center text-xs text-gray-500">No Photo</div>
+                )}
+                <div>
+                  <h2 className="text-xl font-bold text-primary">{selectedHistoryLearner.name}</h2>
+                  <p className="text-sm text-gray-500">{selectedHistoryLearner.admissionNo} • {selectedHistoryLearner.classLevel}</p>
+                </div>
+              </div>
+
+              <div>
+                <h4 className="font-bold text-gray-700 mb-2">Invoice History</h4>
+                {selectedHistoryLearner.allInvoices?.length === 0 ? (
+                  <p className="text-sm text-gray-500">No invoices found.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {selectedHistoryLearner.allInvoices?.map((inv: any) => (
+                      <div key={inv.id} className="border rounded-lg p-3 text-sm">
+                        <div className="flex justify-between font-bold mb-1">
+                          <span>{inv.term}</span>
+                          <span className={inv.balance > 0 ? "text-red-600" : "text-green-600"}>
+                            Balance: {inv.balance.toLocaleString()} UGX
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-gray-500 text-xs">
+                          <span>Billed: {inv.amount.toLocaleString()} UGX</span>
+                          <span>Paid: {inv.paid.toLocaleString()} UGX</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODALS REMAIN UNCHANGED (Pay & Invoice) */}
       {showPayModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
@@ -427,8 +520,16 @@ export default function BursarClient({
                   {paySearch && !selectedLearnerId && (
                     <div className="absolute z-[110] w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-48 overflow-y-auto">
                       {filteredPayLearners.map(l => (
-                        <div key={l.id} onClick={() => handleSelectLearnerForPay(l.id)} className="p-3 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-0">
-                          <span className="font-bold">{l.name}</span> ({l.admissionNo}) - {l.classLevel}
+                        <div key={l.id} onClick={() => handleSelectLearnerForPay(l.id)} className="p-3 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-0 flex items-center gap-3">
+                          {l.photoUrl ? (
+                            <img src={l.photoUrl} className="h-8 w-8 rounded-full object-cover" />
+                          ) : (
+                            <div className="h-8 w-8 rounded-full bg-gray-200" />
+                          )}
+                          <div>
+                            <span className="font-bold block">{l.name}</span>
+                            <span className="text-xs text-gray-500">{l.admissionNo} • {l.classLevel}</span>
+                          </div>
                         </div>
                       ))}
                       {filteredPayLearners.length === 0 && <div className="p-3 text-sm text-gray-500">No learners found.</div>}
@@ -483,8 +584,16 @@ export default function BursarClient({
                   {invSearch && !invoiceLearnerId && (
                     <div className="absolute z-[110] w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-48 overflow-y-auto">
                       {filteredInvLearners.map(l => (
-                        <div key={l.id} onClick={() => handleSelectLearnerForInvoice(l.id)} className="p-3 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-0">
-                          <span className="font-bold">{l.name}</span> ({l.admissionNo}) - {l.classLevel}
+                        <div key={l.id} onClick={() => handleSelectLearnerForInvoice(l.id)} className="p-3 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-0 flex items-center gap-3">
+                          {l.photoUrl ? (
+                            <img src={l.photoUrl} className="h-8 w-8 rounded-full object-cover" />
+                          ) : (
+                            <div className="h-8 w-8 rounded-full bg-gray-200" />
+                          )}
+                          <div>
+                            <span className="font-bold block">{l.name}</span>
+                            <span className="text-xs text-gray-500">{l.admissionNo} • {l.classLevel}</span>
+                          </div>
                         </div>
                       ))}
                       {filteredInvLearners.length === 0 && <div className="p-3 text-sm text-gray-500">No learners found.</div>}

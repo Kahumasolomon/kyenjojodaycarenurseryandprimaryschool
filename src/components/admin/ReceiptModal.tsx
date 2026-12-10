@@ -30,7 +30,7 @@ export default function ReceiptModal({ paymentId, buttonText = "Print Receipt", 
       filename: `Receipt_${paymentData?.receiptNo || 'Download'}.pdf`,
       image: { type: 'jpeg', quality: 0.98 },
       html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-      jsPDF: { unit: 'mm', format: 'b5', orientation: 'portrait' } // Changed to B5 Portrait
+      jsPDF: { unit: 'mm', format: 'b5', orientation: 'portrait' }
     };
     // @ts-ignore
     await html2pdf().set(opt).from(documentRef.current).save();
@@ -60,7 +60,6 @@ export default function ReceiptModal({ paymentId, buttonText = "Print Receipt", 
               {loading ? (
                 <p className="text-center text-gray-500">Loading receipt...</p>
               ) : paymentData ? (
-                /* Added inline CSS to force colors and fit B5 */
                 <div 
                   ref={documentRef} 
                   className="bg-white p-8 shadow-sm text-sm mx-auto" 
@@ -78,10 +77,15 @@ export default function ReceiptModal({ paymentId, buttonText = "Print Receipt", 
                   </div>
 
                   <div className="flex justify-between mb-6">
-                    <div>
-                      <p className="font-bold text-gray-700">Received from: <span className="font-normal text-gray-900">{paymentData.learnerName}</span></p>
-                      <p className="font-bold text-gray-700">Class: <span className="font-normal text-gray-900">{paymentData.classLevel}</span></p>
-                      <p className="font-bold text-gray-700">Adm No: <span className="font-normal text-gray-900">{paymentData.admissionNo}</span></p>
+                    <div className="flex gap-4">
+                      {paymentData.photoUrl && (
+                        <img src={paymentData.photoUrl} alt="Learner" className="h-20 w-16 object-cover border rounded" />
+                      )}
+                      <div>
+                        <p className="font-bold text-gray-700">Received from: <span className="font-normal text-gray-900">{paymentData.learnerName}</span></p>
+                        <p className="font-bold text-gray-700">Class: <span className="font-normal text-gray-900">{paymentData.classLevel}</span></p>
+                        <p className="font-bold text-gray-700">Adm No: <span className="font-normal text-gray-900">{paymentData.admissionNo}</span></p>
+                      </div>
                     </div>
                     <div className="text-right">
                       <p className="font-bold text-gray-700">Receipt No: <span className="font-mono text-gray-900">{paymentData.receiptNo}</span></p>

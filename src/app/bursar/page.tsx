@@ -31,7 +31,13 @@ export default async function BursarDashboard({
         where: yearFilter ? { academicYear: { name: yearFilter } } : {}, 
         include: { payments: true } 
       },
-      guardians: { include: { guardian: true } },
+      guardians: { 
+        include: { 
+          guardian: { 
+            include: { user: true } // <--- FIX: Include the User relation to get the name
+          } 
+        } 
+      },
     },
     orderBy: { firstName: "asc" },
   });
@@ -60,6 +66,10 @@ export default async function BursarDashboard({
   const processedLearners = learnersRaw.map(l => {
     const billed = l.invoices.reduce((s, i) => s + i.amount, 0);
     const paid = l.invoices.reduce((s, i) => s + i.payments.reduce((ps, p) => ps + p.amount, 0), 0);
+    
+    // Safe access to guardian's user name
+    const primaryGuardian = l.guardians[0]?.guardian;
+    
     return {
       id: l.id, 
       admissionNo: l.admissionNo, 
@@ -68,8 +78,8 @@ export default async function BursarDashboard({
       billed, 
       paid, 
       balance: billed - paid, 
-      parentName: l.guardians[0]?.guardian.name || "N/A",
-      parentPhone: l.guardians[0]?.guardian.phone || "No Phone",
+      parentName: primaryGuardian?.user?.name || "N/A", // <--- FIX: Access user.name
+      parentPhone: primaryGuardian?.phone || "No Phone",
     };
   });
 

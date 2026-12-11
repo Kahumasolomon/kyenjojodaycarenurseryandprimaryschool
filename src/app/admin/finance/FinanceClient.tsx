@@ -2,10 +2,13 @@
 
 import { useState, useMemo } from "react";
 import { useFormState } from "react-dom";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import CurrencyInput from "@/components/admin/CurrencyInput";
 import LearnerSearchInput from "@/components/admin/LearnerSearchInput";
+import ConfirmationModal from "@/components/admin/ConfirmationModal";
+import ReceiptModal from "@/components/admin/ReceiptModal";
+import InvoiceModal from "@/components/admin/InvoiceModal";
+import PrintListModal from "@/components/admin/PrintListModal";
 import { 
   createAdminInvoiceAction, 
   recordAdminPaymentAction, 
@@ -18,16 +21,23 @@ export default function FinanceClient({
 }: { 
   learners: any[], years: any[], feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>
 }) {
-  const router = useRouter();
   const [activeTab, setActiveTab] = useState("overview");
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   
-  // Global Search
-  const [globalSearch, setGlobalSearch] = useState("");
+  // Filters
+  const [search, setSearch] = useState("");
+  const [filterYear, setFilterYear] = useState("");
+  const [filterClass, setFilterClass] = useState("");
+  const [filterSex, setFilterSex] = useState("");
+  const [invoiceStatus, setInvoiceStatus] = useState<"all" | "paid" | "partial" | "unpaid">("all");
 
   // Modals
   const [showPayModal, setShowPayModal] = useState(false);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [selectedHistoryLearnerId, setSelectedHistoryLearnerId] = useState<string | null>(null);
+  
+  // Delete State
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string, type: "payment" | "invoice" } | null>(null);
 
   // Forms
   const [invState, invAction] = useFormState(createAdminInvoiceAction, { error: null, success: false });
@@ -39,6 +49,8 @@ export default function FinanceClient({
   const [selectedLearnerId, setSelectedLearnerId] = useState("");
   const [learnerInvoices, setLearnerInvoices] = useState<any[]>([]);
   const [preSelectedInvoiceId, setPreSelectedInvoiceId] = useState("");
+
+  const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 
   const handleSelectLearnerForInvoice = (id: string) => {
     setInvoiceLearnerId(id);
@@ -55,7 +67,6 @@ export default function FinanceClient({
     setLearnerInvoices(allInvoices.filter(inv => inv.learnerId === id && inv.balance > 0));
   };
 
-  // Click "OWING" to pay specific invoice
   const handlePaySpecificInvoice = (learnerId: string, invoiceId: string) => {
     setSelectedLearnerId(learnerId);
     setLearnerInvoices(allInvoices.filter(inv => inv.learnerId === learnerId && inv.balance > 0));
@@ -72,31 +83,57 @@ export default function FinanceClient({
 
   // --- FILTERING LOGIC ---
   const filteredInvoices = useMemo(() => {
-    if (!globalSearch) return allInvoices;
-    const lower = globalSearch.toLowerCase();
-    return allInvoices.filter(inv => 
-      inv.learner.firstName.toLowerCase().includes(lower) || 
-      inv.learner.lastName.toLowerCase().includes(lower) ||
-      inv.learner.admissionNo.toLowerCase().includes(lower) ||
-      inv.term.toLowerCase().includes(lower) ||
-      inv.amount.toString().includes(lower)
-    );
-  }, [allInvoices, globalSearch]);
+    let result = allInvoices;
+    
+    // Status Filter
+    if (invoiceStatus === "paid") result = result.filter(inv => inv.balance <= 0);
+    if (invoiceStatus === "partial") result = result.filter(inv => inv.paid > 0 && inv.balance > 0);
+    if (invoiceStatus === "unpaid") result = result.filter(inv => inv.paid === 0 && inv.balance > 0);
+    
+    // Dropdown Filters
+    if (filterYear) result = result.filter(inv => inv.academicYear?.name === filterYear);
+    if (filterClass) result = result.filter(inv => inv.learner.classLevel === filterClass);
+    if (filterSex) result = result.filter(inv => inv.learner.sex === filterSex);
+    
+    // Text Search
+    if (search) {
+      const lower = search.toLowerCase();
+      result = result.filter(inv => 
+        inv.learner.firstName.toLowerCase().includes(lower) || 
+        inv.learner.lastName.toLowerCase().includes(lower) ||
+        inv.learner.admissionNo.toLowerCase().includes(lower) ||
+        inv.term.toLowerCase().includes(lower)
+      );
+    }
+    return result;
+  }, [allInvoices, search, filterYear, filterClass, filterSex, invoiceStatus]);
 
   const filteredPayments = useMemo(() => {
-    if (!globalSearch) return allPayments;
-    const lower = globalSearch.toLowerCase();
-    return allPayments.filter(p => 
-      p.invoice.learner.firstName.toLowerCase().includes(lower) || 
-      p.invoice.learner.lastName.toLowerCase().includes(lower) ||
-      p.invoice.learner.admissionNo.toLowerCase().includes(lower) ||
-      p.invoice.term.toLowerCase().includes(lower) ||
-      p.amount.toString().includes(lower)
-    );
-  }, [allPayments, globalSearch]);
+    let result = allPayments;
+    
+    if (filterYear) result = result.filter(p => p.invoice.academicYear?.name === filterYear);
+    if (filterClass) result = result.filter(p => p.invoice.learner.classLevel === filterClass);
+    if (filterSex) result = result.filter(p => p.invoice.learner.sex === filterSex);
+    
+    if (search) {
+      const lower = search.toLowerCase();
+      result = result.filter(p => 
+        p.invoice.learner.firstName.toLowerCase().includes(lower) || 
+        p.invoice.learner.lastName.toLowerCase().includes(lower) ||
+        p.invoice.learner.admissionNo.toLowerCase().includes(lower) ||
+        p.invoice.term.toLowerCase().includes(lower)
+      );
+    }
+    return result;
+  }, [allPayments, search, filterYear, filterClass, filterSex]);
 
   const selectedHistoryLearner = selectedHistoryLearnerId ? learnerHistoryMap[selectedHistoryLearnerId] : null;
   const percentCollected = stats.totalBilled > 0 ? Math.min(100, Math.round((stats.totalPaid / stats.totalBilled) * 100)) : 0;
+
+  // Map data for PDF printing
+  const printData = activeTab === "invoices" 
+    ? filteredInvoices.map(inv => ({...inv.learner, billed: inv.amount, paid: inv.paid, balance: inv.balance, sex: inv.learner.sex || "-", name: `${inv.learner.firstName} ${inv.learner.lastName}`}))
+    : filteredPayments.map(p => ({...p.invoice.learner, billed: p.amount, paid: p.amount, balance: 0, sex: p.invoice.learner.sex || "-", name: `${p.invoice.learner.firstName} ${p.invoice.learner.lastName}`}));
 
   return (
     <div className="space-y-6">
@@ -105,49 +142,31 @@ export default function FinanceClient({
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Admin Finance</h1>
-          <p className="text-sm text-gray-500">Monitor transactions and manage fee structures.</p>
+          <p className="text-sm text-gray-500">Monitor transactions and manage fees.</p>
         </div>
-        <div className="flex gap-2">
-          <Link href="/admin/finance/settings" className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition">
-            Fee Settings
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/finance/settings" className="rounded-md border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition">
+            Settings
           </Link>
-          <button onClick={() => setShowPayModal(true)} className="rounded-md bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary-dark shadow-sm transition">
-            + Record Payment
+          <button onClick={() => setShowPayModal(true)} className="rounded-md bg-primary px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-primary-dark shadow-sm transition">
+            + Payment
           </button>
-          <button onClick={() => setShowInvoiceModal(true)} className="rounded-md bg-gray-900 px-4 py-2 text-sm font-bold text-white hover:bg-black shadow-sm transition">
+          <button onClick={() => setShowInvoiceModal(true)} className="rounded-md bg-gray-900 px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-black shadow-sm transition">
             + Invoice
           </button>
         </div>
       </div>
 
       {/* TABS */}
-      <div className="flex gap-2 border-b">
+      <div className="flex gap-2 border-b overflow-x-auto">
         {["overview", "invoices", "payments"].map(tab => (
-          <button key={tab} onClick={() => { setActiveTab(tab); setGlobalSearch(""); }} className={`px-4 py-2 text-sm font-bold border-b-2 transition ${activeTab === tab ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+          <button key={tab} onClick={() => { setActiveTab(tab); setSearch(""); setIsFilterOpen(false); }} className={`px-4 py-2 text-sm font-bold border-b-2 whitespace-nowrap transition ${activeTab === tab ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
             {tab.charAt(0).toUpperCase() + tab.slice(1)}
           </button>
         ))}
       </div>
 
-      {/* GLOBAL SEARCH BAR (Hidden on Overview) */}
-      {activeTab !== "overview" && (
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <svg className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-            </div>
-            <input 
-              type="text" 
-              placeholder={`Search ${activeTab} by name, amount, term...`} 
-              value={globalSearch} 
-              onChange={(e) => setGlobalSearch(e.target.value)} 
-              className="w-full pl-10 pr-4 py-2.5 rounded-lg border-gray-300 bg-gray-50 text-sm focus:ring-2 focus:ring-primary focus:bg-white transition" 
-            />
-          </div>
-        </div>
-      )}
-
-      {/* TAB: OVERVIEW */}
+      {/* --- TAB: OVERVIEW --- */}
       {activeTab === "overview" && (
         <div className="space-y-6 animate-in fade-in">
           <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
@@ -182,96 +201,184 @@ export default function FinanceClient({
         </div>
       )}
 
-      {/* TAB: INVOICES */}
-      {activeTab === "invoices" && (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm whitespace-nowrap">
-              <thead className="bg-gray-50 border-b">
-                <tr>
-                  <th className="p-3">Date</th>
-                  <th className="p-3">Learner</th>
-                  <th className="p-3">Term</th>
-                  <th className="p-3 text-right">Amount</th>
-                  <th className="p-3 text-right">Status</th>
-                  <th className="p-3 text-right">Delete</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {filteredInvoices.map(inv => (
-                  <tr key={inv.id} className="hover:bg-gray-50">
-                    <td className="p-3 text-gray-500">{new Date(inv.createdAt).toLocaleDateString()}</td>
-                    <td className="p-3">
-                      <button onClick={() => setSelectedHistoryLearnerId(inv.learnerId)} className="font-bold text-gray-800 hover:text-primary hover:underline text-left">
-                        {inv.learner.firstName} {inv.learner.lastName} ({inv.learner.admissionNo})
-                      </button>
-                    </td>
-                    <td className="p-3">{inv.term}</td>
-                    <td className="p-3 text-right font-semibold">{inv.amount.toLocaleString()} UGX</td>
-                    <td className="p-3 text-right">
-                      {inv.balance <= 0 ? (
-                        <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">PAID</span>
-                      ) : (
-                        <button onClick={() => handlePaySpecificInvoice(inv.learnerId, inv.id)} className="bg-red-50 text-red-600 px-3 py-1.5 rounded-md text-xs font-bold hover:bg-red-100 transition shadow-sm border border-red-200">
-                          OWING: {inv.balance.toLocaleString()}
-                        </button>
-                      )}
-                    </td>
-                    <td className="p-3 text-right">
-                      <form action={deleteInvoiceAction}>
-                        <input type="hidden" name="id" value={inv.id} />
-                        <button type="submit" className="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 px-2 py-1 rounded" onClick={(e) => { if(!confirm("Delete this invoice and all its payments?")) e.preventDefault(); }}>Delete</button>
-                      </form>
-                    </td>
-                  </tr>
-                ))}
-                {filteredInvoices.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-gray-500">No invoices found.</td></tr>}
-              </tbody>
-            </table>
+      {/* --- TAB: INVOICES & PAYMENTS (Shared Filter Bar) --- */}
+      {activeTab !== "overview" && (
+        <div className="space-y-4 animate-in fade-in">
+          
+          {/* TOP ACTION BAR */}
+          <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div className="flex gap-2 w-full sm:w-auto">
+              <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={`flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-bold transition ${isFilterOpen ? 'bg-primary/10 border-primary text-primary' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}>
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
+                Filter & Search
+              </button>
+            </div>
+            
+            <div className="flex gap-2 w-full sm:w-auto">
+              {/* STATUS PILLS FOR INVOICES */}
+              {activeTab === "invoices" && (
+                <div className="flex bg-gray-100 rounded-md p-1 overflow-x-auto w-full sm:w-auto">
+                  {(["all", "paid", "partial", "unpaid"] as const).map(s => (
+                    <button key={s} onClick={() => setInvoiceStatus(s)} className={`px-3 py-1.5 text-xs font-bold rounded whitespace-nowrap capitalize transition ${invoiceStatus === s ? 'bg-white shadow text-primary' : 'text-gray-500 hover:text-gray-700'}`}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <PrintListModal data={printData} year={filterYear || "All"} title={`${activeTab} List`} />
+            </div>
+          </div>
+
+          {/* COLLAPSIBLE FILTER DRAWER */}
+          {isFilterOpen && (
+            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm grid gap-4 sm:grid-cols-4 animate-in slide-in-from-top-2">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-gray-600 mb-1">Search</label>
+                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, adm no, term..." className="w-full rounded border p-2 text-sm focus:ring-2 focus:ring-primary" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-600 mb-1">Year</label>
+                <select value={filterYear} onChange={(e) => setFilterYear(e.target.value)} className="w-full rounded border p-2 text-sm focus:ring-2 focus:ring-primary">
+                  <option value="">All Years</option>
+                  {years.map(y => <option key={y.id} value={y.name}>{y.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-600 mb-1">Class</label>
+                <select value={filterClass} onChange={(e) => setFilterClass(e.target.value)} className="w-full rounded border p-2 text-sm focus:ring-2 focus:ring-primary">
+                  <option value="">All Classes</option>
+                  {classes.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div className="sm:col-span-4 flex justify-between items-center pt-2 border-t mt-2">
+                <div className="w-1/2 sm:w-1/4">
+                  <label className="block text-xs font-bold text-gray-600 mb-1">Sex</label>
+                  <select value={filterSex} onChange={(e) => setFilterSex(e.target.value)} className="w-full rounded border p-2 text-sm focus:ring-2 focus:ring-primary">
+                    <option value="">All</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+                <button onClick={() => { setSearch(""); setFilterYear(""); setFilterClass(""); setFilterSex(""); setIsFilterOpen(false); }} className="text-sm font-bold text-red-500 hover:underline mt-4 sm:mt-0">
+                  Clear Filters
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* TABLES */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              
+              {/* INVOICES TABLE */}
+              {activeTab === "invoices" && (
+                <table className="w-full text-left text-sm whitespace-nowrap">
+                  <thead className="bg-gray-50 border-b">
+                    <tr>
+                      <th className="p-3">Date</th>
+                      <th className="p-3">Learner</th>
+                      <th className="p-3">Term</th>
+                      <th className="p-3 text-right">Amount</th>
+                      <th className="p-3 text-right">Status</th>
+                      <th className="p-3 text-center">Invoice</th>
+                      <th className="p-3 text-right">Delete</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {filteredInvoices.map(inv => (
+                      <tr key={inv.id} className="hover:bg-gray-50">
+                        <td className="p-3 text-gray-500">{new Date(inv.createdAt).toLocaleDateString()}</td>
+                        <td className="p-3">
+                          <button onClick={() => setSelectedHistoryLearnerId(inv.learnerId)} className="font-bold text-gray-800 hover:text-primary hover:underline text-left">
+                            {inv.learner.firstName} {inv.learner.lastName} ({inv.learner.admissionNo})
+                          </button>
+                        </td>
+                        <td className="p-3">{inv.term}</td>
+                        <td className="p-3 text-right font-semibold">{inv.amount.toLocaleString()} UGX</td>
+                        <td className="p-3 text-right">
+                          {inv.balance <= 0 ? (
+                            <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">PAID</span>
+                          ) : (
+                            <button onClick={() => handlePaySpecificInvoice(inv.learnerId, inv.id)} className="bg-red-50 text-red-600 px-3 py-1.5 rounded-md text-xs font-bold hover:bg-red-100 transition shadow-sm border border-red-200">
+                              OWING: {inv.balance.toLocaleString()}
+                            </button>
+                          )}
+                        </td>
+                        <td className="p-3 text-center">
+                          <InvoiceModal invoice={inv} buttonStyle="icon" />
+                        </td>
+                        <td className="p-3 text-right">
+                          <button onClick={() => setDeleteTarget({ id: inv.id, type: "invoice" })} className="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 px-2 py-1 rounded">Delete</button>
+                        </td>
+                      </tr>
+                    ))}
+                    {filteredInvoices.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-gray-500">No invoices found.</td></tr>}
+                  </tbody>
+                </table>
+              )}
+
+              {/* PAYMENTS TABLE */}
+              {activeTab === "payments" && (
+                <table className="w-full text-left text-sm whitespace-nowrap">
+                  <thead className="bg-gray-50 border-b">
+                    <tr>
+                      <th className="p-3">Date</th>
+                      <th className="p-3">Learner</th>
+                      <th className="p-3">Term</th>
+                      <th className="p-3">Method</th>
+                      <th className="p-3 text-right">Amount</th>
+                      <th className="p-3 text-center">Receipt</th>
+                      <th className="p-3 text-right">Delete</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {filteredPayments.map(p => (
+                      <tr key={p.id} className="hover:bg-gray-50">
+                        <td className="p-3 text-gray-500">{new Date(p.createdAt).toLocaleDateString()}</td>
+                        <td className="p-3">
+                          <button onClick={() => setSelectedHistoryLearnerId(p.invoice.learnerId)} className="font-bold text-gray-800 hover:text-primary hover:underline text-left">
+                            {p.invoice.learner.firstName} {p.invoice.learner.lastName} ({p.invoice.learner.admissionNo})
+                          </button>
+                        </td>
+                        <td className="p-3">{p.invoice.term}</td>
+                        <td className="p-3"><span className="bg-gray-100 px-2 py-1 rounded text-xs font-bold">{p.method}</span></td>
+                        <td className="p-3 text-right font-bold text-green-600">{p.amount.toLocaleString()} UGX</td>
+                        <td className="p-3 text-center">
+                          <ReceiptModal paymentId={p.id} buttonStyle="icon" />
+                        </td>
+                        <td className="p-3 text-right">
+                          <button onClick={() => setDeleteTarget({ id: p.id, type: "payment" })} className="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 px-2 py-1 rounded">Delete</button>
+                        </td>
+                      </tr>
+                    ))}
+                    {filteredPayments.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-gray-500">No payments found.</td></tr>}
+                  </tbody>
+                </table>
+              )}
+
+            </div>
           </div>
         </div>
       )}
 
-      {/* TAB: PAYMENTS */}
-      {activeTab === "payments" && (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm whitespace-nowrap">
-              <thead className="bg-gray-50 border-b">
-                <tr>
-                  <th className="p-3">Date</th>
-                  <th className="p-3">Learner</th>
-                  <th className="p-3">Term</th>
-                  <th className="p-3">Method</th>
-                  <th className="p-3 text-right">Amount</th>
-                  <th className="p-3 text-right">Delete</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {filteredPayments.map(p => (
-                  <tr key={p.id} className="hover:bg-gray-50">
-                    <td className="p-3 text-gray-500">{new Date(p.createdAt).toLocaleDateString()}</td>
-                    <td className="p-3">
-                      <button onClick={() => setSelectedHistoryLearnerId(p.invoice.learnerId)} className="font-bold text-gray-800 hover:text-primary hover:underline text-left">
-                        {p.invoice.learner.firstName} {p.invoice.learner.lastName} ({p.invoice.learner.admissionNo})
-                      </button>
-                    </td>
-                    <td className="p-3">{p.invoice.term}</td>
-                    <td className="p-3"><span className="bg-gray-100 px-2 py-1 rounded text-xs font-bold">{p.method}</span></td>
-                    <td className="p-3 text-right font-bold text-green-600">{p.amount.toLocaleString()} UGX</td>
-                    <td className="p-3 text-right">
-                      <form action={deletePaymentAction}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <button type="submit" className="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 px-2 py-1 rounded" onClick={(e) => { if(!confirm("Delete this payment record? The balance will be recalculated.")) e.preventDefault(); }}>Delete</button>
-                      </form>
-                    </td>
-                  </tr>
-                ))}
-                {filteredPayments.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-gray-500">No payments found.</td></tr>}
-              </tbody>
-            </table>
-          </div>
-        </div>
+      {/* CONFIRMATION MODAL */}
+      {deleteTarget && (
+        <ConfirmationModal
+          isOpen={!!deleteTarget}
+          title={deleteTarget.type === "invoice" ? "Delete Invoice?" : "Delete Payment?"}
+          message={deleteTarget.type === "invoice" ? "This will permanently delete the invoice and all associated payments. The learner's balance will be affected." : "This will permanently delete this payment record. The learner's balance will be recalculated automatically."}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={async () => {
+            const formData = new FormData();
+            formData.append("id", deleteTarget.id);
+            if (deleteTarget.type === "invoice") {
+              await deleteInvoiceAction(formData);
+            } else {
+              await deletePaymentAction(formData);
+            }
+            setDeleteTarget(null);
+          }}
+        />
       )}
 
       {/* CREATE INVOICE MODAL */}
@@ -286,11 +393,7 @@ export default function FinanceClient({
               <form action={invAction} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
-                  <LearnerSearchInput 
-                    learners={learners} 
-                    selectedId={invoiceLearnerId} 
-                    onSelect={handleSelectLearnerForInvoice} 
-                  />
+                  <LearnerSearchInput learners={learners} selectedId={invoiceLearnerId} onSelect={handleSelectLearnerForInvoice} />
                   <input type="hidden" name="learnerId" value={invoiceLearnerId} required />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -331,11 +434,7 @@ export default function FinanceClient({
               <form action={payAction} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
-                  <LearnerSearchInput 
-                    learners={learners} 
-                    selectedId={selectedLearnerId} 
-                    onSelect={handleSelectLearnerForPay} 
-                  />
+                  <LearnerSearchInput learners={learners} selectedId={selectedLearnerId} onSelect={handleSelectLearnerForPay} />
                   <input type="hidden" name="learnerId" value={selectedLearnerId} required />
                 </div>
 

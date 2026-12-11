@@ -19,7 +19,6 @@ export async function createAdminInvoiceAction(_prev: FinanceState, formData: Fo
   }
 
   try {
-    // PREVENT DUPLICATE INVOICE
     const existing = await prisma.feeInvoice.findFirst({
       where: { learnerId, term: { equals: term, mode: "insensitive" }, academicYearId: yearId || null }
     });
@@ -49,7 +48,6 @@ export async function recordAdminPaymentAction(_prev: FinanceState, formData: Fo
   }
 
   try {
-    // PREVENT OVERPAYMENT
     const invoice = await prisma.feeInvoice.findUnique({
       where: { id: invoiceId },
       include: { payments: true }
@@ -72,7 +70,6 @@ export async function recordAdminPaymentAction(_prev: FinanceState, formData: Fo
   }
 }
 
-// DELETE ACTIONS
 export async function deletePaymentAction(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") || "");

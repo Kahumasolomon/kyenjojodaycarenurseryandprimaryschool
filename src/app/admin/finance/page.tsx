@@ -16,10 +16,10 @@ export default async function AdminFinancePage() {
     orderBy: { createdAt: "desc" }
   });
   
-  const allInvoices = allInvoicesRaw.map(inv => ({ 
-    ...inv, 
-    balance: inv.amount - inv.payments.reduce((s, p) => s + p.amount, 0) 
-  }));
+  const allInvoices = allInvoicesRaw.map(inv => {
+    const paid = inv.payments.reduce((s, p) => s + p.amount, 0);
+    return { ...inv, paid, balance: inv.amount - paid };
+  });
 
   const allPayments = await prisma.feePayment.findMany({
     include: { invoice: { include: { learner: true } } },
@@ -44,7 +44,7 @@ export default async function AdminFinancePage() {
         id: inv.id,
         term: inv.term,
         amount: inv.amount,
-        paid: inv.payments.reduce((s, p) => s + p.amount, 0),
+        paid: inv.paid,
         balance: inv.balance,
         date: inv.createdAt,
         payments: inv.payments.map(p => ({ date: p.createdAt, amount: p.amount, method: p.method }))

@@ -1,55 +1,66 @@
-import Link from "next/link";
-import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
+import { prisma } from "@/lib/db";
+import FinanceClient from "./FinanceClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminFinancePage() {
   await requireAdmin();
+
+  const learners = await prisma.learnerProfile.findMany({ orderBy: { firstName: "asc" } });
+  const years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
+  const feeStructures = await prisma.feeStructure.findMany();
+
+  const allInvoicesRaw = await prisma.feeInvoice.findMany({ 
+    include: { payments: true, learner: true },
+    orderBy: { createdAt: "desc" }
+  });
   
-  const payments = await prisma.feePayment.findMany({
+  const allInvoices = allInvoicesRaw.map(inv => ({ 
+    ...inv, 
+    balance: inv.amount - inv.payments.reduce((s, p) => s + p.amount, 0) 
+  }));
+
+  const allPayments = await prisma.feePayment.findMany({
     include: { invoice: { include: { learner: true } } },
     orderBy: { createdAt: "desc" }
   });
 
-  return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="font-serif text-2xl font-bold text-primary">Finance Overview</h1>
-          <p className="text-sm text-gray-500">Monitor Bursar transactions and set school fees.</p>
-        </div>
-        <Link href="/admin/finance/settings" className="rounded bg-gray-900 text-white px-4 py-2 text-sm font-bold hover:bg-black transition">
-          Manage Fee Structure
-        </Link>
-      </div>
+  const totalBilled = allInvoices.reduce((s, i) => s + i.amount, 0);
+  const totalPaid = allPayments.reduce((s, p) => s + p.amount, 0);
+  const totalBalance = totalBilled - totalPaid;
 
-      <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
-        <div className="p-4 border-b bg-gray-50 font-bold">All Transactions (Recorded by Bursar)</div>
-        <table className="w-full text-left text-sm">
-          <thead className="border-b">
-            <tr>
-              <th className="px-4 py-3">Date</th>
-              <th className="px-4 py-3">Learner</th>
-              <th className="px-4 py-3">Term</th>
-              <th className="px-4 py-3">Method</th>
-              <th className="px-4 py-3 text-right">Amount</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {payments.map(p => (
-              <tr key={p.id}>
-                <td className="px-4 py-3">{new Date(p.createdAt).toLocaleDateString()}</td>
-                <td className="px-4 py-3 font-semibold">{p.invoice.learner.firstName} {p.invoice.learner.lastName}</td>
-                <td className="px-4 py-3">{p.invoice.term}</td>
-                <td className="px-4 py-3">{p.method}</td>
-                <td className="px-4 py-3 text-right font-bold text-green-600">{p.amount.toLocaleString()} UGX</td>
-              </tr>
-            ))}
-            {payments.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-gray-500">No transactions yet.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-    </div>
+  // Build history map for clickable links
+  const learnerHistoryMap: Record<string, any> = {};
+  learners.forEach(l => {
+    const lInvoices = allInvoices.filter(inv => inv.learnerId === l.id);
+    learnerHistoryMap[l.id] = {
+      id: l.id,
+      name: `${l.firstName} ${l.lastName}`,
+      admissionNo: l.admissionNo,
+      classLevel: l.classLevel,
+      photoUrl: l.photoUrl,
+      allInvoices: lInvoices.map(inv => ({
+        id: inv.id,
+        term: inv.term,
+        amount: inv.amount,
+        paid: inv.payments.reduce((s, p) => s + p.amount, 0),
+        balance: inv.balance,
+        date: inv.createdAt,
+        payments: inv.payments.map(p => ({ date: p.createdAt, amount: p.amount, method: p.method }))
+      }))
+    };
+  });
+
+  return (
+    <FinanceClient 
+      learners={learners}
+      years={years}
+      feeStructures={feeStructures}
+      allInvoices={allInvoices}
+      allPayments={allPayments}
+      stats={{ totalBilled, totalPaid, totalBalance }}
+      learnerHistoryMap={learnerHistoryMap}
+    />
   );
 }

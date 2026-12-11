@@ -24,26 +24,21 @@ export default function FinanceClient({
   const [activeTab, setActiveTab] = useState("overview");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   
-  // Filters
   const [search, setSearch] = useState("");
   const [filterYear, setFilterYear] = useState("");
   const [filterClass, setFilterClass] = useState("");
   const [filterSex, setFilterSex] = useState("");
   const [invoiceStatus, setInvoiceStatus] = useState<"all" | "paid" | "partial" | "unpaid">("all");
 
-  // Modals
   const [showPayModal, setShowPayModal] = useState(false);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [selectedHistoryLearnerId, setSelectedHistoryLearnerId] = useState<string | null>(null);
   
-  // Delete State
   const [deleteTarget, setDeleteTarget] = useState<{ id: string, type: "payment" | "invoice" } | null>(null);
 
-  // Forms
   const [invState, invAction] = useFormState(createAdminInvoiceAction, { error: null, success: false });
   const [payState, payAction] = useFormState(recordAdminPaymentAction, { error: null, success: false });
 
-  // Selection States
   const [invoiceLearnerId, setInvoiceLearnerId] = useState("");
   const [suggestedAmount, setSuggestedAmount] = useState("");
   const [selectedLearnerId, setSelectedLearnerId] = useState("");
@@ -56,7 +51,11 @@ export default function FinanceClient({
     setInvoiceLearnerId(id);
     const learner = learners.find(l => l.id === id);
     if (learner) {
-      const fee = feeStructures.find(f => f.classLevel === learner.classLevel);
+      const learnerBoarding = learner.boardingStatus || "DAY";
+      const fee = feeStructures.find(f => 
+        f.classLevel === learner.classLevel && 
+        (f.boardingStatus === learnerBoarding || f.boardingStatus === "ALL")
+      );
       if (fee) setSuggestedAmount(fee.amount.toString());
       else setSuggestedAmount("");
     }
@@ -81,21 +80,16 @@ export default function FinanceClient({
     setInvoiceLearnerId(""); setSelectedLearnerId(""); setSuggestedAmount(""); setLearnerInvoices([]); setPreSelectedInvoiceId("");
   };
 
-  // --- FILTERING LOGIC ---
   const filteredInvoices = useMemo(() => {
     let result = allInvoices;
-    
-    // Status Filter
     if (invoiceStatus === "paid") result = result.filter(inv => inv.balance <= 0);
     if (invoiceStatus === "partial") result = result.filter(inv => inv.paid > 0 && inv.balance > 0);
     if (invoiceStatus === "unpaid") result = result.filter(inv => inv.paid === 0 && inv.balance > 0);
     
-    // Dropdown Filters
     if (filterYear) result = result.filter(inv => inv.academicYear?.name === filterYear);
     if (filterClass) result = result.filter(inv => inv.learner.classLevel === filterClass);
     if (filterSex) result = result.filter(inv => inv.learner.sex === filterSex);
     
-    // Text Search
     if (search) {
       const lower = search.toLowerCase();
       result = result.filter(inv => 
@@ -110,7 +104,6 @@ export default function FinanceClient({
 
   const filteredPayments = useMemo(() => {
     let result = allPayments;
-    
     if (filterYear) result = result.filter(p => p.invoice.academicYear?.name === filterYear);
     if (filterClass) result = result.filter(p => p.invoice.learner.classLevel === filterClass);
     if (filterSex) result = result.filter(p => p.invoice.learner.sex === filterSex);
@@ -130,15 +123,12 @@ export default function FinanceClient({
   const selectedHistoryLearner = selectedHistoryLearnerId ? learnerHistoryMap[selectedHistoryLearnerId] : null;
   const percentCollected = stats.totalBilled > 0 ? Math.min(100, Math.round((stats.totalPaid / stats.totalBilled) * 100)) : 0;
 
-  // Map data for PDF printing
   const printData = activeTab === "invoices" 
     ? filteredInvoices.map(inv => ({...inv.learner, billed: inv.amount, paid: inv.paid, balance: inv.balance, sex: inv.learner.sex || "-", name: `${inv.learner.firstName} ${inv.learner.lastName}`}))
     : filteredPayments.map(p => ({...p.invoice.learner, billed: p.amount, paid: p.amount, balance: 0, sex: p.invoice.learner.sex || "-", name: `${p.invoice.learner.firstName} ${p.invoice.learner.lastName}`}));
 
   return (
     <div className="space-y-6">
-      
-      {/* HEADER */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Admin Finance</h1>
@@ -157,7 +147,6 @@ export default function FinanceClient({
         </div>
       </div>
 
-      {/* TABS */}
       <div className="flex gap-2 border-b overflow-x-auto">
         {["overview", "invoices", "payments"].map(tab => (
           <button key={tab} onClick={() => { setActiveTab(tab); setSearch(""); setIsFilterOpen(false); }} className={`px-4 py-2 text-sm font-bold border-b-2 whitespace-nowrap transition ${activeTab === tab ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
@@ -166,7 +155,6 @@ export default function FinanceClient({
         ))}
       </div>
 
-      {/* --- TAB: OVERVIEW --- */}
       {activeTab === "overview" && (
         <div className="space-y-6 animate-in fade-in">
           <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
@@ -201,11 +189,8 @@ export default function FinanceClient({
         </div>
       )}
 
-      {/* --- TAB: INVOICES & PAYMENTS (Shared Filter Bar) --- */}
       {activeTab !== "overview" && (
         <div className="space-y-4 animate-in fade-in">
-          
-          {/* TOP ACTION BAR */}
           <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
             <div className="flex gap-2 w-full sm:w-auto">
               <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={`flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-bold transition ${isFilterOpen ? 'bg-primary/10 border-primary text-primary' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}>
@@ -215,7 +200,6 @@ export default function FinanceClient({
             </div>
             
             <div className="flex gap-2 w-full sm:w-auto">
-              {/* STATUS PILLS FOR INVOICES */}
               {activeTab === "invoices" && (
                 <div className="flex bg-gray-100 rounded-md p-1 overflow-x-auto w-full sm:w-auto">
                   {(["all", "paid", "partial", "unpaid"] as const).map(s => (
@@ -229,7 +213,6 @@ export default function FinanceClient({
             </div>
           </div>
 
-          {/* COLLAPSIBLE FILTER DRAWER */}
           {isFilterOpen && (
             <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm grid gap-4 sm:grid-cols-4 animate-in slide-in-from-top-2">
               <div className="sm:col-span-2">
@@ -266,11 +249,8 @@ export default function FinanceClient({
             </div>
           )}
 
-          {/* TABLES */}
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
-              
-              {/* INVOICES TABLE */}
               {activeTab === "invoices" && (
                 <table className="w-full text-left text-sm whitespace-nowrap">
                   <thead className="bg-gray-50 border-b">
@@ -317,7 +297,6 @@ export default function FinanceClient({
                 </table>
               )}
 
-              {/* PAYMENTS TABLE */}
               {activeTab === "payments" && (
                 <table className="w-full text-left text-sm whitespace-nowrap">
                   <thead className="bg-gray-50 border-b">
@@ -355,13 +334,11 @@ export default function FinanceClient({
                   </tbody>
                 </table>
               )}
-
             </div>
           </div>
         </div>
       )}
 
-      {/* CONFIRMATION MODAL */}
       {deleteTarget && (
         <ConfirmationModal
           isOpen={!!deleteTarget}
@@ -381,7 +358,6 @@ export default function FinanceClient({
         />
       )}
 
-      {/* CREATE INVOICE MODAL */}
       {showInvoiceModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
@@ -422,7 +398,6 @@ export default function FinanceClient({
         </div>
       )}
 
-      {/* RECORD PAYMENT MODAL */}
       {showPayModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
@@ -473,7 +448,6 @@ export default function FinanceClient({
         </div>
       )}
 
-      {/* LEARNER FINANCIAL HISTORY MODAL */}
       {selectedHistoryLearner && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
@@ -524,7 +498,6 @@ export default function FinanceClient({
           </div>
         </div>
       )}
-
     </div>
   );
 }

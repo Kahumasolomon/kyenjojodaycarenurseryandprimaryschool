@@ -27,14 +27,12 @@ export default function BursarClient({
 
   const [globalSearch, setGlobalSearch] = useState("");
 
-  // Payment Form State
   const [payState, payAction] = useFormState(recordPaymentAction, { error: null, success: false });
   const [selectedLearnerId, setSelectedLearnerId] = useState("");
   const [learnerInvoices, setLearnerInvoices] = useState<any[]>([]);
   const [paySearch, setPaySearch] = useState("");
   const [preSelectedInvoiceId, setPreSelectedInvoiceId] = useState("");
 
-  // Invoice Form State
   const [invState, invAction] = useFormState(createInvoiceAction, { error: null, success: false });
   const [invoiceLearnerId, setInvoiceLearnerId] = useState("");
   const [suggestedAmount, setSuggestedAmount] = useState("");
@@ -54,7 +52,6 @@ export default function BursarClient({
     setActiveTab("overview");
   };
 
-  // --- SMART ACTION LOGIC ---
   const handleSmartAction = (learnerId: string) => {
     const learner = learners.find(l => l.id === learnerId);
     if (!learner) return;
@@ -62,7 +59,11 @@ export default function BursarClient({
     if (learner.billed === 0) {
       setInvoiceLearnerId(learner.id);
       setInvSearch(learner.name);
-      const fee = feeStructures.find(f => f.classLevel === learner.classLevel);
+      const learnerBoarding = learner.boardingStatus || "DAY";
+      const fee = feeStructures.find(f => 
+        f.classLevel === learner.classLevel && 
+        (f.boardingStatus === learnerBoarding || f.boardingStatus === "ALL")
+      );
       setSuggestedAmount(fee ? fee.amount.toString() : "");
       setShowInvoiceModal(true);
     } else if (learner.balance > 0) {
@@ -87,7 +88,6 @@ export default function BursarClient({
     setShowPayModal(true);
   };
 
-  // --- SMART SEARCH LOGIC ---
   const filteredTransactions = useMemo(() => {
     if (!globalSearch) return transactions;
     const lower = globalSearch.toLowerCase();
@@ -102,7 +102,6 @@ export default function BursarClient({
 
   const filteredInvoices = useMemo(() => {
     let invoices = allInvoices;
-    
     if (viewMode === "paid") invoices = invoices.filter(inv => inv.balance <= 0);
     else if (viewMode === "owing") invoices = invoices.filter(inv => inv.balance > 0);
     
@@ -151,7 +150,11 @@ export default function BursarClient({
     const learner = learners.find(l => l.id === id);
     if (learner) {
       setInvSearch(learner.name);
-      const fee = feeStructures.find(f => f.classLevel === learner.classLevel);
+      const learnerBoarding = learner.boardingStatus || "DAY";
+      const fee = feeStructures.find(f => 
+        f.classLevel === learner.classLevel && 
+        (f.boardingStatus === learnerBoarding || f.boardingStatus === "ALL")
+      );
       if (fee) setSuggestedAmount(fee.amount.toString());
       else setSuggestedAmount("");
     }
@@ -174,8 +177,6 @@ export default function BursarClient({
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row relative">
-      
-      {/* MOBILE HEADER */}
       <div className="md:hidden bg-gray-900 text-white flex justify-between items-center p-4 sticky top-0 z-40 shadow-md">
         <div className="flex items-center gap-3">
           <img src="/logo.png" alt="School Logo" className="h-8 w-auto bg-white rounded p-0.5" />
@@ -186,7 +187,6 @@ export default function BursarClient({
         </button>
       </div>
 
-      {/* MOBILE MENU */}
       {isMobileMenuOpen && (
         <div className="md:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)}>
           <div className="w-64 h-full bg-gray-900 text-white p-4 flex flex-col" onClick={(e) => e.stopPropagation()}>
@@ -212,7 +212,6 @@ export default function BursarClient({
         </div>
       )}
 
-      {/* DESKTOP SIDEBAR */}
       <aside className="hidden md:flex w-64 bg-gray-900 text-white flex-col shrink-0 h-screen sticky top-0">
         <div className="p-6 border-b border-gray-800 flex items-center gap-3">
           <img src="/logo.png" alt="School Logo" className="h-10 w-auto bg-white rounded p-1" />
@@ -237,9 +236,7 @@ export default function BursarClient({
         </div>
       </aside>
 
-      {/* MAIN CONTENT */}
       <main className="flex-1 p-4 sm:p-8 h-screen overflow-y-auto">
-        
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
           <div className="flex items-center gap-4">
             {activeTab !== "overview" && (
@@ -262,7 +259,6 @@ export default function BursarClient({
           </div>
         </div>
 
-        {/* COLLAPSIBLE FILTER BAR */}
         {activeTab !== "overview" && (
           <div className="mb-6 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <button onClick={() => setIsFilterOpen(!isFilterOpen)} className="w-full flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 transition">
@@ -306,7 +302,6 @@ export default function BursarClient({
           </div>
         )}
 
-        {/* TAB 1: OVERVIEW */}
         {activeTab === "overview" && (
           <div className="space-y-6 animate-in fade-in">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -360,7 +355,6 @@ export default function BursarClient({
           </div>
         )}
 
-        {/* TAB 2: INVOICES */}
         {activeTab === "invoices" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <div className="p-3 border-b bg-gray-50 flex justify-between items-center">
@@ -424,7 +418,6 @@ export default function BursarClient({
           </div>
         )}
 
-        {/* TAB 3: TRANSACTIONS */}
         {activeTab === "transactions" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <div className="p-3 border-b bg-gray-50 flex justify-end">
@@ -473,7 +466,6 @@ export default function BursarClient({
           </div>
         )}
 
-        {/* TAB 4: DEBTORS */}
         {activeTab === "debtors" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <div className="p-4 border-b bg-gray-50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -523,10 +515,8 @@ export default function BursarClient({
             </div>
           </div>
         )}
-
       </main>
 
-      {/* LEARNER FINANCIAL HISTORY MODAL */}
       {selectedHistoryLearner && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
@@ -534,7 +524,6 @@ export default function BursarClient({
               <h3 className="font-bold text-gray-800">Financial History</h3>
               <button onClick={() => setSelectedHistoryLearnerId(null)} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
             </div>
-            
             <div className="p-6 overflow-y-auto space-y-6">
               <div className="flex items-center gap-4 border-b pb-4">
                 {selectedHistoryLearner.photoUrl ? (
@@ -547,7 +536,6 @@ export default function BursarClient({
                   <p className="text-sm text-gray-500">{selectedHistoryLearner.admissionNo} • {selectedHistoryLearner.classLevel}</p>
                 </div>
               </div>
-
               <div>
                 <h4 className="font-bold text-gray-700 mb-2">Invoice History</h4>
                 {selectedHistoryLearner.allInvoices?.length === 0 ? (
@@ -580,7 +568,6 @@ export default function BursarClient({
         </div>
       )}
 
-      {/* MODALS: RECORD PAYMENT & CREATE INVOICE */}
       {showPayModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
@@ -707,7 +694,6 @@ export default function BursarClient({
           </div>
         </div>
       )}
-
     </div>
   );
 }

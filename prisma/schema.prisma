@@ -264,10 +264,11 @@ model FeeStructure {
   classLevel     String
   term           String
   amount         Int
+  boardingStatus String   @default("DAY")
   academicYearId String?
   academicYear   AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
 
-  @@unique([classLevel, term, academicYearId])
+  @@unique([classLevel, term, boardingStatus, academicYearId])
 }
 
 model FeeInvoice {

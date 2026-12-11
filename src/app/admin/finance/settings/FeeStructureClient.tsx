@@ -10,84 +10,59 @@ import {
 } from "./actions";
 import CurrencyInput from "@/components/admin/CurrencyInput";
 
-export default function FeeStructureClient({ 
-  initialStructures, 
-  years 
-}: { 
-  initialStructures: any[], 
-  years: any[] 
-}) {
+export default function FeeStructureClient({ initialStructures, years }: { initialStructures: any[], years: any[] }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   
-  // Modal States
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingFee, setEditingFee] = useState<any>(null);
   const [deletingFee, setDeletingFee] = useState<any>(null);
 
-  // Forms (using useFormState)
   const [createState, createAction] = useFormState(createFeeStructureAction, { error: null, success: false });
   const [updateState, updateAction] = useFormState(updateFeeStructureAction, { error: null, success: false });
   const [deleteState, deleteAction] = useFormState(deleteFeeStructureAction, { error: null, success: false });
 
   const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 
-  // Handle success for modals to close them automatically
   useEffect(() => {
     if (createState.success) { setIsAddOpen(false); router.refresh(); }
     if (updateState.success) { setEditingFee(null); router.refresh(); }
     if (deleteState.success) { setDeletingFee(null); router.refresh(); }
   }, [createState.success, updateState.success, deleteState.success, router]);
 
-  // Filter and Sort Logic
   const filteredStructures = useMemo(() => {
     let result = [...initialStructures];
-    
     if (search) {
       const lower = search.toLowerCase();
       result = result.filter(s => 
         s.classLevel.toLowerCase().includes(lower) ||
         s.term.toLowerCase().includes(lower) ||
+        s.boardingStatus.toLowerCase().includes(lower) ||
         s.amount.toString().includes(lower)
       );
     }
-    
-    // Sort by Class order, then Term
     result.sort((a, b) => {
       const classDiff = classes.indexOf(a.classLevel) - classes.indexOf(b.classLevel);
       if (classDiff !== 0) return classDiff;
       return a.term.localeCompare(b.term);
     });
-
     return result;
   }, [initialStructures, search, classes]);
 
   return (
     <div className="space-y-6">
-      
-      {/* TOP BAR */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="relative flex-1 w-full">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
             <svg className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
           </div>
-          <input 
-            type="text" 
-            placeholder="Search by class, term or amount..." 
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 shadow-sm text-sm focus:ring-2 focus:ring-primary bg-white" 
-          />
+          <input type="text" placeholder="Search by class, term, status or amount..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 shadow-sm text-sm focus:ring-2 focus:ring-primary bg-white" />
         </div>
-        <button 
-          onClick={() => setIsAddOpen(true)} 
-          className="w-full sm:w-auto rounded-md bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary-dark shadow-sm transition"
-        >
+        <button onClick={() => setIsAddOpen(true)} className="w-full sm:w-auto rounded-md bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary-dark shadow-sm transition">
           + Add Fee Structure
         </button>
       </div>
 
-      {/* UNIFIED TABLE */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
@@ -95,6 +70,7 @@ export default function FeeStructureClient({
               <tr>
                 <th className="px-4 py-3 font-semibold text-gray-600">Class</th>
                 <th className="px-4 py-3 font-semibold text-gray-600">Term</th>
+                <th className="px-4 py-3 font-semibold text-gray-600">Status</th>
                 <th className="px-4 py-3 font-semibold text-gray-600">Academic Year</th>
                 <th className="px-4 py-3 text-right font-semibold text-gray-600">Amount (UGX)</th>
                 <th className="px-4 py-3 text-right font-semibold text-gray-600">Actions</th>
@@ -105,6 +81,11 @@ export default function FeeStructureClient({
                 <tr key={f.id} className="hover:bg-gray-50 transition">
                   <td className="px-4 py-3 font-bold text-primary">{f.classLevel}</td>
                   <td className="px-4 py-3 font-semibold">{f.term}</td>
+                  <td className="px-4 py-3">
+                    <span className={`px-2 py-1 rounded text-[10px] font-bold ${f.boardingStatus === 'BOARDER' ? 'bg-purple-100 text-purple-700' : 'bg-green-100 text-green-700'}`}>
+                      {f.boardingStatus}
+                    </span>
+                  </td>
                   <td className="px-4 py-3 text-gray-500">{f.academicYear?.name || "Current"}</td>
                   <td className="px-4 py-3 text-right font-bold">{f.amount.toLocaleString()}</td>
                   <td className="px-4 py-3 text-right space-x-2">
@@ -113,13 +94,6 @@ export default function FeeStructureClient({
                   </td>
                 </tr>
               ))}
-              {filteredStructures.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-gray-500">
-                    No fee structures found matching your search.
-                  </td>
-                </tr>
-              )}
             </tbody>
           </table>
         </div>
@@ -144,6 +118,14 @@ export default function FeeStructureClient({
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Term</label>
                   <input name="term" required placeholder="e.g. Term 1" className="w-full rounded border p-2.5 text-sm focus:ring-2 focus:ring-primary" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-600 mb-1">Boarding Status</label>
+                  <select name="boardingStatus" required className="w-full rounded border p-2.5 text-sm focus:ring-2 focus:ring-primary">
+                    <option value="DAY">Day Scholar</option>
+                    <option value="BOARDER">Boarder</option>
+                    <option value="ALL">Same for Both</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Amount (UGX)</label>
@@ -176,7 +158,7 @@ export default function FeeStructureClient({
               <form action={updateAction} className="space-y-4">
                 <input type="hidden" name="id" value={editingFee.id} />
                 <div className="bg-blue-50 p-3 rounded text-sm text-blue-800 mb-2">
-                  Updating <strong>{editingFee.classLevel} - {editingFee.term}</strong>.
+                  Updating <strong>{editingFee.classLevel} - {editingFee.term} ({editingFee.boardingStatus})</strong>.
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">New Amount (UGX)</label>
@@ -206,7 +188,7 @@ export default function FeeStructureClient({
               <form action={deleteAction} className="space-y-4">
                 <input type="hidden" name="id" value={deletingFee.id} />
                 <p className="text-sm text-gray-600 mb-2">
-                  Are you sure you want to delete the fee structure for <strong>{deletingFee.classLevel} - {deletingFee.term}</strong>?
+                  Are you sure you want to delete the fee structure for <strong>{deletingFee.classLevel} - {deletingFee.term} ({deletingFee.boardingStatus})</strong>?
                 </p>
                 <div>
                   <label className="block text-xs font-bold text-red-600 mb-1">Admin Password *</label>
@@ -219,7 +201,6 @@ export default function FeeStructureClient({
           </div>
         </div>
       )}
-
     </div>
   );
 }

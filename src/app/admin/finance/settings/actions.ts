@@ -7,7 +7,6 @@ import { revalidatePath } from "next/cache";
 
 export type FeeActionState = { error: string | null; success: boolean };
 
-// Helper to verify the admin's password
 async function checkAdminPassword(password: string) {
   const admin = await requireAdmin();
   return await verifyPassword(password, admin.passwordHash);
@@ -19,24 +18,29 @@ export async function createFeeStructureAction(_prev: FeeActionState, formData: 
   const classLevel = String(formData.get("classLevel") || "");
   const term = String(formData.get("term") || "").trim();
   const amount = parseInt(String(formData.get("amount") || "0"), 10);
+  const boardingStatus = String(formData.get("boardingStatus") || "DAY");
   const yearId = String(formData.get("yearId") || "");
 
   if (!classLevel || !term || isNaN(amount) || amount <= 0) {
     return { error: "Please fill all fields with a valid amount.", success: false };
   }
 
-  // Duplicate Prevention
   const existing = await prisma.feeStructure.findFirst({
-    where: { classLevel, term: { equals: term, mode: "insensitive" }, academicYearId: yearId || null }
+    where: { 
+      classLevel, 
+      term: { equals: term, mode: "insensitive" }, 
+      boardingStatus,
+      academicYearId: yearId || null 
+    }
   });
 
   if (existing) {
-    return { error: `A fee for ${classLevel} - ${term} already exists.`, success: false };
+    return { error: `A fee for ${classLevel} - ${term} (${boardingStatus}) already exists.`, success: false };
   }
 
   try {
     await prisma.feeStructure.create({
-      data: { classLevel, term, amount, academicYearId: yearId || null }
+      data: { classLevel, term, amount, boardingStatus, academicYearId: yearId || null }
     });
     revalidatePath("/admin/finance/settings");
     revalidatePath("/admin/finance");
@@ -55,17 +59,13 @@ export async function updateFeeStructureAction(_prev: FeeActionState, formData: 
 
   if (!id || isNaN(amount) || amount <= 0) return { error: "Invalid data provided.", success: false };
 
-  // SECURITY CHECK
   const isPasswordValid = await checkAdminPassword(password);
   if (!isPasswordValid) {
     return { error: "Incorrect admin password. Action blocked.", success: false };
   }
 
   try {
-    await prisma.feeStructure.update({
-      where: { id },
-      data: { amount }
-    });
+    await prisma.feeStructure.update({ where: { id }, data: { amount } });
     revalidatePath("/admin/finance/settings");
     revalidatePath("/admin/finance");
     return { error: null, success: true };
@@ -82,7 +82,6 @@ export async function deleteFeeStructureAction(_prev: FeeActionState, formData: 
 
   if (!id) return { error: "Invalid ID.", success: false };
 
-  // SECURITY CHECK
   const isPasswordValid = await checkAdminPassword(password);
   if (!isPasswordValid) {
     return { error: "Incorrect admin password. Action blocked.", success: false };

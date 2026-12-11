@@ -30,7 +30,7 @@ export default function ReceiptModal({ paymentId, buttonText = "Print Receipt", 
       filename: `Receipt_${paymentData?.receiptNo || 'Download'}.pdf`,
       image: { type: 'jpeg', quality: 0.98 },
       html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-      jsPDF: { unit: 'mm', format: 'b5', orientation: 'portrait' }
+      jsPDF: { unit: 'mm', format: 'b5', orientation: 'portrait' } // B5 PORTRAIT
     };
     // @ts-ignore
     await html2pdf().set(opt).from(documentRef.current).save();
@@ -64,7 +64,7 @@ export default function ReceiptModal({ paymentId, buttonText = "Print Receipt", 
                   ref={documentRef} 
                   className="bg-white p-8 shadow-sm text-sm mx-auto" 
                   style={{ 
-                    width: '176mm', height: '250mm', 
+                    width: '176mm', height: '250mm', // B5 Dimensions
                     WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' 
                   }}
                 >

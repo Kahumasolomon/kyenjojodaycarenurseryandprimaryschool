@@ -40,6 +40,33 @@ export default async function BursarDashboard({
     orderBy: { firstName: "asc" },
   });
 
+  // BUILD A FULL MAP OF ALL LEARNERS FOR THE HISTORY MODAL (Prevents broken links)
+  const allLearnersRaw = await prisma.learnerProfile.findMany({
+    include: {
+      invoices: { include: { payments: true } }
+    }
+  });
+
+  const learnerHistoryMap: Record<string, any> = {};
+  allLearnersRaw.forEach(l => {
+    learnerHistoryMap[l.id] = {
+      id: l.id,
+      name: `${l.firstName} ${l.lastName}`,
+      admissionNo: l.admissionNo,
+      classLevel: l.classLevel,
+      photoUrl: l.photoUrl,
+      allInvoices: l.invoices.map(inv => ({
+        id: inv.id,
+        term: inv.term,
+        amount: inv.amount,
+        paid: inv.payments.reduce((s, p) => s + p.amount, 0),
+        balance: inv.amount - inv.payments.reduce((s, p) => s + p.amount, 0),
+        date: inv.createdAt,
+        payments: inv.payments.map(p => ({ date: p.createdAt, amount: p.amount, method: p.method }))
+      }))
+    };
+  });
+
   const allInvoicesRaw = await prisma.feeInvoice.findMany({ include: { payments: true, learner: true } });
   const allInvoices = allInvoicesRaw.map(inv => ({ 
     ...inv, 
@@ -73,21 +100,12 @@ export default async function BursarDashboard({
       name: `${l.firstName} ${l.lastName}`, 
       classLevel: l.classLevel,
       sex: l.sex || "N/A",
-      photoUrl: l.photoUrl, // ADDED PHOTO
+      photoUrl: l.photoUrl,
       billed, 
       paid, 
       balance: billed - paid, 
       parentName: primaryGuardian?.user?.name || "N/A",
       parentPhone: primaryGuardian?.phone || "No Phone",
-      allInvoices: l.invoices.map(inv => ({
-        id: inv.id,
-        term: inv.term,
-        amount: inv.amount,
-        paid: inv.payments.reduce((s, p) => s + p.amount, 0),
-        balance: inv.amount - inv.payments.reduce((s, p) => s + p.amount, 0),
-        date: inv.createdAt,
-        payments: inv.payments.map(p => ({ date: p.createdAt, amount: p.amount, method: p.method }))
-      }))
     };
   });
 
@@ -122,6 +140,7 @@ export default async function BursarDashboard({
       feeStructures={feeStructures} 
       transactions={transactions}
       classPerformance={classPerformance}
+      learnerHistoryMap={learnerHistoryMap}
     />
   );
 }

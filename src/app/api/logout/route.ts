@@ -3,5 +3,5 @@ import { destroySession } from "@/lib/session";
 
 export async function POST(request: NextRequest) {
   await destroySession();
-  return NextResponse.redirect(new URL("/login", request.url));
+  return NextResponse.redirect(new URL("/", request.url)); // Redirects to Home
 }

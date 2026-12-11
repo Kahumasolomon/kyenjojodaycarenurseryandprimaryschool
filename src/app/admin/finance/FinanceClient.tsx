@@ -5,6 +5,7 @@ import { useFormState } from "react-dom";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import CurrencyInput from "@/components/admin/CurrencyInput";
+import LearnerSearchInput from "@/components/admin/LearnerSearchInput";
 import { 
   createAdminInvoiceAction, 
   recordAdminPaymentAction, 
@@ -19,18 +20,25 @@ export default function FinanceClient({
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("overview");
+  
+  // Global Search
+  const [globalSearch, setGlobalSearch] = useState("");
+
+  // Modals
   const [showPayModal, setShowPayModal] = useState(false);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [selectedHistoryLearnerId, setSelectedHistoryLearnerId] = useState<string | null>(null);
 
+  // Forms
   const [invState, invAction] = useFormState(createAdminInvoiceAction, { error: null, success: false });
   const [payState, payAction] = useFormState(recordAdminPaymentAction, { error: null, success: false });
 
-  // Selection states
+  // Selection States
   const [invoiceLearnerId, setInvoiceLearnerId] = useState("");
   const [suggestedAmount, setSuggestedAmount] = useState("");
   const [selectedLearnerId, setSelectedLearnerId] = useState("");
   const [learnerInvoices, setLearnerInvoices] = useState<any[]>([]);
+  const [preSelectedInvoiceId, setPreSelectedInvoiceId] = useState("");
 
   const handleSelectLearnerForInvoice = (id: string) => {
     setInvoiceLearnerId(id);
@@ -47,11 +55,45 @@ export default function FinanceClient({
     setLearnerInvoices(allInvoices.filter(inv => inv.learnerId === id && inv.balance > 0));
   };
 
+  // Click "OWING" to pay specific invoice
+  const handlePaySpecificInvoice = (learnerId: string, invoiceId: string) => {
+    setSelectedLearnerId(learnerId);
+    setLearnerInvoices(allInvoices.filter(inv => inv.learnerId === learnerId && inv.balance > 0));
+    setPreSelectedInvoiceId(invoiceId);
+    setSelectedHistoryLearnerId(null);
+    setShowPayModal(true);
+  };
+
   const closeModals = () => {
     setShowInvoiceModal(false);
     setShowPayModal(false);
-    setInvoiceLearnerId(""); setSelectedLearnerId(""); setSuggestedAmount(""); setLearnerInvoices([]);
+    setInvoiceLearnerId(""); setSelectedLearnerId(""); setSuggestedAmount(""); setLearnerInvoices([]); setPreSelectedInvoiceId("");
   };
+
+  // --- FILTERING LOGIC ---
+  const filteredInvoices = useMemo(() => {
+    if (!globalSearch) return allInvoices;
+    const lower = globalSearch.toLowerCase();
+    return allInvoices.filter(inv => 
+      inv.learner.firstName.toLowerCase().includes(lower) || 
+      inv.learner.lastName.toLowerCase().includes(lower) ||
+      inv.learner.admissionNo.toLowerCase().includes(lower) ||
+      inv.term.toLowerCase().includes(lower) ||
+      inv.amount.toString().includes(lower)
+    );
+  }, [allInvoices, globalSearch]);
+
+  const filteredPayments = useMemo(() => {
+    if (!globalSearch) return allPayments;
+    const lower = globalSearch.toLowerCase();
+    return allPayments.filter(p => 
+      p.invoice.learner.firstName.toLowerCase().includes(lower) || 
+      p.invoice.learner.lastName.toLowerCase().includes(lower) ||
+      p.invoice.learner.admissionNo.toLowerCase().includes(lower) ||
+      p.invoice.term.toLowerCase().includes(lower) ||
+      p.amount.toString().includes(lower)
+    );
+  }, [allPayments, globalSearch]);
 
   const selectedHistoryLearner = selectedHistoryLearnerId ? learnerHistoryMap[selectedHistoryLearnerId] : null;
   const percentCollected = stats.totalBilled > 0 ? Math.min(100, Math.round((stats.totalPaid / stats.totalBilled) * 100)) : 0;
@@ -81,16 +123,33 @@ export default function FinanceClient({
       {/* TABS */}
       <div className="flex gap-2 border-b">
         {["overview", "invoices", "payments"].map(tab => (
-          <button key={tab} onClick={() => setActiveTab(tab)} className={`px-4 py-2 text-sm font-bold border-b-2 transition ${activeTab === tab ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+          <button key={tab} onClick={() => { setActiveTab(tab); setGlobalSearch(""); }} className={`px-4 py-2 text-sm font-bold border-b-2 transition ${activeTab === tab ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
             {tab.charAt(0).toUpperCase() + tab.slice(1)}
           </button>
         ))}
       </div>
 
+      {/* GLOBAL SEARCH BAR (Hidden on Overview) */}
+      {activeTab !== "overview" && (
+        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <svg className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            </div>
+            <input 
+              type="text" 
+              placeholder={`Search ${activeTab} by name, amount, term...`} 
+              value={globalSearch} 
+              onChange={(e) => setGlobalSearch(e.target.value)} 
+              className="w-full pl-10 pr-4 py-2.5 rounded-lg border-gray-300 bg-gray-50 text-sm focus:ring-2 focus:ring-primary focus:bg-white transition" 
+            />
+          </div>
+        </div>
+      )}
+
       {/* TAB: OVERVIEW */}
       {activeTab === "overview" && (
         <div className="space-y-6 animate-in fade-in">
-          {/* Illustration / Progress Bar */}
           <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
             <h2 className="text-lg font-bold text-gray-800 mb-2">School Fee Collection Progress</h2>
             <p className="text-sm text-gray-500 mb-4">We have collected {percentCollected}% of the total expected fees.</p>
@@ -139,7 +198,7 @@ export default function FinanceClient({
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {allInvoices.map(inv => (
+                {filteredInvoices.map(inv => (
                   <tr key={inv.id} className="hover:bg-gray-50">
                     <td className="p-3 text-gray-500">{new Date(inv.createdAt).toLocaleDateString()}</td>
                     <td className="p-3">
@@ -150,7 +209,13 @@ export default function FinanceClient({
                     <td className="p-3">{inv.term}</td>
                     <td className="p-3 text-right font-semibold">{inv.amount.toLocaleString()} UGX</td>
                     <td className="p-3 text-right">
-                      {inv.balance <= 0 ? <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">PAID</span> : <span className="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold">OWING</span>}
+                      {inv.balance <= 0 ? (
+                        <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">PAID</span>
+                      ) : (
+                        <button onClick={() => handlePaySpecificInvoice(inv.learnerId, inv.id)} className="bg-red-50 text-red-600 px-3 py-1.5 rounded-md text-xs font-bold hover:bg-red-100 transition shadow-sm border border-red-200">
+                          OWING: {inv.balance.toLocaleString()}
+                        </button>
+                      )}
                     </td>
                     <td className="p-3 text-right">
                       <form action={deleteInvoiceAction}>
@@ -160,6 +225,7 @@ export default function FinanceClient({
                     </td>
                   </tr>
                 ))}
+                {filteredInvoices.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-gray-500">No invoices found.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -182,7 +248,7 @@ export default function FinanceClient({
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {allPayments.map(p => (
+                {filteredPayments.map(p => (
                   <tr key={p.id} className="hover:bg-gray-50">
                     <td className="p-3 text-gray-500">{new Date(p.createdAt).toLocaleDateString()}</td>
                     <td className="p-3">
@@ -201,14 +267,14 @@ export default function FinanceClient({
                     </td>
                   </tr>
                 ))}
+                {filteredPayments.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-gray-500">No payments found.</td></tr>}
               </tbody>
             </table>
           </div>
         </div>
       )}
 
-      {/* MODALS */}
-      {/* Create Invoice Modal */}
+      {/* CREATE INVOICE MODAL */}
       {showInvoiceModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
@@ -219,11 +285,13 @@ export default function FinanceClient({
             <div className="p-6">
               <form action={invAction} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-gray-600 mb-1">Select Learner</label>
-                  <select required name="learnerId" value={invoiceLearnerId} onChange={(e) => handleSelectLearnerForInvoice(e.target.value)} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
-                    <option value="">-- Choose Learner --</option>
-                    {learners.map(l => <option key={l.id} value={l.id}>{l.firstName} {l.lastName} ({l.admissionNo})</option>)}
-                  </select>
+                  <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
+                  <LearnerSearchInput 
+                    learners={learners} 
+                    selectedId={invoiceLearnerId} 
+                    onSelect={handleSelectLearnerForInvoice} 
+                  />
+                  <input type="hidden" name="learnerId" value={invoiceLearnerId} required />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -251,7 +319,7 @@ export default function FinanceClient({
         </div>
       )}
 
-      {/* Record Payment Modal */}
+      {/* RECORD PAYMENT MODAL */}
       {showPayModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
@@ -262,11 +330,13 @@ export default function FinanceClient({
             <div className="p-6">
               <form action={payAction} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-gray-600 mb-1">Select Learner</label>
-                  <select required name="learnerId" value={selectedLearnerId} onChange={(e) => handleSelectLearnerForPay(e.target.value)} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
-                    <option value="">-- Choose Learner --</option>
-                    {learners.map(l => <option key={l.id} value={l.id}>{l.firstName} {l.lastName} ({l.admissionNo})</option>)}
-                  </select>
+                  <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
+                  <LearnerSearchInput 
+                    learners={learners} 
+                    selectedId={selectedLearnerId} 
+                    onSelect={handleSelectLearnerForPay} 
+                  />
+                  <input type="hidden" name="learnerId" value={selectedLearnerId} required />
                 </div>
 
                 {selectedLearnerId && learnerInvoices.length === 0 && <p className="text-yellow-700 bg-yellow-50 p-2 text-sm rounded font-semibold">No unpaid invoices. Create one first.</p>}
@@ -275,7 +345,7 @@ export default function FinanceClient({
                   <>
                     <div>
                       <label className="block text-xs font-bold text-gray-600 mb-1">Select Invoice</label>
-                      <select required name="invoiceId" className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
+                      <select required name="invoiceId" value={preSelectedInvoiceId} onChange={(e) => setPreSelectedInvoiceId(e.target.value)} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
                         <option value="">-- Select Invoice --</option>
                         {learnerInvoices.map(inv => <option key={inv.id} value={inv.id}>{inv.term} - Bal: {inv.balance.toLocaleString()}</option>)}
                       </select>
@@ -334,7 +404,13 @@ export default function FinanceClient({
                       <div key={inv.id} className="border rounded-lg p-3 text-sm">
                         <div className="flex justify-between font-bold mb-1">
                           <span>{inv.term}</span>
-                          <span className={inv.balance > 0 ? "text-red-600" : "text-green-600"}>Bal: {inv.balance.toLocaleString()} UGX</span>
+                          {inv.balance > 0 ? (
+                            <button onClick={() => handlePaySpecificInvoice(selectedHistoryLearner.id, inv.id)} className="text-red-600 bg-red-50 px-2 py-1 rounded hover:bg-red-100 border border-red-200">
+                              Pay {inv.balance.toLocaleString()} UGX
+                            </button>
+                          ) : (
+                            <span className="text-green-600">Cleared</span>
+                          )}
                         </div>
                         <div className="flex justify-between text-gray-500 text-xs">
                           <span>Billed: {inv.amount.toLocaleString()} UGX</span>

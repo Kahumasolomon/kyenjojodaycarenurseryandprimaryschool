@@ -17,7 +17,7 @@ export default function PrintListModal({ data, year, title }: { data: any[], yea
         filename: `${title.replace(/\s+/g, '_')}_${year}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-        jsPDF: { unit: 'mm', format: 'b5', orientation: 'landscape' }
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' } // A4 LANDSCAPE
       };
       // @ts-ignore
       await html2pdf().set(opt).from(documentRef.current).save();
@@ -39,7 +39,7 @@ export default function PrintListModal({ data, year, title }: { data: any[], yea
       {isOpen && (
         <div className="fixed inset-0 z-[100] flex flex-col bg-gray-900/60 backdrop-blur-sm">
           <div className="flex justify-between items-center bg-white px-4 py-3 shadow-sm border-b">
-            <h2 className="text-lg font-bold text-gray-800">Print Preview: {title} (B5)</h2>
+            <h2 className="text-lg font-bold text-gray-800">Print Preview: {title} (A4 Landscape)</h2>
             <div className="flex gap-2">
               <button onClick={() => setIsOpen(false)} className="px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 rounded-md">Cancel</button>
               <button onClick={handleDownload} disabled={isGenerating} className="bg-gray-900 text-white px-5 py-2 rounded-md font-bold hover:bg-black disabled:opacity-50">
@@ -49,11 +49,12 @@ export default function PrintListModal({ data, year, title }: { data: any[], yea
           </div>
           
           <div className="flex-1 overflow-auto p-4 flex justify-center">
+            {/* EXACT A4 LANDSCAPE WIDTH */}
             <div 
               ref={documentRef} 
               className="bg-white p-8 shadow-xl text-sm"
               style={{ 
-                width: '250mm', minHeight: '176mm',
+                width: '297mm', minHeight: '210mm',
                 WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' 
               }}
             >
@@ -63,7 +64,7 @@ export default function PrintListModal({ data, year, title }: { data: any[], yea
                 <p className="text-xs text-gray-500 mt-1">Generated on: {new Date().toLocaleString()}</p>
               </div>
 
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-left border-collapse page-break-inside-auto">
                 <thead>
                   <tr className="bg-gray-100">
                     <th className="border px-3 py-2">Adm No</th>
@@ -77,7 +78,7 @@ export default function PrintListModal({ data, year, title }: { data: any[], yea
                 </thead>
                 <tbody>
                   {data.map((l, idx) => (
-                    <tr key={idx}>
+                    <tr key={idx} className="page-break-inside-avoid">
                       <td className="border px-3 py-2">{l.admissionNo}</td>
                       <td className="border px-3 py-2">{l.name}</td>
                       <td className="border px-3 py-2">{l.classLevel}</td>

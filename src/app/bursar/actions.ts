@@ -22,7 +22,6 @@ export async function createInvoiceAction(_prev: FinanceState, formData: FormDat
   }
 
   try {
-    // CHECK FOR DUPLICATE INVOICE
     const existingInvoice = await prisma.feeInvoice.findFirst({
       where: {
         learnerId,
@@ -33,7 +32,7 @@ export async function createInvoiceAction(_prev: FinanceState, formData: FormDat
 
     if (existingInvoice) {
       return { 
-        error: `An invoice for "${term}" already exists for this learner. Please record a payment against the existing invoice instead of creating a new one.`, 
+        error: `An invoice for "${term}" already exists for this learner. Please record a payment against the existing invoice.`, 
         success: false 
       };
     }
@@ -45,7 +44,6 @@ export async function createInvoiceAction(_prev: FinanceState, formData: FormDat
     revalidatePath("/bursar");
     return { error: null, success: true };
   } catch (error) {
-    console.error(error);
     return { error: "Failed to create invoice.", success: false };
   }
 }
@@ -66,9 +64,28 @@ export async function recordPaymentAction(_prev: FinanceState, formData: FormDat
   }
 
   try {
+    // FETCH INVOICE TO PREVENT OVERPAYMENT
+    const invoice = await prisma.feeInvoice.findUnique({
+      where: { id: invoiceId },
+      include: { payments: true }
+    });
+
+    if (!invoice) return { error: "Invoice not found.", success: false };
+
+    const totalPaid = invoice.payments.reduce((sum, p) => sum + p.amount, 0);
+    const balance = invoice.amount - totalPaid;
+
+    if (amount > balance) {
+      return { 
+        error: `Payment exceeds the remaining balance. Remaining balance is ${balance.toLocaleString()} UGX.`, 
+        success: false 
+      };
+    }
+
     const payment = await prisma.feePayment.create({
       data: { invoiceId, amount, method, reference: reference || null },
     });
+    
     revalidatePath("/bursar");
     return { error: null, success: true, receiptId: payment.id };
   } catch (error) {

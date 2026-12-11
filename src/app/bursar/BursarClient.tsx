@@ -16,12 +16,12 @@ export default function BursarClient({
   const searchParams = useSearchParams();
   
   const [activeTab, setActiveTab] = useState("overview");
+  const [viewMode, setViewMode] = useState<"all" | "paid" | "owing" | "billed">("all"); // For stat card filtering
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   
   const [showPayModal, setShowPayModal] = useState(false);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
-  
   const [selectedHistoryLearner, setSelectedHistoryLearner] = useState<any>(null);
 
   const [globalSearch, setGlobalSearch] = useState("");
@@ -67,7 +67,6 @@ export default function BursarClient({
     }
   };
 
-  // --- SMART ACTION FOR SPECIFIC INVOICE (Inside History Modal) ---
   const handlePaySpecificInvoice = (learnerId: string, invoiceId: string) => {
     const learner = learners.find(l => l.id === learnerId);
     if (!learner) return;
@@ -75,9 +74,9 @@ export default function BursarClient({
     setSelectedLearnerId(learner.id);
     setPaySearch(learner.name);
     setLearnerInvoices(allInvoices.filter(inv => inv.learnerId === learner.id && inv.balance > 0));
-    setPreSelectedInvoiceId(invoiceId); // Pre-select the exact invoice
-    setSelectedHistoryLearner(null); // Close history modal
-    setShowPayModal(true); // Open payment modal
+    setPreSelectedInvoiceId(invoiceId);
+    setSelectedHistoryLearner(null);
+    setShowPayModal(true);
   };
 
   // --- SMART SEARCH LOGIC ---
@@ -94,19 +93,25 @@ export default function BursarClient({
   }, [transactions, globalSearch]);
 
   const filteredInvoices = useMemo(() => {
-    if (!globalSearch) return allInvoices;
+    let invoices = allInvoices;
+    
+    // Apply View Mode from Stat Cards
+    if (viewMode === "paid") invoices = invoices.filter(inv => inv.balance <= 0);
+    else if (viewMode === "owing") invoices = invoices.filter(inv => inv.balance > 0);
+    
+    if (!globalSearch) return invoices;
     const lower = globalSearch.toLowerCase();
-    return allInvoices.filter(inv => 
+    return invoices.filter(inv => 
       inv.learner.firstName.toLowerCase().includes(lower) || 
       inv.learner.lastName.toLowerCase().includes(lower) ||
       inv.learner.admissionNo.toLowerCase().includes(lower) ||
       inv.term.toLowerCase().includes(lower) ||
       inv.amount.toString().includes(lower)
     );
-  }, [allInvoices, globalSearch]);
+  }, [allInvoices, globalSearch, viewMode]);
 
   const filteredDebtors = useMemo(() => {
-    const debtors = learners.filter(l => l.balance > 0);
+    let debtors = learners.filter(l => l.balance > 0);
     if (!globalSearch) return debtors;
     const lower = globalSearch.toLowerCase();
     return debtors.filter(l => 
@@ -182,7 +187,7 @@ export default function BursarClient({
             </div>
             <div className="space-y-2 flex-1">
               {navItems.map(item => (
-                <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); setGlobalSearch(""); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>
+                <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); setGlobalSearch(""); setViewMode("all"); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>
                   {item.label}
                 </button>
               ))}
@@ -209,7 +214,7 @@ export default function BursarClient({
         </div>
         <div className="p-4 space-y-2 flex-1">
           {navItems.map(item => (
-            <button key={item.id} onClick={() => { setActiveTab(item.id); setGlobalSearch(""); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>
+            <button key={item.id} onClick={() => { setActiveTab(item.id); setGlobalSearch(""); setViewMode("all"); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>
               {item.label}
             </button>
           ))}
@@ -297,45 +302,52 @@ export default function BursarClient({
         {/* TAB 1: OVERVIEW */}
         {activeTab === "overview" && (
           <div className="space-y-6 animate-in fade-in">
+            {/* CLICKABLE STAT CARDS */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-primary">
+              <div onClick={() => { setActiveTab("invoices"); setViewMode("billed"); }} className="cursor-pointer bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-primary hover:shadow-md transition">
                 <p className="text-xs font-bold text-gray-500 uppercase">Total Billed</p>
-                <p className="text-2xl font-bold mt-1">{stats.totalBilled.toLocaleString()} UGX</p>
+                <p className="text-2xl font-bold mt-1 text-primary">{stats.totalBilled.toLocaleString()} UGX</p>
+                <p className="text-[10px] text-gray-400 mt-2">Click to view all bills</p>
               </div>
-              <div className="bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-green-500">
+              <div onClick={() => { setActiveTab("invoices"); setViewMode("paid"); }} className="cursor-pointer bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-green-500 hover:shadow-md transition">
                 <p className="text-xs font-bold text-gray-500 uppercase">Collected</p>
                 <p className="text-2xl font-bold text-green-600 mt-1">{stats.totalPaid.toLocaleString()} UGX</p>
+                <p className="text-[10px] text-gray-400 mt-2">Click to view cleared learners</p>
               </div>
-              <div className="bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-red-500">
+              <div onClick={() => { setActiveTab("debtors"); setViewMode("all"); }} className="cursor-pointer bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-red-500 hover:shadow-md transition">
                 <p className="text-xs font-bold text-gray-500 uppercase">Outstanding</p>
                 <p className="text-2xl font-bold text-red-600 mt-1">{stats.totalBalance.toLocaleString()} UGX</p>
+                <p className="text-[10px] text-gray-400 mt-2">Click to view debtors</p>
               </div>
-              <div className="bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-orange-500">
+              <div onClick={() => { setActiveTab("debtors"); setViewMode("all"); }} className="cursor-pointer bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-orange-500 hover:shadow-md transition">
                 <p className="text-xs font-bold text-gray-500 uppercase">Debtors</p>
                 <p className="text-2xl font-bold text-orange-500 mt-1">{stats.defaultersCount} Learners</p>
+                <p className="text-[10px] text-gray-400 mt-2">Click to view list</p>
               </div>
             </div>
 
+            {/* UNIQUE COMPACT CHART LAYOUT */}
             <div className="bg-white p-6 rounded-xl border shadow-sm">
-              <h2 className="text-lg font-bold text-gray-800 mb-6">Fee Collection by Class</h2>
-              <div className="space-y-5">
+              <h2 className="text-lg font-bold text-gray-800 mb-4">Fee Collection by Class</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {Object.entries(classPerformance).map(([className, data]) => {
                   const typedData = data as { billed: number, paid: number, balance: number };
-                  const percent = typedData.billed > 0 ? Math.round((typedData.paid / typedData.billed) * 100) : 0;
+                  const percent = typedData.billed > 0 ? Math.min(100, Math.round((typedData.paid / typedData.billed) * 100)) : 0;
                   
                   return (
-                    <div key={className}>
-                      <div className="flex justify-between text-sm mb-1">
+                    <div key={className} className="border rounded-lg p-3">
+                      <div className="flex justify-between text-xs mb-1">
                         <span className="font-bold text-gray-700">{className}</span>
-                        <span className="font-semibold text-gray-500">{percent}% Collected</span>
+                        <span className={`font-semibold ${percent === 100 ? 'text-green-600' : 'text-orange-500'}`}>
+                          {percent}%
+                        </span>
                       </div>
-                      <div className="w-full bg-gray-100 rounded-full h-3 flex overflow-hidden">
-                        <div className="bg-green-500 h-3 rounded-l-full" style={{ width: `${percent}%` }}></div>
-                        <div className="bg-red-400 h-3 rounded-r-full" style={{ width: `${100 - percent}%` }}></div>
+                      <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden mb-2">
+                        <div className="bg-green-500 h-2 rounded-full" style={{ width: `${percent}%` }}></div>
                       </div>
-                      <div className="flex justify-between text-xs mt-1 text-gray-500">
-                        <span>Paid: {typedData.paid.toLocaleString()}</span>
-                        <span>Bal: {typedData.balance.toLocaleString()}</span>
+                      <div className="flex justify-between text-[10px] text-gray-500">
+                        <span>P: {typedData.paid.toLocaleString()}</span>
+                        <span>B: {typedData.balance.toLocaleString()}</span>
                       </div>
                     </div>
                   );
@@ -348,6 +360,14 @@ export default function BursarClient({
         {/* TAB 2: INVOICES */}
         {activeTab === "invoices" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
+            <div className="p-3 border-b bg-gray-50 flex justify-between items-center">
+               <span className="font-bold text-sm px-2">
+                 {viewMode === "paid" ? "Cleared Learners" : viewMode === "owing" ? "Owing Invoices" : "All Invoices"}
+               </span>
+               {viewMode !== "all" && (
+                 <button onClick={() => setViewMode("all")} className="text-xs font-bold text-primary hover:underline">Show All</button>
+               )}
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm whitespace-nowrap">
                 <thead className="bg-gray-50 border-b">

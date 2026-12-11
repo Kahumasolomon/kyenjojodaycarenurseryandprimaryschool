@@ -31,6 +31,7 @@ export default function BursarClient({
   const [selectedLearnerId, setSelectedLearnerId] = useState("");
   const [learnerInvoices, setLearnerInvoices] = useState<any[]>([]);
   const [paySearch, setPaySearch] = useState("");
+  const [preSelectedInvoiceId, setPreSelectedInvoiceId] = useState("");
 
   // Invoice Form State
   const [invState, invAction] = useFormState(createInvoiceAction, { error: null, success: false });
@@ -46,28 +47,37 @@ export default function BursarClient({
   };
 
   // --- SMART ACTION LOGIC ---
-  // This decides what happens when you click a learner or their balance
   const handleSmartAction = (learnerId: string) => {
     const learner = learners.find(l => l.id === learnerId);
     if (!learner) return;
 
     if (learner.billed === 0) {
-      // SCENARIO B: Not invoiced -> Open Invoice Modal
       setInvoiceLearnerId(learner.id);
       setInvSearch(learner.name);
       const fee = feeStructures.find(f => f.classLevel === learner.classLevel);
       setSuggestedAmount(fee ? fee.amount.toString() : "");
       setShowInvoiceModal(true);
     } else if (learner.balance > 0) {
-      // SCENARIO A: Owes money -> Open Payment Modal
       setSelectedLearnerId(learner.id);
       setPaySearch(learner.name);
       setLearnerInvoices(allInvoices.filter(inv => inv.learnerId === learner.id && inv.balance > 0));
       setShowPayModal(true);
     } else {
-      // SCENARIO C: Fully Paid -> Open History Modal
       setSelectedHistoryLearner(learner);
     }
+  };
+
+  // --- SMART ACTION FOR SPECIFIC INVOICE (Inside History Modal) ---
+  const handlePaySpecificInvoice = (learnerId: string, invoiceId: string) => {
+    const learner = learners.find(l => l.id === learnerId);
+    if (!learner) return;
+
+    setSelectedLearnerId(learner.id);
+    setPaySearch(learner.name);
+    setLearnerInvoices(allInvoices.filter(inv => inv.learnerId === learner.id && inv.balance > 0));
+    setPreSelectedInvoiceId(invoiceId); // Pre-select the exact invoice
+    setSelectedHistoryLearner(null); // Close history modal
+    setShowPayModal(true); // Open payment modal
   };
 
   // --- SMART SEARCH LOGIC ---
@@ -138,7 +148,7 @@ export default function BursarClient({
   const handleCloseModals = () => {
     setShowPayModal(false);
     setShowInvoiceModal(false);
-    setPaySearch(""); setInvSearch(""); setSelectedLearnerId(""); setInvoiceLearnerId(""); setLearnerInvoices([]);
+    setPaySearch(""); setInvSearch(""); setSelectedLearnerId(""); setInvoiceLearnerId(""); setLearnerInvoices([]); setPreSelectedInvoiceId("");
   };
 
   const navItems = [
@@ -216,7 +226,6 @@ export default function BursarClient({
       {/* MAIN CONTENT */}
       <main className="flex-1 p-4 sm:p-8 h-screen overflow-y-auto">
         
-        {/* HEADER & ACTIONS */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
           <div>
             <h1 className="text-2xl font-bold text-gray-800">Finance Management</h1>
@@ -371,7 +380,7 @@ export default function BursarClient({
                         {inv.balance <= 0 ? (
                           <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">PAID</span>
                         ) : (
-                          <button onClick={() => handleSmartAction(inv.learnerId)} className="bg-red-50 text-red-600 px-3 py-1.5 rounded-md text-xs font-bold hover:bg-red-100 transition shadow-sm border border-red-200">
+                          <button onClick={() => handlePaySpecificInvoice(inv.learnerId, inv.id)} className="bg-red-50 text-red-600 px-3 py-1.5 rounded-md text-xs font-bold hover:bg-red-100 transition shadow-sm border border-red-200">
                             OWING: {inv.balance.toLocaleString()}
                           </button>
                         )}
@@ -513,9 +522,13 @@ export default function BursarClient({
                       <div key={inv.id} className="border rounded-lg p-3 text-sm">
                         <div className="flex justify-between font-bold mb-1">
                           <span>{inv.term}</span>
-                          <span className={inv.balance > 0 ? "text-red-600" : "text-green-600"}>
-                            Balance: {inv.balance.toLocaleString()} UGX
-                          </span>
+                          {inv.balance > 0 ? (
+                            <button onClick={() => handlePaySpecificInvoice(selectedHistoryLearner.id, inv.id)} className="text-red-600 bg-red-50 px-2 py-1 rounded hover:bg-red-100 border border-red-200">
+                              Pay {inv.balance.toLocaleString()} UGX
+                            </button>
+                          ) : (
+                            <span className="text-green-600">Cleared</span>
+                          )}
                         </div>
                         <div className="flex justify-between text-gray-500 text-xs">
                           <span>Billed: {inv.amount.toLocaleString()} UGX</span>
@@ -569,7 +582,7 @@ export default function BursarClient({
 
                 {learnerInvoices.length > 0 && (
                   <>
-                    <select required name="invoiceId" className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
+                    <select required name="invoiceId" value={preSelectedInvoiceId} onChange={(e) => setPreSelectedInvoiceId(e.target.value)} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
                       <option value="">-- Select Invoice --</option>
                       {learnerInvoices.map(inv => <option key={inv.id} value={inv.id}>{inv.term} - Bal: {inv.balance.toLocaleString()}</option>)}
                     </select>

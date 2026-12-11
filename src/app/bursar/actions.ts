@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/db";
-import { getCurrentUser } from "@/lib/session"; // Changed from requireAdmin
+import { getCurrentUser } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 
 export type FinanceState = { error: string | null; success: boolean; receiptId?: string };
@@ -13,7 +13,7 @@ export async function createInvoiceAction(_prev: FinanceState, formData: FormDat
   }
 
   const learnerId = String(formData.get("learnerId") || "");
-  const term = String(formData.get("term") || "");
+  const term = String(formData.get("term") || "").trim();
   const amount = parseInt(String(formData.get("amount") || "0"), 10);
   const yearId = String(formData.get("yearId") || "");
 
@@ -22,12 +22,30 @@ export async function createInvoiceAction(_prev: FinanceState, formData: FormDat
   }
 
   try {
+    // CHECK FOR DUPLICATE INVOICE
+    const existingInvoice = await prisma.feeInvoice.findFirst({
+      where: {
+        learnerId,
+        term: { equals: term, mode: "insensitive" },
+        academicYearId: yearId || null
+      }
+    });
+
+    if (existingInvoice) {
+      return { 
+        error: `An invoice for "${term}" already exists for this learner. Please record a payment against the existing invoice instead of creating a new one.`, 
+        success: false 
+      };
+    }
+
     await prisma.feeInvoice.create({
       data: { learnerId, term, amount, academicYearId: yearId || null },
     });
+    
     revalidatePath("/bursar");
     return { error: null, success: true };
   } catch (error) {
+    console.error(error);
     return { error: "Failed to create invoice.", success: false };
   }
 }

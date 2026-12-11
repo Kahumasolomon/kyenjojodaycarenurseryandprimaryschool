@@ -13,11 +13,11 @@ export default function PrintListModal({ data, year, title }: { data: any[], yea
     try {
       const html2pdf = (await import("html2pdf.js")).default;
       const opt = {
-        margin: 10,
-        filename: `${title.replace(/\s+/g, '_')}_${year}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' } // A4 LANDSCAPE
+        margin:       10, // 10mm margin
+        filename:     `${title.replace(/\s+/g, '_')}_${year}.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
       };
       // @ts-ignore
       await html2pdf().set(opt).from(documentRef.current).save();
@@ -49,43 +49,42 @@ export default function PrintListModal({ data, year, title }: { data: any[], yea
           </div>
           
           <div className="flex-1 overflow-auto p-4 flex justify-center">
-            {/* EXACT A4 LANDSCAPE WIDTH */}
             <div 
               ref={documentRef} 
-              className="bg-white p-8 shadow-xl text-sm"
+              className="bg-white p-4 shadow-xl text-sm w-full"
               style={{ 
-                width: '297mm', minHeight: '210mm',
+                maxWidth: '277mm', // Safe width for A4 Landscape
                 WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' 
               }}
             >
-              <div className="text-center mb-6 border-b-2 border-gray-800 pb-4">
-                <h1 className="text-2xl font-bold text-gray-900 uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
+              <div className="text-center mb-4 border-b-2 border-gray-800 pb-3">
+                <h1 className="text-xl font-bold text-gray-900 uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
                 <p className="text-sm font-semibold">{title} - Year: {year || "All"}</p>
                 <p className="text-xs text-gray-500 mt-1">Generated on: {new Date().toLocaleString()}</p>
               </div>
 
-              <table className="w-full text-left border-collapse page-break-inside-auto">
+              <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-gray-100">
-                    <th className="border px-3 py-2">Adm No</th>
-                    <th className="border px-3 py-2">Learner Name</th>
-                    <th className="border px-3 py-2">Class</th>
-                    <th className="border px-3 py-2">Sex</th>
-                    <th className="border px-3 py-2 text-right">Billed (UGX)</th>
-                    <th className="border px-3 py-2 text-right">Paid (UGX)</th>
-                    <th className="border px-3 py-2 text-right font-bold">Balance (UGX)</th>
+                    <th className="border px-2 py-1">Adm No</th>
+                    <th className="border px-2 py-1">Learner Name</th>
+                    <th className="border px-2 py-1">Class</th>
+                    <th className="border px-2 py-1">Sex</th>
+                    <th className="border px-2 py-1 text-right">Billed (UGX)</th>
+                    <th className="border px-2 py-1 text-right">Paid (UGX)</th>
+                    <th className="border px-2 py-1 text-right font-bold">Balance (UGX)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.map((l, idx) => (
-                    <tr key={idx} className="page-break-inside-avoid">
-                      <td className="border px-3 py-2">{l.admissionNo}</td>
-                      <td className="border px-3 py-2">{l.name}</td>
-                      <td className="border px-3 py-2">{l.classLevel}</td>
-                      <td className="border px-3 py-2">{l.sex}</td>
-                      <td className="border px-3 py-2 text-right">{l.billed.toLocaleString()}</td>
-                      <td className="border px-3 py-2 text-right text-green-700">{l.paid.toLocaleString()}</td>
-                      <td className="border px-3 py-2 text-right font-bold text-red-600">{l.balance.toLocaleString()}</td>
+                    <tr key={idx}>
+                      <td className="border px-2 py-1">{l.admissionNo}</td>
+                      <td className="border px-2 py-1">{l.name}</td>
+                      <td className="border px-2 py-1">{l.classLevel}</td>
+                      <td className="border px-2 py-1">{l.sex}</td>
+                      <td className="border px-2 py-1 text-right">{l.billed.toLocaleString()}</td>
+                      <td className="border px-2 py-1 text-right text-green-700">{l.paid.toLocaleString()}</td>
+                      <td className="border px-2 py-1 text-right font-bold text-red-600">{l.balance.toLocaleString()}</td>
                     </tr>
                   ))}
                 </tbody>

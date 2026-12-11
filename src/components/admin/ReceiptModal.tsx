@@ -26,11 +26,11 @@ export default function ReceiptModal({ paymentId, buttonText = "Print Receipt", 
     if (!documentRef.current) return;
     const html2pdf = (await import("html2pdf.js")).default;
     const opt = {
-      margin: 5,
-      filename: `Receipt_${paymentData?.receiptNo || 'Download'}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-      jsPDF: { unit: 'mm', format: 'b5', orientation: 'portrait' } // B5 PORTRAIT
+      margin:       10, // 10mm margin prevents cut-offs
+      filename:     `Receipt_${paymentData?.receiptNo || 'Download'}.pdf`,
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+      jsPDF:        { unit: 'mm', format: 'b5', orientation: 'portrait' }
     };
     // @ts-ignore
     await html2pdf().set(opt).from(documentRef.current).save();
@@ -56,68 +56,68 @@ export default function ReceiptModal({ paymentId, buttonText = "Print Receipt", 
               </div>
             </div>
             
-            <div className="p-6 bg-gray-100 overflow-auto max-h-[80vh]">
+            <div className="p-6 bg-gray-100 overflow-auto max-h-[80vh] flex justify-center">
               {loading ? (
                 <p className="text-center text-gray-500">Loading receipt...</p>
               ) : paymentData ? (
                 <div 
                   ref={documentRef} 
-                  className="bg-white p-8 shadow-sm text-sm mx-auto" 
+                  className="bg-white p-4 text-sm w-full" 
                   style={{ 
-                    width: '176mm', height: '250mm', // B5 Dimensions
+                    maxWidth: '160mm', // Safe width for B5
                     WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' 
                   }}
                 >
-                  <div className="flex justify-between border-b-2 border-gray-800 pb-3 mb-6">
+                  <div className="flex justify-between border-b-2 border-gray-800 pb-3 mb-4">
                     <div>
-                      <h1 className="text-xl font-bold text-gray-900 uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
+                      <h1 className="text-lg font-bold text-gray-900 uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
                       <p className="text-xs text-gray-600">P.O. Box XXX, Kyenjojo | Tel: 0783763036</p>
                     </div>
-                    <img src="/logo.png" alt="Logo" className="h-16 w-auto" />
+                    <img src="/logo.png" alt="Logo" className="h-14 w-auto" />
                   </div>
 
-                  <div className="flex justify-between mb-6">
-                    <div className="flex gap-4">
+                  <div className="flex justify-between mb-4">
+                    <div className="flex gap-3">
                       {paymentData.photoUrl && (
-                        <img src={paymentData.photoUrl} alt="Learner" className="h-20 w-16 object-cover border rounded" />
+                        <img src={paymentData.photoUrl} alt="Learner" className="h-16 w-12 object-cover border rounded" />
                       )}
                       <div>
-                        <p className="font-bold text-gray-700">Received from: <span className="font-normal text-gray-900">{paymentData.learnerName}</span></p>
-                        <p className="font-bold text-gray-700">Class: <span className="font-normal text-gray-900">{paymentData.classLevel}</span></p>
-                        <p className="font-bold text-gray-700">Adm No: <span className="font-normal text-gray-900">{paymentData.admissionNo}</span></p>
+                        <p className="font-bold text-gray-700 text-xs">Received from: <span className="font-normal text-gray-900">{paymentData.learnerName}</span></p>
+                        <p className="font-bold text-gray-700 text-xs">Class: <span className="font-normal text-gray-900">{paymentData.classLevel}</span></p>
+                        <p className="font-bold text-gray-700 text-xs">Adm No: <span className="font-normal text-gray-900">{paymentData.admissionNo}</span></p>
                       </div>
                     </div>
-                    <div className="text-right">
+                    <div className="text-right text-xs">
                       <p className="font-bold text-gray-700">Receipt No: <span className="font-mono text-gray-900">{paymentData.receiptNo}</span></p>
                       <p className="font-bold text-gray-700">Date: <span className="font-normal text-gray-900">{paymentData.date}</span></p>
                       <p className="font-bold text-gray-700">Method: <span className="font-normal text-gray-900">{paymentData.method}</span></p>
                     </div>
                   </div>
 
-                  <table className="w-full border-collapse border border-gray-300 mb-6">
+                  <table className="w-full border-collapse border border-gray-300 mb-4 text-xs">
                     <thead>
                       <tr className="bg-gray-100">
-                        <th className="border p-3 text-left">Description</th>
-                        <th className="border p-3 text-right">Amount (UGX)</th>
+                        <th className="border p-2 text-left">Description</th>
+                        <th className="border p-2 text-right">Amount (UGX)</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr>
-                        <td className="border p-3">Payment for {paymentData.term}</td>
-                        <td className="border p-3 text-right font-bold text-green-700">{paymentData.amount.toLocaleString()}</td>
+                        <td className="border p-2">Payment for {paymentData.term}</td>
+                        <td className="border p-2 text-right font-bold text-green-700">{paymentData.amount.toLocaleString()}</td>
                       </tr>
                     </tbody>
                   </table>
 
-                  <div className="flex justify-between items-end mt-12">
-                    <div className="text-sm">
+                  <div className="flex justify-between items-end mt-8">
+                    <div className="text-xs">
                       <p className="text-gray-600">Remaining Balance:</p>
-                      <p className="font-bold text-lg text-red-600">{paymentData.balance.toLocaleString()} UGX</p>
-                      <p className="mt-4 text-xs text-gray-500 italic">Thank you for your payment.</p>
+                      <p className="font-bold text-sm text-red-600">{paymentData.balance.toLocaleString()} UGX</p>
+                      <p className="mt-2 text-[10px] text-gray-500 italic">Thank you for your payment.</p>
                     </div>
                     <div className="text-center">
-                      <div className="w-48 border-t border-gray-400 mb-1"></div>
-                      <p className="text-xs font-bold text-gray-700">Bursar Signature</p>
+                      <div className="w-32 border-t border-gray-400 mb-1"></div>
+                      <p className="text-[10px] font-bold text-gray-700">Bursar Signature</p>
                     </div>
                   </div>
                 </div>

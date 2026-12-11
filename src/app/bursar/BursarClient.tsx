@@ -7,6 +7,7 @@ import { createInvoiceAction, recordPaymentAction } from "./actions";
 import ReceiptModal from "@/components/admin/ReceiptModal";
 import InvoiceModal from "@/components/admin/InvoiceModal";
 import PrintListModal from "@/components/admin/PrintListModal";
+import PrintLedgerModal from "@/components/admin/PrintLedgerModal"; // NEW IMPORT
 
 export default function BursarClient({ 
   user, learners, years, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap
@@ -54,7 +55,6 @@ export default function BursarClient({
     setActiveTab("overview");
   };
 
-  // --- SMART ACTION LOGIC ---
   const handleSmartAction = (learnerId: string) => {
     const learner = learners.find(l => l.id === learnerId);
     if (!learner) return;
@@ -87,18 +87,27 @@ export default function BursarClient({
     setShowPayModal(true);
   };
 
-  // --- SMART SEARCH LOGIC ---
+  // --- FIXED: FILTER TRANSACTIONS BY YEAR, CLASS, AND SEX ---
   const filteredTransactions = useMemo(() => {
-    if (!globalSearch) return transactions;
+    let txs = transactions;
+
+    // Apply global filters
+    if (currentYear) txs = txs.filter(t => t.yearName === currentYear || t.yearName === "Current");
+    if (currentClass) txs = txs.filter(t => t.classLevel === currentClass);
+    if (currentSex) txs = txs.filter(t => t.sex === currentSex);
+
+    // Apply search
+    if (!globalSearch) return txs;
     const lower = globalSearch.toLowerCase();
-    return transactions.filter(t => 
+    return txs.filter(t => 
       t.learnerName.toLowerCase().includes(lower) || 
       t.admissionNo.toLowerCase().includes(lower) ||
       t.method.toLowerCase().includes(lower) ||
       new Date(t.date).toLocaleDateString().includes(lower) ||
-      t.amount.toString().includes(lower)
+      t.amount.toString().includes(lower) ||
+      t.classLevel.toLowerCase().includes(lower)
     );
-  }, [transactions, globalSearch]);
+  }, [transactions, globalSearch, currentYear, currentClass, currentSex]);
 
   const filteredInvoices = useMemo(() => {
     let invoices = allInvoices;
@@ -371,7 +380,6 @@ export default function BursarClient({
                  {viewMode !== "all" && (
                    <button onClick={() => setViewMode("all")} className="text-xs font-bold text-primary hover:underline px-2">Show All</button>
                  )}
-                 {/* PRINT BUTTON FOR FILTERED LIST */}
                  <PrintListModal data={filteredInvoices.map(inv => ({...inv.learner, billed: inv.amount, paid: inv.amount - inv.balance, balance: inv.balance, sex: inv.learner.sex || "N/A", name: `${inv.learner.firstName} ${inv.learner.lastName}`}))} year={currentYear || "All"} title="Invoices List" />
                </div>
             </div>
@@ -429,8 +437,8 @@ export default function BursarClient({
         {activeTab === "transactions" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <div className="p-3 border-b bg-gray-50 flex justify-end">
-              {/* PRINT BUTTON FOR TRANSACTIONS */}
-              <PrintListModal data={filteredTransactions.map(t => ({ admissionNo: t.admissionNo, name: t.learnerName, classLevel: t.term, sex: "-", billed: t.amount, paid: t.amount, balance: 0 }))} year={currentYear || "All"} title="Payment Ledger" />
+              {/* USE THE NEW PRINT LEDGER MODAL */}
+              <PrintLedgerModal data={filteredTransactions} year={currentYear || "All"} title="Payment Ledger" />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm whitespace-nowrap">
@@ -448,10 +456,8 @@ export default function BursarClient({
                     <tr key={t.id} className="hover:bg-gray-50">
                       <td className="p-3 text-gray-500">{new Date(t.date).toLocaleDateString()}</td>
                       <td className="p-3">
-                        <button onClick={() => {
-                          const learner = learners.find(l => l.admissionNo === t.admissionNo);
-                          if (learner) setSelectedHistoryLearnerId(learner.id);
-                        }} className="flex items-center gap-2 hover:underline text-left">
+                        {/* FIXED: Use learnerId directly, no need to search the filtered list */}
+                        <button onClick={() => setSelectedHistoryLearnerId(t.learnerId)} className="flex items-center gap-2 hover:underline text-left">
                           {t.photoUrl ? (
                             <img src={t.photoUrl} className="h-8 w-8 rounded-full object-cover" />
                           ) : (
@@ -459,7 +465,7 @@ export default function BursarClient({
                           )}
                           <div>
                             <p className="font-bold text-gray-800">{t.learnerName}</p>
-                            <p className="text-xs text-gray-500">{t.admissionNo}</p>
+                            <p className="text-xs text-gray-500">{t.admissionNo} • {t.classLevel}</p>
                           </div>
                         </button>
                       </td>

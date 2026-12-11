@@ -40,7 +40,6 @@ export default async function BursarDashboard({
     orderBy: { firstName: "asc" },
   });
 
-  // BUILD A FULL MAP OF ALL LEARNERS FOR THE HISTORY MODAL (Prevents broken links)
   const allLearnersRaw = await prisma.learnerProfile.findMany({
     include: {
       invoices: { include: { payments: true } }
@@ -73,8 +72,16 @@ export default async function BursarDashboard({
     balance: inv.amount - inv.payments.reduce((s, p) => s + p.amount, 0) 
   }));
 
+  // UPDATED: Fetch transaction metadata for filtering
   const paymentsRaw = await prisma.feePayment.findMany({
-    include: { invoice: { include: { learner: true } } },
+    include: { 
+      invoice: { 
+        include: { 
+          learner: true,
+          academicYear: true 
+        } 
+      } 
+    },
     orderBy: { createdAt: "desc" }
   });
 
@@ -83,10 +90,15 @@ export default async function BursarDashboard({
     date: p.createdAt,
     amount: p.amount,
     method: p.method,
+    reference: p.reference,
+    term: p.invoice.term,
+    learnerId: p.invoice.learner.id,
     learnerName: `${p.invoice.learner.firstName} ${p.invoice.learner.lastName}`,
     admissionNo: p.invoice.learner.admissionNo,
     photoUrl: p.invoice.learner.photoUrl,
-    term: p.invoice.term
+    classLevel: p.invoice.learner.classLevel,
+    sex: p.invoice.learner.sex || "N/A",
+    yearName: p.invoice.academicYear?.name || "Current",
   }));
 
   const processedLearners = learnersRaw.map(l => {

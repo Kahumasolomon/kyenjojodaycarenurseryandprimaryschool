@@ -6,20 +6,18 @@ import { prisma } from "@/lib/db";
 export default async function NewLearnerPage() {
   await requireAdmin();
 
-  // Find the most recently created learner to determine the next number
+  // Find the most recently admitted learner to determine the next number
   const lastLearner = await prisma.learnerProfile.findFirst({
-    orderBy: { createdAt: "desc" }
+    orderBy: { admissionDate: "desc" }
   });
 
   let nextAdmissionNo = "KDC001";
 
   if (lastLearner && lastLearner.admissionNo) {
-    // Extract the numeric part (e.g., KDC045 -> 45)
     const match = lastLearner.admissionNo.match(/\d+$/);
     if (match) {
       const lastNumber = parseInt(match[0], 10);
       const prefix = lastLearner.admissionNo.replace(/\d+$/, '') || "KDC";
-      // Increment and pad with zeros (e.g., 46 -> KDC046)
       nextAdmissionNo = `${prefix}${(lastNumber + 1).toString().padStart(3, '0')}`;
     }
   }

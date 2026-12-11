@@ -21,7 +21,7 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
 
   // FALLBACK: Auto-generate if left blank
   if (!admissionNo) {
-    const lastLearner = await prisma.learnerProfile.findFirst({ orderBy: { createdAt: "desc" } });
+    const lastLearner = await prisma.learnerProfile.findFirst({ orderBy: { admissionDate: "desc" } });
     if (lastLearner && lastLearner.admissionNo) {
       const match = lastLearner.admissionNo.match(/\d+$/);
       if (match) {

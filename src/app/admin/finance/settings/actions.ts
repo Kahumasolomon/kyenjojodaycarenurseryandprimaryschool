@@ -2,10 +2,18 @@
 
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
+import { verifyPassword } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
-export async function saveFeeStructureAction(formData: FormData) {
+export type FeeActionState = { error: string | null; success: boolean };
+
+// Helper to verify the admin's password
+async function checkAdminPassword(password: string) {
+  const admin = await requireAdmin();
+  return await verifyPassword(password, admin.passwordHash);
+}
+
+export async function createFeeStructureAction(formData: FormData) {
   await requireAdmin();
   
   const classLevel = String(formData.get("classLevel") || "");
@@ -13,45 +21,74 @@ export async function saveFeeStructureAction(formData: FormData) {
   const amount = parseInt(String(formData.get("amount") || "0"), 10);
   const yearId = String(formData.get("yearId") || "");
 
-  // 1. Validate inputs
   if (!classLevel || !term || isNaN(amount) || amount <= 0) {
-    redirect("/admin/finance/settings?error=" + encodeURIComponent("Please fill all fields with a valid amount."));
+    return;
+  }
+
+  // Duplicate Prevention
+  const existing = await prisma.feeStructure.findFirst({
+    where: { classLevel, term: { equals: term, mode: "insensitive" }, academicYearId: yearId || null }
+  });
+
+  if (existing) {
+    return; // Silently fail or handle via URL, but the UI will handle it better
+  }
+
+  await prisma.feeStructure.create({
+    data: { classLevel, term, amount, academicYearId: yearId || null }
+  });
+
+  revalidatePath("/admin/finance/settings");
+}
+
+export async function updateFeeStructureAction(_prev: FeeActionState, formData: FormData): Promise<FeeActionState> {
+  await requireAdmin();
+
+  const id = String(formData.get("id") || "");
+  const amount = parseInt(String(formData.get("amount") || "0"), 10);
+  const password = String(formData.get("password") || "");
+
+  if (!id || isNaN(amount) || amount <= 0) return { error: "Invalid data provided.", success: false };
+
+  // SECURITY CHECK
+  const isPasswordValid = await checkAdminPassword(password);
+  if (!isPasswordValid) {
+    return { error: "Incorrect admin password. Action blocked.", success: false };
   }
 
   try {
-    // 2. Check for existing fee structure (Duplicate Prevention)
-    const existing = await prisma.feeStructure.findFirst({
-      where: {
-        classLevel,
-        term: { equals: term, mode: "insensitive" },
-        academicYearId: yearId || null
-      }
+    await prisma.feeStructure.update({
+      where: { id },
+      data: { amount }
     });
+    revalidatePath("/admin/finance/settings");
+    revalidatePath("/admin/finance");
+    return { error: null, success: true };
+  } catch (error) {
+    return { error: "Failed to update fee structure.", success: false };
+  }
+}
 
-    if (existing) {
-      redirect("/admin/finance/settings?error=" + encodeURIComponent(`A fee structure for ${classLevel} - ${term} already exists. Please edit the existing one.`));
-    }
+export async function deleteFeeStructureAction(_prev: FeeActionState, formData: FormData): Promise<FeeActionState> {
+  await requireAdmin();
 
-    // 3. Create the new fee structure
-    await prisma.feeStructure.create({
-      data: { 
-        classLevel, 
-        term, 
-        amount, 
-        academicYearId: yearId || null 
-      }
-    });
+  const id = String(formData.get("id") || "");
+  const password = String(formData.get("password") || "");
 
-  } catch (error: any) {
-    // If redirect throws, we need to let it pass through (Next.js handles it)
-    if (error.message === "NEXT_REDIRECT") throw error;
-    
-    // Catch any database error
-    redirect("/admin/finance/settings?error=" + encodeURIComponent("Failed to save fee structure."));
+  if (!id) return { error: "Invalid ID.", success: false };
+
+  // SECURITY CHECK
+  const isPasswordValid = await checkAdminPassword(password);
+  if (!isPasswordValid) {
+    return { error: "Incorrect admin password. Action blocked.", success: false };
   }
 
-  // 4. Revalidate and redirect on success
-  revalidatePath("/admin/finance/settings");
-  revalidatePath("/admin/finance");
-  redirect("/admin/finance/settings");
+  try {
+    await prisma.feeStructure.delete({ where: { id } });
+    revalidatePath("/admin/finance/settings");
+    revalidatePath("/admin/finance");
+    return { error: null, success: true };
+  } catch (error) {
+    return { error: "Failed to delete fee structure.", success: false };
+  }
 }

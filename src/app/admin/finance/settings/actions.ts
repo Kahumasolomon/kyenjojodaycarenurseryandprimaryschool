@@ -13,7 +13,7 @@ async function checkAdminPassword(password: string) {
   return await verifyPassword(password, admin.passwordHash);
 }
 
-export async function createFeeStructureAction(formData: FormData) {
+export async function createFeeStructureAction(_prev: FeeActionState, formData: FormData): Promise<FeeActionState> {
   await requireAdmin();
   
   const classLevel = String(formData.get("classLevel") || "");
@@ -22,7 +22,7 @@ export async function createFeeStructureAction(formData: FormData) {
   const yearId = String(formData.get("yearId") || "");
 
   if (!classLevel || !term || isNaN(amount) || amount <= 0) {
-    return;
+    return { error: "Please fill all fields with a valid amount.", success: false };
   }
 
   // Duplicate Prevention
@@ -31,14 +31,19 @@ export async function createFeeStructureAction(formData: FormData) {
   });
 
   if (existing) {
-    return; // Silently fail or handle via URL, but the UI will handle it better
+    return { error: `A fee for ${classLevel} - ${term} already exists.`, success: false };
   }
 
-  await prisma.feeStructure.create({
-    data: { classLevel, term, amount, academicYearId: yearId || null }
-  });
-
-  revalidatePath("/admin/finance/settings");
+  try {
+    await prisma.feeStructure.create({
+      data: { classLevel, term, amount, academicYearId: yearId || null }
+    });
+    revalidatePath("/admin/finance/settings");
+    revalidatePath("/admin/finance");
+    return { error: null, success: true };
+  } catch (error) {
+    return { error: "Failed to save fee structure.", success: false };
+  }
 }
 
 export async function updateFeeStructureAction(_prev: FeeActionState, formData: FormData): Promise<FeeActionState> {

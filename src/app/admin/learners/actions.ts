@@ -14,13 +14,29 @@ export type LearnerState = { error: string | null; success: boolean };
 export async function createLearnerAction(_prev: LearnerState, formData: FormData): Promise<LearnerState> {
   const admin = await requireAdmin();
 
-  const admissionNo = String(formData.get("admissionNo") || "").trim();
+  let admissionNo = String(formData.get("admissionNo") || "").trim();
   const firstName = String(formData.get("firstName") || "").trim();
   const lastName = String(formData.get("lastName") || "").trim();
   const classLevel = String(formData.get("classLevel") || "").trim();
 
-  if (!admissionNo || !firstName || !lastName || !classLevel) {
-    return { error: "Admission No, First Name, Last Name, and Class are required.", success: false };
+  // FALLBACK: Auto-generate if left blank
+  if (!admissionNo) {
+    const lastLearner = await prisma.learnerProfile.findFirst({ orderBy: { createdAt: "desc" } });
+    if (lastLearner && lastLearner.admissionNo) {
+      const match = lastLearner.admissionNo.match(/\d+$/);
+      if (match) {
+        const lastNum = parseInt(match[0], 10);
+        admissionNo = `KDC${(lastNum + 1).toString().padStart(3, '0')}`;
+      } else {
+        admissionNo = "KDC001";
+      }
+    } else {
+      admissionNo = "KDC001";
+    }
+  }
+
+  if (!firstName || !lastName || !classLevel) {
+    return { error: "First Name, Last Name, and Class are required.", success: false };
   }
 
   let photoUrl = null;
@@ -86,7 +102,9 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
     await prisma.learnerProfile.create({ data });
     await logAction(admin.id, "ADMIT_LEARNER", `Admitted ${firstName} ${lastName} (${admissionNo})`);
   } catch (error: any) {
-    if (error.code === 'P2002') return { error: "Admission Number already exists.", success: false };
+    if (error.code === 'P2002') {
+      return { error: `Admission Number "${admissionNo}" already exists. Please change it and try again.`, success: false };
+    }
     return { error: "Could not admit learner. Try again.", success: false };
   }
 

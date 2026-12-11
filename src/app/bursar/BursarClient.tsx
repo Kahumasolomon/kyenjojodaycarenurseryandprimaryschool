@@ -7,7 +7,6 @@ import { createInvoiceAction, recordPaymentAction } from "./actions";
 import ReceiptModal from "@/components/admin/ReceiptModal";
 import InvoiceModal from "@/components/admin/InvoiceModal";
 import PrintListModal from "@/components/admin/PrintListModal";
-import PrintLedgerModal from "@/components/admin/PrintLedgerModal"; // NEW IMPORT
 
 export default function BursarClient({ 
   user, learners, years, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap
@@ -55,6 +54,7 @@ export default function BursarClient({
     setActiveTab("overview");
   };
 
+  // --- SMART ACTION LOGIC ---
   const handleSmartAction = (learnerId: string) => {
     const learner = learners.find(l => l.id === learnerId);
     if (!learner) return;
@@ -87,27 +87,18 @@ export default function BursarClient({
     setShowPayModal(true);
   };
 
-  // --- FIXED: FILTER TRANSACTIONS BY YEAR, CLASS, AND SEX ---
+  // --- SMART SEARCH LOGIC ---
   const filteredTransactions = useMemo(() => {
-    let txs = transactions;
-
-    // Apply global filters
-    if (currentYear) txs = txs.filter(t => t.yearName === currentYear || t.yearName === "Current");
-    if (currentClass) txs = txs.filter(t => t.classLevel === currentClass);
-    if (currentSex) txs = txs.filter(t => t.sex === currentSex);
-
-    // Apply search
-    if (!globalSearch) return txs;
+    if (!globalSearch) return transactions;
     const lower = globalSearch.toLowerCase();
-    return txs.filter(t => 
+    return transactions.filter(t => 
       t.learnerName.toLowerCase().includes(lower) || 
       t.admissionNo.toLowerCase().includes(lower) ||
       t.method.toLowerCase().includes(lower) ||
       new Date(t.date).toLocaleDateString().includes(lower) ||
-      t.amount.toString().includes(lower) ||
-      t.classLevel.toLowerCase().includes(lower)
+      t.amount.toString().includes(lower)
     );
-  }, [transactions, globalSearch, currentYear, currentClass, currentSex]);
+  }, [transactions, globalSearch]);
 
   const filteredInvoices = useMemo(() => {
     let invoices = allInvoices;
@@ -187,7 +178,7 @@ export default function BursarClient({
       {/* MOBILE HEADER */}
       <div className="md:hidden bg-gray-900 text-white flex justify-between items-center p-4 sticky top-0 z-40 shadow-md">
         <div className="flex items-center gap-3">
-          <img src="/logo.png" alt="Logo" className="h-8 w-auto bg-white rounded p-0.5" />
+          <img src="/logo.png" alt="School Logo" className="h-8 w-auto bg-white rounded p-0.5" />
           <span className="font-bold text-sm">Finance Portal</span>
         </div>
         <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 bg-gray-800 rounded-md">
@@ -224,7 +215,7 @@ export default function BursarClient({
       {/* DESKTOP SIDEBAR */}
       <aside className="hidden md:flex w-64 bg-gray-900 text-white flex-col shrink-0 h-screen sticky top-0">
         <div className="p-6 border-b border-gray-800 flex items-center gap-3">
-          <img src="/logo.png" alt="Logo" className="h-10 w-auto bg-white rounded p-1" />
+          <img src="/logo.png" alt="School Logo" className="h-10 w-auto bg-white rounded p-1" />
           <div>
             <h1 className="font-bold text-sm">Finance Portal</h1>
             <p className="text-[10px] text-gray-400">Bursar</p>
@@ -400,7 +391,7 @@ export default function BursarClient({
                       <td className="p-3">
                         <button onClick={() => setSelectedHistoryLearnerId(inv.learnerId)} className="flex items-center gap-2 hover:underline text-left">
                           {inv.learner.photoUrl ? (
-                            <img src={inv.learner.photoUrl} className="h-8 w-8 rounded-full object-cover" />
+                            <img src={inv.learner.photoUrl} alt="Learner" className="h-8 w-8 rounded-full object-cover" />
                           ) : (
                             <div className="h-8 w-8 rounded-full bg-gray-200" />
                           )}
@@ -437,8 +428,7 @@ export default function BursarClient({
         {activeTab === "transactions" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <div className="p-3 border-b bg-gray-50 flex justify-end">
-              {/* USE THE NEW PRINT LEDGER MODAL */}
-              <PrintLedgerModal data={filteredTransactions} year={currentYear || "All"} title="Payment Ledger" />
+              <PrintListModal data={filteredTransactions.map(t => ({ admissionNo: t.admissionNo, name: t.learnerName, classLevel: t.term, sex: "-", billed: t.amount, paid: t.amount, balance: 0 }))} year={currentYear || "All"} title="Payment Ledger" />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm whitespace-nowrap">
@@ -456,16 +446,18 @@ export default function BursarClient({
                     <tr key={t.id} className="hover:bg-gray-50">
                       <td className="p-3 text-gray-500">{new Date(t.date).toLocaleDateString()}</td>
                       <td className="p-3">
-                        {/* FIXED: Use learnerId directly, no need to search the filtered list */}
-                        <button onClick={() => setSelectedHistoryLearnerId(t.learnerId)} className="flex items-center gap-2 hover:underline text-left">
+                        <button onClick={() => {
+                          const learner = learners.find(l => l.admissionNo === t.admissionNo);
+                          if (learner) setSelectedHistoryLearnerId(learner.id);
+                        }} className="flex items-center gap-2 hover:underline text-left">
                           {t.photoUrl ? (
-                            <img src={t.photoUrl} className="h-8 w-8 rounded-full object-cover" />
+                            <img src={t.photoUrl} alt="Learner" className="h-8 w-8 rounded-full object-cover" />
                           ) : (
                             <div className="h-8 w-8 rounded-full bg-gray-200" />
                           )}
                           <div>
                             <p className="font-bold text-gray-800">{t.learnerName}</p>
-                            <p className="text-xs text-gray-500">{t.admissionNo} • {t.classLevel}</p>
+                            <p className="text-xs text-gray-500">{t.admissionNo}</p>
                           </div>
                         </button>
                       </td>
@@ -505,7 +497,7 @@ export default function BursarClient({
                       <td className="p-3">
                         <button onClick={() => handleSmartAction(l.id)} className="flex items-center gap-2 hover:underline text-left">
                           {l.photoUrl ? (
-                            <img src={l.photoUrl} className="h-8 w-8 rounded-full object-cover" />
+                            <img src={l.photoUrl} alt="Learner" className="h-8 w-8 rounded-full object-cover" />
                           ) : (
                             <div className="h-8 w-8 rounded-full bg-gray-200" />
                           )}
@@ -546,7 +538,7 @@ export default function BursarClient({
             <div className="p-6 overflow-y-auto space-y-6">
               <div className="flex items-center gap-4 border-b pb-4">
                 {selectedHistoryLearner.photoUrl ? (
-                  <img src={selectedHistoryLearner.photoUrl} className="h-16 w-16 rounded-full object-cover border" />
+                  <img src={selectedHistoryLearner.photoUrl} alt="Learner" className="h-16 w-16 rounded-full object-cover border" />
                 ) : (
                   <div className="h-16 w-16 rounded-full bg-gray-200 flex items-center justify-center text-xs text-gray-500">No Photo</div>
                 )}
@@ -606,7 +598,7 @@ export default function BursarClient({
                       {filteredPayLearners.map(l => (
                         <div key={l.id} onClick={() => handleSelectLearnerForPay(l.id)} className="p-3 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-0 flex items-center gap-3">
                           {l.photoUrl ? (
-                            <img src={l.photoUrl} className="h-8 w-8 rounded-full object-cover" />
+                            <img src={l.photoUrl} alt="Learner" className="h-8 w-8 rounded-full object-cover" />
                           ) : (
                             <div className="h-8 w-8 rounded-full bg-gray-200" />
                           )}
@@ -670,7 +662,7 @@ export default function BursarClient({
                       {filteredInvLearners.map(l => (
                         <div key={l.id} onClick={() => handleSelectLearnerForInvoice(l.id)} className="p-3 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-0 flex items-center gap-3">
                           {l.photoUrl ? (
-                            <img src={l.photoUrl} className="h-8 w-8 rounded-full object-cover" />
+                            <img src={l.photoUrl} alt="Learner" className="h-8 w-8 rounded-full object-cover" />
                           ) : (
                             <div className="h-8 w-8 rounded-full bg-gray-200" />
                           )}

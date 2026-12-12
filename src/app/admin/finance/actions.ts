@@ -69,7 +69,7 @@ export async function recordAdminPaymentAction(_prev: FinanceState, formData: Fo
       const balance = invoice.amount - paid;
       if (amount > balance || balance <= 0) throw new Error("PAYMENT_EXCEEDS_BALANCE");
       await tx.feePayment.create({ data: { invoiceId, amount, method, reference } });
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     revalidatePath(financePath);
     return { error: null, success: true, message: "Payment recorded." };
   } catch (error) {

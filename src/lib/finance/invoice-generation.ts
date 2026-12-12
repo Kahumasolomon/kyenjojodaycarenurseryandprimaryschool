@@ -1,0 +1,60 @@
+import { prisma } from "@/lib/db";
+
+export async function generateTermInvoices(input: {
+  academicYearId: string;
+  term: string;
+  source: "ADMIN" | "SCHEDULED";
+}) {
+  const { academicYearId, term, source } = input;
+  return prisma.$transaction(async (tx) => {
+    const enrollments = await tx.enrollment.findMany({
+      where: { academicYearId, status: "ACTIVE", learner: { status: "ACTIVE" } },
+      include: { learner: { select: { id: true, boardingStatus: true } } },
+    });
+    const learnerIds = enrollments.map((enrollment) => enrollment.learnerId);
+    const [fees, existing] = await Promise.all([
+      tx.feeStructure.findMany({
+        where: {
+          term: { equals: term, mode: "insensitive" },
+          OR: [{ academicYearId }, { academicYearId: null }],
+        },
+      }),
+      learnerIds.length
+        ? tx.feeInvoice.findMany({
+            where: { academicYearId, term: { equals: term, mode: "insensitive" }, learnerId: { in: learnerIds } },
+            select: { learnerId: true },
+          })
+        : Promise.resolve([]),
+    ]);
+    const existingIds = new Set(existing.map((invoice) => invoice.learnerId));
+    const getFee = (classLevel: string, boarding: string) =>
+      fees.find((fee) => fee.classLevel === classLevel && fee.boardingStatus === boarding) ??
+      fees.find((fee) => fee.classLevel === classLevel && fee.boardingStatus === "ALL");
+
+    const invoices: { learnerId: string; academicYearId: string; term: string; amount: number }[] = [];
+    let skippedCount = 0;
+    let missingFeeCount = 0;
+    for (const enrollment of enrollments) {
+      if (existingIds.has(enrollment.learnerId)) { skippedCount++; continue; }
+      const fee = getFee(enrollment.classLevel, enrollment.learner.boardingStatus || "DAY");
+      if (!fee) { missingFeeCount++; continue; }
+      invoices.push({ learnerId: enrollment.learnerId, academicYearId, term, amount: fee.amount });
+    }
+    const inserted = invoices.length
+      ? await tx.feeInvoice.createMany({ data: invoices, skipDuplicates: true })
+      : { count: 0 };
+    skippedCount += invoices.length - inserted.count;
+    await tx.invoiceGenerationRun.create({
+      data: {
+        academicYearId,
+        term,
+        source,
+        status: "COMPLETED",
+        createdCount: inserted.count,
+        skippedCount,
+        missingFeeCount,
+      },
+    });
+    return { createdCount: inserted.count, skippedCount, missingFeeCount, eligibleCount: enrollments.length };
+  });
+}

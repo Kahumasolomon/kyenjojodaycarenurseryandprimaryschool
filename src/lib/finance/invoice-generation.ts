@@ -29,8 +29,10 @@ export async function generateTermInvoices(input: {
     ]);
     const existingIds = new Set(existing.map((invoice) => invoice.learnerId));
     const getFee = (classLevel: string, boarding: string) =>
-      fees.find((fee) => fee.classLevel === classLevel && fee.boardingStatus === boarding) ??
-      fees.find((fee) => fee.classLevel === classLevel && fee.boardingStatus === "ALL");
+      fees.find((fee) => fee.classLevel === classLevel && fee.boardingStatus === boarding && fee.academicYearId === academicYearId) ??
+      fees.find((fee) => fee.classLevel === classLevel && fee.boardingStatus === boarding && fee.academicYearId === null) ??
+      fees.find((fee) => fee.classLevel === classLevel && fee.boardingStatus === "ALL" && fee.academicYearId === academicYearId) ??
+      fees.find((fee) => fee.classLevel === classLevel && fee.boardingStatus === "ALL" && fee.academicYearId === null);
 
     const invoices: { learnerId: string; academicYearId: string; term: string; amount: number }[] = [];
     let skippedCount = 0;

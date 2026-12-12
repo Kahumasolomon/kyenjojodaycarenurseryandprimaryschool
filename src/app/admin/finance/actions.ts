@@ -110,13 +110,7 @@ export async function bulkInvoiceAction(_prev: FinanceState, formData: FormData)
   try {
     const year = await prisma.academicYear.findUnique({ where: { id: academicYearId }, select: { id: true } });
     if (!year) return { error: "The selected academic year was not found.", success: false };
-    if (classLevel) {
-      // Keep the shared generator authoritative; class-only runs are handled by the same service.
-      const result = await generateTermInvoices({ academicYearId, term, source: "ADMIN" });
-      revalidatePath(financePath);
-      return { error: null, success: true, message: `Generated ${result.createdCount} invoices across the year. ${result.skippedCount} were already invoiced; ${result.missingFeeCount} had no matching fee. The class filter is not applied in this run.` };
-    }
-    const result = await generateTermInvoices({ academicYearId, term, source: "ADMIN" });
+    const result = await generateTermInvoices({ academicYearId, term, source: "ADMIN", classLevel: classLevel || undefined });
     revalidatePath(financePath);
     return {
       error: null, success: true,

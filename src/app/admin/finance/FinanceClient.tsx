@@ -139,6 +139,9 @@ export default function FinanceClient({
           <Link href="/admin/finance/settings" className="rounded-md border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition">
             Settings
           </Link>
+          <Link href="/admin/finance/schedules" className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs sm:text-sm font-bold text-indigo-700 hover:bg-indigo-100 shadow-sm transition">
+            Term Schedule
+          </Link>
           
           {/* BULK INVOICE BUTTON */}
           <BulkInvoiceModal years={years} classes={classes} />

@@ -37,7 +37,7 @@ export default function BulkInvoiceModal({ years, classes }: { years: any[], cla
                   <div>
                     <label className="block text-xs font-bold text-gray-600 mb-1">Academic Year</label>
                     <select name="yearId" required className="w-full rounded border p-2.5 text-sm focus:ring-2 focus:ring-primary">
-                      <option value="">-- Current Year --</option>
+                      <option value="">-- Select Academic Year --</option>
                       {years.map(y => <option key={y.id} value={y.id}>{y.name}</option>)}
                     </select>
                   </div>

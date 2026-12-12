@@ -4,9 +4,9 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
-import { generateTermInvoices } from "@/lib/finance/invoice-generation";
+import { generateTermInvoices, previewTermInvoices } from "@/lib/finance/invoice-generation";
 
-export type FinanceState = { error: string | null; success: boolean; message?: string };
+export type FinanceState = { error: string | null; success: boolean; message?: string; preview?: { eligibleCount: number; invoiceCount: number; alreadyInvoiced: number; missingFeeCount: number; totalAmount: number } };
 
 const financePath = "/admin/finance";
 
@@ -97,6 +97,23 @@ export async function deleteInvoiceAction(formData: FormData): Promise<void> {
   if (!id) throw new Error("Invoice ID is required.");
   await prisma.feeInvoice.delete({ where: { id } });
   revalidatePath(financePath);
+}
+
+export async function previewBulkInvoiceAction(_prev: FinanceState, formData: FormData): Promise<FinanceState> {
+  await requireAdmin();
+  const term = value(formData, "term");
+  const academicYearId = value(formData, "yearId");
+  const classLevel = value(formData, "classLevel");
+  if (!term || !academicYearId) return { error: "Select an academic year and enter the term.", success: false };
+  try {
+    const year = await prisma.academicYear.findUnique({ where: { id: academicYearId }, select: { id: true } });
+    if (!year) return { error: "The selected academic year was not found.", success: false };
+    const preview = await previewTermInvoices({ academicYearId, term, classLevel: classLevel || undefined });
+    return { error: null, success: true, preview };
+  } catch (error) {
+    console.error("Bulk invoice preview failed", error);
+    return { error: "Could not prepare the invoice preview.", success: false };
+  }
 }
 
 export async function bulkInvoiceAction(_prev: FinanceState, formData: FormData): Promise<FinanceState> {

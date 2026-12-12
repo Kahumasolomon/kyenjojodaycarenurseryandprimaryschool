@@ -53,9 +53,10 @@ export default function FinanceClient({
     const learner = learners.find(l => l.id === id);
     if (learner) {
       const learnerBoarding = learner.boardingStatus || "DAY";
-      const fee = feeStructures.find(f => 
-        f.classLevel === learner.classLevel && 
-        (f.boardingStatus === learnerBoarding || f.boardingStatus === "ALL")
+      const fee = feeStructures.find(f =>
+        f.classLevel === learner.classLevel && f.boardingStatus === learnerBoarding
+      ) ?? feeStructures.find(f =>
+        f.classLevel === learner.classLevel && f.boardingStatus === "ALL"
       );
       if (fee) setSuggestedAmount(fee.amount.toString());
       else setSuggestedAmount("");

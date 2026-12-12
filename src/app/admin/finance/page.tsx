@@ -12,7 +12,7 @@ export default async function AdminFinancePage() {
   const feeStructures = await prisma.feeStructure.findMany();
 
   const allInvoicesRaw = await prisma.feeInvoice.findMany({ 
-    include: { payments: true, learner: true },
+    include: { payments: true, learner: true, academicYear: true },
     orderBy: { createdAt: "desc" }
   });
   

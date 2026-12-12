@@ -99,7 +99,21 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
   };
 
   try {
-    await prisma.learnerProfile.create({ data });
+    await prisma.$transaction(async (tx) => {
+      const learner = await tx.learnerProfile.create({ data });
+      const currentYear = await tx.academicYear.findFirst({ where: { isCurrent: true }, select: { id: true } });
+      if (currentYear) {
+        await tx.enrollment.create({
+          data: {
+            learnerId: learner.id,
+            academicYearId: currentYear.id,
+            classLevel,
+            stream: data.stream || null,
+            status: data.status,
+          },
+        });
+      }
+    });
     await logAction(admin.id, "ADMIT_LEARNER", `Admitted ${firstName} ${lastName} (${admissionNo})`);
   } catch (error: any) {
     if (error.code === 'P2002') {

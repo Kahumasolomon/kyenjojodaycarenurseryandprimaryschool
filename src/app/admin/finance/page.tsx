@@ -22,7 +22,7 @@ export default async function AdminFinancePage() {
   });
 
   const allPayments = await prisma.feePayment.findMany({
-    include: { invoice: { include: { learner: true } } },
+    include: { invoice: { include: { learner: true, academicYear: true } } },
     orderBy: { createdAt: "desc" }
   });
 

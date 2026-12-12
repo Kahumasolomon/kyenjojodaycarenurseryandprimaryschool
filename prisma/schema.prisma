@@ -286,6 +286,7 @@ model FeeInvoice {
   payments       FeePayment[]
 
   @@index([learnerId])
+  @@unique([learnerId, academicYearId, term])
 }
 
 model FeePayment {

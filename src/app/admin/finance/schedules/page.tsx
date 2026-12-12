@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
-import { saveTermScheduleAction } from "./actions";
+import { saveTermScheduleAction, initializeCurrentYearEnrollmentsAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +46,21 @@ export default async function TermInvoiceSchedulesPage() {
           <div className="sm:col-span-3">
             <button type="submit" className="rounded bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">Save schedule</button>
           </div>
+        </form>
+      </section>
+
+      <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
+        <h2 className="font-bold text-amber-900">Existing learner enrollment setup</h2>
+        <p className="mt-1 text-sm text-amber-800">Older learner records may not yet have a year-specific enrollment. This one-time action adds missing enrollments for active learners in the year marked as current, using each learner's current class. Existing enrollments are left unchanged.</p>
+        <form action={initializeCurrentYearEnrollmentsAction} className="mt-3 flex flex-wrap items-end gap-3">
+          <label className="text-sm font-semibold text-amber-900">
+            Current academic year
+            <select name="academicYearId" required className="mt-1 block min-w-56 rounded border border-amber-300 bg-white p-2.5 font-normal">
+              <option value="">Select current year</option>
+              {years.filter((year) => year.isCurrent).map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}
+            </select>
+          </label>
+          <button type="submit" className="rounded bg-amber-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-800">Initialize missing enrollments</button>
         </form>
       </section>
 

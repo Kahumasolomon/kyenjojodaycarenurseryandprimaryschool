@@ -40,7 +40,10 @@ export default function FinanceClient({
   const [invState, invAction] = useFormState(createAdminInvoiceAction, { error: null, success: false });
   const [payState, payAction] = useFormState(recordAdminPaymentAction, { error: null, success: false });
 
+  const currentAcademicYearId = years.find((year) => year.isCurrent)?.id || "";
   const [invoiceLearnerId, setInvoiceLearnerId] = useState("");
+  const [invoiceTerm, setInvoiceTerm] = useState("");
+  const [invoiceYearId, setInvoiceYearId] = useState(currentAcademicYearId);
   const [suggestedAmount, setSuggestedAmount] = useState("");
   const [selectedLearnerId, setSelectedLearnerId] = useState("");
   const [learnerInvoices, setLearnerInvoices] = useState<any[]>([]);
@@ -48,19 +51,29 @@ export default function FinanceClient({
 
   const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 
+  const refreshSuggestedAmount = (learnerId: string, term: string, yearId: string) => {
+    const learner = learners.find((item) => item.id === learnerId);
+    if (!learner || !term.trim() || !yearId) {
+      setSuggestedAmount("");
+      return;
+    }
+    const boarding = learner.boardingStatus || "DAY";
+    const matchingFees = feeStructures.filter((fee) =>
+      fee.classLevel === learner.classLevel &&
+      fee.term.trim().toLowerCase() === term.trim().toLowerCase() &&
+      (fee.academicYearId === yearId || fee.academicYearId === null)
+    );
+    const fee =
+      matchingFees.find((item) => item.academicYearId === yearId && item.boardingStatus === boarding) ??
+      matchingFees.find((item) => item.academicYearId === null && item.boardingStatus === boarding) ??
+      matchingFees.find((item) => item.academicYearId === yearId && item.boardingStatus === "ALL") ??
+      matchingFees.find((item) => item.academicYearId === null && item.boardingStatus === "ALL");
+    setSuggestedAmount(fee ? fee.amount.toString() : "");
+  };
+
   const handleSelectLearnerForInvoice = (id: string) => {
     setInvoiceLearnerId(id);
-    const learner = learners.find(l => l.id === id);
-    if (learner) {
-      const learnerBoarding = learner.boardingStatus || "DAY";
-      const fee = feeStructures.find(f =>
-        f.classLevel === learner.classLevel && f.boardingStatus === learnerBoarding
-      ) ?? feeStructures.find(f =>
-        f.classLevel === learner.classLevel && f.boardingStatus === "ALL"
-      );
-      if (fee) setSuggestedAmount(fee.amount.toString());
-      else setSuggestedAmount("");
-    }
+    refreshSuggestedAmount(id, invoiceTerm, invoiceYearId);
   };
 
   const handleSelectLearnerForPay = (id: string) => {
@@ -79,7 +92,7 @@ export default function FinanceClient({
   const closeModals = () => {
     setShowInvoiceModal(false);
     setShowPayModal(false);
-    setInvoiceLearnerId(""); setSelectedLearnerId(""); setSuggestedAmount(""); setLearnerInvoices([]); setPreSelectedInvoiceId("");
+    setInvoiceLearnerId(""); setInvoiceTerm(""); setInvoiceYearId(currentAcademicYearId); setSelectedLearnerId(""); setSuggestedAmount(""); setLearnerInvoices([]); setPreSelectedInvoiceId("");
   };
 
   const filteredInvoices = useMemo(() => {
@@ -385,7 +398,7 @@ export default function FinanceClient({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-gray-600 mb-1">Term</label>
-                    <input name="term" placeholder="e.g. Term 1" required className="w-full rounded border p-3 text-sm" />
+                    <input name="term" value={invoiceTerm} onChange={(event) => { const nextTerm = event.target.value; setInvoiceTerm(nextTerm); refreshSuggestedAmount(invoiceLearnerId, nextTerm, invoiceYearId); }} placeholder="e.g. Term 1" required className="w-full rounded border p-3 text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-gray-600 mb-1">Amount (UGX)</label>
@@ -394,7 +407,7 @@ export default function FinanceClient({
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Year</label>
-                  <select name="yearId" required defaultValue={years.find((year) => year.isCurrent)?.id || ""} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
+                  <select name="yearId" required value={invoiceYearId} onChange={(event) => { const nextYearId = event.target.value; setInvoiceYearId(nextYearId); refreshSuggestedAmount(invoiceLearnerId, invoiceTerm, nextYearId); }} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
                     <option value="">-- Select Academic Year --</option>
                     {years.map(y => <option key={y.id} value={y.id}>{y.name}</option>)}
                   </select>

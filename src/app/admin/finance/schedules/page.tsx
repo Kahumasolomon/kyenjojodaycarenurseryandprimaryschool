@@ -1,0 +1,75 @@
+import Link from "next/link";
+import { prisma } from "@/lib/db";
+import { requireAdmin } from "@/lib/session";
+import { saveTermScheduleAction } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+export default async function TermInvoiceSchedulesPage() {
+  await requireAdmin();
+  const [years, schedules] = await Promise.all([
+    prisma.academicYear.findMany({ orderBy: { name: "desc" } }),
+    prisma.termInvoiceSchedule.findMany({
+      include: { academicYear: { select: { name: true } } },
+      orderBy: [{ invoiceDate: "asc" }, { term: "asc" }],
+    }),
+  ]);
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Term Invoice Schedule</h1>
+          <p className="mt-1 text-sm text-gray-600">Set the date when full-term invoices should be generated automatically.</p>
+        </div>
+        <Link href="/admin/finance" className="rounded border px-3 py-2 text-sm font-semibold">Back to Finance</Link>
+      </div>
+
+      <section className="rounded-xl border bg-white p-5 shadow-sm">
+        <h2 className="mb-4 text-lg font-bold">Add or update a term date</h2>
+        <form action={saveTermScheduleAction} className="grid gap-4 sm:grid-cols-3">
+          <label className="text-sm font-semibold text-gray-700">
+            Academic year
+            <select name="academicYearId" required className="mt-1 w-full rounded border p-2.5 font-normal">
+              <option value="">Select year</option>
+              {years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-semibold text-gray-700">
+            Term
+            <input name="term" required placeholder="Term 1" className="mt-1 w-full rounded border p-2.5 font-normal" />
+          </label>
+          <label className="text-sm font-semibold text-gray-700">
+            Invoice generation date
+            <input name="invoiceDate" type="date" required className="mt-1 w-full rounded border p-2.5 font-normal" />
+          </label>
+          <div className="sm:col-span-3">
+            <button type="submit" className="rounded bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">Save schedule</button>
+          </div>
+        </form>
+      </section>
+
+      <section className="overflow-hidden rounded-xl border bg-white shadow-sm">
+        <div className="border-b px-5 py-4"><h2 className="font-bold">Configured term dates</h2></div>
+        {schedules.length === 0 ? (
+          <p className="p-5 text-sm text-gray-600">No term dates configured yet. Automatic invoicing will not run until a date is added.</p>
+        ) : (
+          <div className="divide-y">
+            {schedules.map((schedule) => (
+              <div key={schedule.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div>
+                  <p className="font-semibold">{schedule.academicYear.name} · {schedule.term}</p>
+                  <p className="text-sm text-gray-600">Due: {schedule.invoiceDate.toLocaleDateString("en-UG", { timeZone: "Africa/Kampala" })}</p>
+                </div>
+                <span className={`rounded-full px-3 py-1 text-xs font-bold ${schedule.generatedAt ? "bg-green-100 text-green-700" : schedule.enabled ? "bg-amber-100 text-amber-700" : "bg-gray-100 text-gray-600"}`}>
+                  {schedule.generatedAt ? "Generated" : schedule.enabled ? "Pending" : "Disabled"}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+      <p className="text-xs text-gray-500">The scheduler checks dates daily using East Africa Time (Africa/Kampala). A term is generated once; updating its date resets its generated status.</p>
+    </main>
+  );
+}

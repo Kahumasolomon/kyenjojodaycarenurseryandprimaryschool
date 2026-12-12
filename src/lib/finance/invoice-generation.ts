@@ -4,11 +4,12 @@ export async function generateTermInvoices(input: {
   academicYearId: string;
   term: string;
   source: "ADMIN" | "SCHEDULED";
+  classLevel?: string;
 }) {
-  const { academicYearId, term, source } = input;
+  const { academicYearId, term, source, classLevel } = input;
   return prisma.$transaction(async (tx) => {
     const enrollments = await tx.enrollment.findMany({
-      where: { academicYearId, status: "ACTIVE", learner: { status: "ACTIVE" } },
+      where: { academicYearId, status: "ACTIVE", learner: { status: "ACTIVE" }, ...(classLevel ? { classLevel } : {}) },
       include: { learner: { select: { id: true, boardingStatus: true } } },
     });
     const learnerIds = enrollments.map((enrollment) => enrollment.learnerId);

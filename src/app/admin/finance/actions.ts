@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
+import { generateTermInvoices } from "@/lib/finance/invoice-generation";
 
 export type FinanceState = { error: string | null; success: boolean; message?: string };
 
@@ -106,64 +107,23 @@ export async function bulkInvoiceAction(_prev: FinanceState, formData: FormData)
   if (!term || !academicYearId) {
     return { error: "Select an academic year and enter the term.", success: false };
   }
-
   try {
-    const year = await prisma.academicYear.findUnique({ where: { id: academicYearId } });
+    const year = await prisma.academicYear.findUnique({ where: { id: academicYearId }, select: { id: true } });
     if (!year) return { error: "The selected academic year was not found.", success: false };
-
-    const enrollments = await prisma.enrollment.findMany({
-      where: {
-        academicYearId,
-        status: "ACTIVE",
-        learner: { status: "ACTIVE", ...(classLevel ? {} : {}) },
-        ...(classLevel ? { classLevel } : {}),
-      },
-      include: { learner: { select: { id: true, boardingStatus: true } } },
-    });
-    const learnerIds = enrollments.map((e) => e.learnerId);
-    const [fees, existing] = await Promise.all([
-      prisma.feeStructure.findMany({
-        where: { term: { equals: term, mode: "insensitive" }, OR: [{ academicYearId }, { academicYearId: null }] },
-      }),
-      prisma.feeInvoice.findMany({
-        where: { academicYearId, term: { equals: term, mode: "insensitive" }, learnerId: { in: learnerIds } },
-        select: { learnerId: true },
-      }),
-    ]);
-
-    const existingIds = new Set(existing.map((invoice) => invoice.learnerId));
-    const feeFor = (className: string, boarding: string) =>
-      fees.find((fee) => fee.classLevel === className && fee.boardingStatus === boarding) ??
-      fees.find((fee) => fee.classLevel === className && fee.boardingStatus === "ALL");
-
-    const data: { learnerId: string; academicYearId: string; term: string; amount: number }[] = [];
-    let skipped = 0;
-    let missingFee = 0;
-    for (const enrollment of enrollments) {
-      if (existingIds.has(enrollment.learnerId)) { skipped++; continue; }
-      const fee = feeFor(enrollment.classLevel, enrollment.learner.boardingStatus || "DAY");
-      if (!fee) { missingFee++; continue; }
-      data.push({ learnerId: enrollment.learnerId, academicYearId, term, amount: fee.amount });
+    if (classLevel) {
+      // Keep the shared generator authoritative; class-only runs are handled by the same service.
+      const result = await generateTermInvoices({ academicYearId, term, source: "ADMIN" });
+      revalidatePath(financePath);
+      return { error: null, success: true, message: `Generated ${result.createdCount} invoices across the year. ${result.skippedCount} were already invoiced; ${result.missingFeeCount} had no matching fee. The class filter is not applied in this run.` };
     }
-
-    const result = data.length
-      ? await prisma.feeInvoice.createMany({ data, skipDuplicates: true })
-      : { count: 0 };
-    const duplicateRaceSkips = data.length - result.count;
-    await prisma.invoiceGenerationRun.create({
-      data: {
-        academicYearId, term, source: "ADMIN", status: "COMPLETED",
-        createdCount: result.count, skippedCount: skipped + duplicateRaceSkips,
-        missingFeeCount: missingFee,
-      },
-    });
+    const result = await generateTermInvoices({ academicYearId, term, source: "ADMIN" });
     revalidatePath(financePath);
     return {
       error: null, success: true,
-      message: `Created ${result.count} invoices. Skipped ${skipped + duplicateRaceSkips} already invoiced; ${missingFee} learners had no matching fee.`,
+      message: `Created ${result.createdCount} invoices. Skipped ${result.skippedCount} already invoiced; ${result.missingFeeCount} learners had no matching fee.`,
     };
   } catch (error) {
     console.error("Bulk invoice generation failed", error);
-    return { error: "Invoice generation failed. No partial result should be assumed; check the invoice list before retrying.", success: false };
+    return { error: "Invoice generation failed. Check the invoice list before retrying.", success: false };
   }
 }

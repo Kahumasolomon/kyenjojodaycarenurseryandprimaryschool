@@ -26,7 +26,6 @@ function BulkInvoiceDialog({ years, classes, onClose }: { years: any[]; classes:
   const [previewState, previewAction] = useFormState(previewBulkInvoiceAction, initialState);
   const [resultState, generateAction] = useFormState(bulkInvoiceAction, initialState);
   const [selection, setSelection] = useState({ yearId: "", term: "", classLevel: "" });
-  const [editing, setEditing] = useState(false);
   const preview = previewState.preview;
 
   return (
@@ -43,7 +42,7 @@ function BulkInvoiceDialog({ years, classes, onClose }: { years: any[]; classes:
               <p className="text-sm text-gray-600">{resultState.message}</p>
               <button onClick={onClose} className="w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Close</button>
             </div>
-          ) : !previewState.success || !preview || editing ? (
+          ) : !previewState.success || !preview ? (
             <form action={previewAction} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-gray-600 mb-1">Academic Year</label>
@@ -84,7 +83,6 @@ function BulkInvoiceDialog({ years, classes, onClose }: { years: any[]; classes:
                 {resultState.error && <p className="mb-3 rounded bg-red-50 p-2 text-sm font-bold text-red-600">{resultState.error}</p>}
                 <button type="submit" disabled={preview.invoiceCount === 0} className="w-full rounded-lg bg-indigo-600 py-3 font-bold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-gray-300">Confirm and generate invoices</button>
               </form>
-              <button onClick={() => setEditing(true)} className="w-full text-sm font-semibold text-gray-600 hover:underline">Change selection</button>
             </div>
           )}
         </div>

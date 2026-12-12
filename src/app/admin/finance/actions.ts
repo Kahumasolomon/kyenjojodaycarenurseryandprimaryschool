@@ -4,86 +4,79 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 
-export type FinanceState = { error: string | null; success: boolean };
+export type FinanceState = { error: string | null; success: boolean; message?: string };
 
-export async function createAdminInvoiceAction(_prev: FinanceState, formData: FormData): Promise<FinanceState> {
+// ... (keep your existing createAdminInvoiceAction, recordAdminPaymentAction, deletePaymentAction, deleteInvoiceAction)
+
+export async function bulkInvoiceAction(_prev: FinanceState, formData: FormData): Promise<FinanceState> {
   await requireAdmin();
-
-  const learnerId = String(formData.get("learnerId") || "");
+  
   const term = String(formData.get("term") || "").trim();
-  const amount = parseInt(String(formData.get("amount") || "0"), 10);
   const yearId = String(formData.get("yearId") || "");
+  const classLevel = String(formData.get("classLevel") || "");
 
-  if (!learnerId || !term || isNaN(amount) || amount <= 0) {
-    return { error: "Please fill all fields with a valid amount.", success: false };
-  }
-
-  try {
-    const existing = await prisma.feeInvoice.findFirst({
-      where: { learnerId, term: { equals: term, mode: "insensitive" }, academicYearId: yearId || null }
-    });
-
-    if (existing) {
-      return { error: `An invoice for "${term}" already exists for this learner.`, success: false };
-    }
-
-    await prisma.feeInvoice.create({ data: { learnerId, term, amount, academicYearId: yearId || null } });
-    revalidatePath("/admin/finance");
-    return { error: null, success: true };
-  } catch (error) {
-    return { error: "Failed to create invoice.", success: false };
-  }
-}
-
-export async function recordAdminPaymentAction(_prev: FinanceState, formData: FormData): Promise<FinanceState> {
-  await requireAdmin();
-
-  const invoiceId = String(formData.get("invoiceId") || "");
-  const amount = parseInt(String(formData.get("amount") || "0"), 10);
-  const method = String(formData.get("method") || "CASH");
-  const reference = String(formData.get("reference") || "").trim();
-
-  if (!invoiceId || isNaN(amount) || amount <= 0) {
-    return { error: "Please enter a valid amount.", success: false };
-  }
+  if (!term) return { error: "Term is required.", success: false };
 
   try {
-    const invoice = await prisma.feeInvoice.findUnique({
-      where: { id: invoiceId },
-      include: { payments: true }
+    // 1. Fetch active learners
+    const learners = await prisma.learnerProfile.findMany({
+      where: {
+        status: "ACTIVE",
+        ...(classLevel ? { classLevel } : {})
+      }
     });
 
-    if (!invoice) return { error: "Invoice not found.", success: false };
+    // 2. Fetch fee structures for this term/year
+    const fees = await prisma.feeStructure.findMany({
+      where: { term: { equals: term, mode: "insensitive" }, academicYearId: yearId || null }
+    });
 
-    const totalPaid = invoice.payments.reduce((sum, p) => sum + p.amount, 0);
-    const balance = invoice.amount - totalPaid;
+    let createdCount = 0;
+    let skippedCount = 0;
 
-    if (amount > balance) {
-      return { error: `Payment exceeds remaining balance of ${balance.toLocaleString()} UGX.`, success: false };
+    // 3. Generate invoices
+    for (const learner of learners) {
+      const boarding = learner.boardingStatus || "DAY";
+      
+      // Find matching fee (exact boarding match OR "ALL" status)
+      const fee = fees.find(f => 
+        f.classLevel === learner.classLevel && 
+        (f.boardingStatus === boarding || f.boardingStatus === "ALL")
+      );
+
+      if (!fee) {
+        skippedCount++;
+        continue;
+      }
+
+      // Prevent duplicates
+      const existing = await prisma.feeInvoice.findFirst({
+        where: { learnerId: learner.id, term: { equals: term, mode: "insensitive" }, academicYearId: yearId || null }
+      });
+
+      if (existing) {
+        skippedCount++;
+        continue;
+      }
+
+      await prisma.feeInvoice.create({
+        data: {
+          learnerId: learner.id,
+          term,
+          amount: fee.amount,
+          academicYearId: yearId || null
+        }
+      });
+      createdCount++;
     }
 
-    await prisma.feePayment.create({ data: { invoiceId, amount, method, reference: reference || null } });
     revalidatePath("/admin/finance");
-    return { error: null, success: true };
+    return { 
+      error: null, 
+      success: true, 
+      message: `Successfully created ${createdCount} invoices. Skipped ${skippedCount} (already invoiced or no fee set).` 
+    };
   } catch (error) {
-    return { error: "Failed to record payment.", success: false };
+    return { error: "Failed to generate bulk invoices.", success: false };
   }
-}
-
-export async function deletePaymentAction(formData: FormData) {
-  await requireAdmin();
-  const id = String(formData.get("id") || "");
-  if (id) {
-    await prisma.feePayment.delete({ where: { id } }).catch(() => {});
-  }
-  revalidatePath("/admin/finance");
-}
-
-export async function deleteInvoiceAction(formData: FormData) {
-  await requireAdmin();
-  const id = String(formData.get("id") || "");
-  if (id) {
-    await prisma.feeInvoice.delete({ where: { id } }).catch(() => {});
-  }
-  revalidatePath("/admin/finance");
 }

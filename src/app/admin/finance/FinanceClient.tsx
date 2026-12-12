@@ -9,6 +9,7 @@ import ConfirmationModal from "@/components/admin/ConfirmationModal";
 import ReceiptModal from "@/components/admin/ReceiptModal";
 import InvoiceModal from "@/components/admin/InvoiceModal";
 import PrintListModal from "@/components/admin/PrintListModal";
+import BulkInvoiceModal from "@/components/admin/BulkInvoiceModal"; // IMPORTED
 import { 
   createAdminInvoiceAction, 
   recordAdminPaymentAction, 
@@ -138,6 +139,10 @@ export default function FinanceClient({
           <Link href="/admin/finance/settings" className="rounded-md border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition">
             Settings
           </Link>
+          
+          {/* BULK INVOICE BUTTON */}
+          <BulkInvoiceModal years={years} classes={classes} />
+
           <button onClick={() => setShowPayModal(true)} className="rounded-md bg-primary px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-primary-dark shadow-sm transition">
             + Payment
           </button>
@@ -358,6 +363,7 @@ export default function FinanceClient({
         />
       )}
 
+      {/* CREATE INVOICE MODAL */}
       {showInvoiceModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
@@ -398,6 +404,7 @@ export default function FinanceClient({
         </div>
       )}
 
+      {/* RECORD PAYMENT MODAL */}
       {showPayModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
@@ -448,6 +455,7 @@ export default function FinanceClient({
         </div>
       )}
 
+      {/* LEARNER FINANCIAL HISTORY MODAL */}
       {selectedHistoryLearner && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
@@ -498,6 +506,7 @@ export default function FinanceClient({
           </div>
         </div>
       )}
+
     </div>
   );
 }

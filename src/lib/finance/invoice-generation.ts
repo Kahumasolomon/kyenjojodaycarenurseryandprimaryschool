@@ -61,3 +61,45 @@ export async function generateTermInvoices(input: {
     return { createdCount: inserted.count, skippedCount, missingFeeCount, eligibleCount: enrollments.length };
   });
 }
+
+export async function previewTermInvoices(input: {
+  academicYearId: string;
+  term: string;
+  classLevel?: string;
+}) {
+  const { academicYearId, term, classLevel } = input;
+  const enrollments = await prisma.enrollment.findMany({
+    where: { academicYearId, status: "ACTIVE", learner: { status: "ACTIVE" }, ...(classLevel ? { classLevel } : {}) },
+    include: { learner: { select: { id: true, boardingStatus: true } } },
+  });
+  const learnerIds = enrollments.map((enrollment) => enrollment.learnerId);
+  const [fees, existing] = await Promise.all([
+    prisma.feeStructure.findMany({
+      where: { term: { equals: term, mode: "insensitive" }, OR: [{ academicYearId }, { academicYearId: null }] },
+    }),
+    learnerIds.length
+      ? prisma.feeInvoice.findMany({
+          where: { academicYearId, term: { equals: term, mode: "insensitive" }, learnerId: { in: learnerIds } },
+          select: { learnerId: true },
+        })
+      : Promise.resolve([]),
+  ]);
+  const existingIds = new Set(existing.map((invoice) => invoice.learnerId));
+  const findFee = (className: string, boarding: string) =>
+    fees.find((fee) => fee.classLevel === className && fee.boardingStatus === boarding && fee.academicYearId === academicYearId) ??
+    fees.find((fee) => fee.classLevel === className && fee.boardingStatus === boarding && fee.academicYearId === null) ??
+    fees.find((fee) => fee.classLevel === className && fee.boardingStatus === "ALL" && fee.academicYearId === academicYearId) ??
+    fees.find((fee) => fee.classLevel === className && fee.boardingStatus === "ALL" && fee.academicYearId === null);
+  let alreadyInvoiced = 0;
+  let missingFeeCount = 0;
+  let invoiceCount = 0;
+  let totalAmount = 0;
+  for (const enrollment of enrollments) {
+    if (existingIds.has(enrollment.learnerId)) { alreadyInvoiced++; continue; }
+    const fee = findFee(enrollment.classLevel, enrollment.learner.boardingStatus || "DAY");
+    if (!fee) { missingFeeCount++; continue; }
+    invoiceCount++;
+    totalAmount += fee.amount;
+  }
+  return { eligibleCount: enrollments.length, invoiceCount, alreadyInvoiced, missingFeeCount, totalAmount };
+}

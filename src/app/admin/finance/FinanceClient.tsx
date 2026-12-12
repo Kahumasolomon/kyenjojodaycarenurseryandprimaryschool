@@ -390,7 +390,7 @@ export default function FinanceClient({
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Year</label>
-                  <select name="yearId" className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
+                  <select name="yearId" required className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
                     <option value="">-- Current Year --</option>
                     {years.map(y => <option key={y.id} value={y.id}>{y.name}</option>)}
                   </select>

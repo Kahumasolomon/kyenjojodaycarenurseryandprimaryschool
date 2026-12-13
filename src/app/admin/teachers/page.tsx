@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
-import { deleteTeacherAction } from "./actions";
+import DeleteTeacherButton from "@/components/admin/DeleteTeacherButton";
 
 export default async function TeachersListPage() {
   await requireAdmin();
@@ -44,10 +44,7 @@ export default async function TeachersListPage() {
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center justify-end gap-3 whitespace-nowrap">
                       <Link href={`/admin/teachers/${t.id}/edit`} className="text-xs text-primary underline">Edit</Link>
-                      <form action={deleteTeacherAction}>
-                        <input type="hidden" name="id" value={t.id} />
-                        <button type="submit" className="text-xs text-red-600 underline">Delete</button>
-                      </form>
+                      <DeleteTeacherButton teacherId={t.id} teacherName={t.name} />
                     </div>
                   </td>
                 </tr>

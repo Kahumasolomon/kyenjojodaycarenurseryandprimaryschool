@@ -148,9 +148,10 @@ export default async function TeacherDashboard() {
   const performance = Array.from(performanceGroups.values()).sort((a, b) =>
     a.classLevel.localeCompare(b.classLevel) || a.subjectName.localeCompare(b.subjectName)
   );
-  const [homeworkCount, materialCount] = await Promise.all([
+  const [homeworkCount, materialCount, timetable] = await Promise.all([
     prisma.homework.count({ where: { teacherId: teacher.id } }),
     prisma.learningMaterial.count({ where: { teacherId: teacher.id } }),
+    prisma.timetable.findMany({ where: { teacher: user.name }, orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }], take: 30 }),
   ]);
   const assignedSubjectCount = new Set(subjectScopes.map((item) => item.subjectId)).size;
   const assignedClassCount = new Set(subjectScopes.map((item) => item.classLevel)).size;
@@ -232,6 +233,33 @@ export default async function TeacherDashboard() {
                 </article>
               );
             })}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 sm:text-xl">My teaching timetable</h2>
+          <p className="mt-1 text-sm text-slate-500">Lessons assigned to your teacher name in the school timetable.</p>
+        </div>
+        {timetable.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-500">
+            No timetable lessons are linked to your account name yet. Ask the Admin to check that your name matches the teacher name entered in the timetable.
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="divide-y divide-slate-100">
+              {timetable.map((lesson) => (
+                <div key={lesson.id} className="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[1fr_1fr_auto] sm:px-5">
+                  <div>
+                    <p className="font-semibold text-slate-900">{lesson.subject}</p>
+                    <p className="text-xs text-slate-500">{lesson.classLevel}</p>
+                  </div>
+                  <p className="text-sm text-slate-600 sm:text-left">{lesson.dayOfWeek}</p>
+                  <p className="text-right text-xs font-semibold tabular-nums text-indigo-700 sm:text-sm">{lesson.startTime}–{lesson.endTime}</p>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </section>

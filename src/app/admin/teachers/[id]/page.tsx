@@ -36,6 +36,10 @@ export default async function TeacherOverviewPage({ params }: { params: { id: st
   if (!teacher?.teacherProfile) notFound();
 
   const profile = teacher.teacherProfile;
+  const timetable = await prisma.timetable.findMany({
+    where: { teacher: teacher.name },
+    orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
+  });
   const classSubjects = await prisma.classSubject.findMany({
     include: { subject: { select: { name: true } } },
     orderBy: [{ classLevel: "asc" }, { subject: { name: "asc" } }],
@@ -101,6 +105,15 @@ export default async function TeacherOverviewPage({ params }: { params: { id: st
             </div>
           )}
         </div>
+      </section>
+
+      <section className="rounded border bg-white p-4">
+        <h2 className="mb-3 font-semibold text-primary">Timetable / lessons taught</h2>
+        {timetable.length === 0 ? <p className="text-sm text-gray-500">No timetable lessons are currently linked to this teacher name.</p> : (
+          <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b bg-gray-50"><tr><th className="p-2">Day</th><th className="p-2">Time</th><th className="p-2">Class</th><th className="p-2">Lesson</th></tr></thead><tbody>
+            {timetable.map((item) => <tr key={item.id} className="border-b last:border-0"><td className="p-2">{item.dayOfWeek}</td><td className="p-2">{item.startTime}–{item.endTime}</td><td className="p-2">{item.classLevel}</td><td className="p-2">{item.subject}</td></tr>)}
+          </tbody></table></div>
+        )}
       </section>
 
       <section className="grid gap-5 lg:grid-cols-2">

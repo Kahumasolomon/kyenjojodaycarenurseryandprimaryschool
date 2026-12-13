@@ -4,16 +4,37 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 
+export type AssignmentActionResult =
+  | { ok: true; message: string }
+  | { ok: false; message: string };
+
 const classes = new Set([
   "Daycare", "Baby Class", "Middle Class", "Top Class",
   "P1", "P2", "P3", "P4", "P5", "P6", "P7",
 ]);
 
 function assignmentPath(userId: string) {
-  return `/admin/teachers/${encodeURIComponent(userId)}/assignments`;
+  return \`/admin/teachers/\${encodeURIComponent(userId)}/assignments\`;
 }
 
-export async function saveClassTeacherAssignment(formData: FormData) {
+function friendlyDatabaseError(error: unknown, fallback: string): string {
+  const code = typeof error === "object" && error !== null && "code" in error
+    ? String((error as { code?: unknown }).code)
+    : "";
+
+  if (code === "P2002") {
+    return "This assignment already exists or the selected class already has a class teacher. Review the current assignments and try again.";
+  }
+  if (code === "P2021" || code === "P2022") {
+    return "The teacher assignment database is not fully up to date. No change was saved. Please contact the system administrator.";
+  }
+  if (code === "P2025") {
+    return "The teacher or assignment could not be found. Refresh the page and try again.";
+  }
+  return fallback;
+}
+
+export async function saveClassTeacherAssignment(formData: FormData): Promise<AssignmentActionResult> {
   await requireAdmin();
 
   const teacherId = String(formData.get("teacherId") || "");
@@ -21,51 +42,64 @@ export async function saveClassTeacherAssignment(formData: FormData) {
   const stream = String(formData.get("stream") || "").trim();
 
   if (!teacherId || !classes.has(classLevel)) {
-    throw new Error("Choose a valid teacher and class.");
+    return { ok: false, message: "Choose a valid teacher and class." };
   }
 
-  const profile = await prisma.teacherProfile.findUnique({
-    where: { id: teacherId },
-    select: { id: true, userId: true },
-  });
-  if (!profile?.userId) throw new Error("Teacher account not found.");
+  try {
+    const profile = await prisma.teacherProfile.findUnique({
+      where: { id: teacherId },
+      select: { id: true, userId: true },
+    });
+    if (!profile?.userId) return { ok: false, message: "Teacher account not found. Refresh the page and try again." };
 
-  const classOwner = await prisma.classTeacherAssignment.findUnique({
-    where: { classLevel },
-    select: { teacherId: true },
-  });
-  if (classOwner && classOwner.teacherId !== teacherId) {
-    throw new Error(`${classLevel} already has a class teacher. Remove or reassign that responsibility before choosing this class.`);
+    const classOwner = await prisma.classTeacherAssignment.findUnique({
+      where: { classLevel },
+      select: { teacherId: true },
+    });
+    if (classOwner && classOwner.teacherId !== teacherId) {
+      return {
+        ok: false,
+        message: \`\${classLevel} already has a class teacher. Remove or reassign that responsibility before choosing this class.\`,
+      };
+    }
+
+    await prisma.classTeacherAssignment.upsert({
+      where: { teacherId },
+      create: { teacherId, classLevel, stream: stream || null },
+      update: { classLevel, stream: stream || null },
+    });
+
+    revalidatePath("/admin/teachers");
+    revalidatePath(assignmentPath(profile.userId));
+    return { ok: true, message: \`Class teacher responsibility saved for \${classLevel}.\` };
+  } catch (error) {
+    return { ok: false, message: friendlyDatabaseError(error, "The class teacher responsibility could not be saved. Please try again.") };
   }
-
-  await prisma.classTeacherAssignment.upsert({
-    where: { teacherId },
-    create: { teacherId, classLevel, stream: stream || null },
-    update: { classLevel, stream: stream || null },
-  });
-
-  revalidatePath("/admin/teachers");
-  revalidatePath(assignmentPath(profile.userId));
 }
 
-export async function removeClassTeacherAssignment(formData: FormData) {
+export async function removeClassTeacherAssignment(formData: FormData): Promise<AssignmentActionResult> {
   await requireAdmin();
 
   const teacherId = String(formData.get("teacherId") || "");
-  if (!teacherId) throw new Error("Teacher is required.");
+  if (!teacherId) return { ok: false, message: "Teacher details are missing. Refresh the page and try again." };
 
-  const profile = await prisma.teacherProfile.findUnique({
-    where: { id: teacherId },
-    select: { userId: true },
-  });
-  if (!profile?.userId) throw new Error("Teacher account not found.");
+  try {
+    const profile = await prisma.teacherProfile.findUnique({
+      where: { id: teacherId },
+      select: { userId: true },
+    });
+    if (!profile?.userId) return { ok: false, message: "Teacher account not found. Refresh the page and try again." };
 
-  await prisma.classTeacherAssignment.deleteMany({ where: { teacherId } });
-  revalidatePath("/admin/teachers");
-  revalidatePath(assignmentPath(profile.userId));
+    await prisma.classTeacherAssignment.deleteMany({ where: { teacherId } });
+    revalidatePath("/admin/teachers");
+    revalidatePath(assignmentPath(profile.userId));
+    return { ok: true, message: "Class teacher responsibility removed." };
+  } catch (error) {
+    return { ok: false, message: friendlyDatabaseError(error, "The class teacher responsibility could not be removed. Please try again.") };
+  }
 }
 
-export async function addTeacherSubjectAssignment(formData: FormData) {
+export async function addTeacherSubjectAssignment(formData: FormData): Promise<AssignmentActionResult> {
   await requireAdmin();
 
   const teacherId = String(formData.get("teacherId") || "");
@@ -74,49 +108,63 @@ export async function addTeacherSubjectAssignment(formData: FormData) {
   const stream = String(formData.get("stream") || "").trim();
 
   if (!teacherId || !subjectId || !classes.has(classLevel)) {
-    throw new Error("Choose a valid subject and class.");
+    return { ok: false, message: "Choose a valid subject and class." };
   }
 
-  const profile = await prisma.teacherProfile.findUnique({
-    where: { id: teacherId },
-    select: { userId: true },
-  });
-  if (!profile?.userId) throw new Error("Teacher account not found.");
+  try {
+    const profile = await prisma.teacherProfile.findUnique({
+      where: { id: teacherId },
+      select: { userId: true },
+    });
+    if (!profile?.userId) return { ok: false, message: "Teacher account not found. Refresh the page and try again." };
 
-  await prisma.teacherSubjectAssignment.upsert({
-    where: {
-      teacherId_subjectId_classLevel_stream: {
-        teacherId,
-        subjectId,
-        classLevel,
-        stream,
+    await prisma.teacherSubjectAssignment.upsert({
+      where: {
+        teacherId_subjectId_classLevel_stream: {
+          teacherId,
+          subjectId,
+          classLevel,
+          stream,
+        },
       },
-    },
-    create: { teacherId, subjectId, classLevel, stream },
-    update: {},
-  });
+      create: { teacherId, subjectId, classLevel, stream },
+      update: {},
+    });
 
-  revalidatePath("/admin/teachers");
-  revalidatePath(assignmentPath(profile.userId));
+    revalidatePath("/admin/teachers");
+    revalidatePath(assignmentPath(profile.userId));
+    return { ok: true, message: \`Subject assignment saved for \${classLevel}. Existing assignments were kept.\` };
+  } catch (error) {
+    return { ok: false, message: friendlyDatabaseError(error, "The subject assignment could not be saved. Please try again.") };
+  }
 }
 
-export async function removeTeacherSubjectAssignment(formData: FormData) {
+export async function removeTeacherSubjectAssignment(formData: FormData): Promise<AssignmentActionResult> {
   await requireAdmin();
 
   const teacherId = String(formData.get("teacherId") || "");
   const assignmentId = String(formData.get("assignmentId") || "");
-  if (!teacherId || !assignmentId) throw new Error("Assignment details are required.");
+  if (!teacherId || !assignmentId) {
+    return { ok: false, message: "Assignment details are missing. Refresh the page and try again." };
+  }
 
-  const profile = await prisma.teacherProfile.findUnique({
-    where: { id: teacherId },
-    select: { userId: true },
-  });
-  if (!profile?.userId) throw new Error("Teacher account not found.");
+  try {
+    const profile = await prisma.teacherProfile.findUnique({
+      where: { id: teacherId },
+      select: { userId: true },
+    });
+    if (!profile?.userId) return { ok: false, message: "Teacher account not found. Refresh the page and try again." };
 
-  await prisma.teacherSubjectAssignment.deleteMany({
-    where: { id: assignmentId, teacherId },
-  });
+    const result = await prisma.teacherSubjectAssignment.deleteMany({
+      where: { id: assignmentId, teacherId },
+    });
 
-  revalidatePath("/admin/teachers");
-  revalidatePath(assignmentPath(profile.userId));
+    revalidatePath("/admin/teachers");
+    revalidatePath(assignmentPath(profile.userId));
+    return result.count
+      ? { ok: true, message: "Subject assignment removed." }
+      : { ok: false, message: "That assignment was already removed. Refresh the page to see the latest assignments." };
+  } catch (error) {
+    return { ok: false, message: friendlyDatabaseError(error, "The subject assignment could not be removed. Please try again.") };
+  }
 }

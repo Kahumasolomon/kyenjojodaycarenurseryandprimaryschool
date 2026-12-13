@@ -22,14 +22,14 @@ export async function saveMarksAction(formData: FormData) {
   const classSubject = await prisma.classSubject.findFirst({ where: { classLevel, subjectId } });
   if (!classSubject) return;
 
-  const assigned = teacher.subjectAssignments.some((assignment) =>
-    assignment.subjectId === subjectId && assignment.classLevel === classLevel
+  const assignment = teacher.subjectAssignments.find((item) =>
+    item.subjectId === subjectId && item.classLevel === classLevel
   );
-  if (!teacher.isHeadTeacher && !assigned) return;
+  if (!teacher.isHeadTeacher && !assignment) return;
 
   const learnerIds = Array.from(new Set(formData.getAll("learnerIds").map(String)));
   const learners = await prisma.learnerProfile.findMany({
-    where: { id: { in: learnerIds }, classLevel, status: "ACTIVE" },
+    where: { id: { in: learnerIds }, classLevel, status: "ACTIVE", ...(assignment?.stream ? { stream: assignment.stream } : {}) },
     select: { id: true },
   });
   if (learners.length !== learnerIds.length) return;

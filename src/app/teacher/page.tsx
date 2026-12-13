@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import NotificationBell from "@/components/NotificationBell";
 import TeacherAttendanceClient from "./TeacherAttendanceClient";
 
 export const dynamic = "force-dynamic";

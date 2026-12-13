@@ -122,7 +122,7 @@ export async function updateTeacherAction(_prev: TeacherState, formData: FormDat
       },
     });
     revalidatePath("/admin/teachers");
-    revalidatePath(\`/admin/teachers/\${encodeURIComponent(id)}/assignments\`);
+    revalidatePath(`/admin/teachers/${encodeURIComponent(id)}/assignments`);
     return { error: null, success: true, message: "Teacher account updated successfully." };
   } catch (error) {
     if (isUniqueConflict(error)) return { error: "This email address is already in use by another account.", success: false };

@@ -1,0 +1,49 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/session";
+import { prisma } from "@/lib/db";
+import SubjectAttendanceClient from "./SubjectAttendanceClient";
+
+export const dynamic = "force-dynamic";
+
+export default async function SubjectAttendancePage() {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "TEACHER") redirect("/login");
+
+  const teacher = await prisma.teacherProfile.findUnique({
+    where: { userId: user.id },
+    include: { subjectAssignments: { include: { subject: true } } },
+  });
+  if (!teacher) redirect("/login");
+
+  const assignments = teacher.isHeadTeacher
+    ? (await prisma.classSubject.findMany({ include: { subject: true }, orderBy: [{ classLevel: "asc" }, { subject: { name: "asc" } }] }))
+        .map((item) => ({ subjectId: item.subjectId, subjectName: item.subject.name, classLevel: item.classLevel, stream: "" }))
+    : teacher.subjectAssignments.map((item) => ({
+        subjectId: item.subjectId,
+        subjectName: item.subject.name,
+        classLevel: item.classLevel,
+        stream: item.stream,
+      }));
+
+  const classLevels = Array.from(new Set(assignments.map((item) => item.classLevel)));
+  const learners = classLevels.length
+    ? await prisma.learnerProfile.findMany({
+        where: { classLevel: { in: classLevels }, status: "ACTIVE" },
+        select: { id: true, firstName: true, lastName: true, admissionNo: true, qrToken: true, classLevel: true, stream: true },
+        orderBy: [{ classLevel: "asc" }, { firstName: "asc" }],
+      })
+    : [];
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-5 px-4 py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-primary">Subject Class Attendance</h1>
+          <p className="text-sm text-gray-600">Welcome, {user.name}</p>
+        </div>
+        <a href="/teacher" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold">Teacher Portal</a>
+      </div>
+      <SubjectAttendanceClient assignments={assignments} learners={learners} />
+    </main>
+  );
+}

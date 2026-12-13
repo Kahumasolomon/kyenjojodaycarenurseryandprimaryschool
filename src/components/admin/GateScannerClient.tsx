@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef } from "react";
 import { QRScanner } from "qr-lens";
 import { scanGateAction, type GateState } from "@/app/admin/gate/actions";
 

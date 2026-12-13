@@ -15,6 +15,7 @@ export async function scanGateAction(_prev: GateState, formData: FormData): Prom
   const collectorName = String(formData.get("collectorName") || "").trim();
   const vehiclePlate = String(formData.get("vehiclePlate") || "").trim();
 
+  if (!["ARRIVAL", "DEPARTURE"].includes(type)) return { error: "Invalid gate action.", success: false, message: null };
   if (!tokenOrAdm) return { error: "Please enter a code.", success: false, message: null };
 
   const learner = await prisma.learnerProfile.findFirst({

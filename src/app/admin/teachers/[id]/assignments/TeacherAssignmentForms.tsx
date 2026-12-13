@@ -122,11 +122,14 @@ export default function TeacherAssignmentForms({
                 {classTeacher.stream ? `Stream: ${classTeacher.stream}` : "All streams"}
               </p>
             </div>
-            <form action={(formData) => runClassAction(
-              formData,
-              removeClassTeacherAssignment,
-              "Class teacher responsibility removed successfully.",
-            )}>
+            <form onSubmit={(event) => {
+              event.preventDefault();
+              void runClassAction(
+                new FormData(event.currentTarget),
+                removeClassTeacherAssignment,
+                "Class teacher responsibility removed successfully.",
+              );
+            }}>
               <input type="hidden" name="teacherId" value={teacherId} />
               <button className="text-sm font-medium text-red-700 underline" type="submit" disabled={classBusy}>
                 Remove class responsibility
@@ -138,7 +141,9 @@ export default function TeacherAssignmentForms({
         )}
 
         <form
-          action={(formData) => {
+          onSubmit={(event) => {
+            event.preventDefault();
+            const formData = new FormData(event.currentTarget);
             const nextClass = String(formData.get("classLevel") || "");
             const nextStream = String(formData.get("stream") || "").trim();
             const currentStream = classTeacher?.stream || "";
@@ -204,11 +209,14 @@ export default function TeacherAssignmentForms({
                     {assignment.classLevel}{assignment.stream ? ` · ${assignment.stream}` : " · All streams"}
                   </p>
                 </div>
-                <form action={(formData) => runSubjectAction(
-                  formData,
-                  removeTeacherSubjectAssignment,
-                  "Subject assignment removed successfully.",
-                )}>
+                <form onSubmit={(event) => {
+                  event.preventDefault();
+                  void runSubjectAction(
+                    new FormData(event.currentTarget),
+                    removeTeacherSubjectAssignment,
+                    "Subject assignment removed successfully.",
+                  );
+                }}>
                   <input type="hidden" name="teacherId" value={teacherId} />
                   <input type="hidden" name="assignmentId" value={assignment.id} />
                   <button className="text-sm font-medium text-red-700 underline" type="submit" disabled={subjectBusy}>
@@ -225,7 +233,9 @@ export default function TeacherAssignmentForms({
         )}
 
         <form
-          action={(formData) => {
+          onSubmit={(event) => {
+            event.preventDefault();
+            const formData = new FormData(event.currentTarget);
             const nextClass = String(formData.get("classLevel") || "");
             const nextSubjectId = String(formData.get("subjectId") || "");
             const nextStream = String(formData.get("stream") || "").trim();

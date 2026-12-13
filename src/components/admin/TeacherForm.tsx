@@ -13,6 +13,7 @@ type Props = {
     email: string;
     assignedClass: string;
     assignedStream: string;
+    isHeadTeacher: boolean;
   };
 };
 
@@ -44,8 +45,8 @@ export default function TeacherForm({ action, initial }: Props) {
           <input name="password" type="text" required={!initial?.id} minLength={8} className="mt-1 w-full rounded border border-gray-300 px-3 py-2" />
         </div>
         <div>
-          <label className="block text-sm font-medium">Assigned Class</label>
-          <select name="assignedClass" defaultValue={initial?.assignedClass || ""} required className="mt-1 w-full rounded border border-gray-300 px-3 py-2">
+          <label className="block text-sm font-medium">Assigned Class (Optional)</label>
+          <select name="assignedClass" defaultValue={initial?.assignedClass || ""} className="mt-1 w-full rounded border border-gray-300 px-3 py-2">
             <option value="">Select Class...</option>
             <option value="Daycare">Daycare</option>
             <option value="Baby Class">Baby Class</option>
@@ -59,6 +60,10 @@ export default function TeacherForm({ action, initial }: Props) {
             <option value="P6">P6</option>
             <option value="P7">P7</option>
           </select>
+        </div>
+        <div className="sm:col-span-2 flex items-center gap-2 rounded border p-3">
+          <input type="checkbox" name="isHeadTeacher" value="true" defaultChecked={initial?.isHeadTeacher || false} />
+          <label className="text-sm font-medium">Head Teacher — school-wide oversight and gate access</label>
         </div>
         <div>
           <label className="block text-sm font-medium">Assigned Stream (Optional)</label>

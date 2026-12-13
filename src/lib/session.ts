@@ -77,3 +77,18 @@ export async function requireAdmin() {
   if (!user || user.role !== "ADMIN") redirect("/admin/login");
   return user;
 }
+
+export async function requireGateAccess() {
+  const user = await getCurrentUser();
+  if (user?.role === "ADMIN") return user;
+
+  if (user?.role === "TEACHER") {
+    const profile = await prisma.teacherProfile.findUnique({
+      where: { userId: user.id },
+      select: { isHeadTeacher: true },
+    });
+    if (profile?.isHeadTeacher) return user;
+  }
+
+  redirect("/login");
+}

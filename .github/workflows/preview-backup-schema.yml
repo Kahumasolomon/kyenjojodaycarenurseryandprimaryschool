@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 10
     env:
       DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+
     steps:
       - name: Check out selected branch
         uses: actions/checkout@v4
@@ -24,15 +25,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
+
+      - name: Enable pnpm
+        run: corepack enable
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Generate SQL preview only
         run: |
           test -n "$DATABASE_URL"
-          npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --script > backup-schema-review.sql
+          pnpm exec prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --script > backup-schema-review.sql
           test -s backup-schema-review.sql
 
       - name: Save SQL preview as downloadable artifact

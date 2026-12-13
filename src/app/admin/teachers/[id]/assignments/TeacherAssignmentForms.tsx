@@ -7,6 +7,7 @@ import {
   removeClassTeacherAssignment,
   removeTeacherSubjectAssignment,
   saveClassTeacherAssignment,
+  type AssignmentActionResult,
 } from "./actions";
 
 type SubjectOption = { id: string; name: string };
@@ -155,14 +156,18 @@ export default function TeacherAssignmentForms({
 
   async function runClassAction(
     formData: FormData,
-    action: (data: FormData) => Promise<void>,
+    action: (data: FormData) => Promise<AssignmentActionResult>,
     successMessage: string,
   ) {
     setClassBusy(true);
     setClassFeedback(null);
     try {
-      await action(formData);
-      setClassFeedback({ kind: "success", text: successMessage });
+      const result = await action(formData);
+      if (!result.ok) {
+        setClassFeedback({ kind: "error", text: result.message });
+        return;
+      }
+      setClassFeedback({ kind: "success", text: successMessage || result.message });
       setConfirmation(null);
       router.refresh();
     } catch (error) {
@@ -184,8 +189,12 @@ export default function TeacherAssignmentForms({
     setSubjectBusy(true);
     setSubjectFeedback(null);
     try {
-      await action(formData);
-      setSubjectFeedback({ kind: "success", text: successMessage });
+      const result = await action(formData);
+      if (!result.ok) {
+        setSubjectFeedback({ kind: "error", text: result.message });
+        return;
+      }
+      setSubjectFeedback({ kind: "success", text: successMessage || result.message });
       setConfirmation(null);
       router.refresh();
     } catch (error) {

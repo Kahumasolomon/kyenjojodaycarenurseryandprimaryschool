@@ -10,10 +10,12 @@ type MaterialOption = { value: string; label: string };
 export default function MaterialUploadForm({
   action,
   classes,
+  subjects,
   teacherUserId,
 }: {
   action: (prev: MaterialState, formData: FormData) => Promise<MaterialState>;
   classes: MaterialOption[];
+  subjects: MaterialOption[];
   teacherUserId?: string;
 }) {
   const [state, formAction] = useFormState(action, { error: null, success: false });
@@ -38,7 +40,7 @@ export default function MaterialUploadForm({
         Subject (optional for general class notes)
         <select name="subjectId" defaultValue="" className="mt-1 w-full rounded border p-2">
           <option value="">General class material</option>
-          {classes.length > 0 && null}
+          {subjects.map((item) => <option key={item.value + item.label} value={item.value}>{item.label}</option>)}
         </select>
       </label>
       <label className="block text-sm font-medium">

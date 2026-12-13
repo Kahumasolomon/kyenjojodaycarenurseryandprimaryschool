@@ -165,6 +165,7 @@ export default function TeacherAssignmentForms({
       const result = await action(formData);
       if (!result.ok) {
         setClassFeedback({ kind: "error", text: result.message });
+        setConfirmation(null);
         return;
       }
       setClassFeedback({ kind: "success", text: successMessage || result.message });
@@ -192,6 +193,7 @@ export default function TeacherAssignmentForms({
       const result = await action(formData);
       if (!result.ok) {
         setSubjectFeedback({ kind: "error", text: result.message });
+        setConfirmation(null);
         return;
       }
       setSubjectFeedback({ kind: "success", text: successMessage || result.message });

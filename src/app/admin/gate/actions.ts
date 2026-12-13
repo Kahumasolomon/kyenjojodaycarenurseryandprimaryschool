@@ -1,14 +1,14 @@
 "use server";
 
 import { prisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/session";
+import { requireGateAccess } from "@/lib/session";
 import { sendNotificationToGuardians } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
 
 export type GateState = { error: string | null; success: boolean; message: string | null };
 
 export async function scanGateAction(_prev: GateState, formData: FormData): Promise<GateState> {
-  const user = await requireAdmin();
+  const user = await requireGateAccess();
   
   const tokenOrAdm = String(formData.get("token") || "").trim();
   const type = String(formData.get("type") || "ARRIVAL");

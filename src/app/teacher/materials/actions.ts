@@ -8,6 +8,8 @@ import crypto from "crypto";
 
 export type MaterialState = { error: string | null; success: boolean };
 
+const validClasses = new Set(["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"]);
+
 function validPdf(file: File | null): file is File {
   return !!file && file.size > 0 && file.size <= 10 * 1024 * 1024 &&
     file.type === "application/pdf" && file.name.toLowerCase().endsWith(".pdf");
@@ -72,7 +74,7 @@ export async function uploadTeacherMaterialAction(
   const title = String(formData.get("title") || "").trim();
   const description = String(formData.get("description") || "").trim();
   const file = formData.get("file");
-  if (!classLevel || !title || !(file instanceof File)) {
+  if (!classLevel || !validClasses.has(classLevel) || !title || !(file instanceof File)) {
     return { error: "Choose a class, enter a title and select a PDF.", success: false };
   }
   if (!validPdf(file)) {
@@ -114,7 +116,7 @@ export async function uploadMaterialForTeacherAction(
   const description = String(formData.get("description") || "").trim();
   const file = formData.get("file");
 
-  if (!teacherUserId || !classLevel || !title || !(file instanceof File)) {
+  if (!teacherUserId || !classLevel || !validClasses.has(classLevel) || !title || !(file instanceof File)) {
     return { error: "Choose a class, enter a title and select a PDF.", success: false };
   }
   if (!validPdf(file)) {

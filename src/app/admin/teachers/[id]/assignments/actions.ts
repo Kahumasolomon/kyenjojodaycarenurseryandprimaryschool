@@ -30,6 +30,14 @@ export async function saveClassTeacherAssignment(formData: FormData) {
   });
   if (!profile?.userId) throw new Error("Teacher account not found.");
 
+  const classOwner = await prisma.classTeacherAssignment.findUnique({
+    where: { classLevel },
+    select: { teacherId: true },
+  });
+  if (classOwner && classOwner.teacherId !== teacherId) {
+    throw new Error(`${classLevel} already has a class teacher. Remove or reassign that responsibility before choosing this class.`);
+  }
+
   await prisma.classTeacherAssignment.upsert({
     where: { teacherId },
     create: { teacherId, classLevel, stream: stream || null },

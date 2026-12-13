@@ -382,7 +382,7 @@ export default function TeacherAssignmentForms({
                   "This teacher already has subject assignments in " +
                   existingClasses.join(", ") +
                   ". You are adding " +
-                  String(formData.get("subjectId") || "this subject") +
+                  (subjects.find((subject) => subject.id === nextSubjectId)?.name || "this subject") +
                   " for " +
                   nextClass +
                   (nextStream ? " (" + nextStream + ")" : "") +

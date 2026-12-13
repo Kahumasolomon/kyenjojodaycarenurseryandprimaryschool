@@ -99,6 +99,8 @@ model AcademicYear {
   enrollments Enrollment[]
   invoices    FeeInvoice[]
   feeStructures FeeStructure[]
+  termInvoiceSchedules TermInvoiceSchedule[]
+  invoiceGenerationRuns InvoiceGenerationRun[]
 }
 
 model Enrollment {
@@ -284,6 +286,7 @@ model FeeInvoice {
   payments       FeePayment[]
 
   @@index([learnerId])
+  @@unique([learnerId, academicYearId, term])
 }
 
 model FeePayment {
@@ -461,4 +464,37 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+model TermInvoiceSchedule {
+  id             String      @id @default(cuid())
+  academicYearId String
+  term           String
+  invoiceDate    DateTime
+  enabled        Boolean     @default(true)
+  generatedAt    DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+
+  @@unique([academicYearId, term])
+  @@index([enabled, invoiceDate])
+}
+
+model InvoiceGenerationRun {
+  id             String       @id @default(cuid())
+  academicYearId String
+  term           String
+  source         String
+  status         String       @default("RUNNING")
+  createdCount  Int          @default(0)
+  skippedCount  Int          @default(0)
+  missingFeeCount Int        @default(0)
+  errorCount     Int          @default(0)
+  details        String?
+  createdAt      DateTime     @default(now())
+  completedAt    DateTime?
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+
+  @@index([academicYearId, term, createdAt])
 }

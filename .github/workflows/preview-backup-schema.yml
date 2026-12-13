@@ -1,0 +1,47 @@
+name: Preview backup database schema changes
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: Create SQL review file (no database changes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+
+    steps:
+      - name: Check out selected branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate SQL preview only
+        run: |
+          test -n "$DATABASE_URL"
+          pnpm exec prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --script > backup-schema-review.sql
+          test -s backup-schema-review.sql
+
+      - name: Save SQL preview as downloadable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-database-schema-review
+          path: backup-schema-review.sql
+          if-no-files-found: error
+          retention-days: 7

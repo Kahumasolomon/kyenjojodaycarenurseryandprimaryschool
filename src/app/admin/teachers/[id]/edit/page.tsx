@@ -28,6 +28,7 @@ export default async function EditTeacherPage({ params }: { params: { id: string
           email: teacher.email,
           assignedClass: teacher.teacherProfile?.assignedClass || "",
           assignedStream: teacher.teacherProfile?.assignedStream || "",
+          isHeadTeacher: teacher.teacherProfile?.isHeadTeacher || false,
         }}
       />
     </div>

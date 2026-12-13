@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useFormState } from "react-dom";
 import { saveAttendanceAction } from "./actions";
 import QRScanner from "@/components/admin/QRScanner";
@@ -11,6 +11,9 @@ type Learner = {
   lastName: string;
   admissionNo: string;
   medicalAlert: string | null;
+  qrToken: string;
+  classLevel: string;
+  stream: string | null;
 };
 
 export default function TeacherAttendanceClient({ 
@@ -21,13 +24,17 @@ export default function TeacherAttendanceClient({
   existingAttendance: Record<string, string> 
 }) {
   const [attendance, setAttendance] = useState<Record<string, string>>(existingAttendance);
+  const classOptions = Array.from(new Set(learners.map((learner) => learner.classLevel))).sort();
+  const [selectedClass, setSelectedClass] = useState(classOptions[0] || "");
+  const visibleLearners = useMemo(() => learners.filter((learner) => learner.classLevel === selectedClass), [learners, selectedClass]);
   const [showScanner, setShowScanner] = useState(false);
   const [scanMessage, setScanMessage] = useState<string | null>(null);
 
   const handleScan = (scannedText: string) => {
     // Find the learner by Admission Number or QR token
-    const learner = learners.find(l => 
-      l.admissionNo.toLowerCase() === scannedText.toLowerCase() || 
+    const learner = visibleLearners.find(l =>
+      l.admissionNo.toLowerCase() === scannedText.toLowerCase() ||
+      l.qrToken.toLowerCase() === scannedText.toLowerCase() ||
       l.id === scannedText
     );
 
@@ -48,7 +55,14 @@ export default function TeacherAttendanceClient({
       )}
 
       <div className="bg-primary/5 px-4 py-3 border-b border-primary/10 flex justify-between items-center">
-        <h2 className="font-semibold text-primary">Daily Attendance</h2>
+        <div>
+          <h2 className="font-semibold text-primary">Daily Class Attendance</h2>
+          {classOptions.length > 1 && (
+            <select value={selectedClass} onChange={(event) => setSelectedClass(event.target.value)} className="mt-2 rounded border px-2 py-1 text-sm">
+              {classOptions.map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+          )}
+        </div>
         <button 
           type="button" 
           onClick={() => setShowScanner(true)}
@@ -66,7 +80,8 @@ export default function TeacherAttendanceClient({
       )}
       
       <form action={saveAttendanceAction} className="p-4">
-        {learners.length === 0 ? (
+        <input type="hidden" name="classLevel" value={selectedClass} />
+        {visibleLearners.length === 0 ? (
           <p className="text-sm text-gray-500">No active learners found in your assigned class.</p>
         ) : (
           <table className="w-full text-left text-sm mb-4">
@@ -78,7 +93,7 @@ export default function TeacherAttendanceClient({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {learners.map((learner) => {
+              {visibleLearners.map((learner) => {
                 const currentStatus = attendance[learner.id] || "PRESENT";
 
                 return (
@@ -134,7 +149,7 @@ export default function TeacherAttendanceClient({
           </table>
         )}
 
-        {learners.length > 0 && (
+        {visibleLearners.length > 0 && (
           <button type="submit" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
             Save Attendance
           </button>

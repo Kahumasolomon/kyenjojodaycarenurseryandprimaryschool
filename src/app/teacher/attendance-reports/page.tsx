@@ -95,7 +95,8 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
     ? selectedSubject
     : (availableSubjects[0]?.subjectId || "");
 
-  const classRecords = report === "class" && classLevel
+  const canViewClassRegister = teacher.isHeadTeacher || teacher.classTeacherAssignment?.classLevel === classLevel;
+  const classRecords = report === "class" && classLevel && canViewClassRegister
     ? await prisma.attendance.findMany({
         where: {
           date: dateRange,
@@ -202,6 +203,9 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
         </div>
 
         {report === "class" ? (
+          !canViewClassRegister ? (
+            <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Class-register reports are available to the assigned class teacher or Head Teacher. Use the lesson report for your subject attendance.</p>
+          ) : (
           <>
             <Totals rows={classRecords} />
             {classRecords.length === 0 ? (

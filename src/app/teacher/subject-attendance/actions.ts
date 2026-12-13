@@ -56,15 +56,14 @@ export async function saveSubjectAttendanceAction(formData: FormData): Promise<S
   try {
     const session = await prisma.subjectAttendanceSession.upsert({
       where: {
-        teacherId_subjectId_classLevel_stream_date: {
-          teacherId: teacher.id,
+        subjectId_classLevel_stream_date: {
           subjectId,
           classLevel,
           stream,
           date: today,
         },
       },
-      update: {},
+      update: { teacherId: teacher.id },
       create: { teacherId: teacher.id, subjectId, classLevel, stream, date: today },
     });
 

@@ -21,8 +21,8 @@ export default async function TeacherMarksPage({
 
   const assignmentOptions = teacher.isHeadTeacher
     ? (await prisma.classSubject.findMany({ include: { subject: true }, orderBy: [{ classLevel: "asc" }, { subject: { name: "asc" } }] }))
-        .map((item) => ({ subjectId: item.subjectId, subjectName: item.subject.name, classLevel: item.classLevel }))
-    : teacher.subjectAssignments.map((item) => ({ subjectId: item.subjectId, subjectName: item.subject.name, classLevel: item.classLevel }));
+        .map((item) => ({ subjectId: item.subjectId, subjectName: item.subject.name, classLevel: item.classLevel, stream: "" }))
+    : teacher.subjectAssignments.map((item) => ({ subjectId: item.subjectId, subjectName: item.subject.name, classLevel: item.classLevel, stream: item.stream }));
 
   const classLevels = Array.from(new Set(assignmentOptions.map((item) => item.classLevel)));
   const selectedClassLevel = searchParams.classLevel && classLevels.includes(searchParams.classLevel)
@@ -42,7 +42,7 @@ export default async function TeacherMarksPage({
   const selectedAssignment = subjects.find((item) => item.subjectId === selectedSubjectId);
   const learners = selectedClassLevel
     ? await prisma.learnerProfile.findMany({
-        where: { classLevel: selectedClassLevel, status: "ACTIVE" },
+        where: { classLevel: selectedClassLevel, status: "ACTIVE", ...(subjects.find((item) => item.subjectId === selectedSubjectId)?.stream ? { stream: subjects.find((item) => item.subjectId === selectedSubjectId)!.stream } : {}) },
         orderBy: { firstName: "asc" },
       })
     : [];

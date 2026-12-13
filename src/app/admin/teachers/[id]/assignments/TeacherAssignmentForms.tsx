@@ -28,6 +28,14 @@ type Props = {
 };
 
 type Feedback = { kind: "success" | "error" | "info"; text: string } | null;
+type Confirmation = {
+  kind: "class" | "subject";
+  formData: FormData;
+  title: string;
+  description: string;
+  confirmLabel: string;
+  successMessage: string;
+};
 
 const classOptions = [
   "Daycare", "Baby Class", "Middle Class", "Top Class",
@@ -35,20 +43,100 @@ const classOptions = [
 ];
 
 const fieldClass =
-  "mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm";
+  "mt-1 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 
 function FeedbackMessage({ feedback }: { feedback: Feedback }) {
   if (!feedback) return null;
+
   const styles = feedback.kind === "error"
     ? "border-red-200 bg-red-50 text-red-800"
     : feedback.kind === "success"
-      ? "border-green-200 bg-green-50 text-green-800"
-      : "border-blue-200 bg-blue-50 text-blue-800";
+      ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+      : "border-sky-200 bg-sky-50 text-sky-900";
+
+  const heading = feedback.kind === "error"
+    ? "Could not complete the change"
+    : feedback.kind === "success"
+      ? "Saved successfully"
+      : "No changes made";
 
   return (
-    <p role="status" aria-live="polite" className={`mt-3 rounded border p-3 text-sm ${styles}`}>
-      {feedback.text}
-    </p>
+    <div
+      role={feedback.kind === "error" ? "alert" : "status"}
+      aria-live={feedback.kind === "error" ? "assertive" : "polite"}
+      className={"mt-4 flex min-w-0 items-start gap-3 rounded-xl border p-3 sm:p-4 " + styles}
+    >
+      <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/80 text-sm font-bold">
+        {feedback.kind === "error" ? "!" : feedback.kind === "success" ? "✓" : "i"}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold">{heading}</p>
+        <p className="mt-0.5 break-words text-sm leading-5">{feedback.text}</p>
+      </div>
+    </div>
+  );
+}
+
+function ConfirmationDialog({
+  confirmation,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  confirmation: Confirmation | null;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  if (!confirmation) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !busy) onCancel();
+      }}
+    >
+      <section
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="assignment-confirm-title"
+        aria-describedby="assignment-confirm-description"
+        className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6"
+      >
+        <div className="flex items-start gap-3">
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-lg text-amber-800">
+            !
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 id="assignment-confirm-title" className="text-base font-semibold text-gray-900">
+              {confirmation.title}
+            </h3>
+            <p id="assignment-confirm-description" className="mt-2 break-words text-sm leading-6 text-gray-600">
+              {confirmation.description}
+            </p>
+          </div>
+        </div>
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy}
+            className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          >
+            {busy ? "Saving..." : confirmation.confirmLabel}
+          </button>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -63,6 +151,7 @@ export default function TeacherAssignmentForms({
   const [subjectFeedback, setSubjectFeedback] = useState<Feedback>(null);
   const [classBusy, setClassBusy] = useState(false);
   const [subjectBusy, setSubjectBusy] = useState(false);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
 
   async function runClassAction(
     formData: FormData,
@@ -74,12 +163,14 @@ export default function TeacherAssignmentForms({
     try {
       await action(formData);
       setClassFeedback({ kind: "success", text: successMessage });
+      setConfirmation(null);
       router.refresh();
     } catch (error) {
       setClassFeedback({
         kind: "error",
-        text: error instanceof Error ? error.message : "The class responsibility could not be saved.",
+        text: error instanceof Error ? error.message : "The class responsibility could not be saved. Please try again.",
       });
+      setConfirmation(null);
     } finally {
       setClassBusy(false);
     }
@@ -95,31 +186,47 @@ export default function TeacherAssignmentForms({
     try {
       await action(formData);
       setSubjectFeedback({ kind: "success", text: successMessage });
+      setConfirmation(null);
       router.refresh();
     } catch (error) {
       setSubjectFeedback({
         kind: "error",
-        text: error instanceof Error ? error.message : "The subject assignment could not be saved.",
+        text: error instanceof Error ? error.message : "The subject assignment could not be saved. Please try again.",
       });
+      setConfirmation(null);
     } finally {
       setSubjectBusy(false);
     }
   }
 
+  function confirmPendingChange() {
+    if (!confirmation) return;
+    const pending = confirmation;
+    if (pending.kind === "class") {
+      void runClassAction(pending.formData, saveClassTeacherAssignment, pending.successMessage);
+    } else {
+      void runSubjectAction(pending.formData, addTeacherSubjectAssignment, pending.successMessage);
+    }
+  }
+
+  const confirmationBusy = confirmation?.kind === "class" ? classBusy : subjectBusy;
+
   return (
-    <div className="space-y-6">
-      <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-        <h2 className="text-lg font-semibold text-primary">Class teacher responsibility</h2>
-        <p className="mt-1 text-sm text-gray-600">
-          Assign this teacher to lead one class. A class can have only one class teacher.
-        </p>
+    <div className="w-full min-w-0 space-y-5 sm:space-y-6">
+      <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+        <div>
+          <h2 className="text-lg font-semibold text-primary">Class teacher responsibility</h2>
+          <p className="mt-1 text-sm leading-5 text-gray-600">
+            Assign this teacher to lead one class. A class can have only one class teacher, and this teacher can lead one class at a time.
+          </p>
+        </div>
 
         {classTeacher ? (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded bg-gray-50 p-3">
-            <div>
-              <p className="font-medium">{classTeacher.classLevel}</p>
-              <p className="text-sm text-gray-600">
-                {classTeacher.stream ? `Stream: ${classTeacher.stream}` : "All streams"}
+          <div className="mt-4 flex min-w-0 flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="font-semibold text-gray-900">{classTeacher.classLevel}</p>
+              <p className="mt-0.5 text-sm text-gray-600">
+                {classTeacher.stream ? "Stream: " + classTeacher.stream : "All streams"}
               </p>
             </div>
             <form onSubmit={(event) => {
@@ -127,17 +234,19 @@ export default function TeacherAssignmentForms({
               void runClassAction(
                 new FormData(event.currentTarget),
                 removeClassTeacherAssignment,
-                "Class teacher responsibility removed successfully.",
+                "The class teacher responsibility has been removed.",
               );
-            }}>
+            }} className="w-full sm:w-auto">
               <input type="hidden" name="teacherId" value={teacherId} />
-              <button className="text-sm font-medium text-red-700 underline" type="submit" disabled={classBusy}>
-                Remove class responsibility
+              <button className="w-full rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60 sm:w-auto" type="submit" disabled={classBusy}>
+                {classBusy ? "Working..." : "Remove responsibility"}
               </button>
             </form>
           </div>
         ) : (
-          <p className="mt-3 text-sm text-gray-600">No class teacher responsibility assigned.</p>
+          <p className="mt-4 rounded-lg bg-gray-50 p-3 text-sm text-gray-600">
+            No class teacher responsibility is assigned yet.
+          </p>
         )}
 
         <form
@@ -152,40 +261,48 @@ export default function TeacherAssignmentForms({
               (classTeacher.classLevel !== nextClass || currentStream !== nextStream),
             );
 
-            if (isChangingExisting) {
-              const confirmed = window.confirm(
-                `This teacher is currently responsible for ${classTeacher!.classLevel}${currentStream ? ` (${currentStream})` : ""}. Changing the assignment to ${nextClass}${nextStream ? ` (${nextStream})` : ""} will replace the current class responsibility. Continue?`,
-              );
-              if (!confirmed) {
-                setClassFeedback({ kind: "info", text: "No changes were made." });
-                return;
-              }
+            if (isChangingExisting && classTeacher) {
+              setClassFeedback(null);
+              setConfirmation({
+                kind: "class",
+                formData,
+                title: "Change class teacher responsibility?",
+                description:
+                  "This teacher is currently responsible for " +
+                  classTeacher.classLevel +
+                  (currentStream ? " (" + currentStream + ")" : "") +
+                  ". Saving will replace that responsibility with " +
+                  nextClass +
+                  (nextStream ? " (" + nextStream + ")" : "") +
+                  ". The previous class responsibility will no longer be assigned to this teacher.",
+                confirmLabel: "Confirm change",
+                successMessage: "The class teacher responsibility has been changed to " + nextClass + (nextStream ? " (" + nextStream + ")" : "") + ".",
+              });
+              return;
             }
 
-            return runClassAction(
+            void runClassAction(
               formData,
               saveClassTeacherAssignment,
-              isChangingExisting
-                ? "Class responsibility changed successfully. The previous responsibility was replaced."
-                : "Class responsibility saved successfully.",
+              "The class teacher responsibility has been saved for " + nextClass + ".",
             );
           }}
-          className="mt-4 grid gap-3 sm:grid-cols-3"
+          className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3"
         >
           <input type="hidden" name="teacherId" value={teacherId} />
-          <label className="text-sm font-medium">
+          <label className="min-w-0 text-sm font-medium text-gray-700">
             Class
             <select className={fieldClass} name="classLevel" defaultValue={classTeacher?.classLevel || ""} required>
               <option value="" disabled>Select class</option>
               {classOptions.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
-          <label className="text-sm font-medium">
+          <label className="min-w-0 text-sm font-medium text-gray-700">
             Stream (optional)
             <input className={fieldClass} name="stream" defaultValue={classTeacher?.stream || ""} placeholder="e.g. East" />
           </label>
-          <div className="flex items-end">
-            <button className="w-full rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-60" type="submit" disabled={classBusy}>
+          <div className="flex min-w-0 items-end">
+            <button className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={classBusy || Boolean(confirmation)}>
               {classBusy ? "Saving..." : "Save class responsibility"}
             </button>
           </div>
@@ -193,20 +310,22 @@ export default function TeacherAssignmentForms({
         <FeedbackMessage feedback={classFeedback} />
       </section>
 
-      <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-        <h2 className="text-lg font-semibold text-primary">Subject teaching assignments</h2>
-        <p className="mt-1 text-sm text-gray-600">
-          Add the subjects and classes this teacher is responsible for. A teacher may have subject assignments in multiple classes; existing assignments are kept.
-        </p>
+      <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+        <div>
+          <h2 className="text-lg font-semibold text-primary">Subject teaching assignments</h2>
+          <p className="mt-1 text-sm leading-5 text-gray-600">
+            Add the subjects and classes this teacher teaches. A teacher may have subject assignments in several classes; existing assignments are kept when another class is added.
+          </p>
+        </div>
 
         {assignments.length ? (
-          <div className="mt-4 divide-y divide-gray-200 rounded border border-gray-200">
+          <div className="mt-4 divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200">
             {assignments.map((assignment) => (
-              <div key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
-                <div>
-                  <p className="font-medium">{assignment.subject.name}</p>
-                  <p className="text-sm text-gray-600">
-                    {assignment.classLevel}{assignment.stream ? ` · ${assignment.stream}` : " · All streams"}
+              <div key={assignment.id} className="flex min-w-0 flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="break-words font-semibold text-gray-900">{assignment.subject.name}</p>
+                  <p className="mt-0.5 text-sm text-gray-600">
+                    {assignment.classLevel}{assignment.stream ? " · " + assignment.stream : " · All streams"}
                   </p>
                 </div>
                 <form onSubmit={(event) => {
@@ -214,20 +333,20 @@ export default function TeacherAssignmentForms({
                   void runSubjectAction(
                     new FormData(event.currentTarget),
                     removeTeacherSubjectAssignment,
-                    "Subject assignment removed successfully.",
+                    "The subject assignment has been removed.",
                   );
-                }}>
+                }} className="w-full sm:w-auto">
                   <input type="hidden" name="teacherId" value={teacherId} />
                   <input type="hidden" name="assignmentId" value={assignment.id} />
-                  <button className="text-sm font-medium text-red-700 underline" type="submit" disabled={subjectBusy}>
-                    Remove
+                  <button className="w-full rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60 sm:w-auto" type="submit" disabled={subjectBusy}>
+                    {subjectBusy ? "Working..." : "Remove"}
                   </button>
                 </form>
               </div>
             ))}
           </div>
         ) : (
-          <p className="mt-3 rounded bg-gray-50 p-3 text-sm text-gray-600">
+          <p className="mt-4 rounded-lg bg-gray-50 p-3 text-sm text-gray-600">
             No subject assignments have been added yet.
           </p>
         )}
@@ -246,61 +365,84 @@ export default function TeacherAssignmentForms({
             );
 
             if (duplicate) {
-              setSubjectFeedback({ kind: "info", text: "This subject is already assigned to this teacher for that class and stream." });
+              setSubjectFeedback({ kind: "info", text: "This subject is already assigned to this teacher for the selected class and stream. No duplicate was added." });
               return;
             }
 
-            const otherClasses = Array.from(new Set(
-              assignments
-                .filter((item) => item.classLevel !== nextClass)
-                .map((item) => item.classLevel),
-            ));
+            const alreadyHasTargetClass = assignments.some((item) => item.classLevel === nextClass);
+            const existingClasses = Array.from(new Set(assignments.map((item) => item.classLevel)));
 
-            if (otherClasses.length) {
-              const confirmed = window.confirm(
-                `This teacher already has subject assignments in ${otherClasses.join(", ")}. Add this subject for ${nextClass} as well? Existing assignments will be kept.`,
-              );
-              if (!confirmed) {
-                setSubjectFeedback({ kind: "info", text: "No changes were made. Existing subject assignments are unchanged." });
-                return;
-              }
+            if (!alreadyHasTargetClass && existingClasses.length) {
+              setSubjectFeedback(null);
+              setConfirmation({
+                kind: "subject",
+                formData,
+                title: "Add this teacher to another class?",
+                description:
+                  "This teacher already has subject assignments in " +
+                  existingClasses.join(", ") +
+                  ". You are adding " +
+                  String(formData.get("subjectId") || "this subject") +
+                  " for " +
+                  nextClass +
+                  (nextStream ? " (" + nextStream + ")" : "") +
+                  ". The existing class and subject assignments will be kept.",
+                confirmLabel: "Add assignment",
+                successMessage: "The subject assignment has been added for " + nextClass + (nextStream ? " (" + nextStream + ")" : "") + ". Existing assignments were kept.",
+              });
+              return;
             }
 
-            return runSubjectAction(
+            void runSubjectAction(
               formData,
               addTeacherSubjectAssignment,
-              `Subject assignment added successfully for ${nextClass}. Existing assignments were kept.`,
+              "The subject assignment has been saved for " + nextClass + ".",
             );
           }}
-          className="mt-4 grid gap-3 sm:grid-cols-2"
+          className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2"
         >
           <input type="hidden" name="teacherId" value={teacherId} />
-          <label className="text-sm font-medium">
+          <label className="min-w-0 text-sm font-medium text-gray-700">
             Subject
             <select className={fieldClass} name="subjectId" defaultValue="" required>
               <option value="" disabled>Select subject</option>
               {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
             </select>
           </label>
-          <label className="text-sm font-medium">
+          <label className="min-w-0 text-sm font-medium text-gray-700">
             Class
             <select className={fieldClass} name="classLevel" defaultValue="" required>
               <option value="" disabled>Select class</option>
               {classOptions.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
-          <label className="text-sm font-medium">
+          <label className="min-w-0 text-sm font-medium text-gray-700">
             Stream (optional)
             <input className={fieldClass} name="stream" placeholder="Leave blank for all streams" />
           </label>
-          <div className="flex items-end">
-            <button className="w-full rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-60" type="submit" disabled={subjectBusy}>
+          <div className="flex min-w-0 items-end">
+            <button className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={subjectBusy || Boolean(confirmation)}>
               {subjectBusy ? "Saving..." : "Add subject assignment"}
             </button>
           </div>
         </form>
         <FeedbackMessage feedback={subjectFeedback} />
       </section>
+
+      <ConfirmationDialog
+        confirmation={confirmation}
+        busy={Boolean(confirmationBusy)}
+        onCancel={() => {
+          if (confirmationBusy) return;
+          if (confirmation?.kind === "class") {
+            setClassFeedback({ kind: "info", text: "No changes were made. The existing class responsibility remains in place." });
+          } else if (confirmation?.kind === "subject") {
+            setSubjectFeedback({ kind: "info", text: "No changes were made. All existing subject assignments remain in place." });
+          }
+          setConfirmation(null);
+        }}
+        onConfirm={confirmPendingChange}
+      />
     </div>
   );
 }

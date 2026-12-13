@@ -184,7 +184,7 @@ export default function TeacherAssignmentForms({
 
   async function runSubjectAction(
     formData: FormData,
-    action: (data: FormData) => Promise<void>,
+    action: (data: FormData) => Promise<AssignmentActionResult>,
     successMessage: string,
   ) {
     setSubjectBusy(true);

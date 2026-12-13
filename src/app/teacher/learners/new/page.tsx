@@ -16,7 +16,7 @@ export default async function NewTeacherLearnerPage() {
   if (!teacher || (!teacher.isHeadTeacher && !teacher.classTeacherAssignment)) redirect("/teacher/learners");
 
   const classes = teacher.isHeadTeacher
-    ? await prisma.classSubject.findMany({ distinct: ["classLevel"], select: { classLevel: true }, orderBy: { classLevel: "asc" } })
+    ? ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"].map((classLevel) => ({ classLevel }))
     : [{ classLevel: teacher.classTeacherAssignment!.classLevel }];
 
   return (

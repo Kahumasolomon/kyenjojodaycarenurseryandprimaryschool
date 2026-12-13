@@ -34,7 +34,7 @@ export default async function TeachersListPage() {
             <tbody className="divide-y divide-gray-200">
               {teachers.map((t) => (
                 <tr key={t.id}>
-                  <td className="px-4 py-3 font-medium text-primary">{t.name}</td>
+                  <td className="px-4 py-3 font-medium text-primary"><Link href={`/admin/teachers/${t.id}`} className="underline">{t.name}</Link><p className="text-xs font-normal text-gray-500">View profile & activity</p></td>
                   <td className="px-4 py-3">{t.email}</td>
                   <td className="px-4 py-3">
                     <div>{t.teacherProfile?.assignedClass || "No default class"} {t.teacherProfile?.assignedStream}</div>

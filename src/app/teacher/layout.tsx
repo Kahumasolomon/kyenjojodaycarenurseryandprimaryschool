@@ -27,7 +27,13 @@ export default async function TeacherLayout({ children }: { children: React.Reac
                 <span className="block truncate text-xs text-slate-500">{user?.name || "Staff workspace"}</span>
               </span>
             </Link>
-            <span className="hidden rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 sm:inline-flex">Signed in</span>
+            {user ? (
+              <form action="/api/logout" method="post">
+                <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2">Sign out</button>
+              </form>
+            ) : (
+              <Link href="/login" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">Sign in</Link>
+            )}
           </div>
           <nav aria-label="Teacher navigation" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
             {links.map((link) => (

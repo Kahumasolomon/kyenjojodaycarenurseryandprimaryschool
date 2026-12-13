@@ -1,0 +1,100 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const links = [
+  { href: "/teacher", label: "Dashboard" },
+  { href: "/teacher/learners", label: "Class register" },
+  { href: "/teacher/subject-attendance", label: "Subject attendance" },
+  { href: "/teacher/attendance-reports", label: "Attendance reports" },
+  { href: "/teacher/marks", label: "Grades" },
+  { href: "/teacher/homework", label: "Homework" },
+  { href: "/teacher/materials", label: "Learning materials" },
+  { href: "/teacher/messages", label: "Messages" },
+];
+
+function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+
+  return (
+    <nav aria-label="Teacher navigation" className="space-y-1">
+      {links.map((link) => {
+        const active = pathname === link.href ||
+          (link.href !== "/teacher" && pathname.startsWith(link.href));
+        return (
+          <Link
+            key={link.href}
+            href={link.href}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={`flex min-h-11 items-center rounded-xl px-4 py-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 ${
+              active
+                ? "bg-indigo-50 text-indigo-700"
+                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            }`}
+          >
+            {link.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export default function TeacherNavigation() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Open teacher menu"
+        aria-expanded={open}
+        aria-controls="teacher-mobile-menu"
+        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 lg:hidden"
+      >
+        <span aria-hidden="true" className="text-2xl leading-none">☰</span>
+      </button>
+
+      <aside className="fixed bottom-0 left-0 top-[73px] z-30 hidden w-64 overflow-y-auto border-r border-slate-200 bg-white px-4 py-5 lg:block">
+        <p className="mb-3 px-4 text-xs font-bold uppercase tracking-wider text-slate-400">Workspace</p>
+        <NavigationLinks />
+      </aside>
+
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close teacher menu"
+            onClick={() => setOpen(false)}
+            className="absolute inset-0 bg-slate-950/40"
+          />
+          <aside
+            id="teacher-mobile-menu"
+            aria-label="Teacher menu"
+            className="absolute inset-y-0 left-0 flex w-[min(18rem,85vw)] flex-col overflow-y-auto bg-white px-4 py-5 shadow-2xl"
+          >
+            <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
+              <div>
+                <p className="font-bold text-slate-900">Teacher menu</p>
+                <p className="text-xs text-slate-500">Choose a section</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close menu"
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                ×
+              </button>
+            </div>
+            <NavigationLinks onNavigate={() => setOpen(false)} />
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}

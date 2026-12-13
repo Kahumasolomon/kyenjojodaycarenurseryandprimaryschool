@@ -20,6 +20,22 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
 
   if (!learner) notFound();
 
+  let canPrintReport = false;
+  if (user.role === "TEACHER") {
+    const teacher = await prisma.teacherProfile.findUnique({
+      where: { userId: user.id },
+      include: { classTeacherAssignment: true },
+    });
+    const assignment = teacher?.classTeacherAssignment;
+    const isAssignedClassTeacher = !!assignment &&
+      assignment.classLevel === learner.classLevel &&
+      (!assignment.stream || assignment.stream === learner.stream);
+    if (!isAssignedClassTeacher) notFound();
+    canPrintReport = true;
+  } else if (user.role !== "ADMIN" && user.role !== "PARENT") {
+    notFound();
+  }
+
   if (user.role === "PARENT") {
     const guardian = await prisma.guardianProfile.findUnique({
       where: { userId: user.id },

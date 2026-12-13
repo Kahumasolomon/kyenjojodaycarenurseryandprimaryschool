@@ -30,7 +30,7 @@ type Props = {
 
 type Feedback = { kind: "success" | "error" | "info"; text: string } | null;
 type Confirmation = {
-  kind: "class" | "subject";
+  kind: "class" | "subject" | "remove-class" | "remove-subject";
   formData: FormData;
   title: string;
   description: string;
@@ -213,8 +213,12 @@ export default function TeacherAssignmentForms({
     const pending = confirmation;
     if (pending.kind === "class") {
       void runClassAction(pending.formData, saveClassTeacherAssignment, pending.successMessage);
-    } else {
+    } else if (pending.kind === "remove-class") {
+      void runClassAction(pending.formData, removeClassTeacherAssignment, pending.successMessage);
+    } else if (pending.kind === "subject") {
       void runSubjectAction(pending.formData, addTeacherSubjectAssignment, pending.successMessage);
+    } else {
+      void runSubjectAction(pending.formData, removeTeacherSubjectAssignment, pending.successMessage);
     }
   }
 
@@ -240,11 +244,15 @@ export default function TeacherAssignmentForms({
             </div>
             <form onSubmit={(event) => {
               event.preventDefault();
-              void runClassAction(
-                new FormData(event.currentTarget),
-                removeClassTeacherAssignment,
-                "The class teacher responsibility has been removed.",
-              );
+              setClassFeedback(null);
+              setConfirmation({
+                kind: "remove-class",
+                formData: new FormData(event.currentTarget),
+                title: "Remove class teacher responsibility?",
+                description: "This will remove " + classTeacher.classLevel + (classTeacher.stream ? " (" + classTeacher.stream + ")" : "") + " as this teacher's class-teacher responsibility. Subject assignments will not be changed.",
+                confirmLabel: "Remove responsibility",
+                successMessage: "The class teacher responsibility has been removed.",
+              });
             }} className="w-full sm:w-auto">
               <input type="hidden" name="teacherId" value={teacherId} />
               <button className="w-full rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60 sm:w-auto" type="submit" disabled={classBusy}>
@@ -339,11 +347,15 @@ export default function TeacherAssignmentForms({
                 </div>
                 <form onSubmit={(event) => {
                   event.preventDefault();
-                  void runSubjectAction(
-                    new FormData(event.currentTarget),
-                    removeTeacherSubjectAssignment,
-                    "The subject assignment has been removed.",
-                  );
+                  setSubjectFeedback(null);
+                  setConfirmation({
+                    kind: "remove-subject",
+                    formData: new FormData(event.currentTarget),
+                    title: "Remove this subject assignment?",
+                    description: "This will remove " + assignment.subject.name + " for " + assignment.classLevel + (assignment.stream ? " (" + assignment.stream + ")" : "") + ". Other subject and class assignments will remain unchanged.",
+                    confirmLabel: "Remove assignment",
+                    successMessage: "The " + assignment.subject.name + " assignment for " + assignment.classLevel + " has been removed.",
+                  });
                 }} className="w-full sm:w-auto">
                   <input type="hidden" name="teacherId" value={teacherId} />
                   <input type="hidden" name="assignmentId" value={assignment.id} />
@@ -443,9 +455,9 @@ export default function TeacherAssignmentForms({
         busy={Boolean(confirmationBusy)}
         onCancel={() => {
           if (confirmationBusy) return;
-          if (confirmation?.kind === "class") {
+          if (confirmation?.kind === "class" || confirmation?.kind === "remove-class") {
             setClassFeedback({ kind: "info", text: "No changes were made. The existing class responsibility remains in place." });
-          } else if (confirmation?.kind === "subject") {
+          } else if (confirmation?.kind === "subject" || confirmation?.kind === "remove-subject") {
             setSubjectFeedback({ kind: "info", text: "No changes were made. All existing subject assignments remain in place." });
           }
           setConfirmation(null);

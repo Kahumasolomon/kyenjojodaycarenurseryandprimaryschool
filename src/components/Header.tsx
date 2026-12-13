@@ -90,15 +90,7 @@ export default function Header() {
             {sessionUser && (
               <Link href={sessionUser.portalPath} onClick={() => setOpen(false)} className="block rounded-lg px-4 py-3 text-sm font-semibold text-primary hover:bg-blue-50">{portalLabel}</Link>
             )}
-            <div className="border-t border-gray-100 pt-3">
-              {sessionUser ? (
-                <form action="/api/logout" method="post">
-                  <button type="submit" className="min-h-11 w-full rounded-lg bg-rose-600 px-4 py-3 text-sm font-bold text-white">Logout</button>
-                </form>
-              ) : (
-                <Link href="/login" onClick={() => setOpen(false)} className="block min-h-11 rounded-lg bg-accent px-4 py-3 text-center text-sm font-bold text-white">Portal Login</Link>
-              )}
-            </div>
+
           </nav>
         </div>
       )}

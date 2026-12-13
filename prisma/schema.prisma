@@ -362,6 +362,7 @@ model SubjectAttendanceSession {
   subject    Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   records    SubjectAttendance[]
 
+  @@unique([teacherId, subjectId, classLevel, stream, date])
   @@index([teacherId, date])
   @@index([classLevel, subjectId, date])
 }

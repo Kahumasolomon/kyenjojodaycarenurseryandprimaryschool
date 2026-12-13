@@ -11,5 +11,5 @@ type SearchParams = {
 };
 
 export default async function AdminAttendanceReportsPage({ searchParams }: { searchParams: SearchParams }) {
-  return AttendanceReportsPage({ searchParams });
+  return <AttendanceReportsPage searchParams={searchParams} />;
 }

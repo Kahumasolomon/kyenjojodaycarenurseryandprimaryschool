@@ -9,6 +9,7 @@ export type AssignmentState = { error: string | null; success: boolean };
 export async function saveClassTeacherAssignmentAction(_prev: AssignmentState, formData: FormData): Promise<AssignmentState> {
   await requireAdmin();
   const teacherId = String(formData.get("teacherId") || "");
+  const userId = String(formData.get("userId") || "");
   const classLevel = String(formData.get("classLevel") || "");
   const stream = String(formData.get("stream") || "").trim();
   if (!teacherId || !classLevel) return { error: "Choose a class.", success: false };
@@ -25,7 +26,7 @@ export async function saveClassTeacherAssignmentAction(_prev: AssignmentState, f
   }
 
   revalidatePath("/admin/teachers");
-  revalidatePath(`/admin/teachers/${teacherId}/assignments`);
+  revalidatePath(`/admin/teachers/${userId}/assignments`);
   revalidatePath("/teacher");
   return { error: null, success: true };
 }
@@ -33,15 +34,17 @@ export async function saveClassTeacherAssignmentAction(_prev: AssignmentState, f
 export async function removeClassTeacherAssignmentAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const teacherId = String(formData.get("teacherId") || "");
+  const userId = String(formData.get("userId") || "");
   if (teacherId) await prisma.classTeacherAssignment.deleteMany({ where: { teacherId } });
   revalidatePath("/admin/teachers");
-  revalidatePath(`/admin/teachers/${teacherId}/assignments`);
+  revalidatePath(`/admin/teachers/${userId}/assignments`);
   revalidatePath("/teacher");
 }
 
 export async function addTeacherSubjectAssignmentAction(_prev: AssignmentState, formData: FormData): Promise<AssignmentState> {
   await requireAdmin();
   const teacherId = String(formData.get("teacherId") || "");
+  const userId = String(formData.get("userId") || "");
   const subjectId = String(formData.get("subjectId") || "");
   const classLevel = String(formData.get("classLevel") || "");
   const stream = String(formData.get("stream") || "").trim();
@@ -60,7 +63,7 @@ export async function addTeacherSubjectAssignmentAction(_prev: AssignmentState, 
   }
 
   revalidatePath("/admin/teachers");
-  revalidatePath(`/admin/teachers/${teacherId}/assignments`);
+  revalidatePath(`/admin/teachers/${userId}/assignments`);
   revalidatePath("/teacher");
   return { error: null, success: true };
 }
@@ -69,8 +72,9 @@ export async function removeTeacherSubjectAssignmentAction(formData: FormData): 
   await requireAdmin();
   const id = String(formData.get("id") || "");
   const teacherId = String(formData.get("teacherId") || "");
+  const userId = String(formData.get("userId") || "");
   if (id) await prisma.teacherSubjectAssignment.deleteMany({ where: { id, teacherId } });
   revalidatePath("/admin/teachers");
-  revalidatePath(`/admin/teachers/${teacherId}/assignments`);
+  revalidatePath(`/admin/teachers/${userId}/assignments`);
   revalidatePath("/teacher");
 }

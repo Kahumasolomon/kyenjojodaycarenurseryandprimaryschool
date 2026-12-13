@@ -36,18 +36,19 @@ export async function saveSubjectAttendanceAction(formData: FormData): Promise<S
     return { success: false, message: "You are not assigned to teach this subject in this class." };
   }
 
-  const learners = await prisma.learnerProfile.findMany({
+  const classLearners = await prisma.learnerProfile.findMany({
     where: {
-      id: { in: learnerIds },
       classLevel,
       status: "ACTIVE",
       ...(stream ? { stream } : {}),
     },
     select: { id: true },
   });
-  if (learners.length !== learnerIds.length) {
+  const classLearnerIds = new Set(classLearners.map((learner) => learner.id));
+  if (learnerIds.some((id) => !classLearnerIds.has(id))) {
     return { success: false, message: "One or more scanned learners are not active members of this class or stream." };
   }
+  const learners = learnerIds.map((id) => ({ id }));
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -65,6 +66,11 @@ export async function saveSubjectAttendanceAction(formData: FormData): Promise<S
       },
       update: {},
       create: { teacherId: teacher.id, subjectId, classLevel, stream, date: today },
+    });
+
+    await prisma.subjectAttendance.createMany({
+      data: classLearners.map((learner) => ({ sessionId: session.id, learnerId: learner.id, status: "ABSENT" })),
+      skipDuplicates: true,
     });
 
     await prisma.$transaction(

@@ -63,6 +63,7 @@ export default function TeacherAssignmentForms({ teacherId, userId, classTeacher
         <p className="mt-1 text-sm text-gray-600">A teacher can teach multiple subjects across multiple classes. A subject must first be allocated to the class under Admin → Subjects.</p>
         <form action={subjectAction} className="mt-4 grid gap-3 sm:grid-cols-4">
           <input type="hidden" name="teacherId" value={teacherId} />
+          <input type="hidden" name="userId" value={userId} />
           <select name="subjectId" required className="rounded border p-2">
             <option value="">Select subject...</option>
             {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}

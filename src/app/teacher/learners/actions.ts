@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 
 export type TeacherLearnerState = { error: string | null; success: boolean };
 
+const validClasses = new Set(["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"]);
+
 async function getTeacher() {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") return null;
@@ -48,7 +50,7 @@ export async function createTeacherLearnerAction(
   const requestedStream = String(formData.get("stream") || "").trim();
   const stream = context.teacher.classTeacherAssignment?.stream || requestedStream || null;
 
-  if (!admissionNo || !firstName || !lastName || !classLevel) {
+  if (!admissionNo || !firstName || !lastName || !classLevel || !validClasses.has(classLevel)) {
     return { error: "Admission number, first name, last name and class are required.", success: false };
   }
   if (!canManageClass(context.teacher, classLevel, stream)) {

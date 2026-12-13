@@ -1,8 +1,9 @@
 import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { getPublicSettings } from "@/lib/settings";
-import PrintButton from "@/components/PrintButton";
+import ReportCardPdfDownloadButton from "../ReportCardPdfDownloadButton";
 
 export const dynamic = "force-dynamic";
 
@@ -12,192 +13,131 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
 
   const learner = await prisma.learnerProfile.findUnique({
     where: { id: params.learnerId },
-    include: {
-      marks: { include: { subject: true, exam: true } },
-      attendances: true,
-    },
+    include: { marks: { include: { subject: true, exam: true } }, attendances: true },
   });
-
   if (!learner) notFound();
 
-  let canPrintReport = false;
   if (user.role === "TEACHER") {
     const teacher = await prisma.teacherProfile.findUnique({
-      where: { userId: user.id },
-      include: { classTeacherAssignment: true },
+      where: { userId: user.id }, include: { classTeacherAssignment: true },
     });
     const assignment = teacher?.classTeacherAssignment;
-    const isAssignedClassTeacher = !!assignment &&
-      assignment.classLevel === learner.classLevel &&
+    const allowed = !!assignment && assignment.classLevel === learner.classLevel &&
       (!assignment.stream || assignment.stream === learner.stream);
-    if (!isAssignedClassTeacher) notFound();
-    canPrintReport = true;
+    if (!allowed) notFound();
   } else if (user.role !== "ADMIN" && user.role !== "PARENT") {
     notFound();
   }
 
   if (user.role === "PARENT") {
     const guardian = await prisma.guardianProfile.findUnique({
-      where: { userId: user.id },
-      include: { learners: true },
+      where: { userId: user.id }, include: { learners: true },
     });
-    const isLinked = guardian?.learners.some((l) => l.learnerId === learner.id);
-    if (!isLinked) return <div className="p-10 text-center text-red-600 font-bold">Access Denied. You are not authorized to view this learner&apos;s report.</div>;
+    const linked = guardian?.learners.some((item) => item.learnerId === learner.id);
+    if (!linked) notFound();
   }
 
   const settings = await getPublicSettings();
   const gradingScales = await prisma.gradingScale.findMany({ orderBy: { maxScore: "desc" } });
-
   const totalDays = learner.attendances.length;
   const presentDays = learner.attendances.filter((a) => a.status === "PRESENT").length;
   const absentDays = learner.attendances.filter((a) => a.status === "ABSENT").length;
   const lateDays = learner.attendances.filter((a) => a.status === "LATE").length;
-
   const totalScore = learner.marks.reduce((sum, mark) => sum + mark.score, 0);
-  const averageScore = learner.marks.length > 0 ? (totalScore / learner.marks.length).toFixed(1) : "0.0";
-
+  const averageScore = learner.marks.length ? (totalScore / learner.marks.length).toFixed(1) : "0.0";
   const getGrade = (score: number) => {
-    const band = gradingScales.find(g => score >= g.minScore && score <= g.maxScore);
-    if (band) return `${band.grade} ${band.comment ? `(${band.comment})` : ""}`;
-    
-    // Fallback if admin hasn't set up grading scales yet
-    if (score >= 90) return "A (Distinction)";
-    if (score >= 80) return "B (Very Good)";
-    if (score >= 70) return "C (Good)";
-    if (score >= 60) return "D (Fair)";
-    if (score >= 50) return "E (Pass)";
-    return "F (Fail)";
+    const band = gradingScales.find((item) => score >= item.minScore && score <= item.maxScore);
+    if (band) return band.grade;
+    if (score >= 90) return "A";
+    if (score >= 80) return "B";
+    if (score >= 70) return "C";
+    if (score >= 60) return "D";
+    if (score >= 50) return "E";
+    return "F";
   };
+  const backHref = user.role === "TEACHER" ? "/teacher/learners" : user.role === "PARENT" ? "/parent" : "/reports";
 
   return (
-    <main className="min-h-screen bg-gray-100 py-10 print:bg-white print:py-0">
-      <div className="mx-auto max-w-4xl px-4 mb-4 flex justify-between items-center print:hidden">
-        <h1 className="text-xl font-bold text-primary">Learner Report Card</h1>
-        <div className="flex gap-2">
-          <a href={user.role === "TEACHER" ? "/teacher/learners" : user.role === "PARENT" ? "/parent" : "/reports"} className="rounded bg-gray-300 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-400">
-            {user.role === "TEACHER" ? "Back to Class Register" : user.role === "PARENT" ? "Parent Portal" : "Back to Report Cards"}
-          </a>
-          {canPrintReport && <PrintButton />}
+    <main className="min-h-screen bg-slate-100 px-3 py-5 sm:px-6">
+      <div className="mx-auto mb-4 flex max-w-[900px] flex-wrap items-center justify-between gap-3">
+        <div>
+          <Link href={backHref} className="text-sm font-semibold text-indigo-700 hover:underline">← Back</Link>
+          <h1 className="mt-1 text-lg font-bold text-slate-900">Report card preview</h1>
+          <p className="text-xs text-slate-600">One-page A4 document · PDF download</p>
         </div>
+        <ReportCardPdfDownloadButton filename={`report-card-${learner.admissionNo}.pdf`} />
       </div>
 
-      <div className="mx-auto max-w-4xl bg-white p-10 shadow-lg print:shadow-none print:p-0 print:max-w-none">
-        <div className="border-b-4 border-primary pb-4 mb-6 flex items-center justify-between text-center">
-          <div className="w-24">
-            {settings.logo_path ? (
-              <img src={settings.logo_path} alt="Logo" className="h-20 w-20 object-contain mx-auto" />
-            ) : (
-              <div className="h-20 w-20 bg-primary text-white rounded-full flex items-center justify-center font-bold text-xl mx-auto print:border print:border-black">
-                LC
-              </div>
+      <style>{`
+        .report-a4 { width: 794px; max-width: 100%; aspect-ratio: 210 / 297; min-height: 0; margin: 0 auto; overflow: hidden; box-sizing: border-box; background: #fff; color: #172033; box-shadow: 0 8px 28px rgba(15,23,42,.12); }
+        .report-a4-inner { box-sizing: border-box; width: 100%; min-height: 100%; padding: 25px 30px; font-size: 10px; line-height: 1.25; }
+        .report-a4 table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .report-a4 th, .report-a4 td { border: 1px solid #cbd5e1; padding: 4px 6px; overflow-wrap: anywhere; }
+        .report-a4 th { background: #eef2f7; font-weight: 700; text-align: left; }
+        .report-a4 .section-title { font-size: 11px; font-weight: 800; color: #243b68; border-bottom: 1px solid #94a3b8; padding-bottom: 3px; margin-bottom: 6px; }
+        @media (max-width: 560px) { .report-a4-inner { padding: 12px; font-size: 8px; } .report-a4 th,.report-a4 td { padding: 2px 3px; } }
+      `}</style>
+
+      <section id="report-card-pdf-document" className="report-a4" aria-label="A4 report card document preview">
+        <div data-report-content className="report-a4-inner flex flex-col gap-3">
+          <header className="flex items-center gap-3 border-b-[3px] border-[#243b68] pb-3">
+            <div className="flex h-[66px] w-[66px] shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-slate-50">
+              {settings.logo_path ? <img src={settings.logo_path} alt="School logo" crossOrigin="anonymous" className="h-full w-full object-contain" /> : <span className="text-xl font-black text-[#243b68]">{settings.school_name.split(" ").slice(0,2).map((part) => part[0]).join("")}</span>}
+            </div>
+            <div className="min-w-0 flex-1 text-center">
+              <h2 className="text-[17px] font-extrabold uppercase leading-tight tracking-wide text-[#243b68]">{settings.school_name}</h2>
+              {settings.motto && <p className="mt-1 text-[9px] italic text-slate-600">“{settings.motto}”</p>}
+              <p className="mt-1 text-[9px] text-slate-700">{[settings.location, settings.phone, settings.email, settings.whatsapp ? `WhatsApp: ${settings.whatsapp}` : ""].filter(Boolean).join(" · ")}</p>
+            </div>
+          </header>
+
+          <div className="text-center">
+            <h3 className="inline-block rounded bg-[#243b68] px-5 py-1.5 text-[12px] font-bold uppercase tracking-wider text-white">Termly learner report card</h3>
+          </div>
+
+          <section className="flex items-center gap-3 rounded border border-slate-200 p-2">
+            <div className="h-[82px] w-[72px] shrink-0 overflow-hidden rounded border border-slate-300 bg-slate-50">
+              {learner.photoUrl ? <img src={learner.photoUrl} alt={`${learner.firstName} ${learner.lastName}`} crossOrigin="anonymous" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center px-1 text-center text-[8px] text-slate-400">Learner photo</div>}
+            </div>
+            <div className="grid flex-1 grid-cols-2 gap-x-3 gap-y-2">
+              <p><span className="text-slate-500">Learner name</span><br/><strong className="text-[12px]">{learner.firstName} {learner.middleName || ""} {learner.lastName}</strong></p>
+              <p><span className="text-slate-500">Admission number</span><br/><strong>{learner.admissionNo}</strong></p>
+              <p><span className="text-slate-500">Class / Stream</span><br/><strong>{learner.classLevel}{learner.stream ? ` / ${learner.stream}` : ""}</strong></p>
+              <p><span className="text-slate-500">Date of birth</span><br/><strong>{learner.dateOfBirth ? learner.dateOfBirth.toLocaleDateString("en-GB") : "—"}</strong></p>
+            </div>
+          </section>
+
+          <section>
+            <h4 className="section-title">Academic performance</h4>
+            {learner.marks.length === 0 ? <p className="py-2 text-slate-500">No marks have been entered for this learner.</p> : (
+              <table>
+                <thead><tr><th style={{width:"29%"}}>Subject</th><th>Assessment / Exam</th><th style={{width:"13%",textAlign:"center"}}>Score</th><th style={{width:"13%"}}>Grade</th></tr></thead>
+                <tbody>
+                  {learner.marks.map((mark) => <tr key={mark.id}><td className="font-semibold">{mark.subject.name}</td><td>{mark.exam.name}</td><td style={{textAlign:"center"}}>{mark.score}%</td><td className="font-bold">{getGrade(mark.score)}</td></tr>)}
+                  <tr className="font-bold"><td colSpan={2} style={{textAlign:"right"}}>Average score</td><td style={{textAlign:"center"}}>{averageScore}%</td><td>{getGrade(Number(averageScore))}</td></tr>
+                </tbody>
+              </table>
             )}
-          </div>
-          <div className="flex-1">
-            <h1 className="text-3xl font-serif font-bold text-primary uppercase">{settings.school_name}</h1>
-            <p className="text-sm text-gray-600 mt-1">{settings.location} | {settings.phone}</p>
-            <p className="text-sm font-semibold text-accent-dark italic mt-1">&quot;{settings.motto}&quot;</p>
-          </div>
-          <div className="w-24"></div>
-        </div>
+          </section>
 
-        <div className="text-center mb-6">
-          <h2 className="text-xl font-bold bg-primary/10 text-primary py-2 rounded print:border print:border-black print:bg-transparent print:text-black">
-            TERMLY REPORT CARD
-          </h2>
-        </div>
+          <section>
+            <h4 className="section-title">Attendance summary</h4>
+            <div className="grid grid-cols-4 gap-2 text-center">
+              {[["School days",totalDays],["Present",presentDays],["Absent",absentDays],["Late",lateDays]].map(([label,value]) => <div key={label} className="rounded border border-slate-200 px-2 py-1.5"><p className="text-[8px] uppercase text-slate-500">{label}</p><p className="text-[14px] font-bold text-[#243b68]">{value}</p></div>)}
+            </div>
+          </section>
 
-        <div className="grid grid-cols-2 gap-4 mb-8 text-sm">
-          <div className="space-y-1">
-            <p><span className="font-semibold text-gray-600">Learner Name:</span> <span className="font-bold text-lg">{learner.firstName} {learner.lastName}</span></p>
-            <p><span className="font-semibold text-gray-600">Admission No:</span> {learner.admissionNo}</p>
-          </div>
-          <div className="space-y-1 text-right">
-            <p><span className="font-semibold text-gray-600">Class:</span> {learner.classLevel} {learner.stream}</p>
-            <p><span className="font-semibold text-gray-600">Date of Birth:</span> {learner.dateOfBirth ? learner.dateOfBirth.toLocaleDateString() : "N/A"}</p>
-          </div>
-        </div>
+          <section className="grid grid-cols-2 gap-4">
+            <div><h4 className="section-title">Class teacher’s comment</h4><div className="h-8 border-b border-dashed border-slate-400"></div></div>
+            <div><h4 className="section-title">Head teacher’s comment</h4><div className="h-8 border-b border-dashed border-slate-400"></div></div>
+          </section>
 
-        <div className="mb-8">
-          <h3 className="font-bold text-primary border-b border-gray-300 pb-1 mb-3">Academic Performance</h3>
-          {learner.marks.length === 0 ? (
-            <p className="text-sm text-gray-500 italic">No grades have been entered for this learner yet.</p>
-          ) : (
-            <table className="w-full text-sm border-collapse">
-              <thead>
-                <tr className="bg-gray-100 print:bg-gray-200">
-                  <th className="border border-gray-300 px-3 py-2 text-left">Subject</th>
-                  <th className="border border-gray-300 px-3 py-2 text-left">Exam</th>
-                  <th className="border border-gray-300 px-3 py-2 text-center w-24">Score</th>
-                  <th className="border border-gray-300 px-3 py-2 text-left w-32">Grade</th>
-                </tr>
-              </thead>
-              <tbody>
-                {learner.marks.map((mark) => (
-                  <tr key={mark.id}>
-                    <td className="border border-gray-300 px-3 py-2 font-medium">{mark.subject.name}</td>
-                    <td className="border border-gray-300 px-3 py-2 text-gray-600">{mark.exam.name}</td>
-                    <td className="border border-gray-300 px-3 py-2 text-center font-bold">{mark.score}</td>
-                    <td className="border border-gray-300 px-3 py-2 text-primary font-semibold">{getGrade(mark.score)}</td>
-                  </tr>
-                ))}
-                <tr className="bg-gray-50 print:bg-transparent font-bold">
-                  <td colSpan={2} className="border border-gray-300 px-3 py-2 text-right">Average Score / Total:</td>
-                  <td className="border border-gray-300 px-3 py-2 text-center text-lg">{averageScore}%</td>
-                  <td className="border border-gray-300 px-3 py-2">{getGrade(Number(averageScore))}</td>
-                </tr>
-              </tbody>
-            </table>
-          )}
+          <footer className="mt-auto grid grid-cols-2 gap-8 pt-3 text-[9px]">
+            <div className="border-t border-slate-500 pt-1 text-center">Class teacher’s signature</div>
+            <div className="border-t border-slate-500 pt-1 text-center">Head teacher’s signature / stamp</div>
+          </footer>
         </div>
-
-        <div className="mb-8">
-          <h3 className="font-bold text-primary border-b border-gray-300 pb-1 mb-3">Attendance Record</h3>
-          <div className="grid grid-cols-4 gap-4 text-center">
-            <div className="border border-gray-300 p-2 rounded print:border-black">
-              <p className="text-xs text-gray-500 uppercase">Total Days</p>
-              <p className="font-bold text-xl">{totalDays}</p>
-            </div>
-            <div className="border border-gray-300 p-2 rounded print:border-black">
-              <p className="text-xs text-green-600 uppercase font-semibold">Present</p>
-              <p className="font-bold text-xl text-green-700">{presentDays}</p>
-            </div>
-            <div className="border border-gray-300 p-2 rounded print:border-black">
-              <p className="text-xs text-red-600 uppercase font-semibold">Absent</p>
-              <p className="font-bold text-xl text-red-700">{absentDays}</p>
-            </div>
-            <div className="border border-gray-300 p-2 rounded print:border-black">
-              <p className="text-xs text-yellow-600 uppercase font-semibold">Late</p>
-              <p className="font-bold text-xl text-yellow-700">{lateDays}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-12 space-y-8 text-sm">
-          <div>
-            <p className="font-semibold text-gray-600 mb-2">Class Teacher&apos;s Comment:</p>
-            <div className="border-b border-gray-400 pb-2 h-10 w-full border-dashed"></div>
-          </div>
-          <div>
-            <p className="font-semibold text-gray-600 mb-2">Head Teacher&apos;s Comment:</p>
-            <div className="border-b border-gray-400 pb-2 h-10 w-full border-dashed"></div>
-          </div>
-          
-          <div className="flex justify-between items-end pt-8">
-            <div className="text-center">
-              <div className="w-48 border-t border-gray-500 mb-1"></div>
-              <p className="font-semibold text-gray-700">Class Teacher&apos;s Signature</p>
-            </div>
-            <div className="text-center">
-              <div className="w-48 border-t border-gray-500 mb-1"></div>
-              <p className="font-semibold text-gray-700">Head Teacher&apos;s Signature / Stamp</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="text-center text-[10px] text-gray-400 mt-12 print:mt-8">
-          Generated by {settings.school_name} Management System on {new Date().toLocaleDateString()}
-        </div>
-      </div>
+      </section>
     </main>
   );
 }

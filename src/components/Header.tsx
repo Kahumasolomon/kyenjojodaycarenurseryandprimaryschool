@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { school, navItems } from "@/lib/content";
 
 type SessionUser = {
@@ -12,6 +13,7 @@ type SessionUser = {
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
 
@@ -30,6 +32,8 @@ export default function Header() {
       });
     return () => { active = false; };
   }, []);
+
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/bursar")) return null;
 
   const portalLabel = sessionUser?.role === "TEACHER" ? "Teacher Portal" :
     sessionUser?.role === "ADMIN" ? "Admin Portal" :

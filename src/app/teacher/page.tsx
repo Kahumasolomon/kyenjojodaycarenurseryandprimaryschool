@@ -172,9 +172,9 @@ export default async function TeacherDashboard() {
 
       <section aria-label="Teaching overview" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: "Active learners", value: learners.length, hint: "In your class register" },
-          { label: "Subjects", value: assignedSubjectCount, hint: "Assigned to you" },
-          { label: "Classes", value: assignedClassCount, hint: "Teaching assignments" },
+          { label: "Active learners", value: learners.length, hint: teacher.isHeadTeacher ? "Across the school" : "In your class register" },
+          { label: "Subjects", value: assignedSubjectCount, hint: teacher.isHeadTeacher ? "Across the school" : "Assigned to you" },
+          { label: "Classes", value: assignedClassCount, hint: teacher.isHeadTeacher ? "Across the school" : "Your teaching allocation" },
           { label: "Homework posted", value: homeworkCount, hint: `${materialCount} learning materials uploaded` },
         ].map((item) => (
           <div key={item.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">

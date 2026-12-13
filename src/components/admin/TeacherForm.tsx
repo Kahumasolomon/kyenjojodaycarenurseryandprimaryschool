@@ -42,7 +42,7 @@ export default function TeacherForm({ action, initial }: Props) {
         </div>
         <div>
           <label className="block text-sm font-medium">Password {initial?.id && "(Leave blank to keep current)"}</label>
-          <input name="password" type="text" required={!initial?.id} minLength={8} className="mt-1 w-full rounded border border-gray-300 px-3 py-2" />
+          <input name="password" type="password" required={!initial?.id} minLength={8} className="mt-1 w-full rounded border border-gray-300 px-3 py-2" />
         </div>
         <div>
           <label className="block text-sm font-medium">Assigned Class (Optional)</label>

@@ -130,6 +130,10 @@ model TeacherProfile {
   marks          Mark[]
   homeworks      Homework[] 
   materials      LearningMaterial[]
+  isHeadTeacher  Boolean @default(false)
+  classTeacherAssignment ClassTeacherAssignment?
+  subjectAssignments TeacherSubjectAssignment[]
+  subjectAttendanceSessions SubjectAttendanceSession[]
 }
 
 model LearnerProfile {
@@ -187,6 +191,7 @@ model LearnerProfile {
 
   guardians       LearnerGuardian[]
   attendances     Attendance[]
+  subjectAttendances SubjectAttendance[]
   invoices        FeeInvoice[]
   marks           Mark[]
   gateLogs        GateLog[]
@@ -308,6 +313,8 @@ model Subject {
   code          String?        @unique
   marks         Mark[]
   classSubjects ClassSubject[]
+  teacherAssignments TeacherSubjectAssignment[]
+  attendanceSessions SubjectAttendanceSession[]
 }
 
 model ClassSubject {
@@ -317,6 +324,59 @@ model ClassSubject {
   subject    Subject    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@unique([classLevel, subjectId])
+}
+
+
+model ClassTeacherAssignment {
+  id         String @id @default(cuid())
+  teacherId  String @unique
+  classLevel String @unique
+  stream     String?
+  teacher    TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+}
+
+model TeacherSubjectAssignment {
+  id         String @id @default(cuid())
+  teacherId  String
+  subjectId  String
+  classLevel String
+  stream     String @default("")
+  teacher    TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subject    Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([teacherId, subjectId, classLevel, stream])
+  @@index([classLevel, subjectId])
+}
+
+model SubjectAttendanceSession {
+  id         String @id @default(cuid())
+  teacherId  String
+  subjectId  String
+  classLevel String
+  stream     String @default("")
+  date       DateTime @default(now())
+  createdAt  DateTime @default(now())
+  teacher    TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subject    Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  records    SubjectAttendance[]
+
+  @@index([teacherId, date])
+  @@index([classLevel, subjectId, date])
+}
+
+model SubjectAttendance {
+  id        String @id @default(cuid())
+  sessionId String
+  learnerId String
+  status    String
+  markedAt  DateTime @default(now())
+  session   SubjectAttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  learner   LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, learnerId])
+  @@index([learnerId, markedAt])
 }
 
 model Exam {

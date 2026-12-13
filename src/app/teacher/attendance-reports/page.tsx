@@ -134,7 +134,6 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
 
   const className = classLevel || "No class selected";
   const streamLabel = stream ? ` · ${stream}` : "";
-  const totalRows = report === "class" ? classRecords : lessonSessions.flatMap((session) => session.records);
   const title = report === "class" ? "Daily Class Attendance Register" : "Daily Lesson Attendance Record";
 
   return (

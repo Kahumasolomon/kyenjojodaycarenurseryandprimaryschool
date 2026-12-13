@@ -61,17 +61,16 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
   const selectedStream = searchParams.stream || "";
   const dateRange = dayRange(date);
 
+  const permittedClasses = Array.from(new Set([
+    teacher.classTeacherAssignment?.classLevel,
+    ...teacher.subjectAssignments.map((item) => item.classLevel),
+  ].filter((item): item is string => Boolean(item))));
   const activeLearners = await prisma.learnerProfile.findMany({
     where: {
       status: "ACTIVE",
       ...(teacher.isHeadTeacher
         ? {}
-        : teacher.classTeacherAssignment
-          ? {
-              classLevel: teacher.classTeacherAssignment.classLevel,
-              ...(teacher.classTeacherAssignment.stream ? { stream: teacher.classTeacherAssignment.stream } : {}),
-            }
-          : { id: "__no_class_assignment__" }),
+        : { classLevel: { in: permittedClasses.length ? permittedClasses : ["__no_assigned_class__"] } }),
     },
     select: { id: true, classLevel: true, stream: true },
   });
@@ -218,6 +217,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
               </div>
             )}
           </>
+          )
         ) : (
           lessonSessions.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">No lesson attendance has been saved for this subject, class and date. Record lesson attendance first, then return to print it.</p>

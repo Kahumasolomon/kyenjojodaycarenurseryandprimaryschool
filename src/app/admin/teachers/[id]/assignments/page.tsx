@@ -32,6 +32,7 @@ export default async function TeacherAssignmentsPage({ params }: { params: { id:
       </div>
       <TeacherAssignmentForms
         teacherId={teacher.teacherProfile.id}
+        userId={teacher.id}
         classTeacher={teacher.teacherProfile.classTeacherAssignment}
         subjects={subjects}
         assignments={teacher.teacherProfile.subjectAssignments}

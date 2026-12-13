@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import MaterialUploadForm from "@/components/teacher/MaterialUploadForm";
 import { uploadTeacherMaterialAction } from "./actions";
+import MaterialDeleteButton from "@/components/teacher/MaterialDeleteButton";
 
 export const dynamic = "force-dynamic";
 
@@ -76,7 +77,7 @@ export default async function TeacherMaterialsPage() {
                   <p className="text-xs text-gray-600">{item.classLevel}{item.subject ? " · " + item.subject : " · General"} · PDF · {item.createdAt.toLocaleDateString()}</p>
                   {item.description && <p className="mt-1 text-sm text-gray-600">{item.description}</p>}
                 </div>
-                <a href={item.fileUrl} target="_blank" rel="noreferrer" className="rounded bg-primary px-3 py-2 text-sm font-semibold text-white">Download PDF</a>
+                <div className="flex items-center gap-2"><a href={item.fileUrl} target="_blank" rel="noreferrer" className="rounded bg-primary px-3 py-2 text-sm font-semibold text-white">Download PDF</a><MaterialDeleteButton materialId={item.id} /></div>
               </article>
             ))}
           </div>

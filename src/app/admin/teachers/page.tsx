@@ -26,7 +26,7 @@ export default async function TeachersListPage() {
             <tr>
               <th className="px-4 py-3">Name</th>
               <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Assigned Class</th>
+              <th className="px-4 py-3">Responsibilities</th>
               <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
@@ -35,7 +35,11 @@ export default async function TeachersListPage() {
               <tr key={t.id}>
                 <td className="px-4 py-3 font-medium text-primary">{t.name}</td>
                 <td className="px-4 py-3">{t.email}</td>
-                <td className="px-4 py-3">{t.teacherProfile?.assignedClass || "-"} {t.teacherProfile?.assignedStream}</td>
+                <td className="px-4 py-3">
+                  <div>{t.teacherProfile?.assignedClass || "No default class"} {t.teacherProfile?.assignedStream}</div>
+                  {t.teacherProfile?.isHeadTeacher && <div className="text-xs font-semibold text-indigo-700">Head Teacher</div>}
+                  <Link href={`/admin/teachers/${t.id}/assignments`} className="text-xs text-primary underline">Manage assignments</Link>
+                </td>
                 <td className="px-4 py-3 text-right">
                   <Link href={`/admin/teachers/${t.id}/edit`} className="text-xs text-primary underline mr-3">Edit</Link>
                   <form action={deleteTeacherAction} className="inline">

@@ -14,6 +14,7 @@ const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2
 
 type Props = {
   teacherId: string;
+  userId: string;
   classTeacher: { classLevel: string; stream: string | null } | null;
   subjects: { id: string; name: string }[];
   assignments: { id: string; classLevel: string; stream: string; subject: { name: string } }[];
@@ -28,7 +29,7 @@ function Feedback({ state }: { state: AssignmentState }) {
   );
 }
 
-export default function TeacherAssignmentForms({ teacherId, classTeacher, subjects, assignments }: Props) {
+export default function TeacherAssignmentForms({ teacherId, userId, classTeacher, subjects, assignments }: Props) {
   const [classState, classAction] = useFormState(saveClassTeacherAssignmentAction, initial);
   const [subjectState, subjectAction] = useFormState(addTeacherSubjectAssignmentAction, initial);
 
@@ -39,6 +40,7 @@ export default function TeacherAssignmentForms({ teacherId, classTeacher, subjec
         <p className="mt-1 text-sm text-gray-600">A teacher can be Class Teacher for only one class, and each class can have only one Class Teacher at a time.</p>
         <form action={classAction} className="mt-4 grid gap-3 sm:grid-cols-3">
           <input type="hidden" name="teacherId" value={teacherId} />
+          <input type="hidden" name="userId" value={userId} />
           <select name="classLevel" defaultValue={classTeacher?.classLevel || ""} required className="rounded border p-2">
             <option value="">Select class...</option>
             {classes.map((item) => <option key={item} value={item}>{item}</option>)}
@@ -50,6 +52,7 @@ export default function TeacherAssignmentForms({ teacherId, classTeacher, subjec
         {classTeacher && (
           <form action={removeClassTeacherAssignmentAction} className="mt-3">
             <input type="hidden" name="teacherId" value={teacherId} />
+            <input type="hidden" name="userId" value={userId} />
             <button className="text-sm text-red-700 underline" type="submit">Remove Class Teacher responsibility</button>
           </form>
         )}
@@ -79,6 +82,7 @@ export default function TeacherAssignmentForms({ teacherId, classTeacher, subjec
               <form action={removeTeacherSubjectAssignmentAction}>
                 <input type="hidden" name="id" value={assignment.id} />
                 <input type="hidden" name="teacherId" value={teacherId} />
+                <input type="hidden" name="userId" value={userId} />
                 <button className="text-red-700 underline" type="submit">Remove</button>
               </form>
             </div>

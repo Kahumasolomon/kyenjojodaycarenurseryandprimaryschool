@@ -46,13 +46,15 @@ function Totals({ rows }: { rows: { status: string }[] }) {
 
 export default async function AttendanceReportsPage({ searchParams }: { searchParams: SearchParams }) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "TEACHER") redirect("/login");
+  if (!user || (user.role !== "TEACHER" && user.role !== "ADMIN")) redirect("/login");
 
-  const teacher = await prisma.teacherProfile.findUnique({
+  const isAdmin = user.role === "ADMIN";
+  const teacher = isAdmin ? null : await prisma.teacherProfile.findUnique({
     where: { userId: user.id },
     include: { classTeacherAssignment: true, subjectAssignments: { include: { subject: true } } },
   });
-  if (!teacher) redirect("/login");
+  if (!isAdmin && !teacher) redirect("/login");
+  const isHeadTeacher = Boolean(teacher?.isHeadTeacher);
 
   const date = validDate(searchParams.date);
   const report = searchParams.report === "lesson" ? "lesson" : "class";
@@ -62,13 +64,13 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
   const dateRange = dayRange(date);
 
   const permittedClasses = Array.from(new Set([
-    teacher.classTeacherAssignment?.classLevel,
-    ...teacher.subjectAssignments.map((item) => item.classLevel),
+    teacher?.classTeacherAssignment?.classLevel,
+    ...(teacher?.subjectAssignments.map((item) => item.classLevel) || []),
   ].filter((item): item is string => Boolean(item))));
   const activeLearners = await prisma.learnerProfile.findMany({
     where: {
       status: "ACTIVE",
-      ...(teacher.isHeadTeacher
+      ...((isAdmin || isHeadTeacher)
         ? {}
         : { classLevel: { in: permittedClasses.length ? permittedClasses : ["__no_assigned_class__"] } }),
     },
@@ -77,16 +79,16 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
   const classOptions = Array.from(new Set(activeLearners.map((item) => item.classLevel))).sort();
   const classLevel = classOptions.includes(selectedClass) ? selectedClass : (classOptions[0] || "");
   const streamOptions = Array.from(new Set(activeLearners.filter((item) => item.classLevel === classLevel).map((item) => item.stream || ""))).sort();
-  const stream = streamOptions.includes(selectedStream) ? selectedStream : (teacher.classTeacherAssignment?.classLevel === classLevel ? (teacher.classTeacherAssignment.stream || "") : "");
+  const stream = streamOptions.includes(selectedStream) ? selectedStream : (teacher?.classTeacherAssignment?.classLevel === classLevel ? (teacher.classTeacherAssignment.stream || "") : "");
 
-  const assignments = teacher.isHeadTeacher
+  const assignments = (isAdmin || isHeadTeacher)
     ? await prisma.classSubject.findMany({
         include: { subject: { select: { id: true, name: true } } },
         orderBy: [{ classLevel: "asc" }, { subject: { name: "asc" } }],
       }).then((items) => items.map((item) => ({
         subjectId: item.subjectId, subjectName: item.subject.name, classLevel: item.classLevel, stream: "",
       })))
-    : teacher.subjectAssignments.map((item) => ({
+    : (teacher?.subjectAssignments || []).map((item) => ({
         subjectId: item.subjectId, subjectName: item.subject.name, classLevel: item.classLevel, stream: item.stream || "",
       }));
 
@@ -95,7 +97,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
     ? selectedSubject
     : (availableSubjects[0]?.subjectId || "");
 
-  const canViewClassRegister = teacher.isHeadTeacher || teacher.classTeacherAssignment?.classLevel === classLevel;
+  const canViewClassRegister = isAdmin || isHeadTeacher || teacher?.classTeacherAssignment?.classLevel === classLevel;
   const classRecords = report === "class" && classLevel && canViewClassRegister
     ? await prisma.attendance.findMany({
         where: {
@@ -118,7 +120,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
           classLevel,
           subjectId,
           ...(stream ? { stream } : {}),
-          ...(teacher.isHeadTeacher ? {} : { teacherId: teacher.id }),
+          ...((isAdmin || isHeadTeacher) ? {} : { teacherId: teacher!.id }),
         },
         include: {
           subject: { select: { name: true } },
@@ -135,30 +137,26 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
   const className = classLevel || "No class selected";
   const streamLabel = stream ? ` · ${stream}` : "";
   const title = report === "class" ? "Daily Class Attendance Register" : "Daily Lesson Attendance Record";
+  const portalRoot = isAdmin ? "/admin" : "/teacher";
 
   return (
     <div className="space-y-5">
       <style>{`
-        @media print {
-          @page { size: A4 portrait; margin: 12mm; }
-          body { background: #fff !important; }
-          .teacher-shell-header, .report-controls, .print-button { display: none !important; }
-          main { max-width: none !important; padding: 0 !important; }
-          .attendance-report { border: 0 !important; box-shadow: none !important; }
-          .attendance-report table { width: 100%; border-collapse: collapse; }
-          .attendance-report th, .attendance-report td { border: 1px solid #9ca3af; padding: 6px 8px; font-size: 10pt; }
-          .attendance-report thead { display: table-header-group; }
-          .attendance-report tr { break-inside: avoid; }
-        }
+        .attendance-report { width: 210mm; min-height: 297mm; max-width: 100%; box-sizing: border-box; margin: 0 auto; padding: 14mm; background: #fff; color: #111827; }
+        .attendance-report table { width: 100%; border-collapse: collapse; }
+        .attendance-report th, .attendance-report td { border: 1px solid #9ca3af; padding: 6px 8px; font-size: 10pt; }
+        .attendance-report thead { display: table-header-group; }
+        .attendance-report tr { break-inside: avoid; page-break-inside: avoid; }
+        @media (max-width: 640px) { .attendance-report { padding: 8mm 5mm; } }
       `}</style>
 
       <div className="report-controls flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <Link href="/teacher" className="text-sm font-semibold text-indigo-700 hover:underline">← Teacher dashboard</Link>
+          <Link href={portalRoot} className="text-sm font-semibold text-indigo-700 hover:underline">← {isAdmin ? "Admin dashboard" : "Teacher dashboard"}</Link>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Attendance reports</h1>
-          <p className="mt-1 text-sm text-slate-600">Choose a date and print a daily record for the school file.</p>
+          <p className="mt-1 text-sm text-slate-600">Preview the A4 report, then download it directly as a PDF.</p>
         </div>
-        <PrintAttendanceButton />
+        <PrintAttendanceButton filename={`attendance-${report}-${classLevel || "school"}-${date}.pdf`} />
       </div>
 
       <form method="GET" className="report-controls grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
@@ -192,13 +190,14 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
         </div>
       </form>
 
-      <section className="attendance-report space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7">
+      <div className="text-center text-xs font-semibold text-slate-500 report-controls">A4 document preview · Download creates a clean PDF without portal navigation</div>
+      <section id="attendance-pdf-document" className="attendance-report space-y-5 border border-slate-200 shadow-sm">
         <div className="border-b border-slate-200 pb-4 text-center">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">Kyenjojo Daycare Nursery and Primary School</p>
           <h2 className="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">{title}</h2>
           <p className="mt-1 text-sm text-slate-600">{displayDate(date)}</p>
           <p className="mt-1 text-sm font-semibold text-slate-800">{className}{streamLabel}</p>
-          <p className="mt-1 text-xs text-slate-500">Prepared by: {user.name}</p>
+          <p className="mt-1 text-xs text-slate-500">Prepared by: {user.name} · {isAdmin ? "Administrator" : "Teacher"}</p>
         </div>
 
         {report === "class" ? (
@@ -249,7 +248,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
           <div><p className="mb-8 text-slate-600">Teacher's signature: __________________________</p><p className="text-slate-600">Date: __________________</p></div>
           <div><p className="mb-8 text-slate-600">Head Teacher's signature: _____________________</p><p className="text-slate-600">Date: __________________</p></div>
         </div>
-        <p className="text-center text-[10px] text-slate-400">Official school attendance record · Printed from the teacher portal</p>
+        <p className="text-center text-[10px] text-slate-400">Official school attendance record · Kyenjojo Daycare Nursery and Primary School</p>
       </section>
     </div>
   );

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import MaterialUploadForm from "@/components/teacher/MaterialUploadForm";
 import { uploadMaterialForTeacherAction } from "@/app/teacher/materials/actions";
+import MaterialDeleteButton from "@/components/teacher/MaterialDeleteButton";
 
 export const dynamic = "force-dynamic";
 
@@ -99,7 +100,7 @@ export default async function TeacherOverviewPage({ params }: { params: { id: st
               {profile.materials.map((item) => (
                 <div key={item.id} className="flex items-start justify-between gap-3 border-b pb-3 last:border-0">
                   <div><p className="font-medium">{item.title}</p><p className="text-xs text-gray-500">{item.classLevel} · {item.subject || "General"} · {item.createdAt.toLocaleDateString()}</p>{item.description && <p className="mt-1 text-xs text-gray-600">{item.description}</p>}</div>
-                  <a href={item.fileUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary underline">Download</a>
+                  <div className="flex shrink-0 flex-col items-end gap-2"><a href={item.fileUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary underline">Download</a><MaterialDeleteButton materialId={item.id} /></div>
                 </div>
               ))}
             </div>

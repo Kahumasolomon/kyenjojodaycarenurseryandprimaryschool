@@ -33,7 +33,7 @@ export default function Header() {
     return () => { active = false; };
   }, []);
 
-  if (pathname?.startsWith("/admin") || pathname?.startsWith("/bursar")) return null;
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/bursar") || pathname?.startsWith("/teacher")) return null;
 
   const portalLabel = sessionUser?.role === "TEACHER" ? "Teacher Portal" :
     sessionUser?.role === "ADMIN" ? "Admin Portal" :

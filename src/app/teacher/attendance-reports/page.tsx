@@ -139,11 +139,11 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
 
   return (
     <div className="space-y-5">
-      <style jsx global>{`
+      <style>{`
         @media print {
           @page { size: A4 portrait; margin: 12mm; }
           body { background: #fff !important; }
-          .teacher-shell-header, .report-controls, .print\\:hidden { display: none !important; }
+          .teacher-shell-header, .report-controls, .print-button { display: none !important; }
           main { max-width: none !important; padding: 0 !important; }
           .attendance-report { border: 0 !important; box-shadow: none !important; }
           .attendance-report table { width: 100%; border-collapse: collapse; }

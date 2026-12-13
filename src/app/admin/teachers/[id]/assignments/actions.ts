@@ -14,7 +14,7 @@ const classes = new Set([
 ]);
 
 function assignmentPath(userId: string) {
-  return \`/admin/teachers/\${encodeURIComponent(userId)}/assignments\`;
+  return `/admin/teachers/${encodeURIComponent(userId)}/assignments`;
 }
 
 function friendlyDatabaseError(error: unknown, fallback: string): string {
@@ -59,7 +59,7 @@ export async function saveClassTeacherAssignment(formData: FormData): Promise<As
     if (classOwner && classOwner.teacherId !== teacherId) {
       return {
         ok: false,
-        message: \`\${classLevel} already has a class teacher. Remove or reassign that responsibility before choosing this class.\`,
+        message: `${classLevel} already has a class teacher. Remove or reassign that responsibility before choosing this class.`,
       };
     }
 
@@ -71,7 +71,7 @@ export async function saveClassTeacherAssignment(formData: FormData): Promise<As
 
     revalidatePath("/admin/teachers");
     revalidatePath(assignmentPath(profile.userId));
-    return { ok: true, message: \`Class teacher responsibility saved for \${classLevel}.\` };
+    return { ok: true, message: `Class teacher responsibility saved for ${classLevel}.` };
   } catch (error) {
     return { ok: false, message: friendlyDatabaseError(error, "The class teacher responsibility could not be saved. Please try again.") };
   }
@@ -133,7 +133,7 @@ export async function addTeacherSubjectAssignment(formData: FormData): Promise<A
 
     revalidatePath("/admin/teachers");
     revalidatePath(assignmentPath(profile.userId));
-    return { ok: true, message: \`Subject assignment saved for \${classLevel}. Existing assignments were kept.\` };
+    return { ok: true, message: `Subject assignment saved for ${classLevel}. Existing assignments were kept.` };
   } catch (error) {
     return { ok: false, message: friendlyDatabaseError(error, "The subject assignment could not be saved. Please try again.") };
   }

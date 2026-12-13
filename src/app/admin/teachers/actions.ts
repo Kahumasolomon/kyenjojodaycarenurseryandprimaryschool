@@ -17,8 +17,10 @@ export async function createTeacherAction(_prev: TeacherState, formData: FormDat
   const assignedClass = String(formData.get("assignedClass") || "").trim();
   const assignedStream = String(formData.get("assignedStream") || "").trim();
 
-  if (!name || !email || !password || !assignedClass) {
-    return { error: "Name, email, password, and class are required.", success: false };
+  const isHeadTeacher = formData.get("isHeadTeacher") === "true";
+
+  if (!name || !email || !password) {
+    return { error: "Name, email, and password are required.", success: false };
   }
 
   try {
@@ -31,8 +33,9 @@ export async function createTeacherAction(_prev: TeacherState, formData: FormDat
         role: "TEACHER",
         teacherProfile: {
           create: {
-            assignedClass,
+            assignedClass: assignedClass || null,
             assignedStream: assignedStream || null,
+            isHeadTeacher,
           },
         },
       },
@@ -56,8 +59,10 @@ export async function updateTeacherAction(_prev: TeacherState, formData: FormDat
   const assignedClass = String(formData.get("assignedClass") || "").trim();
   const assignedStream = String(formData.get("assignedStream") || "").trim();
 
-  if (!id || !name || !email || !assignedClass) {
-    return { error: "Name, email, and class are required.", success: false };
+  const isHeadTeacher = formData.get("isHeadTeacher") === "true";
+
+  if (!id || !name || !email) {
+    return { error: "Name and email are required.", success: false };
   }
 
   try {
@@ -74,8 +79,9 @@ export async function updateTeacherAction(_prev: TeacherState, formData: FormDat
         ...updateData,
         teacherProfile: {
           update: {
-            assignedClass,
+            assignedClass: assignedClass || null,
             assignedStream: assignedStream || null,
+            isHeadTeacher,
           },
         },
       },

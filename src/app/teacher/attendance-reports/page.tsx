@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import PrintAttendanceButton from "./PrintAttendanceButton";
+import AttendancePdfDownloadButton from "./AttendancePdfDownloadButton";
 
 export const dynamic = "force-dynamic";
 
@@ -161,7 +161,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Attendance reports</h1>
           <p className="mt-1 text-sm text-slate-600">Preview the A4 report, then download it directly as a PDF.</p>
         </div>
-        <PrintAttendanceButton filename={`attendance-${report}-${classLevel || "school"}-${date}.pdf`} />
+        <AttendancePdfDownloadButton filename={`attendance-${report}-${classLevel || "school"}-${date}.pdf`} />
       </div>
 
       <form method="GET" className="report-controls grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">

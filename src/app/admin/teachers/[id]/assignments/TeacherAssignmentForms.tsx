@@ -222,7 +222,7 @@ export default function TeacherAssignmentForms({
     }
   }
 
-  const confirmationBusy = confirmation?.kind === "class" ? classBusy : subjectBusy;
+  const confirmationBusy = confirmation?.kind === "class" || confirmation?.kind === "remove-class" ? classBusy : subjectBusy;
 
   return (
     <div className="w-full min-w-0 space-y-5 sm:space-y-6">

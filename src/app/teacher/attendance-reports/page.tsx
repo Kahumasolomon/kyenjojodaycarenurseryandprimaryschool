@@ -96,8 +96,13 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
   const subjectId = availableSubjects.some((item) => item.subjectId === selectedSubject)
     ? selectedSubject
     : (availableSubjects[0]?.subjectId || "");
+  const selectedAssignment = availableSubjects.find((item) => item.subjectId === subjectId);
+  const reportStream = report === "lesson" && selectedAssignment?.stream ? selectedAssignment.stream : stream;
 
-  const canViewClassRegister = isAdmin || isHeadTeacher || teacher?.classTeacherAssignment?.classLevel === classLevel;
+  const canViewClassRegister = isAdmin || isHeadTeacher || (
+    teacher?.classTeacherAssignment?.classLevel === classLevel &&
+    (!teacher.classTeacherAssignment.stream || teacher.classTeacherAssignment.stream === stream)
+  );
   const classRecords = report === "class" && classLevel && canViewClassRegister
     ? await prisma.attendance.findMany({
         where: {
@@ -119,7 +124,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
           date: dateRange,
           classLevel,
           subjectId,
-          ...(stream ? { stream } : {}),
+          ...(reportStream ? { stream: reportStream } : {}),
           ...((isAdmin || isHeadTeacher) ? {} : { teacherId: teacher!.id }),
         },
         include: {
@@ -135,7 +140,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
     : [];
 
   const className = classLevel || "No class selected";
-  const streamLabel = stream ? ` · ${stream}` : "";
+  const streamLabel = (report === "lesson" ? reportStream : stream) ? ` · ${report === "lesson" ? reportStream : stream}` : "";
   const title = report === "class" ? "Daily Class Attendance Register" : "Daily Lesson Attendance Record";
   const portalRoot = isAdmin ? "/admin" : "/teacher";
 

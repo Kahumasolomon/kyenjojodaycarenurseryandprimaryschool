@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { canMessageUser } from "@/lib/messaging";
+import { canMessageUser, createDirectConversationMessage } from "@/lib/messaging";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
 import { sendNotification } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
@@ -29,46 +29,16 @@ export async function startDirectConversationAction(formData: FormData) {
   const receiverId = String(formData.get("receiverId") || "");
   const content = String(formData.get("content") || "").trim();
   if (!receiverId || !content || content.length > MAX_MESSAGE_LENGTH) return;
-  if (!(await canMessageUser(user.id, receiverId))) return;
-
-  const directKey = [user.id, receiverId].sort().join(":");
 
   try {
-    const conversation = await prisma.conversation.upsert({
-      where: { directKey },
-      update: {},
-      create: {
-        type: "DIRECT",
-        directKey,
-        createdById: user.id,
-        members: { create: [{ userId: user.id }, { userId: receiverId }] },
-      },
-      select: { id: true },
-    });
-
-    // A reused direct chat is valid only while both participants remain members.
-    const memberships = await prisma.conversationMember.findMany({
-      where: { conversationId: conversation.id, userId: { in: [user.id, receiverId] } },
-      select: { userId: true },
-    });
-    if (memberships.length !== 2) return;
-
-    await prisma.$transaction([
-      prisma.conversationMessage.create({
-        data: { conversationId: conversation.id, senderId: user.id, content },
-      }),
-      prisma.conversation.update({
-        where: { id: conversation.id },
-        data: { updatedAt: new Date() },
-      }),
-    ]);
-
-    await sendNotification(receiverId, "New message", content, `/messages/${conversation.id}`);
+    const conversationId = await createDirectConversationMessage(user.id, receiverId, content);
+    if (!conversationId) return;
     revalidatePath("/messages");
     revalidatePath("/parent");
-    revalidatePath("/teacher/messages");
-    revalidatePath("/admin/messages");
-    redirect(`/messages/${conversation.id}`);
+    revalidatePath("/teacher");
+    revalidatePath("/admin");
+    revalidatePath("/bursar");
+    redirect(`/messages/${conversationId}`);
   } catch (error) {
     if (error instanceof Error && "digest" in error && String((error as Error & { digest?: string }).digest).startsWith("NEXT_REDIRECT")) throw error;
     console.error("Could not start direct conversation", error);

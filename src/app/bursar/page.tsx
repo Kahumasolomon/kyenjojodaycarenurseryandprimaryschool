@@ -141,7 +141,6 @@ export default async function BursarDashboard({
 
   return (
     <>
-    <div className="fixed right-16 top-2 z-[60] md:right-6 md:top-4"><NotificationBell /></div>
     <BursarClient 
       user={user} 
       learners={processedLearners} 
@@ -156,6 +155,7 @@ export default async function BursarDashboard({
       transactions={transactions}
       classPerformance={classPerformance}
       learnerHistoryMap={learnerHistoryMap}
+      notificationBell={<NotificationBell />}
     />
     </>
   );

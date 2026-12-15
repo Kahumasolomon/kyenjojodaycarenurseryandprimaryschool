@@ -26,16 +26,22 @@ export async function resetPasswordAction(
 
   const passwordHash = await hashPassword(password);
   const now = new Date();
-  const claimed = await prisma.passwordResetToken.updateMany({
-    where: { id: record.id, usedAt: null, expiresAt: { gt: now } }, data: { usedAt: now },
-  });
-  if (claimed.count !== 1) return { error: "This reset link has already been used or expired. Request a new one." };
+  const changed = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.passwordResetToken.updateMany({
+      where: { id: record.id, usedAt: null, expiresAt: { gt: now } },
+      data: { usedAt: now },
+    });
+    if (claimed.count !== 1) return false;
 
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: record.userId }, data: { passwordHash } }),
-    prisma.session.deleteMany({ where: { userId: record.userId } }),
-    prisma.passwordResetToken.deleteMany({ where: { userId: record.userId, id: { not: record.id } } }),
-  ]);
+    await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+    await tx.session.deleteMany({ where: { userId: record.userId } });
+    await tx.passwordResetToken.deleteMany({
+      where: { userId: record.userId, id: { not: record.id } },
+    });
+    return true;
+  });
+
+  if (!changed) return { error: "This reset link has already been used or expired. Request a new one." };
   cookies().delete("lc_session");
   redirect("/login?passwordReset=1");
 }

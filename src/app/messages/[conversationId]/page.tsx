@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
-import { deleteConversationMessageAction, sendConversationMessageAction } from "../actions";
+import { deleteConversationMessageAction, resendConversationMessageAction, sendConversationMessageAction } from "../actions";
 import MarkConversationRead from "./MarkConversationRead";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 
@@ -76,6 +76,12 @@ export default async function ConversationPage({ params, searchParams }: { param
                   {!message.deletedAt && canPost && (
                     <div className="mt-2 flex items-center justify-end gap-3 border-t border-current/10 pt-2">
                       <Link href={`/messages/${conversationId}?replyTo=${message.id}#composer`} className={`text-[11px] font-semibold ${own ? "text-indigo-100 hover:text-white" : "text-indigo-700 hover:text-indigo-900"}`}>Reply</Link>
+                      {own && (
+                        <form action={resendConversationMessageAction}>
+                          <input type="hidden" name="messageId" value={message.id} />
+                          <button className={`text-[11px] font-semibold ${own ? "text-indigo-100 hover:text-white" : "text-indigo-700 hover:text-indigo-900"}`} aria-label="Resend this message">Resend</button>
+                        </form>
+                      )}
                       {(own || user.role === "ADMIN") && (
                         <form action={deleteConversationMessageAction}>
                           <input type="hidden" name="messageId" value={message.id} />

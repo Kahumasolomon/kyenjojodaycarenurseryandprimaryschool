@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 export async function markNotificationReadAction(formData: FormData) {
   const user = await getCurrentUser();
@@ -37,4 +38,35 @@ export async function markAllNotificationsReadAction() {
   revalidatePath("/teacher");
   revalidatePath("/admin");
   revalidatePath("/bursar");
+}
+
+/** Open only the signed-in user's own notification destination and mark it read. */
+export async function openNotificationAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) return;
+
+  const notificationId = String(formData.get("notificationId") || "");
+  if (!notificationId) return;
+
+  const notification = await prisma.notification.findFirst({
+    where: { id: notificationId, userId: user.id },
+    select: { link: true },
+  });
+  if (!notification) return;
+
+  await prisma.notification.updateMany({
+    where: { id: notificationId, userId: user.id, isRead: false },
+    data: { isRead: true },
+  });
+
+  revalidatePath("/notifications");
+  revalidatePath("/parent");
+  revalidatePath("/teacher");
+  revalidatePath("/admin");
+  revalidatePath("/bursar");
+
+  const destination = notification.link;
+  if (destination && destination.startsWith("/") && !destination.startsWith("//") && !destination.includes("\\\\")) {
+    redirect(destination);
+  }
 }

@@ -13,7 +13,7 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
     prisma.user.findUnique({ where: { id: receiverId }, select: { id: true, role: true, status: true } }),
   ]);
 
-  if (!sender || !receiver || sender.status !== "ACTIVE" || receiver.status !== "ACTIVE") return false;
+  if (!sender || !receiver || sender.status !== "ACTIVE" || receiver.status !== "ACTIVE" || receiver.role === "LEARNER") return false;
 
   if (sender.role === "ADMIN") return true;
 

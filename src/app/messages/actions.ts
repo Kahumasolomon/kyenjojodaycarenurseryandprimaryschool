@@ -63,7 +63,7 @@ export async function startDirectConversationAction(formData: FormData) {
       }),
     ]);
 
-    await sendNotification(receiverId, "New message", content, "/messages");
+    await sendNotification(receiverId, "New message", content, `/messages/${conversation.id}`);
     revalidatePath("/messages");
     revalidatePath("/parent");
     revalidatePath("/teacher/messages");
@@ -102,7 +102,7 @@ export async function createGroupConversationAction(formData: FormData) {
       select: { id: true },
     });
     await Promise.all(memberIds.map((id) =>
-      sendNotification(id, "Added to a school group", title, "/messages")
+      sendNotification(id, "Added to a school group", title, `/messages/${conversation.id}`)
     ));
     revalidatePath("/messages");
     redirect(`/messages/${conversation.id}`);
@@ -147,7 +147,7 @@ export async function createSchoolAnnouncementAction(formData: FormData) {
 
     await Promise.all(recipients
       .filter(({ id }) => id !== user.id)
-      .map(({ id }) => sendNotification(id, "School announcement", title, "/messages")));
+      .map(({ id }) => sendNotification(id, "School announcement", title, `/messages/${conversation.id}`)));
     revalidatePath("/messages");
     redirect(`/messages/${conversation.id}`);
   } catch (error) {
@@ -180,9 +180,10 @@ export async function sendConversationMessageAction(formData: FormData) {
       select: { userId: true },
     });
     await Promise.all(members.map(({ userId }) =>
-      sendNotification(userId, "New message", content, "/messages")
+      sendNotification(userId, "New message", content, `/messages/${conversationId}`)
     ));
     revalidatePath("/messages");
+    revalidatePath(`/messages/${conversationId}`);
   } catch (error) {
     if (error instanceof Error && "digest" in error && String((error as Error & { digest?: string }).digest).startsWith("NEXT_REDIRECT")) throw error;
     console.error("Could not send conversation message", error);

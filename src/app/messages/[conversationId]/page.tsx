@@ -16,7 +16,7 @@ function shortTime(date: Date) {
     : date.toLocaleDateString([], { day: "numeric", month: "short" });
 }
 
-function conversationLabel(type: string, title: string) {
+function conversationLabel(type: string) {
   if (type === "ANNOUNCEMENT") return "School announcement";
   if (type === "GROUP") return "Group conversation";
   return "Private chat";
@@ -119,7 +119,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                     <time className="shrink-0 text-[10px] text-slate-400">{shortTime(item.latestTime)}</time>
                   </div>
                   <p className="mt-1 truncate text-xs text-slate-500">{item.latestSender ? `${item.latestSender}: ` : ""}{item.latestText}</p>
-                  <p className="mt-1 text-[10px] text-slate-400">{conversationLabel(item.type, item.title)}</p>
+                  <p className="mt-1 text-[10px] text-slate-400">{conversationLabel(item.type)}</p>
                 </div>
                 {item.unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1.5 text-[10px] font-bold text-white">{item.unread}</span>}
               </Link>

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
-import { ParentMessageForm, ParentComplaintForm } from "@/components/parent/ParentForms";
+import { ParentComplaintForm } from "@/components/parent/ParentForms";
 import LearningMaterials from "@/components/parent/LearningMaterials";
 import NotificationBell from "@/components/NotificationBell";
 
@@ -31,55 +31,11 @@ export default async function ParentDashboard() {
 
   if (!guardian) return <div className="p-10 text-center text-red-600">Parent profile not found. Please contact the school office.</div>;
 
-  const messages = await prisma.message.findMany({
-    where: { OR: [{ senderId: user.id }, { receiverId: user.id }] },
-    include: { sender: true, receiver: true },
-    orderBy: { createdAt: "desc" },
-  });
-
   const complaints = await prisma.complaint.findMany({
     where: { parentId: user.id },
     orderBy: { createdAt: "desc" },
   });
 
-  const staffCandidates = await prisma.user.findMany({
-    where: { role: { in: ["ADMIN", "TEACHER"] }, status: "ACTIVE" },
-    select: {
-      id: true,
-      name: true,
-      role: true,
-      teacherProfile: {
-        select: {
-          isHeadTeacher: true,
-          classTeacherAssignment: true,
-          subjectAssignments: true,
-        },
-      },
-    },
-    orderBy: { name: "asc" },
-  });
-  const childScopes = guardian.learners.map(({ learner }) => ({
-    classLevel: learner.classLevel,
-    stream: learner.stream,
-  }));
-  const staff = staffCandidates
-    .filter((candidate) => {
-      if (candidate.role === "ADMIN") return true;
-      const teacher = candidate.teacherProfile;
-      if (!teacher) return false;
-      if (teacher.isHeadTeacher) return childScopes.length > 0;
-      return childScopes.some(({ classLevel, stream }) => {
-        const classMatch =
-          teacher.classTeacherAssignment?.classLevel === classLevel &&
-          (!teacher.classTeacherAssignment.stream || teacher.classTeacherAssignment.stream === stream);
-        const subjectMatch = teacher.subjectAssignments.some((assignment) =>
-          assignment.classLevel === classLevel &&
-          (!assignment.stream || assignment.stream === stream)
-        );
-        return classMatch || subjectMatch;
-      });
-    })
-    .map(({ id, name, role }) => ({ id, name, role }));
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
@@ -160,7 +116,7 @@ export default async function ParentDashboard() {
           );
         })}
 
-        <div className="mt-8 grid gap-6 border-t pt-8 md:grid-cols-2">
+        <div className="mt-8 border-t pt-8">
           <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
             <h2 className="mb-3 border-b pb-2 text-lg font-semibold text-gray-800">Send a Message</h2>
             <ParentMessageForm staff={staff} />

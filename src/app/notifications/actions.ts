@@ -66,7 +66,7 @@ export async function openNotificationAction(formData: FormData) {
   revalidatePath("/bursar");
 
   const destination = notification.link;
-  if (destination && destination.startsWith("/") && !destination.startsWith("//") && !destination.includes("\\\\")) {
+  if (destination && destination.startsWith("/") && !destination.startsWith("//") && !destination.includes(String.fromCharCode(92))) {
     redirect(destination);
   }
 }

@@ -38,7 +38,7 @@ export default function BulkMessageManager({ conversationId, items, isAdmin }: {
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
             <input type="checkbox" checked={allSelected} onChange={(event) => toggleAll(event.target.checked)} className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
-            Select all
+            Select all shown
           </label>
           <span className="text-xs text-slate-500">{selected.length} selected</span>
         </div>

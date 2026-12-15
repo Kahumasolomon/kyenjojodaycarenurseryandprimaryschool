@@ -2,8 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { sendNotification } from "@/lib/notifications";
-import { canMessageUser } from "@/lib/messaging";
+import { createDirectConversationMessage } from "@/lib/messaging";
 import { revalidatePath } from "next/cache";
 
 export type ActionState = { success: boolean; error: string | null };
@@ -17,16 +16,12 @@ export async function sendMessageAction(_prev: ActionState, formData: FormData):
 
   if (!receiverId || !content) return { success: false, error: "Please select a recipient and type a message." };
   if (content.length > 4000) return { success: false, error: "Messages must be 4,000 characters or fewer." };
-  if (!(await canMessageUser(user.id, receiverId))) {
-    return { success: false, error: "You are not allowed to message this recipient. Please contact the school office if you need help." };
-  }
-
   try {
-    await prisma.message.create({ data: { senderId: user.id, receiverId, content } });
-    await sendNotification(receiverId, "New Message from Parent", content, "/notifications");
+    const conversationId = await createDirectConversationMessage(user.id, receiverId, content);
+    if (!conversationId) return { success: false, error: "You are not allowed to message this recipient, or the conversation could not be opened." };
+    revalidatePath("/messages");
+    revalidatePath(`/messages/${conversationId}`);
     revalidatePath("/parent");
-    revalidatePath("/admin/messages");
-    revalidatePath("/teacher/messages");
     return { success: true, error: null };
   } catch {
     return { success: false, error: "Could not send the message. Please try again." };

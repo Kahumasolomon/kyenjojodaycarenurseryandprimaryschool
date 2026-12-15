@@ -24,7 +24,7 @@ async function isAnnouncementPublisher(userId: string, role: string): Promise<bo
 /** Create or reuse a private conversation and send its first message. */
 export async function startDirectConversationAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!user || user.role === "LEARNER" || user.role === "BURSAR") return;
+  if (!user || user.role === "LEARNER") return;
 
   const receiverId = String(formData.get("receiverId") || "");
   const content = String(formData.get("content") || "").trim();

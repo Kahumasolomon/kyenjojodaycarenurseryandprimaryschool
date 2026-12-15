@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
 import { deleteConversationMessageAction, resendConversationMessageAction, sendConversationMessageAction } from "../actions";
 import MarkConversationRead from "./MarkConversationRead";
+import BulkMessageManager from "./BulkMessageManager";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,13 @@ export default async function ConversationPage({ params, searchParams }: { param
     ? (otherMembers[0]?.user.name ?? "Private conversation")
     : (conversation.title ?? "School group");
   const messages = [...conversation.messages].reverse();
+  const selectableMessages = messages
+    .filter((message) => !message.deletedAt && (message.senderId === user.id || user.role === "ADMIN"))
+    .map((message) => ({
+      id: message.id,
+      label: `${message.sender.name} · ${message.createdAt.toLocaleDateString([], { day: "numeric", month: "short" })}`,
+      preview: message.content.length > 100 ? message.content.slice(0, 100) + "…" : message.content,
+    }));
   const canPost = await canPostToConversation(user.id, conversationId);
   const replyTarget = searchParams?.replyTo
     ? await prisma.conversationMessage.findFirst({
@@ -146,6 +154,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           </header>
 
           <div className="flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_1px_1px,#dfe7e2_1px,transparent_0)] bg-[size:22px_22px] px-3 py-4 sm:px-5 sm:py-6">
+            <BulkMessageManager conversationId={conversationId} items={selectableMessages} />
             {messages.length ? messages.map((message) => {
               const own = message.senderId === user.id;
               return (

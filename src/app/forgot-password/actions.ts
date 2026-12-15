@@ -40,6 +40,6 @@ export async function requestPasswordResetAction(
     return { message: genericMessage, error: null };
   } catch (error) {
     console.error("Password recovery request failed:", error);
-    return { message: "", error: "We could not send a recovery email right now. Please try again later or contact the school office." };
+    return { message: genericMessage, error: null };
   }
 }

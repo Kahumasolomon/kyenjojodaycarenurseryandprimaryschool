@@ -1,9 +1,7 @@
 "use server";
 
-import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { canMessageUser } from "@/lib/messaging";
-import { sendNotification } from "@/lib/notifications";
+import { createDirectConversationMessage } from "@/lib/messaging";
 import { revalidatePath } from "next/cache";
 
 async function sendTeacherMessage(formData: FormData) {
@@ -13,13 +11,13 @@ async function sendTeacherMessage(formData: FormData) {
   const receiverId = String(formData.get("receiverId") || "");
   const content = String(formData.get("content") || "").trim();
   if (!receiverId || !content || content.length > 4000) return;
-  if (!(await canMessageUser(user.id, receiverId))) return;
-
-  await prisma.message.create({ data: { senderId: user.id, receiverId, content } });
-  await sendNotification(receiverId, "New Message from School Staff", content, "/notifications");
-  revalidatePath("/teacher/messages");
+  const conversationId = await createDirectConversationMessage(user.id, receiverId, content);
+  if (!conversationId) return;
+  revalidatePath("/messages");
+  revalidatePath(`/messages/${conversationId}`);
+  revalidatePath("/teacher");
   revalidatePath("/parent");
-  revalidatePath("/admin/messages");
+  revalidatePath("/admin");
 }
 
 export async function teacherSendMessageAction(formData: FormData) {

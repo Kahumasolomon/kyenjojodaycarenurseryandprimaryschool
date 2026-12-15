@@ -39,8 +39,8 @@ export default function ReportCardPdfDownloadButton({ filename }: { filename: st
         target.style.width = `${100 / fitScale}%`;
       }
 
-      const module = await import("html2pdf.js");
-      const html2pdf = (module as any).default || module;
+      const html2pdfModule = await import("html2pdf.js");
+      const html2pdf = (html2pdfModule as any).default || html2pdfModule;
       await html2pdf().set({
         margin: 0,
         filename,

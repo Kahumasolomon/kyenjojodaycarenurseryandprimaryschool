@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { bulkDeleteConversationMessagesAction, clearConversationMessagesAction } from "../actions";
+import { bulkDeleteConversationMessagesAction, clearConversationMessagesAction } from "../message-management-actions";
 
 type SelectableMessage = { id: string; label: string; preview: string };
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { markNotificationReadAction } from "@/app/notifications/actions";
+import { markNotificationReadAction, openNotificationAction } from "@/app/notifications/actions";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 
 export const dynamic = "force-dynamic";
@@ -55,7 +55,7 @@ export default async function NotificationBell() {
                     <p className="text-xs font-semibold text-slate-900">{item.title}</p>
                     <p className="mt-1 line-clamp-2 break-words text-xs text-slate-600">{item.message}</p>
                     <div className="mt-2 flex items-center justify-between gap-2">
-                      {item.link ? <Link href={item.link} className="text-[11px] font-semibold text-indigo-700 hover:underline">Open</Link> : <span />}
+                      {item.link ? <form action={openNotificationAction}><input type="hidden" name="notificationId" value={item.id} /><button className="text-[11px] font-semibold text-indigo-700 hover:underline">Open</button></form> : <span />}
                       <time className="text-[10px] text-slate-400">{item.createdAt.toLocaleString([], { dateStyle: "short", timeStyle: "short" })}</time>
                     </div>
                     {!item.isRead && (

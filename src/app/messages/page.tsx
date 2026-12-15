@@ -125,7 +125,7 @@ export default async function MessagesInboxPage() {
             <div className="px-6 py-14 text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-2xl">✉</div>
               <h3 className="mt-4 font-semibold text-slate-800">Your inbox is ready</h3>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">Start a private conversation using the panel. Your chats will appear here.</p>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">Private conversations, school groups and announcements will appear here. Use the options beside your inbox to start one.</p>
             </div>
           )}
         </section>
@@ -153,17 +153,22 @@ export default async function MessagesInboxPage() {
           {canCreateGroup && (
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
               <h2 className="font-semibold text-slate-900">Create a group</h2>
-              <p className="mt-1 text-xs text-slate-500">Choose people you are permitted to contact.</p>
+              <p className="mt-1 text-xs text-slate-500">Create a shared chat for the staff and families you are permitted to contact.</p>
               <form action={createGroupConversationAction} className="mt-4 space-y-3">
                 <label className="block text-xs font-semibold text-slate-600">Group name
                   <input name="title" required maxLength={100} placeholder="e.g. P3 Parents" className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
                 </label>
-                <label className="block text-xs font-semibold text-slate-600">Members
-                  <select name="memberIds" required multiple size={Math.min(Math.max(contacts.length, 3), 6)} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
-                    {contacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.name} · {contact.role}</option>)}
-                  </select>
-                </label>
-                <p className="text-[11px] text-slate-400">On phones, tap each person you want to include.</p>
+                <div>
+                  <p className="mb-1.5 text-xs font-semibold text-slate-600">Choose at least two members</p>
+                  <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2 sm:grid-cols-2">
+                    {contacts.map((contact) => (
+                      <label key={contact.id} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 hover:border-indigo-300 hover:bg-indigo-50/50">
+                        <input type="checkbox" name="memberIds" value={contact.id} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                        <span className="min-w-0"><span className="block truncate text-xs font-semibold text-slate-800">{contact.name}</span><span className="block text-[10px] uppercase text-slate-400">{contact.role.replace("_", " ")}</span></span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
                 <button className="min-h-11 w-full rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">Create group</button>
               </form>
             </section>

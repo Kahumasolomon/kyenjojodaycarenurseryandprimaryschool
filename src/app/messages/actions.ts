@@ -133,12 +133,20 @@ export async function sendConversationMessageAction(formData: FormData) {
 
   const conversationId = String(formData.get("conversationId") || "");
   const content = String(formData.get("content") || "").trim();
+  const replyToId = String(formData.get("replyToId") || "").trim() || null;
   if (!conversationId || !content || content.length > MAX_MESSAGE_LENGTH) return;
   if (!(await canPostToConversation(user.id, conversationId))) return;
+  if (replyToId) {
+    const replyTarget = await prisma.conversationMessage.findFirst({
+      where: { id: replyToId, conversationId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!replyTarget) return;
+  }
 
   try {
     const message = await prisma.conversationMessage.create({
-      data: { conversationId, senderId: user.id, content },
+      data: { conversationId, senderId: user.id, content, replyToId },
       select: { id: true },
     });
     await prisma.conversation.update({
@@ -170,4 +178,32 @@ export async function markConversationReadAction(conversationId: string) {
     data: { lastReadAt: new Date() },
   });
   revalidatePath("/messages");
+}
+
+
+/** Soft-delete a message for everyone in its conversation. Authors may delete
+ * their own messages; Admins may moderate messages in conversations they belong to. */
+export async function deleteConversationMessageAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") return;
+
+  const messageId = String(formData.get("messageId") || "");
+  if (!messageId) return;
+
+  const message = await prisma.conversationMessage.findFirst({
+    where: {
+      id: messageId,
+      conversation: { members: { some: { userId: user.id } } },
+    },
+    select: { id: true, senderId: true, conversationId: true, deletedAt: true },
+  });
+  if (!message || message.deletedAt || (message.senderId !== user.id && user.role !== "ADMIN")) return;
+
+  await prisma.conversationMessage.update({
+    where: { id: message.id },
+    data: { deletedAt: new Date() },
+  });
+
+  revalidatePath("/messages");
+  revalidatePath(`/messages/${message.conversationId}`);
 }

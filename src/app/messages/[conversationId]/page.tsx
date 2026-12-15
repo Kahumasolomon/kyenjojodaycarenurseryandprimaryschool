@@ -9,19 +9,46 @@ import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 
 export const dynamic = "force-dynamic";
 
+function shortTime(date: Date) {
+  const today = new Date();
+  return date.toDateString() === today.toDateString()
+    ? date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : date.toLocaleDateString([], { day: "numeric", month: "short" });
+}
+
+function conversationLabel(type: string, title: string) {
+  if (type === "ANNOUNCEMENT") return "School announcement";
+  if (type === "GROUP") return "Group conversation";
+  return "Private chat";
+}
+
 export default async function ConversationPage({ params, searchParams }: { params: { conversationId: string }; searchParams?: { replyTo?: string } }) {
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") redirect("/login");
   const conversationId = params.conversationId;
   if (!(await canAccessConversation(user.id, conversationId))) notFound();
 
-  const conversation = await prisma.conversation.findFirst({
-    where: { id: conversationId, members: { some: { userId: user.id } } },
-    include: {
-      members: { include: { user: { select: { id: true, name: true, role: true } } } },
-      messages: { orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } } } },
-    },
-  });
+  const [conversation, memberships] = await Promise.all([
+    prisma.conversation.findFirst({
+      where: { id: conversationId, members: { some: { userId: user.id } } },
+      include: {
+        members: { include: { user: { select: { id: true, name: true, role: true } } } },
+        messages: { orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } } } },
+      },
+    }),
+    prisma.conversationMember.findMany({
+      where: { userId: user.id },
+      include: {
+        conversation: {
+          include: {
+            members: { include: { user: { select: { id: true, name: true, role: true } } } },
+            messages: { orderBy: { createdAt: "desc" }, take: 1, include: { sender: { select: { name: true } } } },
+          },
+        },
+      },
+      orderBy: { conversation: { updatedAt: "desc" } },
+    }),
+  ]);
   if (!conversation) notFound();
 
   const otherMembers = conversation.members.filter((member) => member.userId !== user.id);
@@ -36,84 +63,147 @@ export default async function ConversationPage({ params, searchParams }: { param
         select: { id: true, content: true, sender: { select: { name: true } } },
       })
     : null;
-  const action = sendConversationMessageAction;
+
+  const chatList = await Promise.all(memberships.map(async (membership) => {
+    const item = membership.conversation;
+    const latest = item.messages[0];
+    const unread = await prisma.conversationMessage.count({
+      where: {
+        conversationId: item.id,
+        senderId: { not: user.id },
+        createdAt: { gt: membership.lastReadAt ?? membership.joinedAt },
+      },
+    });
+    const others = item.members.filter((member) => member.userId !== user.id);
+    const itemTitle = item.type === "DIRECT"
+      ? (others[0]?.user.name ?? "Private conversation")
+      : (item.title ?? "School group");
+    return {
+      id: item.id,
+      type: item.type,
+      title: itemTitle,
+      latestText: latest ? (latest.content.length > 75 ? latest.content.slice(0, 75) + "…" : latest.content) : "No messages yet",
+      latestSender: latest?.sender.name ?? "",
+      latestTime: item.updatedAt,
+      unread,
+    };
+  }));
 
   return (
-    <main className="mx-auto flex h-[calc(100dvh-72px)] max-w-5xl flex-col px-2 py-3 sm:px-5 sm:py-6">
+    <main className="mx-auto flex h-[calc(100dvh-72px)] min-h-[520px] w-full max-w-[1600px] flex-col px-0 py-0 sm:px-3 sm:py-3 lg:px-5 lg:py-5">
       <RefreshWhileVisible intervalMs={5000} />
       <MarkConversationRead conversationId={conversationId} />
-      <div className="mb-3 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-3 shadow-sm sm:px-4">
-        <Link href="/messages" aria-label="Back to messages" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xl text-slate-700 hover:bg-slate-200">‹</Link>
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-bold text-indigo-700">
-          {conversation.type === "ANNOUNCEMENT" ? "!" : conversation.type === "GROUP" ? "G" : title.slice(0, 1).toUpperCase()}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-sm font-bold text-slate-900 sm:text-base">{title}</h1>
-          <p className="truncate text-xs text-slate-500">
-            {conversation.type === "DIRECT" ? otherMembers[0]?.user.role ?? "Private chat" : `${otherMembers.length + 1} members · ${conversation.type === "ANNOUNCEMENT" ? "School announcement" : "Group chat"}`}
-          </p>
-        </div>
-      </div>
 
-      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#f4f7fb] shadow-sm">
-        <div className="flex-1 space-y-3 overflow-y-auto p-3 sm:p-5">
-          {messages.length ? messages.map((message) => {
-            const own = message.senderId === user.id;
-            return (
-              <div key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 shadow-sm sm:max-w-[75%] ${own ? "rounded-br-md bg-indigo-600 text-white" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}>
-                  {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-indigo-700">{message.sender.name}</p>}
-                  {message.replyTo && (
-                    <div className={`mb-2 rounded-lg border-l-2 px-2.5 py-1.5 text-[11px] ${own ? "border-indigo-200 bg-indigo-700/60 text-indigo-50" : "border-indigo-300 bg-slate-50 text-slate-600"}`}>
-                      <p className="font-semibold">Reply to {message.replyTo.sender.name}</p>
-                      <p className="mt-0.5 line-clamp-2">{message.replyTo.deletedAt ? "This message was deleted" : message.replyTo.content}</p>
-                    </div>
-                  )}
-                  {message.deletedAt ? <p className="text-sm italic opacity-75">This message was deleted</p> : <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.content}</p>}
-                  <time className={`mt-1 block text-right text-[10px] ${own ? "text-indigo-100" : "text-slate-400"}`}>
-                    {message.createdAt.toLocaleDateString([], { day: "numeric", month: "short" })} · {message.createdAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                  </time>
-                  {!message.deletedAt && canPost && (
-                    <div className="mt-2 flex items-center justify-end gap-3 border-t border-current/10 pt-2">
-                      <Link href={`/messages/${conversationId}?replyTo=${message.id}#composer`} className={`text-[11px] font-semibold ${own ? "text-indigo-100 hover:text-white" : "text-indigo-700 hover:text-indigo-900"}`}>Reply</Link>
-                      {own && (
-                        <form action={resendConversationMessageAction}>
-                          <input type="hidden" name="messageId" value={message.id} />
-                          <button className={`text-[11px] font-semibold ${own ? "text-indigo-100 hover:text-white" : "text-indigo-700 hover:text-indigo-900"}`} aria-label="Resend this message">Resend</button>
-                        </form>
-                      )}
-                      {(own || user.role === "ADMIN") && (
-                        <form action={deleteConversationMessageAction}>
-                          <input type="hidden" name="messageId" value={message.id} />
-                          <button className={`text-[11px] font-semibold ${own ? "text-indigo-100 hover:text-white" : "text-rose-600 hover:text-rose-800"}`}>Delete</button>
-                        </form>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          }) : <p className="py-12 text-center text-sm text-slate-500">No messages in this conversation yet.</p>}
-        </div>
-
-        {canPost ? (
-          <form id="composer" action={action} className="border-t border-slate-200 bg-white p-3 sm:p-4">
-            <input type="hidden" name="conversationId" value={conversationId} />
-            {replyTarget && <>
-              <input type="hidden" name="replyToId" value={replyTarget.id} />
-              <div className="mb-3 flex items-start justify-between gap-3 rounded-xl border-l-4 border-indigo-500 bg-indigo-50 px-3 py-2.5">
-                <div className="min-w-0"><p className="text-xs font-semibold text-indigo-800">Replying to {replyTarget.sender.name}</p><p className="mt-1 line-clamp-2 text-xs text-slate-600">{replyTarget.content}</p></div>
-                <Link href={`/messages/${conversationId}#composer`} className="shrink-0 text-xs font-semibold text-slate-500 hover:text-slate-800">Cancel</Link>
-              </div>
-            </>}
-            <div className="flex items-end gap-2">
-              <textarea name="content" required maxLength={4000} rows={2} placeholder="Type a message…" className="min-h-[48px] max-h-32 flex-1 resize-y rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
-              <button className="min-h-12 shrink-0 rounded-2xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">Send</button>
+      <section className="flex min-h-0 flex-1 overflow-hidden border-y border-slate-200 bg-white shadow-sm sm:rounded-2xl sm:border">
+        {/* Desktop chat list: only the signed-in user's own memberships are queried. */}
+        <aside className="hidden w-[320px] shrink-0 flex-col border-r border-slate-200 bg-white lg:flex xl:w-[360px]">
+          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">School messages</p>
+              <h1 className="mt-1 text-xl font-bold text-slate-900">Chats</h1>
             </div>
-          </form>
-        ) : (
-          <div className="border-t border-slate-200 bg-white px-4 py-4 text-center text-xs text-slate-500">This announcement is read-only for recipients.</div>
-        )}
+            <Link href="/messages" className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100">＋ New chat</Link>
+          </div>
+          <div className="border-b border-slate-100 px-4 py-3">
+            <div className="rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-500">Your private chats, groups and announcements</div>
+          </div>
+          <nav aria-label="Your conversations" className="min-h-0 flex-1 overflow-y-auto">
+            {chatList.length ? chatList.map((item) => (
+              <Link key={item.id} href={`/messages/${item.id}`} aria-current={item.id === conversationId ? "page" : undefined} className={`flex min-h-[82px] items-center gap-3 border-b border-slate-100 px-4 py-3 transition hover:bg-slate-50 ${item.id === conversationId ? "bg-emerald-50/80" : "bg-white"}`}>
+                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                  {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-sm font-semibold text-slate-900">{item.title}</p>
+                    <time className="shrink-0 text-[10px] text-slate-400">{shortTime(item.latestTime)}</time>
+                  </div>
+                  <p className="mt-1 truncate text-xs text-slate-500">{item.latestSender ? `${item.latestSender}: ` : ""}{item.latestText}</p>
+                  <p className="mt-1 text-[10px] text-slate-400">{conversationLabel(item.type, item.title)}</p>
+                </div>
+                {item.unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1.5 text-[10px] font-bold text-white">{item.unread}</span>}
+              </Link>
+            )) : <p className="px-5 py-8 text-center text-sm text-slate-500">Your chats will appear here.</p>}
+          </nav>
+          <div className="border-t border-slate-200 p-3">
+            <Link href="/messages" className="block rounded-xl border border-slate-200 px-3 py-2.5 text-center text-sm font-semibold text-slate-700 hover:bg-slate-50">Manage chats and groups</Link>
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col bg-[#f5f7f6]">
+          <header className="flex min-h-[68px] items-center gap-3 border-b border-slate-200 bg-white px-3 py-3 sm:px-5">
+            <Link href="/messages" aria-label="Back to messages" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl text-slate-600 hover:bg-slate-100 lg:hidden">‹</Link>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 font-bold text-emerald-800">
+              {conversation.type === "ANNOUNCEMENT" ? "!" : conversation.type === "GROUP" ? "G" : title.slice(0, 1).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-sm font-bold text-slate-900 sm:text-base">{title}</h2>
+              <p className="truncate text-xs text-slate-500">
+                {conversation.type === "DIRECT" ? otherMembers[0]?.user.role ?? "Private chat" : `${otherMembers.length + 1} members · ${conversation.type === "ANNOUNCEMENT" ? "School announcement" : "Group chat"}`}
+              </p>
+            </div>
+            <Link href="/messages" className="hidden rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 sm:inline-flex lg:hidden">All chats</Link>
+          </header>
+
+          <div className="flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_1px_1px,#dfe7e2_1px,transparent_0)] bg-[size:22px_22px] px-3 py-4 sm:px-5 sm:py-6">
+            {messages.length ? messages.map((message) => {
+              const own = message.senderId === user.id;
+              return (
+                <div key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}>
+                  <div className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 shadow-sm sm:max-w-[75%] ${own ? "rounded-br-md bg-[#d9fdd3] text-slate-800" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}>
+                    {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-emerald-800">{message.sender.name}</p>}
+                    {message.replyTo && (
+                      <div className={`mb-2 rounded-lg border-l-2 px-2.5 py-1.5 text-[11px] ${own ? "border-emerald-600 bg-emerald-100 text-slate-700" : "border-emerald-400 bg-slate-50 text-slate-600"}`}>
+                        <p className="font-semibold">Reply to {message.replyTo.sender.name}</p>
+                        <p className="mt-0.5 line-clamp-2">{message.replyTo.deletedAt ? "This message was deleted" : message.replyTo.content}</p>
+                      </div>
+                    )}
+                    {message.deletedAt ? <p className="text-sm italic text-slate-500">This message was deleted</p> : <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.content}</p>}
+                    <time className="mt-1 block text-right text-[10px] text-slate-400">
+                      {message.createdAt.toLocaleDateString([], { day: "numeric", month: "short" })} · {message.createdAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </time>
+                    {!message.deletedAt && canPost && (
+                      <div className="mt-2 flex items-center justify-end gap-3 border-t border-slate-900/5 pt-2">
+                        <Link href={`/messages/${conversationId}?replyTo=${message.id}#composer`} className="text-[11px] font-semibold text-emerald-800 hover:text-emerald-950">Reply</Link>
+                        {own && (
+                          <form action={resendConversationMessageAction}>
+                            <input type="hidden" name="messageId" value={message.id} />
+                            <button className="text-[11px] font-semibold text-emerald-800 hover:text-emerald-950" aria-label="Resend this message">Resend</button>
+                          </form>
+                        )}
+                        {(own || user.role === "ADMIN") && (
+                          <form action={deleteConversationMessageAction}>
+                            <input type="hidden" name="messageId" value={message.id} />
+                            <button className="text-[11px] font-semibold text-rose-600 hover:text-rose-800">Delete</button>
+                          </form>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            }) : <div className="mx-auto mt-12 max-w-sm rounded-2xl border border-slate-200 bg-white/90 px-5 py-6 text-center shadow-sm"><p className="text-sm font-semibold text-slate-700">This chat is ready</p><p className="mt-1 text-xs text-slate-500">Send a message to start the conversation.</p></div>}
+          </div>
+
+          {canPost ? (
+            <form id="composer" action={sendConversationMessageAction} className="border-t border-slate-200 bg-white p-3 sm:p-4">
+              <input type="hidden" name="conversationId" value={conversationId} />
+              {replyTarget && <>
+                <input type="hidden" name="replyToId" value={replyTarget.id} />
+                <div className="mb-3 flex items-start justify-between gap-3 rounded-xl border-l-4 border-emerald-500 bg-emerald-50 px-3 py-2.5">
+                  <div className="min-w-0"><p className="text-xs font-semibold text-emerald-800">Replying to {replyTarget.sender.name}</p><p className="mt-1 line-clamp-2 text-xs text-slate-600">{replyTarget.content}</p></div>
+                  <Link href={`/messages/${conversationId}#composer`} className="shrink-0 text-xs font-semibold text-slate-500 hover:text-slate-800">Cancel</Link>
+                </div>
+              </>}
+              <div className="flex items-end gap-2">
+                <textarea name="content" required maxLength={4000} rows={2} placeholder="Type a message…" className="min-h-[48px] max-h-32 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100" />
+                <button className="min-h-12 shrink-0 rounded-2xl bg-emerald-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">Send</button>
+              </div>
+            </form>
+          ) : (
+            <div className="border-t border-slate-200 bg-white px-4 py-4 text-center text-xs text-slate-500">This announcement is read-only for recipients.</div>
+          )}
+        </div>
       </section>
     </main>
   );

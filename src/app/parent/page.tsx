@@ -118,21 +118,6 @@ export default async function ParentDashboard() {
 
         <div className="mt-8 border-t pt-8">
           <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-            <h2 className="mb-3 border-b pb-2 text-lg font-semibold text-gray-800">Send a Message</h2>
-            <ParentMessageForm staff={staff} />
-            <h3 className="mb-2 mt-6 text-sm font-semibold">My Messages</h3>
-            <div className="space-y-2">
-              {messages.map(m => (
-                <div key={m.id} className={`rounded p-2 text-xs ${m.senderId === user.id ? "bg-blue-50" : "bg-gray-50"}`}>
-                  <p className="mb-1 text-[10px] text-gray-500">{m.senderId === user.id ? `To: ${m.receiver.name}` : `From: ${m.sender.name}`} | {m.createdAt.toLocaleDateString()}</p>
-                  <p>{m.content}</p>
-                </div>
-              ))}
-              {messages.length === 0 && <p className="text-xs text-gray-500">No messages yet.</p>}
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
             <h2 className="mb-3 border-b pb-2 text-lg font-semibold text-gray-800">Lodge a Complaint</h2>
             <ParentComplaintForm />
             <h3 className="mb-2 mt-6 text-sm font-semibold">My Complaints</h3>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { resolveComplaintAction } from "./actions";
+import MessagesInboxPage from "@/app/messages/page";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,11 @@ export default async function AdminMessagesPage() {
         </Link>
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section aria-label="School messaging inbox" className="rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:p-4">
+        <MessagesInboxPage />
+      </section>
+
+      <section id="complaints" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-4 py-4 sm:px-5">
           <h2 className="text-lg font-semibold text-slate-900">Parent complaint tickets</h2>
           <p className="mt-1 text-xs text-slate-500">Review and resolve concerns submitted through the Parent Portal.</p>

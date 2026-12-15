@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { updateParentAction } from "../actions";
+import { updateParentAction } from "../edit-actions";
 
 export const dynamic = "force-dynamic";
 

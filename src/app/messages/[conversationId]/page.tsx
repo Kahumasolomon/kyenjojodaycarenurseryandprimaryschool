@@ -154,7 +154,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           </header>
 
           <div className="flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_1px_1px,#dfe7e2_1px,transparent_0)] bg-[size:22px_22px] px-3 py-4 sm:px-5 sm:py-6">
-            <BulkMessageManager conversationId={conversationId} items={selectableMessages} />
+            <BulkMessageManager conversationId={conversationId} items={selectableMessages} isAdmin={user.role === "ADMIN"} />
             {messages.length ? messages.map((message) => {
               const own = message.senderId === user.id;
               return (

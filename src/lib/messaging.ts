@@ -46,7 +46,7 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
   }
 
   if (sender.role === "TEACHER") {
-    if (receiver.role === "ADMIN") return true;
+    if (receiver.role === "ADMIN" || receiver.role === "TEACHER") return true;
     if (receiver.role !== "PARENT") return false;
 
     const [teacher, guardian] = await Promise.all([

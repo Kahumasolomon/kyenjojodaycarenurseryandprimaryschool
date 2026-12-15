@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
-import { markAllNotificationsReadAction, markNotificationReadAction } from "./actions";
+import { markAllNotificationsReadAction, markNotificationReadAction, openNotificationAction } from "./actions";
+import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function NotificationsPage() {
   const dashboardPath = user.role === "ADMIN" ? "/admin" : user.role === "LEARNER" ? "/login" : `/${user.role.toLowerCase()}`;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-3 py-5 sm:px-6 sm:py-8">
+    <main className="mx-auto w-full max-w-3xl px-3 py-5 sm:px-6 sm:py-8">\n      <RefreshWhileVisible intervalMs={15000} />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-600">Your updates</p>
@@ -55,7 +56,7 @@ export default async function NotificationsPage() {
                     </div>
                     <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">{item.message}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-4">
-                      {item.link && <Link href={item.link} className="text-xs font-semibold text-indigo-700 hover:underline">View details</Link>}
+                      {item.link && <form action={openNotificationAction}><input type="hidden" name="notificationId" value={item.id} /><button className="text-xs font-semibold text-indigo-700 hover:underline">View details</button></form>}
                       {!item.isRead && (
                         <form action={markNotificationReadAction}>
                           <input type="hidden" name="notificationId" value={item.id} />

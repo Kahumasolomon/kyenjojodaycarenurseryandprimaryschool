@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { canMessageUser } from "@/lib/messaging";
 import Link from "next/link";
+import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import {
   createGroupConversationAction,
   createSchoolAnnouncementAction,
@@ -79,6 +80,7 @@ export default async function MessagesInboxPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-3 py-5 sm:px-6 sm:py-8">
+      <RefreshWhileVisible intervalMs={8000} />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">School communication</p>

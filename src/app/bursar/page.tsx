@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import BursarClient from "./BursarClient";
+import NotificationBell from "@/components/NotificationBell";
 
 export const dynamic = "force-dynamic";
 
@@ -139,6 +140,8 @@ export default async function BursarDashboard({
   const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 
   return (
+    <>
+    <div className="fixed right-16 top-2 z-[60] md:right-6 md:top-4"><NotificationBell /></div>
     <BursarClient 
       user={user} 
       learners={processedLearners} 
@@ -154,5 +157,6 @@ export default async function BursarDashboard({
       classPerformance={classPerformance}
       learnerHistoryMap={learnerHistoryMap}
     />
+    </>
   );
 }

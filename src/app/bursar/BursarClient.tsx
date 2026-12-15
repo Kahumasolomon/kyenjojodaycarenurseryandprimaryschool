@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import type { ReactNode } from "react";
+import Link from "next/link";
 import { useFormState } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createInvoiceAction, recordPaymentAction } from "./actions";
@@ -9,7 +11,7 @@ import InvoiceModal from "@/components/admin/InvoiceModal";
 import PrintListModal from "@/components/admin/PrintListModal";
 
 export default function BursarClient({ 
-  user, learners, years, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap
+  user, learners, years, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap, notificationBell
 }: { 
   user: any, learners: any[], years: any[], currentYear: string, currentClass: string, currentSex: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }>, learnerHistoryMap: Record<string, any>, notificationBell: ReactNode 
 }) {
@@ -249,7 +251,8 @@ export default function BursarClient({
               <p className="text-sm text-gray-500 hidden sm:block">Manage fees, invoices, and transactions.</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 w-full lg:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+            <div className="flex items-center gap-2">{notificationBell}<Link href="/messages" className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Messages</Link></div>
             <button onClick={() => setShowInvoiceModal(true)} className="flex-1 lg:flex-none rounded-md border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition">
               + Invoice
             </button>

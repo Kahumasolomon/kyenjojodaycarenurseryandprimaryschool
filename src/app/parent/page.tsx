@@ -42,17 +42,44 @@ export default async function ParentDashboard() {
     orderBy: { createdAt: "desc" },
   });
 
-  const childClassLevels = [...new Set(guardian.learners.map(l => l.learner.classLevel))];
-  const staff = await prisma.user.findMany({
-    where: {
-      OR: [
-        { role: "ADMIN" },
-        { role: "TEACHER", teacherProfile: { assignedClass: { in: childClassLevels } } },
-      ],
+  const staffCandidates = await prisma.user.findMany({
+    where: { role: { in: ["ADMIN", "TEACHER"] }, status: "ACTIVE" },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      teacherProfile: {
+        select: {
+          isHeadTeacher: true,
+          classTeacherAssignment: true,
+          subjectAssignments: true,
+        },
+      },
     },
-    select: { id: true, name: true, role: true },
     orderBy: { name: "asc" },
   });
+  const childScopes = guardian.learners.map(({ learner }) => ({
+    classLevel: learner.classLevel,
+    stream: learner.stream,
+  }));
+  const staff = staffCandidates
+    .filter((candidate) => {
+      if (candidate.role === "ADMIN") return true;
+      const teacher = candidate.teacherProfile;
+      if (!teacher) return false;
+      if (teacher.isHeadTeacher) return childScopes.length > 0;
+      return childScopes.some(({ classLevel, stream }) => {
+        const classMatch =
+          teacher.classTeacherAssignment?.classLevel === classLevel &&
+          (!teacher.classTeacherAssignment.stream || teacher.classTeacherAssignment.stream === stream);
+        const subjectMatch = teacher.subjectAssignments.some((assignment) =>
+          assignment.classLevel === classLevel &&
+          (!assignment.stream || assignment.stream === stream)
+        );
+        return classMatch || subjectMatch;
+      });
+    })
+    .map(({ id, name, role }) => ({ id, name, role }));
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-6 sm:py-10">

@@ -6,6 +6,7 @@ import { canMessageUser } from "@/lib/messaging";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
 import { sendNotification } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_GROUP_MEMBERS = 50;
@@ -67,6 +68,7 @@ export async function startDirectConversationAction(formData: FormData) {
     revalidatePath("/parent");
     revalidatePath("/teacher/messages");
     revalidatePath("/admin/messages");
+    redirect(`/messages/${conversation.id}`);
   } catch (error) {
     console.error("Could not start direct conversation", error);
   }
@@ -102,7 +104,7 @@ export async function createGroupConversationAction(formData: FormData) {
       sendNotification(id, "Added to a school group", title, "/messages")
     ));
     revalidatePath("/messages");
-    return conversation.id;
+    redirect(`/messages/${conversation.id}`);
   } catch (error) {
     console.error("Could not create group conversation", error);
   }
@@ -145,7 +147,7 @@ export async function createSchoolAnnouncementAction(formData: FormData) {
       .filter(({ id }) => id !== user.id)
       .map(({ id }) => sendNotification(id, "School announcement", title, "/messages")));
     revalidatePath("/messages");
-    return conversation.id;
+    redirect(`/messages/${conversation.id}`);
   } catch (error) {
     console.error("Could not publish school announcement", error);
   }

@@ -21,11 +21,8 @@ function run(entry, args) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-// Apply pending schema changes only during a Vercel Production build.
-// Preview and local builds never run database migrations.
-if (process.env.VERCEL_ENV === "production") {
-  run("prisma/build/index.js", ["migrate", "deploy"]);
-}
-
+// Keep schema changes separate from the Vercel build.
+// Production migrations must be reviewed and applied only after the existing
+// database schema and Prisma migration history have been safely baselined.
 run("prisma/build/index.js", ["generate"]);
 run("next/dist/bin/next", ["build"]);

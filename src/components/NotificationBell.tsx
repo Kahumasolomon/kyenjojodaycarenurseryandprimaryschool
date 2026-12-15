@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { markNotificationReadAction, openNotificationAction } from "@/app/notifications/actions";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
+import NotificationDismissOnOpen from "@/components/NotificationDismissOnOpen";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export default async function NotificationBell() {
     <>
     <RefreshWhileVisible intervalMs={15000} />
     <details className="relative">
+      <NotificationDismissOnOpen />
       <summary
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
         className="relative flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 [&::-webkit-details-marker]:hidden"

@@ -49,3 +49,63 @@ ALTER TABLE "ConversationMessage" ADD CONSTRAINT "ConversationMessage_conversati
   FOREIGN KEY ("conversationId") REFERENCES "Conversation"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "ConversationMessage" ADD CONSTRAINT "ConversationMessage_senderId_fkey"
   FOREIGN KEY ("senderId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- Bring legacy one-to-one messages into the shared inbox without losing history.
+-- Mark migrated conversations as read so historical messages do not appear as new alerts.
+WITH legacy_pairs AS (
+  SELECT
+    LEAST("senderId", "receiverId") AS user_a,
+    GREATEST("senderId", "receiverId") AS user_b,
+    MIN("createdAt") AS first_message_at,
+    MAX("createdAt") AS last_message_at
+  FROM "Message"
+  GROUP BY LEAST("senderId", "receiverId"), GREATEST("senderId", "receiverId")
+)
+INSERT INTO "Conversation" ("id", "type", "title", "directKey", "createdById", "createdAt", "updatedAt")
+SELECT
+  'legacy-conversation-' || md5(user_a || ':' || user_b),
+  'DIRECT'::"ConversationType",
+  NULL,
+  user_a || ':' || user_b,
+  user_a,
+  first_message_at,
+  last_message_at
+FROM legacy_pairs
+ON CONFLICT ("directKey") DO NOTHING;
+
+WITH legacy_pairs AS (
+  SELECT
+    LEAST("senderId", "receiverId") AS user_a,
+    GREATEST("senderId", "receiverId") AS user_b
+  FROM "Message"
+  GROUP BY LEAST("senderId", "receiverId"), GREATEST("senderId", "receiverId")
+),
+participants AS (
+  SELECT user_a AS user_id, user_a || ':' || user_b AS direct_key FROM legacy_pairs
+  UNION
+  SELECT user_b AS user_id, user_a || ':' || user_b AS direct_key FROM legacy_pairs
+)
+INSERT INTO "ConversationMember" ("id", "conversationId", "userId", "joinedAt", "lastReadAt", "isMuted")
+SELECT
+  'legacy-member-' || md5(c.id || ':' || p.user_id),
+  c.id,
+  p.user_id,
+  c."createdAt",
+  c."updatedAt",
+  false
+FROM participants p
+JOIN "Conversation" c ON c."directKey" = p.direct_key
+ON CONFLICT ("conversationId", "userId") DO NOTHING;
+
+INSERT INTO "ConversationMessage" ("id", "conversationId", "senderId", "content", "createdAt", "editedAt")
+SELECT
+  'legacy-message-' || m.id,
+  c.id,
+  m."senderId",
+  m.content,
+  m."createdAt",
+  NULL
+FROM "Message" m
+JOIN "Conversation" c
+  ON c."directKey" = LEAST(m."senderId", m."receiverId") || ':' || GREATEST(m."senderId", m."receiverId")
+ON CONFLICT ("id") DO NOTHING;

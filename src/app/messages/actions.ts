@@ -168,6 +168,47 @@ export async function sendConversationMessageAction(formData: FormData) {
   }
 }
 
+/** Resend one of the current user's existing messages as a fresh message. */
+export async function resendConversationMessageAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") return;
+
+  const messageId = String(formData.get("messageId") || "");
+  if (!messageId) return;
+
+  const original = await prisma.conversationMessage.findFirst({
+    where: {
+      id: messageId,
+      senderId: user.id,
+      deletedAt: null,
+      conversation: { members: { some: { userId: user.id } } },
+    },
+    select: { id: true, content: true, conversationId: true },
+  });
+  if (!original || !(await canPostToConversation(user.id, original.conversationId))) return;
+
+  try {
+    await prisma.conversationMessage.create({
+      data: { conversationId: original.conversationId, senderId: user.id, content: original.content },
+    });
+    await prisma.conversation.update({
+      where: { id: original.conversationId },
+      data: { updatedAt: new Date() },
+    });
+    const members = await prisma.conversationMember.findMany({
+      where: { conversationId: original.conversationId, userId: { not: user.id } },
+      select: { userId: true },
+    });
+    await Promise.all(members.map(({ userId }) =>
+      sendNotification(userId, "Resent message", original.content, `/messages/${original.conversationId}`)
+    ));
+    revalidatePath("/messages");
+    revalidatePath(`/messages/${original.conversationId}`);
+  } catch (error) {
+    console.error("Could not resend conversation message", error);
+  }
+}
+
 /** Update the member's read cursor; unread counts can be derived from messages after it. */
 export async function markConversationReadAction(conversationId: string) {
   const user = await getCurrentUser();

@@ -29,9 +29,10 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <div className="mt-6 text-center text-sm text-gray-500 bg-gray-50 p-3 rounded">
-        Forgot your password? <br />
-        Please contact the school Admin to reset it for you.
+      <div className="mt-5 text-center text-sm">
+        <a href="/forgot-password" className="font-medium text-primary underline underline-offset-2">
+          Forgot your password?
+        </a>
       </div>
     </main>
   );

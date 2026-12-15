@@ -183,7 +183,6 @@ export async function sendConversationMessageAction(formData: FormData) {
       sendNotification(userId, "New message", content, "/messages")
     ));
     revalidatePath("/messages");
-    return message.id;
   } catch (error) {
     if (error instanceof Error && "digest" in error && String((error as Error & { digest?: string }).digest).startsWith("NEXT_REDIRECT")) throw error;
     console.error("Could not send conversation message", error);

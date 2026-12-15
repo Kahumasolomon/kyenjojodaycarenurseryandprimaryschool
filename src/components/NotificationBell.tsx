@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { markNotificationReadAction } from "@/app/notifications/actions";
+import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,8 @@ export default async function NotificationBell() {
   ]);
 
   return (
+    <>
+    <RefreshWhileVisible intervalMs={15000} />
     <details className="relative">
       <summary
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
@@ -69,5 +72,6 @@ export default async function NotificationBell() {
         ) : <p className="px-4 py-7 text-center text-sm text-slate-500">You are all caught up.</p>}
       </div>
     </details>
+    </>
   );
 }

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
+import { markAllNotificationsReadAction, markNotificationReadAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -12,45 +13,63 @@ export default async function NotificationsPage() {
   const notifications = await prisma.notification.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },
+    take: 100,
   });
+  const unreadCount = notifications.filter((item) => !item.isRead).length;
 
-  // Mark all as read when they visit the page
-  await prisma.notification.updateMany({
-    where: { userId: user.id, isRead: false },
-    data: { isRead: true },
-  });
+  const dashboardPath = user.role === "ADMIN" ? "/admin" : user.role === "LEARNER" ? "/login" : `/${user.role.toLowerCase()}`;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="font-serif text-2xl font-bold text-primary">Notifications</h1>
-        <Link href={user.role === "ADMIN" ? "/admin" : `/${user.role.toLowerCase()}`} className="text-sm font-semibold text-primary underline">
-          Back to Dashboard
-        </Link>
+    <main className="mx-auto w-full max-w-3xl px-3 py-5 sm:px-6 sm:py-8">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-600">Your updates</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Notifications</h1>
+          <p className="mt-1 text-sm text-slate-500">{unreadCount} unread notifications</p>
+        </div>
+        <Link href={dashboardPath} className="text-sm font-semibold text-indigo-700 hover:underline">Back to dashboard</Link>
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+      {unreadCount > 0 && (
+        <form action={markAllNotificationsReadAction} className="mb-4 flex justify-end">
+          <button className="min-h-10 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Mark all as read</button>
+        </form>
+      )}
+
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         {notifications.length === 0 ? (
-          <p className="p-6 text-center text-gray-500">You have no notifications yet.</p>
+          <div className="px-5 py-14 text-center">
+            <p className="font-semibold text-slate-800">You are all caught up</p>
+            <p className="mt-1 text-sm text-slate-500">New school updates will appear here.</p>
+          </div>
         ) : (
-          <ul className="divide-y divide-gray-200">
-            {notifications.map(n => (
-              <li key={n.id} className={`p-4 ${!n.isRead ? 'bg-blue-50' : ''}`}>
-                <div className="flex justify-between items-start mb-1">
-                  <h3 className={`font-semibold ${!n.isRead ? 'text-primary' : 'text-gray-800'}`}>{n.title}</h3>
-                  <span className="text-xs text-gray-500">{n.createdAt.toLocaleString()}</span>
+          <ul className="divide-y divide-slate-100">
+            {notifications.map((item) => (
+              <li key={item.id} className={item.isRead ? "px-4 py-4 sm:px-5" : "bg-indigo-50/60 px-4 py-4 sm:px-5"}>
+                <div className="flex items-start gap-3">
+                  <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${item.isRead ? "bg-slate-200" : "bg-indigo-600"}`} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h2 className="text-sm font-semibold text-slate-900">{item.title}</h2>
+                      <time className="text-[11px] text-slate-400">{item.createdAt.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time>
+                    </div>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">{item.message}</p>
+                    <div className="mt-3 flex flex-wrap items-center gap-4">
+                      {item.link && <Link href={item.link} className="text-xs font-semibold text-indigo-700 hover:underline">View details</Link>}
+                      {!item.isRead && (
+                        <form action={markNotificationReadAction}>
+                          <input type="hidden" name="notificationId" value={item.id} />
+                          <button className="text-xs font-semibold text-slate-500 hover:text-indigo-700">Mark as read</button>
+                        </form>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <p className="text-sm text-gray-700">{n.message}</p>
-                {n.link && (
-                  <Link href={n.link} className="text-xs text-blue-600 font-semibold underline mt-2 inline-block">
-                    View Details &rarr;
-                  </Link>
-                )}
               </li>
             ))}
           </ul>
         )}
-      </div>
+      </section>
     </main>
   );
 }

@@ -1,0 +1,78 @@
+import { prisma } from "@/lib/db";
+
+/**
+ * Server-side messaging authorization. UI recipient lists are convenience only;
+ * every message write must pass this check independently.
+ */
+export async function canMessageUser(senderId: string, receiverId: string): Promise<boolean> {
+  if (!senderId || !receiverId || senderId === receiverId) return false;
+
+  const [sender, receiver] = await Promise.all([
+    prisma.user.findUnique({ where: { id: senderId }, select: { id: true, role: true, status: true } }),
+    prisma.user.findUnique({ where: { id: receiverId }, select: { id: true, role: true, status: true } }),
+  ]);
+
+  if (!sender || !receiver || sender.status !== "ACTIVE" || receiver.status !== "ACTIVE") return false;
+
+  if (sender.role === "ADMIN") return true;
+
+  if (sender.role === "PARENT") {
+    if (receiver.role === "ADMIN") return true;
+    if (receiver.role !== "TEACHER") return false;
+
+    const [guardian, teacher] = await Promise.all([
+      prisma.guardianProfile.findUnique({
+        where: { userId: senderId },
+        select: { learners: { select: { learner: { select: { classLevel: true, stream: true } } } } },
+      }),
+      prisma.teacherProfile.findUnique({
+        where: { userId: receiverId },
+        include: { classTeacherAssignment: true, subjectAssignments: true },
+      }),
+    ]);
+    if (!guardian || !teacher) return false;
+    if (teacher.isHeadTeacher) return guardian.learners.length > 0;
+
+    return guardian.learners.some(({ learner }) => {
+      const classMatch =
+        teacher.classTeacherAssignment?.classLevel === learner.classLevel &&
+        (!teacher.classTeacherAssignment.stream || teacher.classTeacherAssignment.stream === learner.stream);
+      const subjectMatch = teacher.subjectAssignments.some((assignment) =>
+        assignment.classLevel === learner.classLevel &&
+        (!assignment.stream || assignment.stream === learner.stream)
+      );
+      return classMatch || subjectMatch;
+    });
+  }
+
+  if (sender.role === "TEACHER") {
+    if (receiver.role === "ADMIN") return true;
+    if (receiver.role !== "PARENT") return false;
+
+    const [teacher, guardian] = await Promise.all([
+      prisma.teacherProfile.findUnique({
+        where: { userId: senderId },
+        include: { classTeacherAssignment: true, subjectAssignments: true },
+      }),
+      prisma.guardianProfile.findUnique({
+        where: { userId: receiverId },
+        select: { learners: { select: { learner: { select: { classLevel: true, stream: true } } } } },
+      }),
+    ]);
+    if (!teacher || !guardian) return false;
+    if (teacher.isHeadTeacher) return guardian.learners.length > 0;
+
+    return guardian.learners.some(({ learner }) => {
+      const classMatch =
+        teacher.classTeacherAssignment?.classLevel === learner.classLevel &&
+        (!teacher.classTeacherAssignment.stream || teacher.classTeacherAssignment.stream === learner.stream);
+      const subjectMatch = teacher.subjectAssignments.some((assignment) =>
+        assignment.classLevel === learner.classLevel &&
+        (!assignment.stream || assignment.stream === learner.stream)
+      );
+      return classMatch || subjectMatch;
+    });
+  }
+
+  return false;
+}

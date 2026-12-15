@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
 import { sendConversationMessageAction } from "../actions";
 import MarkConversationRead from "./MarkConversationRead";
+import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,7 @@ export default async function ConversationPage({ params }: { params: { conversat
 
   return (
     <main className="mx-auto flex h-[calc(100dvh-72px)] max-w-5xl flex-col px-2 py-3 sm:px-5 sm:py-6">
+      <RefreshWhileVisible intervalMs={5000} />
       <MarkConversationRead conversationId={conversationId} />
       <div className="mb-3 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-3 shadow-sm sm:px-4">
         <Link href="/messages" aria-label="Back to messages" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xl text-slate-700 hover:bg-slate-200">‹</Link>

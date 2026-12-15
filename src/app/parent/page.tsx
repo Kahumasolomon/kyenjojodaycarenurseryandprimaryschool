@@ -89,7 +89,7 @@ export default async function ParentDashboard() {
           <p className="text-sm text-gray-600">Parent Portal</p>
           <Link href="/parent/change-password" className="mt-2 inline-flex min-h-9 items-center rounded-md border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/5">Change Password</Link>
         </div>
-        <NotificationBell />
+        <div className="flex shrink-0 items-center gap-2"><Link href="/messages" className="inline-flex min-h-10 items-center rounded-xl bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 sm:px-4 sm:text-sm">School messages</Link><NotificationBell /></div>
       </div>
 
       <div className="space-y-8">

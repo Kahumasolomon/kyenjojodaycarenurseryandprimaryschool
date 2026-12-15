@@ -50,6 +50,13 @@ export default async function EditParentPage({ params }: { params: { id: string 
             </select>
           </label>
         </div>
+        <fieldset className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+          <legend className="px-1 text-sm font-semibold text-gray-800">Reset parent password (optional)</legend>
+          <label className="block text-sm font-medium">Temporary password
+            <input name="temporaryPassword" type="password" autoComplete="new-password" minLength={8} className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2" />
+          </label>
+          <p className="text-xs text-gray-600">Leave blank to keep the current password. If set, the parent will be signed out of all devices and must use this temporary password to sign in. Share it with the parent privately.</p>
+        </fieldset>
         <fieldset className="space-y-2">
           <legend className="text-sm font-semibold text-gray-800">Linked learners</legend>
           <p className="text-xs text-gray-500">Tick each child who should appear in this parent's portal. Unchecked learners will be unlinked.</p>

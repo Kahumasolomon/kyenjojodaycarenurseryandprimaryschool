@@ -74,6 +74,13 @@ export default async function AdminParentsPage() {
                 </div>
               </dl>
 
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
+                <span className="text-xs text-gray-500">Manage this parent account</span>
+                <Link href={`/admin/parents/${guardian.id}`} className="inline-flex min-h-9 items-center rounded-md border border-primary px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/5">
+                  Edit Account
+                </Link>
+              </div>
+
               <div className="mt-3 border-t border-gray-100 pt-3">
                 <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-500">Linked learners ({guardian.learners.length})</h3>
                 {guardian.learners.length ? (

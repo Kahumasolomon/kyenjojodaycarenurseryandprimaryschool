@@ -11,7 +11,7 @@ import PrintListModal from "@/components/admin/PrintListModal";
 export default function BursarClient({ 
   user, learners, years, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap
 }: { 
-  user: any, learners: any[], years: any[], currentYear: string, currentClass: string, currentSex: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }>, learnerHistoryMap: Record<string, any> 
+  user: any, learners: any[], years: any[], currentYear: string, currentClass: string, currentSex: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }>, learnerHistoryMap: Record<string, any>, notificationBell: ReactNode 
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();

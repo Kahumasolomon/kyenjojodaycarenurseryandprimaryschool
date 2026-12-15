@@ -18,7 +18,7 @@ export async function updateParentAction(formData: FormData) {
   const temporaryPassword = String(formData.get("temporaryPassword") || "");
   const learnerIds = [...new Set(formData.getAll("learnerIds").map((value) => String(value).trim()).filter(Boolean))];
 
-  if (!guardianId || !name || !email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!guardianId || !name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error("Enter a valid name and email address.");
   }
   if (!["ACTIVE", "INACTIVE"].includes(status)) {

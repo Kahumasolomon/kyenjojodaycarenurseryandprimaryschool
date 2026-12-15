@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { createDirectConversationMessage } from "@/lib/messaging";
+import { sendNotification } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
 
 export async function replyMessageAction(formData: FormData) {
@@ -28,9 +29,14 @@ export async function resolveComplaintAction(formData: FormData) {
   const id = String(formData.get("id") || "");
   if (!id) return;
 
+  const complaint = await prisma.complaint.findUnique({ where: { id }, select: { parentId: true, ticketNo: true, subject: true } });
+  if (!complaint) return;
+
   await prisma.complaint.update({
     where: { id },
     data: { status: "RESOLVED", resolvedAt: new Date() },
   });
+  await sendNotification(complaint.parentId, "Complaint update", `Your complaint ${complaint.ticketNo} (${complaint.subject}) has been marked as resolved.`, "/parent");
   revalidatePath("/admin/messages");
+  revalidatePath("/parent");
 }

@@ -69,6 +69,8 @@ export const getCurrentUser = cache(async () => {
   });
   if (!session) return null;
   if (session.expiresAt < new Date()) return null;
+  // Stop existing sessions from continuing to access the portal after an account is disabled.
+  if (session.user.status !== "ACTIVE") return null;
   return session.user;
 });
 

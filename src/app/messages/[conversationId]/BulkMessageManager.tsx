@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { bulkDeleteConversationMessagesAction } from "../actions";
+import { bulkDeleteConversationMessagesAction, clearConversationMessagesAction } from "../actions";
 
 type SelectableMessage = { id: string; label: string; preview: string };
 
-export default function BulkMessageManager({ conversationId, items }: { conversationId: string; items: SelectableMessage[] }) {
+export default function BulkMessageManager({ conversationId, items, isAdmin }: { conversationId: string; items: SelectableMessage[]; isAdmin: boolean }) {
   const [selected, setSelected] = useState<string[]>([]);
   const allSelected = items.length > 0 && selected.length === items.length;
 
@@ -60,6 +60,18 @@ export default function BulkMessageManager({ conversationId, items }: { conversa
           </button>
         </div>
         {selected.map((id) => <input key={id} type="hidden" name="messageIds" value={id} />)}
+      </form>
+      <form
+        action={clearConversationMessagesAction}
+        onSubmit={(event) => {
+          const target = isAdmin ? "all messages in this conversation" : "all messages you sent in this conversation";
+          if (!window.confirm("Clear " + target + "? This cannot be undone.")) event.preventDefault();
+        }}
+        className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-3 py-3 sm:px-4"
+      >
+        <input type="hidden" name="conversationId" value={conversationId} />
+        <p className="text-[11px] text-slate-500">{isAdmin ? "Admin: clear the entire conversation." : "Clear only messages you sent; other members’ messages remain."}</p>
+        <button type="submit" className="min-h-9 rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">Clear {isAdmin ? "all messages" : "my messages"}</button>
       </form>
     </details>
   );

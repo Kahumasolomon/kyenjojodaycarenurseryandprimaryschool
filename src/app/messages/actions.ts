@@ -282,3 +282,28 @@ export async function bulkDeleteConversationMessagesAction(formData: FormData) {
     revalidatePath(`/messages/${conversationId}`);
   }
 }
+
+/** Clear the current user's messages in this conversation; Admins may clear
+ * the whole conversation. Membership is always checked server-side. */
+export async function clearConversationMessagesAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") return;
+
+  const conversationId = String(formData.get("conversationId") || "");
+  if (!conversationId || !(await canAccessConversation(user.id, conversationId))) return;
+
+  const result = await prisma.conversationMessage.updateMany({
+    where: {
+      conversationId,
+      deletedAt: null,
+      ...(user.role === "ADMIN" ? {} : { senderId: user.id }),
+    },
+    data: { deletedAt: new Date() },
+  });
+
+  if (result.count > 0) {
+    await prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
+    revalidatePath("/messages");
+    revalidatePath(`/messages/${conversationId}`);
+  }
+}

@@ -60,6 +60,7 @@ export default async function ParentDashboard() {
         <div className="min-w-0">
           <h1 className="truncate font-serif text-2xl font-bold text-primary">Welcome, {user.name}</h1>
           <p className="text-sm text-gray-600">Parent Portal</p>
+          <Link href="/parent/change-password" className="mt-2 inline-flex min-h-9 items-center rounded-md border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/5">Change Password</Link>
         </div>
         <NotificationBell />
       </div>

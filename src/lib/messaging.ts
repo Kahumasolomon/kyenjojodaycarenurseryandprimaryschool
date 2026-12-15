@@ -74,5 +74,7 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
     });
   }
 
+  if (sender.role === "BURSAR") return receiver.role === "ADMIN";
+
   return false;
 }

@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { createDirectConversationMessage } from "@/lib/messaging";
+import { sendNotification } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
 
 export type ActionState = { success: boolean; error: string | null };
@@ -41,6 +42,8 @@ export async function submitComplaintAction(_prev: ActionState, formData: FormDa
 
   try {
     await prisma.complaint.create({ data: { ticketNo, parentId: user.id, subject, description } });
+    const administrators = await prisma.user.findMany({ where: { role: "ADMIN", status: "ACTIVE" }, select: { id: true } });
+    await Promise.all(administrators.map(({ id }) => sendNotification(id, "New parent complaint", `${user.name} submitted: ${subject}`, "/admin/messages")));
     revalidatePath("/parent");
     revalidatePath("/admin/messages");
     return { success: true, error: null };

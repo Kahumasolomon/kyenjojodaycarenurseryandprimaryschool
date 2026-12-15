@@ -21,7 +21,8 @@ export default async function NotificationsPage() {
   const dashboardPath = user.role === "ADMIN" ? "/admin" : user.role === "LEARNER" ? "/login" : `/${user.role.toLowerCase()}`;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-3 py-5 sm:px-6 sm:py-8">\n      <RefreshWhileVisible intervalMs={15000} />
+    <main className="mx-auto w-full max-w-3xl px-3 py-5 sm:px-6 sm:py-8">
+      <RefreshWhileVisible intervalMs={15000} />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-600">Your updates</p>

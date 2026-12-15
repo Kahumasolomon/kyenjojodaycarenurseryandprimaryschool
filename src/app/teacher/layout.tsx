@@ -1,6 +1,7 @@
 import { getCurrentUser } from "@/lib/session";
 import Link from "next/link";
 import TeacherNavigation from "./TeacherNavigation";
+import NotificationBell from "@/components/NotificationBell";
 
 export default async function TeacherLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -18,9 +19,12 @@ export default async function TeacherLayout({ children }: { children: React.Reac
             </span>
           </Link>
           {user ? (
-            <form action="/api/logout" method="post">
-              <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 sm:px-4">Sign out</button>
-            </form>
+            <>
+              <NotificationBell />
+              <form action="/api/logout" method="post">
+                <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 sm:px-4">Sign out</button>
+              </form>
+            </>
           ) : (
             <Link href="/login" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:px-4">Sign in</Link>
           )}

@@ -26,6 +26,7 @@ model User {
   updatedAt    DateTime  @updatedAt
   
   sessions        Session[]
+  passwordResetTokens PasswordResetToken[]
   teacherProfile  TeacherProfile?
   guardianProfile GuardianProfile?
   learnerProfile  LearnerProfile?
@@ -558,4 +559,18 @@ model InvoiceGenerationRun {
   academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
 
   @@index([academicYearId, term, createdAt])
+}
+
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }

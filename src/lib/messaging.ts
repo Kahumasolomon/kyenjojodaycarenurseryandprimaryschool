@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { sendNotification } from "@/lib/notifications";
 
 /**
  * Server-side messaging authorization. UI recipient lists are convenience only;
@@ -77,4 +78,48 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
   if (sender.role === "BURSAR") return receiver.role === "ADMIN";
 
   return false;
+}
+
+
+/** Create or reuse a direct conversation and store its message in the shared inbox. */
+export async function createDirectConversationMessage(
+  senderId: string,
+  receiverId: string,
+  content: string
+): Promise<string | null> {
+  const normalizedContent = content.trim();
+  if (!normalizedContent || normalizedContent.length > 4000) return null;
+  if (!(await canMessageUser(senderId, receiverId))) return null;
+
+  const directKey = [senderId, receiverId].sort().join(":");
+  const conversation = await prisma.conversation.upsert({
+    where: { directKey },
+    update: {},
+    create: {
+      type: "DIRECT",
+      directKey,
+      createdById: senderId,
+      members: { create: [{ userId: senderId }, { userId: receiverId }] },
+    },
+    select: { id: true },
+  });
+
+  const memberships = await prisma.conversationMember.findMany({
+    where: { conversationId: conversation.id, userId: { in: [senderId, receiverId] } },
+    select: { userId: true },
+  });
+  if (memberships.length !== 2) return null;
+
+  await prisma.$transaction([
+    prisma.conversationMessage.create({
+      data: { conversationId: conversation.id, senderId, content: normalizedContent },
+    }),
+    prisma.conversation.update({
+      where: { id: conversation.id },
+      data: { updatedAt: new Date() },
+    }),
+  ]);
+
+  await sendNotification(receiverId, "New message", normalizedContent, `/messages/${conversation.id}`);
+  return conversation.id;
 }

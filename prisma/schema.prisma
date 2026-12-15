@@ -15,6 +15,12 @@ enum Role {
   BURSAR
 }
 
+enum ConversationType {
+  DIRECT
+  GROUP
+  ANNOUNCEMENT
+}
+
 model User {
   id           String    @id @default(cuid())
   email        String    @unique
@@ -35,6 +41,9 @@ model User {
   receivedMessages Message[]      @relation("ReceivedMessages")
   complaints       Complaint[]
   notifications    Notification[]
+  createdConversations Conversation[] @relation("ConversationCreator")
+  conversationMemberships ConversationMember[]
+  conversationMessages ConversationMessage[]
 }
 
 model Session {
@@ -76,6 +85,54 @@ model Message {
 
   @@index([senderId])
   @@index([receiverId])
+}
+
+// New shared communication structure. Legacy Message rows remain intact during migration.
+model Conversation {
+  id          String           @id @default(cuid())
+  type        ConversationType
+  title       String?
+  directKey   String?          @unique
+  createdById String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  createdBy User                  @relation("ConversationCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  members   ConversationMember[]
+  messages  ConversationMessage[]
+
+  @@index([type, updatedAt])
+  @@index([createdById])
+}
+
+model ConversationMember {
+  id             String   @id @default(cuid())
+  conversationId String
+  userId         String
+  joinedAt       DateTime @default(now())
+  lastReadAt     DateTime?
+  isMuted        Boolean  @default(false)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId, joinedAt])
+}
+
+model ConversationMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String
+  createdAt      DateTime @default(now())
+  editedAt       DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt])
 }
 
 model Complaint {

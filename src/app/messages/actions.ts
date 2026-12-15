@@ -248,3 +248,37 @@ export async function deleteConversationMessageAction(formData: FormData) {
   revalidatePath("/messages");
   revalidatePath(`/messages/${message.conversationId}`);
 }
+
+
+/** Bulk soft-delete selected messages. The server rechecks membership and
+ * ownership for every ID; clients cannot use this action to delete others' messages. */
+export async function bulkDeleteConversationMessagesAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") return;
+
+  const conversationId = String(formData.get("conversationId") || "");
+  const messageIds = [...new Set(formData.getAll("messageIds").map((value) => String(value)).filter(Boolean))];
+  if (!conversationId || !messageIds.length || messageIds.length > 100) return;
+  if (!(await canAccessConversation(user.id, conversationId))) return;
+
+  const deletableWhere = {
+    id: { in: messageIds },
+    conversationId,
+    deletedAt: null,
+    ...(user.role === "ADMIN" ? {} : { senderId: user.id }),
+  };
+
+  const result = await prisma.conversationMessage.updateMany({
+    where: deletableWhere,
+    data: { deletedAt: new Date() },
+  });
+
+  if (result.count > 0) {
+    await prisma.conversation.update({
+      where: { id: conversationId },
+      data: { updatedAt: new Date() },
+    });
+    revalidatePath("/messages");
+    revalidatePath(`/messages/${conversationId}`);
+  }
+}

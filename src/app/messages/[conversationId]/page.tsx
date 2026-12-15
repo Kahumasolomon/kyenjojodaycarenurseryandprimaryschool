@@ -18,7 +18,7 @@ export default async function ConversationPage({ params }: { params: { conversat
     where: { id: conversationId, members: { some: { userId: user.id } } },
     include: {
       members: { include: { user: { select: { id: true, name: true, role: true } } } },
-      messages: { orderBy: { createdAt: "asc" }, take: 100, include: { sender: { select: { id: true, name: true } } } },
+      messages: { orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } } } },
     },
   });
   if (!conversation) notFound();
@@ -27,6 +27,7 @@ export default async function ConversationPage({ params }: { params: { conversat
   const title = conversation.type === "DIRECT"
     ? (otherMembers[0]?.user.name ?? "Private conversation")
     : (conversation.title ?? "School group");
+  const messages = [...conversation.messages].reverse();
   const canPost = await canPostToConversation(user.id, conversationId);
   const action = sendConversationMessageAction;
 
@@ -48,7 +49,7 @@ export default async function ConversationPage({ params }: { params: { conversat
 
       <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#f4f7fb] shadow-sm">
         <div className="flex-1 space-y-3 overflow-y-auto p-3 sm:p-5">
-          {conversation.messages.length ? conversation.messages.map((message) => {
+          {messages.length ? messages.map((message) => {
             const own = message.senderId === user.id;
             return (
               <div key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}>

@@ -70,6 +70,7 @@ export async function startDirectConversationAction(formData: FormData) {
     revalidatePath("/admin/messages");
     redirect(`/messages/${conversation.id}`);
   } catch (error) {
+    if (error instanceof Error && "digest" in error && String((error as Error & { digest?: string }).digest).startsWith("NEXT_REDIRECT")) throw error;
     console.error("Could not start direct conversation", error);
   }
 }
@@ -106,6 +107,7 @@ export async function createGroupConversationAction(formData: FormData) {
     revalidatePath("/messages");
     redirect(`/messages/${conversation.id}`);
   } catch (error) {
+    if (error instanceof Error && "digest" in error && String((error as Error & { digest?: string }).digest).startsWith("NEXT_REDIRECT")) throw error;
     console.error("Could not create group conversation", error);
   }
 }
@@ -149,6 +151,7 @@ export async function createSchoolAnnouncementAction(formData: FormData) {
     revalidatePath("/messages");
     redirect(`/messages/${conversation.id}`);
   } catch (error) {
+    if (error instanceof Error && "digest" in error && String((error as Error & { digest?: string }).digest).startsWith("NEXT_REDIRECT")) throw error;
     console.error("Could not publish school announcement", error);
   }
 }
@@ -182,6 +185,7 @@ export async function sendConversationMessageAction(formData: FormData) {
     revalidatePath("/messages");
     return message.id;
   } catch (error) {
+    if (error instanceof Error && "digest" in error && String((error as Error & { digest?: string }).digest).startsWith("NEXT_REDIRECT")) throw error;
     console.error("Could not send conversation message", error);
   }
 }

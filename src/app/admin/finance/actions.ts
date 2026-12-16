@@ -68,7 +68,7 @@ export async function recordAdminPaymentAction(_prev: FinanceState, formData: Fo
     const paymentInfo = await prisma.$transaction(async (tx) => {
       const invoice = await tx.feeInvoice.findUnique({
         where: { id: invoiceId },
-        include: { payments: { select: { amount: true } } },
+        include: { payments: { select: { amount: true } }, learner: { select: { firstName: true, lastName: true } } },
       });
       if (!invoice) throw new Error("INVOICE_NOT_FOUND");
       const paid = invoice.payments.reduce((sum, payment) => sum + payment.amount, 0);
@@ -77,7 +77,7 @@ export async function recordAdminPaymentAction(_prev: FinanceState, formData: Fo
       await tx.feePayment.create({ data: { invoiceId, amount, method, reference } });
       return {
         learnerId: invoice.learnerId,
-        learnerName: `${(await tx.learnerProfile.findUnique({ where: { id: invoice.learnerId }, select: { firstName: true, lastName: true } }))?.firstName ?? "Learner"} ${(await tx.learnerProfile.findUnique({ where: { id: invoice.learnerId }, select: { lastName: true } }))?.lastName ?? ""}`.trim(),
+        learnerName: `${invoice.learner.firstName} ${invoice.learner.lastName}`,
         term: invoice.term,
         remainingBalance: balance - amount,
       };

@@ -56,9 +56,9 @@ export async function scanGateAction(_prev: GateState, formData: FormData): Prom
 
     const time = new Date().toLocaleTimeString("en-GB", { hour: '2-digit', minute: '2-digit' });
     if (type === "ARRIVAL") {
-      await sendNotificationToGuardians(learner.id, "Gate Arrival", `${learner.firstName} arrived at school at ${time}.`, "/parent");
+      await sendNotificationToGuardians(learner.id, "Gate Arrival", `${learner.firstName} arrived at school at ${time}.`);
     } else {
-      await sendNotificationToGuardians(learner.id, "Gate Departure", `${learner.firstName} departed at ${time} with ${collectorName}.`, "/parent");
+      await sendNotificationToGuardians(learner.id, "Gate Departure", `${learner.firstName} departed at ${time} with ${collectorName}.`);
     }
 
     const collectorMsg = type === "DEPARTURE" ? ` to ${collectorName}` : "";

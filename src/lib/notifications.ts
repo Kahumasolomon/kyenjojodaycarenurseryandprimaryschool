@@ -10,7 +10,7 @@ export async function sendNotification(userId: string, title: string, message: s
   }
 }
 
-export async function sendNotificationToGuardians(learnerId: string, title: string, message: string, link?: string) {
+export async function sendNotificationToGuardians(learnerId: string, title: string, message: string, link = `/parent#learner-${learnerId}`) {
   try {
     const guardians = await prisma.learnerGuardian.findMany({
       where: { learnerId },

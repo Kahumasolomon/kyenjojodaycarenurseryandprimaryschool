@@ -188,17 +188,24 @@ export default async function ConversationPage({ params, searchParams }: { param
                     {!message.deletedAt && canPost && (
                       <div className="mt-2 flex items-center justify-end gap-3 border-t border-slate-900/5 pt-2">
                         <Link href={`/messages/${conversationId}?replyTo=${message.id}#composer`} className="text-[11px] font-semibold text-emerald-800 hover:text-emerald-950">Reply</Link>
-                        {own && (
-                          <form action={resendConversationMessageAction}>
-                            <input type="hidden" name="messageId" value={message.id} />
-                            <button className="text-[11px] font-semibold text-emerald-800 hover:text-emerald-950" aria-label="Resend this message">Resend</button>
-                          </form>
-                        )}
                         {(own || user.role === "ADMIN") && (
-                          <form action={deleteConversationMessageAction}>
-                            <input type="hidden" name="messageId" value={message.id} />
-                            <button className="text-[11px] font-semibold text-rose-600 hover:text-rose-800">Delete</button>
-                          </form>
+                          <details className="relative">
+                            <summary className="min-h-7 cursor-pointer list-none rounded-md px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 [&::-webkit-details-marker]:hidden">
+                              More
+                            </summary>
+                            <div className="absolute right-0 top-full z-20 mt-1 min-w-32 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+                              {own && (
+                                <form action={resendConversationMessageAction}>
+                                  <input type="hidden" name="messageId" value={message.id} />
+                                  <button className="block min-h-9 w-full rounded-md px-3 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">Resend</button>
+                                </form>
+                              )}
+                              <form action={deleteConversationMessageAction}>
+                                <input type="hidden" name="messageId" value={message.id} />
+                                <button className="block min-h-9 w-full rounded-md px-3 text-left text-xs font-medium text-rose-600 hover:bg-rose-50">Delete</button>
+                              </form>
+                            </div>
+                          </details>
                         )}
                       </div>
                     )}

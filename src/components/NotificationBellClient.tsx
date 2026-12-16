@@ -1,0 +1,148 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
+import { markNotificationReadAction, openNotificationAction } from "@/app/notifications/actions";
+
+type NotificationItem = {
+  id: string;
+  title: string;
+  message: string;
+  link: string | null;
+  isRead: boolean;
+  createdAt: Date;
+};
+
+export default function NotificationBellClient({
+  unreadCount,
+  recent,
+}: {
+  unreadCount: number;
+  recent: NotificationItem[];
+}) {
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [position, setPosition] = useState({ top: 0, left: 12, width: 352 });
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => setMounted(true), []);
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger || typeof window === "undefined") return;
+    const rect = trigger.getBoundingClientRect();
+    const gutter = 12;
+    const width = Math.min(352, Math.max(240, window.innerWidth - gutter * 2));
+    const left = Math.max(gutter, Math.min(rect.right - width, window.innerWidth - width - gutter));
+    const maxPanelHeight = Math.min(520, Math.max(220, window.innerHeight - 24));
+    const preferredTop = rect.bottom + 8;
+    const top = Math.max(gutter, Math.min(preferredTop, window.innerHeight - maxPanelHeight - gutter));
+    setPosition({ top, left, width });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    updatePosition();
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (!triggerRef.current?.contains(target) && !panelRef.current?.contains(target)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, updatePosition]);
+
+  const panel = open && mounted ? createPortal(
+    <div
+      ref={panelRef}
+      className="fixed z-[1000] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl"
+      style={{
+        top: position.top,
+        left: position.left,
+        width: position.width,
+        maxHeight: `min(520px, calc(100dvh - ${position.top + 24}px))`,
+      }}
+      aria-label="Notifications"
+    >
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-4 py-3">
+        <div>
+          <p className="text-sm font-bold text-slate-900">Notifications</p>
+          <p className="text-xs text-slate-500">{unreadCount} unread</p>
+        </div>
+        <Link href="/notifications" onClick={() => setOpen(false)} className="text-xs font-semibold text-indigo-700 hover:underline">View all</Link>
+      </div>
+      {recent.length ? (
+        <ul className="divide-y divide-slate-100">
+          {recent.map((item) => (
+            <li key={item.id} className={item.isRead ? "px-4 py-3" : "bg-indigo-50/70 px-4 py-3"}>
+              <div className="flex items-start gap-2">
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.isRead ? "bg-slate-200" : "bg-indigo-600"}`} />
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-xs font-semibold text-slate-900">{item.title}</p>
+                  <p className="mt-1 break-words text-xs text-slate-600">{item.message}</p>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    {item.link ? (
+                      <form action={openNotificationAction} onSubmit={() => setOpen(false)}>
+                        <input type="hidden" name="notificationId" value={item.id} />
+                        <button className="text-[11px] font-semibold text-indigo-700 hover:underline">Open</button>
+                      </form>
+                    ) : <span />}
+                    <time className="text-[10px] text-slate-400">{new Date(item.createdAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}</time>
+                  </div>
+                  {!item.isRead && (
+                    <form action={markNotificationReadAction} className="mt-2" onSubmit={() => setOpen(false)}>
+                      <input type="hidden" name="notificationId" value={item.id} />
+                      <button className="text-[11px] font-semibold text-slate-500 hover:text-indigo-700">Mark as read</button>
+                    </form>
+                  )}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="px-4 py-7 text-center text-sm text-slate-500">You are all caught up.</p>}
+    </div>,
+    document.body
+  ) : null;
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      >
+        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+        </svg>
+        {unreadCount > 0 && (
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-rose-600 px-1 text-[10px] font-bold leading-none text-white">
+            {unreadCount > 99 ? "99+" : unreadCount}
+          </span>
+        )}
+      </button>
+      {panel}
+    </>
+  );
+}

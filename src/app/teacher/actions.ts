@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { revalidatePath } from "next/cache";
+import { sendNotificationToGuardians } from "@/lib/notifications";
 
 export async function saveAttendanceAction(formData: FormData) {
   const user = await getCurrentUser();
@@ -28,12 +29,18 @@ export async function saveAttendanceAction(formData: FormData) {
       status: "ACTIVE",
       ...(teacher.isHeadTeacher ? {} : teacher.classTeacherAssignment?.stream ? { stream: teacher.classTeacherAssignment.stream } : {}),
     },
-    select: { id: true },
+    select: { id: true, firstName: true, lastName: true },
   });
   if (learners.length !== learnerIds.length) return;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+
+  const previous = await prisma.attendance.findMany({
+    where: { learnerId: { in: learnerIds }, date: today },
+    select: { learnerId: true, status: true },
+  });
+  const previousStatus = new Map(previous.map((item) => [item.learnerId, item.status]));
 
   await prisma.$transaction(
     learners.map(({ id: learnerId }) => {
@@ -46,6 +53,17 @@ export async function saveAttendanceAction(formData: FormData) {
       });
     })
   );
+
+  const dateLabel = today.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  await Promise.all(learners.map((learner) => {
+    const status = String(formData.get(`status_${learner.id}`) || "PRESENT");
+    if (previousStatus.get(learner.id) === status) return Promise.resolve();
+    return sendNotificationToGuardians(
+      learner.id,
+      "Attendance recorded",
+      `Attendance for ${learner.firstName} ${learner.lastName} was marked ${status.toLowerCase()} on ${dateLabel}.`
+    );
+  }));
 
   revalidatePath("/teacher");
 }

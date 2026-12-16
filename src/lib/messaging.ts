@@ -104,21 +104,34 @@ export async function createDirectConversationMessage(
     select: { id: true },
   });
 
-  const memberships = await prisma.conversationMember.findMany({
-    where: { conversationId: conversation.id, userId: { in: [senderId, receiverId] } },
-    select: { userId: true },
-  });
-  if (memberships.length !== 2) return null;
+  // Repair membership on an existing direct conversation as well as creating
+  // the first pair. This prevents a stale/partially migrated conversation from
+  // making the first message silently fail for one participant.
+  await prisma.$transaction(async (tx) => {
+    await tx.conversationMember.createMany({
+      data: [
+        { conversationId: conversation.id, userId: senderId },
+        { conversationId: conversation.id, userId: receiverId },
+      ],
+      skipDuplicates: true,
+    });
 
-  await prisma.$transaction([
-    prisma.conversationMessage.create({
+    const memberships = await tx.conversationMember.findMany({
+      where: { conversationId: conversation.id, userId: { in: [senderId, receiverId] } },
+      select: { userId: true },
+    });
+    if (memberships.length !== 2) {
+      throw new Error("Direct conversation membership could not be established.");
+    }
+
+    await tx.conversationMessage.create({
       data: { conversationId: conversation.id, senderId, content: normalizedContent },
-    }),
-    prisma.conversation.update({
+    });
+    await tx.conversation.update({
       where: { id: conversation.id },
       data: { updatedAt: new Date() },
-    }),
-  ]);
+    });
+  });
 
   await sendNotification(receiverId, "New message", normalizedContent, `/messages/${conversation.id}`);
   return conversation.id;

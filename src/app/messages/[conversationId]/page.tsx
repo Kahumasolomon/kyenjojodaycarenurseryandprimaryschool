@@ -23,7 +23,7 @@ function conversationLabel(type: string) {
   return "Private chat";
 }
 
-export default async function ConversationPage({ params, searchParams }: { params: { conversationId: string }; searchParams?: { replyTo?: string } }) {
+export default async function ConversationPage({ params, searchParams }: { params: { conversationId: string }; searchParams?: { replyTo?: string; sent?: string; sendError?: string } }) {
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") redirect("/login");
   const conversationId = params.conversationId;
@@ -154,6 +154,20 @@ export default async function ConversationPage({ params, searchParams }: { param
           </header>
 
           <div className="flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_1px_1px,#dfe7e2_1px,transparent_0)] bg-[size:22px_22px] px-3 py-4 sm:px-5 sm:py-6">
+            {searchParams?.sent === "1" && (
+              <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">Message sent.</div>
+            )}
+            {searchParams?.sendError && (
+              <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                {searchParams.sendError === "not-allowed"
+                  ? "You do not have permission to send messages in this conversation."
+                  : searchParams.sendError === "reply-missing"
+                    ? "The message you are replying to is no longer available. Please try again."
+                    : searchParams.sendError === "empty"
+                      ? "Please type a message before sending."
+                      : "Your message could not be sent. Please try again."}
+              </div>
+            )}
             <BulkMessageManager conversationId={conversationId} items={selectableMessages} isAdmin={user.role === "ADMIN"} />
             {messages.length ? messages.map((message) => {
               const own = message.senderId === user.id;

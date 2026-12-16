@@ -130,7 +130,8 @@ export async function createSchoolAnnouncementAction(formData: FormData) {
   }
 }
 
-/** Only current members may post; announcement threads are read-only for reexport async function sendConversationMessageAction(formData: FormData) {
+/** Only current members may post; announcement threads are read-only for recipients. */
+export async function sendConversationMessageAction(formData: FormData) {
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") redirect("/login");
 
@@ -182,9 +183,6 @@ export async function createSchoolAnnouncementAction(formData: FormData) {
   redirect(`/messages/${conversationId}?sent=1#composer`);
 }
 
-ror);
-  }
-}
 
 /** Resend one of the current user's existing messages as a fresh message. */
 export async function resendConversationMessageAction(formData: FormData) {

@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/invoice-generation",
       "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/expire-message-attachments",
+      "schedule": "30 3 * * *"
     }
   ]
 }

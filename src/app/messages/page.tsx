@@ -19,7 +19,7 @@ function shortTime(date: Date) {
     : date.toLocaleDateString([], { day: "numeric", month: "short" });
 }
 
-export default async function MessagesInboxPage() {
+export default async function MessagesInboxPage({ searchParams }: { searchParams?: { startError?: string } }) {
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") redirect("/login");
 
@@ -83,6 +83,15 @@ export default async function MessagesInboxPage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-3 py-5 sm:px-6 sm:py-8">
       <RefreshWhileVisible intervalMs={8000} />
+      {searchParams?.startError && (
+        <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          {searchParams.startError === "not-allowed"
+            ? "This recipient is not available for messaging from your account."
+            : searchParams.startError === "invalid"
+              ? "Choose a contact and enter a message before sending."
+              : "The chat could not be opened. Please try again."}
+        </div>
+      )}
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">School communication</p>

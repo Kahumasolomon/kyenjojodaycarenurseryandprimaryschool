@@ -57,7 +57,7 @@ export default async function ParentDashboard() {
         {guardian.learners.map((link) => {
           const learner = link.learner;
           return (
-            <div key={learner.id} className="overflow-hidden rounded-lg border border-primary/20 bg-white shadow-sm">
+            <div key={learner.id} id={`learner-${learner.id}`} className="overflow-hidden rounded-lg border border-primary/20 bg-white shadow-sm">
               <div className="flex flex-col gap-3 bg-primary px-4 py-3 text-white sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <h2 className="text-lg font-semibold">{learner.firstName} {learner.lastName}</h2>

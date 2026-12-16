@@ -62,17 +62,15 @@ export default function NotificationBellClient({
   }, []);
 
   const toggleSound = useCallback(() => {
-    setSoundEnabled((enabled) => {
-      const next = !enabled;
-      try {
-        window.localStorage.setItem("school-notification-sound", next ? "on" : "off");
-      } catch {
-        // Keep the in-memory setting if storage is unavailable.
-      }
-      if (next) playNotificationSound();
-      return next;
-    });
-  }, [playNotificationSound]);
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    try {
+      window.localStorage.setItem("school-notification-sound", next ? "on" : "off");
+    } catch {
+      // Keep the in-memory setting if storage is unavailable.
+    }
+    if (next) playNotificationSound();
+  }, [soundEnabled, playNotificationSound]);
 
   useEffect(() => {
     const unreadIds = new Set(recent.filter((item) => !item.isRead).map((item) => item.id));

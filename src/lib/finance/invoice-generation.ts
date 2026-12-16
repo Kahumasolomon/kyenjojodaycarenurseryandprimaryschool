@@ -44,7 +44,6 @@ export async function generateTermInvoices(input: {
       if (!fee) { missingFeeCount++; continue; }
       invoices.push({ learnerId: enrollment.learnerId, academicYearId, term, amount: fee.amount });
     }
-    const generationStartedAt = new Date();
     const inserted = invoices.length
       ? await tx.feeInvoice.createMany({ data: invoices, skipDuplicates: true })
       : { count: 0 };
@@ -54,7 +53,6 @@ export async function generateTermInvoices(input: {
             learnerId: { in: invoices.map((invoice) => invoice.learnerId) },
             academicYearId,
             term,
-            createdAt: { gte: generationStartedAt },
           },
           select: {
             learnerId: true,

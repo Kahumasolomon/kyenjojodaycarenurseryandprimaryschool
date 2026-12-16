@@ -1,4 +1,5 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { head } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { canPostToConversation } from "@/lib/conversations";
@@ -88,8 +89,9 @@ export async function POST(request: Request) {
             !blob.pathname.startsWith("messages/" + payload.conversationId + "/")) {
           throw new Error("Invalid completed attachment.");
         }
+        const metadata = await head(blob.pathname);
         const mimeType = blob.contentType.split(";")[0].trim().toLowerCase();
-        if (blob.size > MAX_FILE_BYTES || !ALLOWED_TYPES.includes(mimeType)) {
+        if (metadata.size > MAX_FILE_BYTES || !ALLOWED_TYPES.includes(mimeType)) {
           throw new Error("This attachment type or size is not allowed.");
         }
         const sender = await prisma.user.findUnique({
@@ -130,7 +132,7 @@ export async function POST(request: Request) {
               blobPathname: blob.pathname,
               originalName: payload.originalName,
               mimeType,
-              sizeBytes: blob.size,
+              sizeBytes: metadata.size,
               expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
             },
           });

@@ -4,12 +4,5 @@
       "path": "/api/cron/invoice-generation",
       "schedule": "0 2 * * *"
     }
-  ],
-  "schedules": {
-    "message-attachment-expiry": {
-      "schedule": "*/15 * * * *",
-      "path": "/api/cron/expire-message-attachments",
-      "requestMethod": "GET"
-    }
-  }
+  ]
 }

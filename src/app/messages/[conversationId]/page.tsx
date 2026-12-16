@@ -36,7 +36,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       where: { id: conversationId, members: { some: { userId: user.id } } },
       include: {
         members: { include: { user: { select: { id: true, name: true, role: true } } } },
-        messages: { orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } } } },
+        messages: { orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } } } },
       },
     }),
     prisma.conversationMember.findMany({

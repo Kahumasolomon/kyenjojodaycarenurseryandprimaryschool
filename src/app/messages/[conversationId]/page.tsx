@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
-import { deleteConversationMessageAction, resendConversationMessageAction, sendConversationMessageAction } from "../actions";
+import { deleteConversationMessageAction, resendConversationMessageAction, sendConversationMessageAction, requestAttachmentReshareAction } from "../actions";
 import MarkConversationRead from "./MarkConversationRead";
 import BulkMessageManager from "./BulkMessageManager";
 import ConfirmActionButton from "./ConfirmActionButton";
@@ -192,7 +192,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                           return (
                             <div key={attachment.id} className="mt-2 rounded-xl border border-slate-200 bg-white/80 p-2.5">
                               {expired ? (
-                                <p className="text-xs font-medium text-slate-500">Expired attachment · Ask the sender to share it again.</p>
+                                <div><p className="text-xs font-medium text-slate-500">Expired attachment · {attachment.originalName}</p><form action={requestAttachmentReshareAction} className="mt-2"><input type="hidden" name="attachmentId" value={attachment.id} /><button className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Ask sender to share again</button></form></div>
                               ) : attachment.mimeType.startsWith("audio/") ? (
                                 <div>
                                   <p className="mb-2 text-xs font-semibold text-slate-700">{attachment.originalName}</p>

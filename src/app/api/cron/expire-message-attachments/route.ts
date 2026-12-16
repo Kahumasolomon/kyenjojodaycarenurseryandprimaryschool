@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   const errors: string[] = [];
   for (const attachment of expired) {
     try {
-      await del(attachment.blobPathname, { access: "private" });
+      await del(attachment.blobPathname);
       await prisma.conversationAttachment.updateMany({
         where: { id: attachment.id, deletedAt: null },
         data: { deletedAt: new Date() },

@@ -54,9 +54,10 @@ export async function openNotificationAction(formData: FormData) {
   });
   if (!notification) return;
 
-  await prisma.notification.updateMany({
-    where: { id: notificationId, userId: user.id, isRead: false },
-    data: { isRead: true },
+  // Opening a notification counts as viewing it, so remove only this user's
+  // notification after safely reading its destination.
+  await prisma.notification.deleteMany({
+    where: { id: notificationId, userId: user.id },
   });
 
   revalidatePath("/notifications");

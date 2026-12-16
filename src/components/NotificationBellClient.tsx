@@ -34,7 +34,7 @@ export default function NotificationBellClient({
     if (!trigger || typeof window === "undefined") return;
     const rect = trigger.getBoundingClientRect();
     const gutter = 12;
-    const width = Math.min(352, Math.max(200, window.innerWidth - gutter * 2));
+    const width = Math.min(352, window.innerWidth - gutter * 2);
     const left = Math.max(gutter, Math.min(rect.right - width, window.innerWidth - width - gutter));
     const maxPanelHeight = Math.min(520, Math.max(220, window.innerHeight - 24));
     const preferredTop = rect.bottom + 8;

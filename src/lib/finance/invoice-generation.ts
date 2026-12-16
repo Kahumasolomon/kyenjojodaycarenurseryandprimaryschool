@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { sendNotificationToGuardians } from "@/lib/notifications";
 
 export async function generateTermInvoices(input: {
   academicYearId: string;
@@ -7,7 +8,7 @@ export async function generateTermInvoices(input: {
   classLevel?: string;
 }) {
   const { academicYearId, term, source, classLevel } = input;
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const enrollments = await tx.enrollment.findMany({
       where: { academicYearId, status: "ACTIVE", learner: { status: "ACTIVE" }, ...(classLevel ? { classLevel } : {}) },
       include: { learner: { select: { id: true, boardingStatus: true } } },
@@ -43,9 +44,25 @@ export async function generateTermInvoices(input: {
       if (!fee) { missingFeeCount++; continue; }
       invoices.push({ learnerId: enrollment.learnerId, academicYearId, term, amount: fee.amount });
     }
+    const generationStartedAt = new Date();
     const inserted = invoices.length
       ? await tx.feeInvoice.createMany({ data: invoices, skipDuplicates: true })
       : { count: 0 };
+    const createdInvoices = inserted.count > 0
+      ? await tx.feeInvoice.findMany({
+          where: {
+            learnerId: { in: invoices.map((invoice) => invoice.learnerId) },
+            academicYearId,
+            term,
+            createdAt: { gte: generationStartedAt },
+          },
+          select: {
+            learnerId: true,
+            amount: true,
+            learner: { select: { firstName: true, lastName: true } },
+          },
+        })
+      : [];
     skippedCount += invoices.length - inserted.count;
     await tx.invoiceGenerationRun.create({
       data: {
@@ -58,8 +75,29 @@ export async function generateTermInvoices(input: {
         missingFeeCount,
       },
     });
-    return { createdCount: inserted.count, skippedCount, missingFeeCount, eligibleCount: enrollments.length };
+    return {
+      createdCount: inserted.count,
+      skippedCount,
+      missingFeeCount,
+      eligibleCount: enrollments.length,
+      createdInvoices,
+    };
   });
+
+  await Promise.all(result.createdInvoices.map((invoice) =>
+    sendNotificationToGuardians(
+      invoice.learnerId,
+      "New school invoice",
+      `A ${term} invoice of UGX ${invoice.amount.toLocaleString()} has been issued for ${invoice.learner.firstName} ${invoice.learner.lastName}.`
+    )
+  ));
+
+  return {
+    createdCount: result.createdCount,
+    skippedCount: result.skippedCount,
+    missingFeeCount: result.missingFeeCount,
+    eligibleCount: result.eligibleCount,
+  };
 }
 
 export async function previewTermInvoices(input: {

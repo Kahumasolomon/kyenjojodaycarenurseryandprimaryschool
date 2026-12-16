@@ -160,17 +160,22 @@ export default function NotificationBellClient({
               <div className="flex items-start gap-2">
                 <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.isRead ? "bg-slate-200" : "bg-indigo-600"}`} />
                 <div className="min-w-0 flex-1">
-                  <p className="break-words text-xs font-semibold text-slate-900">{item.title}</p>
-                  <p className="mt-1 break-words text-xs text-slate-600">{item.message}</p>
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    {item.link ? (
-                      <form action={openNotificationAction} onSubmit={() => setOpen(false)}>
-                        <input type="hidden" name="notificationId" value={item.id} />
-                        <button className="text-[11px] font-semibold text-indigo-700 hover:underline">Open</button>
-                      </form>
-                    ) : <span />}
-                    <time className="text-[10px] text-slate-400">{new Date(item.createdAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}</time>
-                  </div>
+                  {item.link ? (
+                    <form action={openNotificationAction} onSubmit={() => setOpen(false)}>
+                      <input type="hidden" name="notificationId" value={item.id} />
+                      <button type="submit" className="block w-full cursor-pointer text-left">
+                        <p className="break-words text-xs font-semibold text-slate-900">{item.title}</p>
+                        <p className="mt-1 break-words text-xs text-slate-600">{item.message}</p>
+                        <time className="mt-2 block text-[10px] text-slate-400">{new Date(item.createdAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}</time>
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      <p className="break-words text-xs font-semibold text-slate-900">{item.title}</p>
+                      <p className="mt-1 break-words text-xs text-slate-600">{item.message}</p>
+                      <time className="mt-2 block text-[10px] text-slate-400">{new Date(item.createdAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}</time>
+                    </>
+                  )}
                   {!item.isRead && (
                     <form action={markNotificationReadAction} className="mt-2" onSubmit={() => setOpen(false)}>
                       <input type="hidden" name="notificationId" value={item.id} />

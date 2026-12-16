@@ -264,3 +264,34 @@ export async function deleteConversationMessageAction(formData: FormData) {
   revalidatePath("/messages");
   revalidatePath(`/messages/${message.conversationId}`);
 }
+
+/** Let the original sender know that a recipient needs an expired attachment shared again. */
+export async function requestAttachmentReshareAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") return;
+
+  const attachmentId = String(formData.get("attachmentId") || "");
+  if (!attachmentId) return;
+
+  const attachment = await prisma.conversationAttachment.findFirst({
+    where: {
+      id: attachmentId,
+      OR: [{ deletedAt: { not: null } }, { expiresAt: { lte: new Date() } }],
+      message: { conversation: { members: { some: { userId: user.id } } } },
+    },
+    select: {
+      senderId: true,
+      originalName: true,
+      message: { select: { conversationId: true } },
+    },
+  });
+  if (!attachment || attachment.senderId === user.id) return;
+
+  await sendNotification(
+    attachment.senderId,
+    "Attachment requested again",
+    user.name + " needs you to share " + attachment.originalName + " again.",
+    "/messages/" + attachment.message.conversationId,
+  );
+  revalidatePath("/messages/" + attachment.message.conversationId);
+}

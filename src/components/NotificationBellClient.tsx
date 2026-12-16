@@ -22,12 +22,68 @@ export default function NotificationBellClient({
   recent: NotificationItem[];
 }) {
   const [open, setOpen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const seenUnreadIds = useRef<Set<string> | null>(null);
   const [position, setPosition] = useState({ top: 0, left: 12, width: 352 });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setMounted(true);
+    try {
+      setSoundEnabled(window.localStorage.getItem("school-notification-sound") === "on");
+    } catch {
+      setSoundEnabled(false);
+    }
+  }, []);
+
+  const playNotificationSound = useCallback(() => {
+    try {
+      const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextClass) return;
+      const context = new AudioContextClass();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(740, context.currentTime);
+      oscillator.frequency.setValueAtTime(880, context.currentTime + 0.09);
+      gain.gain.setValueAtTime(0.0001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.22);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + 0.24);
+      oscillator.onended = () => { void context.close(); };
+    } catch {
+      // Sound is optional; a blocked or unavailable audio device must not affect notifications.
+    }
+  }, []);
+
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((enabled) => {
+      const next = !enabled;
+      try {
+        window.localStorage.setItem("school-notification-sound", next ? "on" : "off");
+      } catch {
+        // Keep the in-memory setting if storage is unavailable.
+      }
+      if (next) playNotificationSound();
+      return next;
+    });
+  }, [playNotificationSound]);
+
+  useEffect(() => {
+    const unreadIds = new Set(recent.filter((item) => !item.isRead).map((item) => item.id));
+    if (seenUnreadIds.current === null) {
+      seenUnreadIds.current = unreadIds;
+      return;
+    }
+    const hasNewUnread = [...unreadIds].some((id) => !seenUnreadIds.current?.has(id));
+    seenUnreadIds.current = unreadIds;
+    if (hasNewUnread && soundEnabled && !document.hidden) playNotificationSound();
+  }, [recent, unreadCount, soundEnabled, playNotificationSound]);
 
   const updatePosition = useCallback(() => {
     const trigger = triggerRef.current;
@@ -87,7 +143,17 @@ export default function NotificationBellClient({
           <p className="text-sm font-bold text-slate-900">Notifications</p>
           <p className="text-xs text-slate-500">{unreadCount} unread</p>
         </div>
-        <Link href="/notifications" onClick={() => setOpen(false)} className="text-xs font-semibold text-indigo-700 hover:underline">View all</Link>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-pressed={soundEnabled}
+            className="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+          >
+            {soundEnabled ? "Sound on" : "Sound off"}
+          </button>
+          <Link href="/notifications" onClick={() => setOpen(false)} className="text-xs font-semibold text-indigo-700 hover:underline">View all</Link>
+        </div>
       </div>
       {recent.length ? (
         <ul className="divide-y divide-slate-100">

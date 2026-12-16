@@ -7,6 +7,7 @@ import { deleteConversationMessageAction, resendConversationMessageAction, sendC
 import MarkConversationRead from "./MarkConversationRead";
 import BulkMessageManager from "./BulkMessageManager";
 import ConfirmActionButton from "./ConfirmActionButton";
+import MessageAttachmentComposer from "./MessageAttachmentComposer";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 
 export const dynamic = "force-dynamic";
@@ -182,7 +183,40 @@ export default async function ConversationPage({ params, searchParams }: { param
                         <p className="mt-0.5 line-clamp-2">{message.replyTo.deletedAt ? "This message was deleted" : message.replyTo.content}</p>
                       </div>
                     )}
-                    {message.deletedAt ? <p className="text-sm italic text-slate-500">This message was deleted</p> : <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.content}</p>}
+                    {message.deletedAt ? <p className="text-sm italic text-slate-500">This message was deleted</p> : (
+                      <>
+                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.content}</p>
+                        {message.attachments.map((attachment) => {
+                          const expired = Boolean(attachment.deletedAt) || attachment.expiresAt <= new Date();
+                          const href = "/api/messages/attachments/" + attachment.id;
+                          return (
+                            <div key={attachment.id} className="mt-2 rounded-xl border border-slate-200 bg-white/80 p-2.5">
+                              {expired ? (
+                                <p className="text-xs font-medium text-slate-500">Expired attachment · Ask the sender to share it again.</p>
+                              ) : attachment.mimeType.startsWith("audio/") ? (
+                                <div>
+                                  <p className="mb-2 text-xs font-semibold text-slate-700">{attachment.originalName}</p>
+                                  <audio controls preload="none" src={href} className="w-full" />
+                                  <a href={href} download className="mt-1 inline-block text-xs font-semibold text-emerald-800">Download voice note</a>
+                                </div>
+                              ) : attachment.mimeType.startsWith("image/") ? (
+                                <div>
+                                  <a href={href} target="_blank" rel="noreferrer">
+                                    <img src={href} alt={attachment.originalName} className="max-h-56 max-w-full rounded-lg object-contain" />
+                                  </a>
+                                  <a href={href} download className="mt-1 inline-block text-xs font-semibold text-emerald-800">{attachment.originalName} · Download</a>
+                                </div>
+                              ) : (
+                                <a href={href} download className="break-all text-xs font-semibold text-emerald-800 hover:underline">
+                                  {attachment.originalName} · Download
+                                </a>
+                              )}
+                              {!expired && <p className="mt-1 text-[10px] text-slate-400">Available until {attachment.expiresAt.toLocaleString()}</p>}
+                            </div>
+                          );
+                        })}
+                      </>
+                    )}
                     <time className="mt-1 block text-right text-[10px] text-slate-400">
                       {message.createdAt.toLocaleDateString([], { day: "numeric", month: "short" })} · {message.createdAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </time>
@@ -223,6 +257,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                   <Link href={`/messages/${conversationId}#composer`} className="shrink-0 text-xs font-semibold text-slate-500 hover:text-slate-800">Cancel</Link>
                 </div>
               </>}
+              <MessageAttachmentComposer conversationId={conversationId} replyToId={replyTarget?.id ?? null} />
               <div className="flex items-end gap-2">
                 <textarea name="content" required maxLength={4000} rows={2} placeholder="Type a message…" className="min-h-[48px] max-h-32 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100" />
                 <button className="min-h-12 shrink-0 rounded-2xl bg-emerald-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">Send</button>

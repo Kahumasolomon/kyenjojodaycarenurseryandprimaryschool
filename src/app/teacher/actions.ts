@@ -41,11 +41,14 @@ export async function saveAttendanceAction(formData: FormData) {
     select: { learnerId: true, status: true },
   });
   const previousStatus = new Map(previous.map((item) => [item.learnerId, item.status]));
+  const requestedStatuses = new Map(learners.map(({ id }) => {
+    const requested = String(formData.get(`status_${id}`) || "PRESENT");
+    return [id, ["PRESENT", "ABSENT", "LATE"].includes(requested) ? requested : "PRESENT"] as const;
+  }));
 
   await prisma.$transaction(
     learners.map(({ id: learnerId }) => {
-      const requestedStatus = String(formData.get(`status_${learnerId}`) || "PRESENT");
-      const status = ["PRESENT", "ABSENT", "LATE"].includes(requestedStatus) ? requestedStatus : "PRESENT";
+      const status = requestedStatuses.get(learnerId) || "PRESENT";
       return prisma.attendance.upsert({
         where: { learnerId_date: { learnerId, date: today } },
         update: { status, teacherId: teacher.id },
@@ -56,7 +59,7 @@ export async function saveAttendanceAction(formData: FormData) {
 
   const dateLabel = today.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   await Promise.all(learners.map((learner) => {
-    const status = String(formData.get(`status_${learner.id}`) || "PRESENT");
+    const status = requestedStatuses.get(learner.id) || "PRESENT";
     if (previousStatus.get(learner.id) === status) return Promise.resolve();
     return sendNotificationToGuardians(
       learner.id,

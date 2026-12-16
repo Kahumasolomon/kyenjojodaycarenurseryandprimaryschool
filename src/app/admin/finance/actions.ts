@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { generateTermInvoices, previewTermInvoices } from "@/lib/finance/invoice-generation";
+import { sendNotificationToGuardians } from "@/lib/notifications";
 
 export type FinanceState = { error: string | null; success: boolean; message?: string; preview?: { eligibleCount: number; invoiceCount: number; alreadyInvoiced: number; missingFeeCount: number; totalAmount: number } };
 
@@ -31,13 +32,18 @@ export async function createAdminInvoiceAction(_prev: FinanceState, formData: Fo
 
   try {
     const [learner, year] = await Promise.all([
-      prisma.learnerProfile.findUnique({ where: { id: learnerId }, select: { id: true, status: true } }),
+      prisma.learnerProfile.findUnique({ where: { id: learnerId }, select: { id: true, status: true, firstName: true, lastName: true } }),
       prisma.academicYear.findUnique({ where: { id: academicYearId }, select: { id: true } }),
     ]);
     if (!learner || learner.status !== "ACTIVE" || !year) {
       return { error: "The selected learner or academic year is not available.", success: false };
     }
     await prisma.feeInvoice.create({ data: { learnerId, term, amount, academicYearId } });
+    await sendNotificationToGuardians(
+      learner.id,
+      "New school invoice",
+      `A ${term} invoice of UGX ${amount.toLocaleString()} has been issued for ${learner.firstName} ${learner.lastName}.`
+    );
     revalidatePath(financePath);
     return { error: null, success: true, message: "Invoice created." };
   } catch (error) {
@@ -59,7 +65,7 @@ export async function recordAdminPaymentAction(_prev: FinanceState, formData: Fo
   }
 
   try {
-    await prisma.$transaction(async (tx) => {
+    const paymentInfo = await prisma.$transaction(async (tx) => {
       const invoice = await tx.feeInvoice.findUnique({
         where: { id: invoiceId },
         include: { payments: { select: { amount: true } } },
@@ -69,7 +75,21 @@ export async function recordAdminPaymentAction(_prev: FinanceState, formData: Fo
       const balance = invoice.amount - paid;
       if (amount > balance || balance <= 0) throw new Error("PAYMENT_EXCEEDS_BALANCE");
       await tx.feePayment.create({ data: { invoiceId, amount, method, reference } });
+      return {
+        learnerId: invoice.learnerId,
+        learnerName: `${(await tx.learnerProfile.findUnique({ where: { id: invoice.learnerId }, select: { firstName: true, lastName: true } }))?.firstName ?? "Learner"} ${(await tx.learnerProfile.findUnique({ where: { id: invoice.learnerId }, select: { lastName: true } }))?.lastName ?? ""}`.trim(),
+        term: invoice.term,
+        remainingBalance: balance - amount,
+      };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    const fullyPaid = paymentInfo.remainingBalance <= 0;
+    await sendNotificationToGuardians(
+      paymentInfo.learnerId,
+      fullyPaid ? "School fees fully paid" : "Payment received",
+      fullyPaid
+        ? `UGX ${amount.toLocaleString()} has been received for ${paymentInfo.learnerName}'s ${paymentInfo.term} invoice. The invoice is now fully paid.`
+        : `UGX ${amount.toLocaleString()} has been received for ${paymentInfo.learnerName}'s ${paymentInfo.term} invoice. Remaining balance: UGX ${paymentInfo.remainingBalance.toLocaleString()}.`
+    );
     revalidatePath(financePath);
     return { error: null, success: true, message: "Payment recorded." };
   } catch (error) {

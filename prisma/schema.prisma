@@ -44,6 +44,7 @@ model User {
   createdConversations Conversation[] @relation("ConversationCreator")
   conversationMemberships ConversationMember[]
   conversationMessages ConversationMessage[]
+  conversationAttachments ConversationAttachment[] @relation("ConversationAttachmentSender")
 }
 
 model Session {
@@ -134,11 +135,33 @@ model ConversationMessage {
   sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
   replyTo      ConversationMessage?  @relation("ConversationMessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
   replies      ConversationMessage[] @relation("ConversationMessageReplies")
+  attachments  ConversationAttachment[]
 
   @@index([conversationId, createdAt])
   @@index([senderId, createdAt])
   @@index([replyToId])
 }
+
+model ConversationAttachment {
+  id           String   @id @default(cuid())
+  messageId    String
+  senderId     String
+  blobPathname String   @unique
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  expiresAt    DateTime
+  deletedAt    DateTime?
+  createdAt    DateTime @default(now())
+
+  message ConversationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  sender  User                 @relation("ConversationAttachmentSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt, deletedAt])
+  @@index([messageId])
+  @@index([senderId, createdAt])
+}
+
 model Complaint {
   id          String   @id @default(cuid())
   ticketNo    String   @unique

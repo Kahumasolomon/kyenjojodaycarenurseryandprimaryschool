@@ -51,20 +51,32 @@ export default async function NotificationsPage() {
                 <div className="flex items-start gap-3">
                   <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${item.isRead ? "bg-slate-200" : "bg-indigo-600"}`} />
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <h2 className="text-sm font-semibold text-slate-900">{item.title}</h2>
-                      <time className="text-[11px] text-slate-400">{item.createdAt.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time>
-                    </div>
-                    <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">{item.message}</p>
-                    <div className="mt-3 flex flex-wrap items-center gap-4">
-                      {item.link && <form action={openNotificationAction}><input type="hidden" name="notificationId" value={item.id} /><button className="text-xs font-semibold text-indigo-700 hover:underline">View details</button></form>}
-                      {!item.isRead && (
-                        <form action={markNotificationReadAction}>
-                          <input type="hidden" name="notificationId" value={item.id} />
-                          <button className="text-xs font-semibold text-slate-500 hover:text-indigo-700">Mark as read</button>
-                        </form>
-                      )}
-                    </div>
+                    {item.link ? (
+                      <form action={openNotificationAction}>
+                        <input type="hidden" name="notificationId" value={item.id} />
+                        <button type="submit" className="block w-full cursor-pointer text-left">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <h2 className="text-sm font-semibold text-slate-900">{item.title}</h2>
+                            <time className="text-[11px] text-slate-400">{item.createdAt.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time>
+                          </div>
+                          <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">{item.message}</p>
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <h2 className="text-sm font-semibold text-slate-900">{item.title}</h2>
+                          <time className="text-[11px] text-slate-400">{item.createdAt.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time>
+                        </div>
+                        <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">{item.message}</p>
+                      </>
+                    )}
+                    {!item.isRead && (
+                      <form action={markNotificationReadAction} className="mt-3">
+                        <input type="hidden" name="notificationId" value={item.id} />
+                        <button className="text-xs font-semibold text-slate-500 hover:text-indigo-700">Mark as read</button>
+                      </form>
+                    )}
                   </div>
                 </div>
               </li>

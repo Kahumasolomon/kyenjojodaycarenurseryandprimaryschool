@@ -7,7 +7,6 @@ import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import {
   createGroupConversationAction,
   createSchoolAnnouncementAction,
-  startDirectConversationAction,
   openDirectConversationAction,
 } from "./actions";
 

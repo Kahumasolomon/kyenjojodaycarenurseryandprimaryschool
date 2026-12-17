@@ -21,6 +21,51 @@ async function isAnnouncementPublisher(userId: string, role: string): Promise<bo
   return profile?.isHeadTeacher === true;
 }
 
+/** Open or create a permitted direct conversation without forcing a first message. */
+export async function openDirectConversationAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") redirect("/login");
+
+  const receiverId = String(formData.get("receiverId") || "");
+  if (!receiverId || !(await canMessageUser(user.id, receiverId))) {
+    redirect("/messages?startError=not-allowed");
+  }
+
+  const directKey = [user.id, receiverId].sort().join(":");
+  try {
+    const conversation = await prisma.conversation.upsert({
+      where: { directKey },
+      update: {},
+      create: {
+        type: "DIRECT",
+        directKey,
+        createdById: user.id,
+        members: { create: [{ userId: user.id }, { userId: receiverId }] },
+      },
+      select: { id: true },
+    });
+
+    await prisma.conversationMember.createMany({
+      data: [
+        { conversationId: conversation.id, userId: user.id },
+        { conversationId: conversation.id, userId: receiverId },
+      ],
+      skipDuplicates: true,
+    });
+    const memberCount = await prisma.conversationMember.count({
+      where: { conversationId: conversation.id, userId: { in: [user.id, receiverId] } },
+    });
+    if (memberCount !== 2) throw new Error("Could not establish direct conversation membership.");
+
+    revalidatePath("/messages");
+    redirect("/messages/" + conversation.id);
+  } catch (error) {
+    if (error instanceof Error && "digest" in error && String((error as Error & { digest?: string }).digest).startsWith("NEXT_REDIRECT")) throw error;
+    console.error("Could not open direct conversation", error);
+    redirect("/messages?startError=failed");
+  }
+}
+
 /** Create or reuse a private conversation and send its first message. */
 export async function startDirectConversationAction(formData: FormData) {
   const user = await getCurrentUser();

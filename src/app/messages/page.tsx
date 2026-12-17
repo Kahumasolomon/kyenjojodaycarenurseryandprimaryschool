@@ -150,8 +150,8 @@ export default async function MessagesInboxPage({
       <header className="mb-5 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">School communication</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Messages</h1>
-          <p className="mt-1 text-sm text-slate-500">Keep school conversations in one place.</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{user.role === "GATEKEEPER" ? "Gatekeeper Communication Centre" : user.role === "PARENT" ? "Parent Communication Centre" : user.role === "TEACHER" ? "Teacher Communication Centre" : user.role === "ADMIN" ? "School Communication Centre" : "Messages"}</h1>
+          <p className="mt-1 text-sm text-slate-500">{user.role === "GATEKEEPER" ? "Receive and respond to messages from the school Admin." : "Keep school conversations, contacts and groups together in one place."}</p>
         </div>
         <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-lg font-bold text-emerald-800 sm:flex">
           {user.name.slice(0, 1).toUpperCase()}

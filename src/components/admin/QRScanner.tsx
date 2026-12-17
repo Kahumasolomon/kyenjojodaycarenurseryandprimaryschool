@@ -28,7 +28,6 @@ export default function QRScanner({
   onClose: () => void
 }) {
   const [error, setError] = useState<string | null>(null);
-  const [isSecure, setIsSecure] = useState(true);
 
   // The Scanner owns the camera stream for its full lifetime. Do not open a
   // temporary stream and immediately stop it before mounting the QR scanner.

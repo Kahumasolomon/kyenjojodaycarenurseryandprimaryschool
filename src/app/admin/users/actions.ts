@@ -40,6 +40,10 @@ export async function createStaffAction(_prev: StaffState, formData: FormData): 
     return { error: "All fields are required.", success: false };
   }
 
+  if (!["ADMIN", "TEACHER", "BURSAR", "GATEKEEPER"].includes(role)) {
+    return { error: "Choose a valid staff role.", success: false };
+  }
+
   if (password.length < 6) {
     return { error: "Password must be at least 6 characters.", success: false };
   }

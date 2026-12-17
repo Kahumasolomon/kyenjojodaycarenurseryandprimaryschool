@@ -59,9 +59,11 @@ export default async function MessagesInboxPage({ searchParams }: { searchParams
       id: { not: user.id },
       role: user.role === "PARENT"
         ? { in: ["ADMIN", "TEACHER"] }
-        : user.role === "BURSAR"
-          ? { in: ["ADMIN", "TEACHER", "BURSAR"] }
-          : { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR"] },
+        : user.role === "GATEKEEPER"
+          ? { in: ["ADMIN"] }
+          : user.role === "BURSAR"
+            ? { in: ["ADMIN", "TEACHER", "BURSAR"] }
+            : { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER"] },
     },
     select: { id: true, name: true, role: true, teacherProfile: { select: { isHeadTeacher: true } } },
     orderBy: { name: "asc" },

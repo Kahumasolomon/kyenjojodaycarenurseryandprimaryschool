@@ -20,7 +20,8 @@ export default async function ParentDashboard() {
             include: {
               invoices: { include: { payments: true } },
               marks: { include: { subject: true, exam: true } },
-              gateLogs: { include: { collector: true }, orderBy: { timestamp: "desc" }, take: 3 }
+              gateLogs: { include: { collector: true }, orderBy: { timestamp: "desc" }, take: 3 },
+              attendances: { orderBy: { date: "desc" }, take: 30 }
             }
           },
         },
@@ -29,6 +30,20 @@ export default async function ParentDashboard() {
   });
 
   if (!guardian) return <div className="p-10 text-center text-red-600">Parent profile not found. Please contact the school office.</div>;
+  const classLevels = [...new Set(guardian.learners.map((item) => item.learner.classLevel))];
+  const [homework, timetable] = await Promise.all([
+    prisma.homework.findMany({
+      where: { classLevel: { in: classLevels } },
+      include: { teacher: { include: { user: { select: { name: true } } } } },
+      orderBy: { dueDate: "asc" },
+      take: 30,
+    }),
+    prisma.timetable.findMany({
+      where: { classLevel: { in: classLevels } },
+      orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
+    }),
+  ]);
+
 
 
 
@@ -61,6 +76,71 @@ export default async function ParentDashboard() {
                 <Link href={`/reports/${learner.id}`} className="inline-flex min-h-10 items-center justify-center rounded bg-accent px-3 py-2 text-sm font-bold text-primary-dark transition hover:bg-accent-light">
                   View Report Card
                 </Link>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4 sm:px-4">
+                {[
+                  ["Present", learner.attendances.filter((item) => item.status === "PRESENT").length],
+                  ["Absent", learner.attendances.filter((item) => item.status === "ABSENT").length],
+                  ["Late", learner.attendances.filter((item) => item.status === "LATE").length],
+                  ["Attendance records", learner.attendances.length],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <p className="text-[11px] font-medium text-slate-500">{label}</p>
+                    <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{value}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="grid gap-4 px-3 sm:px-4 md:grid-cols-2">
+                <section className="rounded-xl border border-slate-200 p-4">
+                  <h3 className="mb-3 text-sm font-bold text-slate-900">Learner information</h3>
+                  <dl className="grid grid-cols-2 gap-3 text-xs">
+                    <div><dt className="text-slate-500">Boarding</dt><dd className="mt-1 font-semibold">{learner.boardingStatus}</dd></div>
+                    <div><dt className="text-slate-500">Bus route</dt><dd className="mt-1 font-semibold">{learner.busRoute || "Not assigned"}</dd></div>
+                    <div><dt className="text-slate-500">Date of birth</dt><dd className="mt-1 font-semibold">{learner.dateOfBirth ? learner.dateOfBirth.toLocaleDateString("en-GB") : "Not recorded"}</dd></div>
+                    <div><dt className="text-slate-500">Learner status</dt><dd className="mt-1 font-semibold">{learner.status}</dd></div>
+                  </dl>
+                </section>
+                <section className="rounded-xl border border-slate-200 p-4">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-slate-900">Recent grades</h3>
+                    <Link href={"/reports/" + learner.id} className="text-xs font-semibold text-indigo-700 hover:underline">Full report</Link>
+                  </div>
+                  {learner.marks.length ? (
+                    <div className="space-y-2">{learner.marks.slice(0, 5).map((mark) => (
+                      <div key={mark.id} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                        <span className="min-w-0"><span className="block truncate font-semibold">{mark.subject.name}</span><span className="text-slate-500">{mark.exam.name}</span></span>
+                        <span className="shrink-0 font-bold">{mark.score}%</span>
+                      </div>
+                    ))}</div>
+                  ) : <p className="text-xs text-slate-500">No grades have been published yet.</p>}
+                </section>
+              </div>
+              <div className="grid gap-4 px-3 sm:px-4 md:grid-cols-2">
+                <section className="rounded-xl border border-slate-200 p-4">
+                  <h3 className="mb-3 text-sm font-bold text-slate-900">Homework and assignments</h3>
+                  {homework.filter((item) => item.classLevel === learner.classLevel).length ? (
+                    <div className="space-y-2">{homework.filter((item) => item.classLevel === learner.classLevel).slice(0, 6).map((item) => (
+                      <article key={item.id} className="rounded-lg bg-slate-50 p-3">
+                        <p className="text-xs font-semibold text-slate-800">{item.title}</p>
+                        <p className="mt-1 text-[11px] text-slate-500">{item.subject} · Due {item.dueDate.toLocaleDateString("en-GB")}</p>
+                        {item.teacher.user?.name && <p className="mt-1 text-[10px] text-slate-400">Teacher: {item.teacher.user.name}</p>}
+                        <p className="mt-1 line-clamp-2 text-xs text-slate-600">{item.description}</p>
+                      </article>
+                    ))}</div>
+                  ) : <p className="text-xs text-slate-500">No homework has been posted for this class.</p>}
+                </section>
+                <section className="rounded-xl border border-slate-200 p-4">
+                  <h3 className="mb-3 text-sm font-bold text-slate-900">Class timetable</h3>
+                  {timetable.filter((item) => item.classLevel === learner.classLevel).length ? (
+                    <div className="space-y-2">{timetable.filter((item) => item.classLevel === learner.classLevel).map((item) => (
+                      <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                        <span className="font-semibold text-slate-800">{item.dayOfWeek} · {item.subject}</span>
+                        <span className="text-slate-500">{item.startTime}–{item.endTime}</span>
+                      </div>
+                    ))}</div>
+                  ) : <p className="text-xs text-slate-500">The class timetable has not been published yet.</p>}
+                </section>
               </div>
               <div className="grid gap-6 p-4 md:grid-cols-2">
                 <div>

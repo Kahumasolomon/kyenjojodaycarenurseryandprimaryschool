@@ -2,7 +2,7 @@
 
 import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ACCEPT = ".pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.gif,audio/*";
@@ -16,15 +16,33 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
   const cancelRecording = useRef(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const previewUrl = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [voiceDraft, setVoiceDraft] = useState<File | null>(null);
+  const [voicePreviewUrl, setVoicePreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function sendFile(file: File, kind: "file" | "voice") {
+  useEffect(() => () => {
+    if (recorder.current?.state === "recording") recorder.current.stop();
+    stream.current?.getTracks().forEach((track) => track.stop());
+    if (timer.current) clearInterval(timer.current);
+    if (stopTimer.current) clearTimeout(stopTimer.current);
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+  }, []);
+
+  function clearVoiceDraft() {
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = null;
+    setVoicePreviewUrl(null);
+    setVoiceDraft(null);
+  }
+
+  async function sendFile(file: File, kind: "file" | "voice"): Promise<boolean> {
     if (file.size > MAX_FILE_BYTES) {
       setError("Files must be 20 MB or smaller.");
-      return;
+      return false;
     }
     setBusy(true);
     setError(null);
@@ -44,9 +62,17 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
           }),
         },
       );
+      if (kind === "voice") clearVoiceDraft();
       router.refresh();
+      return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The attachment could not be sent.");
+      const message = err instanceof Error ? err.message : "";
+      setError(
+        /token|blob|storage/i.test(message)
+          ? "File storage is not ready. Please ask the school administrator to connect the private file-storage service."
+          : message || "The attachment could not be sent. Please try again.",
+      );
+      return false;
     } finally {
       setBusy(false);
       if (fileInput.current) fileInput.current.value = "";
@@ -55,6 +81,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
 
   async function startRecording() {
     setError(null);
+    clearVoiceDraft();
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setError("Voice recording is not supported by this browser. Try a recent version of Chrome, Edge or Safari.");
       return;
@@ -62,7 +89,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
     try {
       const media = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.current = media;
-      const mimeType = ["audio/webm", "audio/mp4", "audio/ogg"].find((type) => MediaRecorder.isTypeSupported(type));
+      const mimeType = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"].find((type) => MediaRecorder.isTypeSupported(type));
       const activeRecorder = new MediaRecorder(media, mimeType ? { mimeType } : undefined);
       recorder.current = activeRecorder;
       chunks.current = [];
@@ -70,7 +97,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
       activeRecorder.ondataavailable = (event) => {
         if (event.data.size) chunks.current.push(event.data);
       };
-      activeRecorder.onstop = async () => {
+      activeRecorder.onstop = () => {
         const cancelled = cancelRecording.current;
         const type = activeRecorder.mimeType || "audio/webm";
         media.getTracks().forEach((track) => track.stop());
@@ -84,7 +111,10 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
         if (!cancelled && chunks.current.length) {
           const extension = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
           const voiceFile = new File(chunks.current, "voice-note-" + Date.now() + "." + extension, { type });
-          await sendFile(voiceFile, "voice");
+          const url = URL.createObjectURL(voiceFile);
+          previewUrl.current = url;
+          setVoiceDraft(voiceFile);
+          setVoicePreviewUrl(url);
         }
         chunks.current = [];
       };
@@ -109,7 +139,10 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
   function cancelVoiceNote() {
     cancelRecording.current = true;
     if (recorder.current?.state === "recording") recorder.current.stop();
-    else stream.current?.getTracks().forEach((track) => track.stop());
+    else {
+      stream.current?.getTracks().forEach((track) => track.stop());
+      setRecording(false);
+    }
   }
 
   return (
@@ -119,7 +152,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
           ref={fileInput}
           type="file"
           accept={ACCEPT}
-          disabled={busy || recording}
+          disabled={busy || recording || Boolean(voiceDraft)}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void sendFile(file, "file");
@@ -129,28 +162,41 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
         />
         <label
           htmlFor={"message-file-" + conversationId}
-          className={"inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 " + (busy || recording ? "pointer-events-none opacity-50" : "")}
+          className={"inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100 " + (busy || recording || voiceDraft ? "pointer-events-none opacity-50" : "")}
+          title="Attach a file"
         >
+          <span aria-hidden="true" className="text-base">＋</span>
           Attach file
         </label>
-        {!recording ? (
-          <button type="button" disabled={busy} onClick={() => void startRecording()} className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">
-            Record voice note
+        {!recording && !voiceDraft ? (
+          <button type="button" disabled={busy} onClick={() => void startRecording()} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">
+            <span aria-hidden="true">🎙</span>
+            Voice note
           </button>
-        ) : (
+        ) : recording ? (
           <>
-            <span className="text-xs font-semibold text-rose-700">
+            <span className="text-xs font-semibold text-rose-700" role="status">
               Recording · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
             </span>
-            <button type="button" onClick={stopRecording} className="min-h-10 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white">
-              Stop and send
+            <button type="button" onClick={stopRecording} className="min-h-10 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white">
+              Stop
             </button>
-            <button type="button" onClick={cancelVoiceNote} className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-600">
+            <button type="button" onClick={cancelVoiceNote} className="min-h-10 rounded-full border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-600">
               Cancel
             </button>
           </>
-        )}
-        {busy && <span className="text-xs text-slate-500">Uploading…</span>}
+        ) : voiceDraft && voicePreviewUrl ? (
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 rounded-xl bg-white p-2">
+            <audio controls src={voicePreviewUrl} className="h-9 min-w-0 flex-1" />
+            <button type="button" disabled={busy} onClick={() => void sendFile(voiceDraft, "voice")} aria-label="Send voice note" title="Send voice note" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xl text-white hover:bg-emerald-700 disabled:opacity-50">
+              <span aria-hidden="true">➤</span>
+            </button>
+            <button type="button" disabled={busy} onClick={clearVoiceDraft} aria-label="Discard voice note" title="Discard voice note" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-300 text-lg text-slate-600 disabled:opacity-50">
+              ×
+            </button>
+          </div>
+        ) : null}
+        {busy && <span className="text-xs text-slate-500" role="status">Uploading…</span>}
       </div>
       <p className="mt-2 text-[11px] text-slate-500">
         Private files and voice notes are available for 24 hours. Maximum file size: 20 MB. Voice notes stop at 3 minutes.

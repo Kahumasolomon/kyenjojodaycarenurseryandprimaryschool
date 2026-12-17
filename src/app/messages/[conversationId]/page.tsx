@@ -4,10 +4,11 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
 import { canMessageUser } from "@/lib/messaging";
-import { deleteConversationMessageAction, resendConversationMessageAction, sendConversationMessageAction, requestAttachmentReshareAction, openDirectConversationAction } from "../actions";
+import { sendConversationMessageAction, requestAttachmentReshareAction, openDirectConversationAction } from "../actions";
 import MarkConversationRead from "./MarkConversationRead";
 import BulkMessageManager from "./BulkMessageManager";
-import ConfirmActionButton from "./ConfirmActionButton";
+import MessageMoreMenu from "./MessageMoreMenu";
+import ConversationMoreMenu from "./ConversationMoreMenu";
 import MessageAttachmentComposer from "./MessageAttachmentComposer";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 
@@ -32,21 +33,27 @@ export default async function ConversationPage({ params, searchParams }: { param
   const conversationId = params.conversationId;
   if (!(await canAccessConversation(user.id, conversationId))) notFound();
 
+  const currentMembership = await prisma.conversationMember.findUnique({
+    where: { conversationId_userId: { conversationId, userId: user.id } },
+    select: { clearedAt: true },
+  });
+  if (!currentMembership) notFound();
+
   const [conversation, memberships] = await Promise.all([
     prisma.conversation.findFirst({
       where: { id: conversationId, members: { some: { userId: user.id } } },
       include: {
         members: { include: { user: { select: { id: true, name: true, role: true } } } },
-        messages: { orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } } } },
+        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } } } },
       },
     }),
     prisma.conversationMember.findMany({
-      where: { userId: user.id },
+      where: { userId: user.id, hiddenAt: null },
       include: {
         conversation: {
           include: {
             members: { include: { user: { select: { id: true, name: true, role: true } } } },
-            messages: { orderBy: { createdAt: "desc" }, take: 1, include: { sender: { select: { name: true } } } },
+            messages: { where: { hiddenForUsers: { none: { userId: user.id } } }, orderBy: { createdAt: "desc" }, take: 20, include: { sender: { select: { name: true } } } },
           },
         },
       },
@@ -65,6 +72,19 @@ export default async function ConversationPage({ params, searchParams }: { param
     orderBy: [{ role: "asc" }, { name: "asc" }],
   });
   const staffContacts = (await Promise.all(contactCandidates.map(async (contact) =>
+    await canMessageUser(user.id, contact.id) ? contact : null
+  ))).filter((contact): contact is NonNullable<typeof contact> => Boolean(contact));
+
+  const forwardCandidates = await prisma.user.findMany({
+    where: {
+      status: "ACTIVE",
+      id: { not: user.id },
+      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER"] },
+    },
+    select: { id: true, name: true, role: true },
+    orderBy: [{ role: "asc" }, { name: "asc" }],
+  });
+  const forwardContacts = (await Promise.all(forwardCandidates.map(async (contact) =>
     await canMessageUser(user.id, contact.id) ? contact : null
   ))).filter((contact): contact is NonNullable<typeof contact> => Boolean(contact));
 
@@ -90,7 +110,7 @@ export default async function ConversationPage({ params, searchParams }: { param
 
   const chatList = await Promise.all(memberships.map(async (membership) => {
     const item = membership.conversation;
-    const latest = item.messages[0];
+    const latest = item.messages.find((message) => !membership.clearedAt || message.createdAt > membership.clearedAt);
     const unread = await prisma.conversationMessage.count({
       where: {
         conversationId: item.id,
@@ -191,14 +211,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                 {conversation.type === "DIRECT" ? otherMembers[0]?.user.role ?? "Private chat" : `${otherMembers.length + 1} members · ${conversation.type === "ANNOUNCEMENT" ? "School announcement" : "Group chat"}`}
               </p>
             </div>
-            <details className="relative shrink-0">
-              <summary className="flex min-h-9 cursor-pointer list-none items-center rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">More</summary>
-              <div className="absolute right-0 top-11 z-20 min-w-36 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
-                <Link href="/messages" className="block rounded-lg px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">All chats</Link>
-                <Link href="/messages?view=contacts" className="block rounded-lg px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Contacts</Link>
-                <Link href="/messages?view=groups" className="block rounded-lg px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Groups</Link>
-              </div>
-            </details>
+            <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} />
           </header>
 
           <div className="flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_1px_1px,#dfe7e2_1px,transparent_0)] bg-[size:22px_22px] px-3 py-4 sm:px-5 sm:py-6">
@@ -278,25 +291,16 @@ export default async function ConversationPage({ params, searchParams }: { param
                     <time className="mt-1 block text-right text-[10px] text-slate-400">
                       {message.createdAt.toLocaleDateString([], { day: "numeric", month: "short" })} · {message.createdAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </time>
-                    {!message.deletedAt && canPost && (
-                      <div className="mt-2 flex items-center justify-end gap-3 border-t border-slate-900/5 pt-2">
-                        {!own && <Link href={`/messages/${conversationId}?replyTo=${message.id}#composer`} className="text-[11px] font-semibold text-emerald-800 hover:text-emerald-950">Reply</Link>}
-                        {(own || user.role === "ADMIN") && (
-                          <details className="relative">
-                            <summary className="min-h-7 cursor-pointer list-none rounded-md px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 [&::-webkit-details-marker]:hidden">
-                              More
-                            </summary>
-                            <div className="absolute right-0 top-full z-20 mt-1 min-w-32 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
-                              {own && (
-                                <form action={resendConversationMessageAction}>
-                                  <input type="hidden" name="messageId" value={message.id} />
-                                  <button className="block min-h-9 w-full rounded-md px-3 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">Resend</button>
-                                </form>
-                              )}
-                              <ConfirmActionButton action={deleteConversationMessageAction} messageId={message.id} />
-                            </div>
-                          </details>
-                        )}
+                    {!message.deletedAt && (
+                      <div className="mt-2 flex items-center justify-end border-t border-slate-900/5 pt-1">
+                        <MessageMoreMenu
+                          messageId={message.id}
+                          conversationId={conversationId}
+                          content={message.content}
+                          canReply={canPost}
+                          isAdmin={user.role === "ADMIN"}
+                          contacts={forwardContacts}
+                        />
                       </div>
                     )}
                   </div>

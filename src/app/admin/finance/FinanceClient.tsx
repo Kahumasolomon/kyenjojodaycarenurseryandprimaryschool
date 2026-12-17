@@ -281,7 +281,7 @@ export default function FinanceClient({
                       <th className="p-3 text-right">Amount</th>
                       <th className="p-3 text-right">Status</th>
                       <th className="p-3 text-center">Invoice</th>
-                      {isAdmin && {isAdmin && <th className="p-3 text-right">Delete</th>}}
+                      {isAdmin && <th className="p-3 text-right">Delete</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -327,7 +327,7 @@ export default function FinanceClient({
                       <th className="p-3">Method</th>
                       <th className="p-3 text-right">Amount</th>
                       <th className="p-3 text-center">Receipt</th>
-                      <th className="p-3 text-right">Delete</th>
+                      {isAdmin && <th className="p-3 text-right">Delete</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y">

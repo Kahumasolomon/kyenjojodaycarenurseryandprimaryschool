@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ConfirmationModal from "@/components/admin/ConfirmationModal";
 import {
@@ -26,6 +26,28 @@ export default function ConversationMoreMenu({
   const [pending, setPending] = useState<PendingAction>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const actionFormRef = useRef<HTMLFormElement>(null);
+  const menuRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    function dismissMenu(event: PointerEvent) {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
+        menuRef.current?.removeAttribute("open");
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") menuRef.current?.removeAttribute("open");
+    }
+    document.addEventListener("pointerdown", dismissMenu);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", dismissMenu);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  function closeMenu() {
+    menuRef.current?.removeAttribute("open");
+  }
 
   const confirmation = pending === "clear"
     ? { title: "Clear this chat?", body: "Messages will disappear only from your view. Other participants will keep their copies.", button: "Clear chat", action: clearConversationForMeAction }
@@ -37,22 +59,22 @@ export default function ConversationMoreMenu({
 
   return (
     <>
-      <details className="relative shrink-0">
+      <details ref={menuRef} className="relative shrink-0">
         <summary className="flex min-h-9 cursor-pointer items-center rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">More</summary>
         <div className="absolute right-0 top-11 z-30 min-w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
-          <Link href="/messages" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">All chats</Link>
-          <Link href="/messages?view=contacts" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Contacts</Link>
-          <Link href="/messages?view=groups" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Groups</Link>
+          <Link onClick={closeMenu} href="/messages" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">All chats</Link>
+          <Link onClick={closeMenu} href="/messages?view=contacts" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Contacts</Link>
+          <Link onClick={closeMenu} href="/messages?view=groups" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Groups</Link>
           {isAdmin && isGroup && (
             <>
               <div className="my-1 border-t border-slate-100" />
-              <button type="button" onClick={() => setRenameOpen(true)} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Rename group</button>
+              <button type="button" onClick={() => { closeMenu(); setRenameOpen(true); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Rename group</button>
             </>
           )}
           <div className="my-1 border-t border-slate-100" />
-          <button type="button" onClick={() => setPending("clear")} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">Clear chat for me</button>
-          <button type="button" onClick={() => setPending("hide")} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50">Delete chat for me</button>
-          {isAdmin && <button type="button" onClick={() => setPending("delete")} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">{isGroup ? "Delete group for everyone" : "Delete for everyone"}</button>}
+          <button type="button" onClick={() => { closeMenu(); setPending("clear"); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">Clear chat for me</button>
+          <button type="button" onClick={() => { closeMenu(); setPending("hide"); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50">Delete chat for me</button>
+          {isAdmin && <button type="button" onClick={() => { closeMenu(); setPending("delete"); }} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">{isGroup ? "Delete group for everyone" : "Delete for everyone"}</button>}
         </div>
       </details>
 

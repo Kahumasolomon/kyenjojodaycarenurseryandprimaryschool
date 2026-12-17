@@ -91,6 +91,20 @@ export default async function ParentDashboard() {
                   </div>
                 ))}
               </div>
+
+              <section className="mx-3 rounded-xl border border-slate-200 p-4 sm:mx-4">
+                <h3 className="mb-3 text-sm font-bold text-slate-900">Recent attendance</h3>
+                {learner.attendances.length ? (
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {learner.attendances.slice(0, 6).map((attendance) => (
+                      <div key={attendance.id} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                        <span className="text-slate-600">{attendance.date.toLocaleDateString("en-GB")}</span>
+                        <span className={"rounded-full px-2 py-1 text-[10px] font-bold " + (attendance.status === "PRESENT" ? "bg-emerald-100 text-emerald-800" : attendance.status === "ABSENT" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800")}>{attendance.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : <p className="text-xs text-slate-500">No attendance has been recorded yet.</p>}
+              </section>
               <div className="grid gap-4 px-3 sm:px-4 md:grid-cols-2">
                 <section className="rounded-xl border border-slate-200 p-4">
                   <h3 className="mb-3 text-sm font-bold text-slate-900">Learner information</h3>

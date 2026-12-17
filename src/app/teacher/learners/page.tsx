@@ -63,7 +63,7 @@ export default async function TeacherLearnersPage() {
                 {learners.map((learner) => (
                   <tr key={learner.id} className="border-b last:border-0">
                     <td className="p-3">{learner.admissionNo}</td>
-                    <td className="p-3 font-medium">{learner.firstName} {learner.middleName || ""} {learner.lastName}</td>
+                    <td className="p-3 font-medium"><Link href={`/teacher/learners/${learner.id}`} className="text-slate-900 hover:text-indigo-700 hover:underline">{learner.firstName} {learner.middleName || ""} {learner.lastName}</Link></td>
                     <td className="p-3">{learner.classLevel}{learner.stream ? " · " + learner.stream : ""}</td>
                     <td className="p-3"><div className="flex flex-wrap gap-x-3 gap-y-1">{isClassTeacher && teacher.classTeacherAssignment?.classLevel === learner.classLevel && (!teacher.classTeacherAssignment.stream || teacher.classTeacherAssignment.stream === learner.stream) && <Link href={`/reports/${learner.id}`} className="font-semibold text-primary underline">Open report card</Link>}{isClassManager && <Link href={`/teacher/learners/${learner.id}/edit`} className="text-primary underline">Edit basic details</Link>}{!isClassManager && <span className="text-xs text-gray-500">View only</span>}</div></td>
                   </tr>

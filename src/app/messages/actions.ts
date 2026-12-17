@@ -412,6 +412,23 @@ export async function hideConversationForMeAction(formData: FormData) {
   redirect("/messages");
 }
 
+/** Admin-only rename for group conversations. */
+export async function renameGroupConversationAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "ADMIN") return;
+  const conversationId = String(formData.get("conversationId") || "");
+  const title = String(formData.get("title") || "").trim();
+  if (!conversationId || !title || title.length > 100) return;
+  const group = await prisma.conversation.findFirst({
+    where: { id: conversationId, type: "GROUP" },
+    select: { id: true },
+  });
+  if (!group) return;
+  await prisma.conversation.update({ where: { id: group.id }, data: { title } });
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + conversationId);
+}
+
 /** Admin-only removal of a conversation and its contents for all participants. */
 export async function deleteConversationForEveryoneAction(formData: FormData) {
   const user = await getCurrentUser();

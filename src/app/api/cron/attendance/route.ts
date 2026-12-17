@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { sendNotificationToGuardians, sendNotificationToAdmins } from "@/lib/notifications";
+import { sendNotificationToGuardians, sendDailyClassSummaryToAdmins } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -75,7 +75,7 @@ export async function GET(request: Request) {
     }) : [];
     const present = rows.filter((row) => row.status === "PRESENT" || row.status === "LATE").length;
     const absent = members.length - present;
-    await sendNotificationToAdmins(`${classLevel} attendance summary`, `${classLevel}: ${present} present, ${absent} absent out of ${members.length} active learners.`);
+    await sendDailyClassSummaryToAdmins(`${classLevel} attendance summary`, `${classLevel}: ${present} present, ${absent} absent out of ${members.length} active learners.`);
     return { classLevel, present, absent, total: members.length };
   }));
 

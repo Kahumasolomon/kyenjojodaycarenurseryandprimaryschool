@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import DocumentForm from "@/components/admin/DocumentForm";
 import { uploadDocumentAction, deleteDocumentAction } from "./actions";
+import ConfirmSubmitButton from "@/components/admin/ConfirmSubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -40,10 +41,7 @@ export default async function AdminDocumentsPage() {
                   <td className="px-4 py-3 text-gray-600">{doc.fileType}</td>
                   <td className="px-4 py-3 text-right space-x-3">
                     <a href={doc.fileUrl} target="_blank" rel="noreferrer" className="text-xs text-blue-600 underline font-semibold">Download</a>
-                    <form action={deleteDocumentAction} className="inline">
-                      <input type="hidden" name="id" value={doc.id} />
-                      <button type="submit" className="text-xs text-red-600 underline">Delete</button>
-                    </form>
+                    <ConfirmSubmitButton action={deleteDocumentAction} fields={{ id: doc.id }} title={`Delete “${doc.title}”?`} message="This document will be permanently removed and will no longer be available to its audience." confirmLabel="Delete document" />
                   </td>
                 </tr>
               ))}

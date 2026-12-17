@@ -146,8 +146,8 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
   }
 
   return (
-    <div className="mb-2 rounded-2xl bg-transparent">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="mb-2">
+      <div className="flex min-w-0 items-center gap-2">
         <input
           ref={fileInput}
           type="file"
@@ -160,47 +160,54 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
           className="sr-only"
           id={"message-file-" + conversationId}
         />
-        <label
-          htmlFor={"message-file-" + conversationId}
-          className={"inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100 " + (busy || recording || voiceDraft ? "pointer-events-none opacity-50" : "")}
-          title="Attach a file"
-        >
-          <span aria-hidden="true" className="text-base">＋</span>
-          <span className="hidden sm:inline">Attach file</span>
-        </label>
-        {!recording && !voiceDraft ? (
-          <button type="button" disabled={busy} onClick={() => void startRecording()} className="inline-flex min-h-10 w-10 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-0 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:w-auto sm:px-3">
-            <span aria-hidden="true">🎙</span>
-            <span className="hidden sm:inline">Voice note</span>
-          </button>
-        ) : recording ? (
-          <>
-            <span className="text-xs font-semibold text-rose-700" role="status">
+        {!recording && !voiceDraft && (
+          <details className="relative shrink-0">
+            <summary
+              aria-label="Add an attachment"
+              title="Add an attachment"
+              className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full border border-slate-200 bg-white text-2xl font-light text-slate-700 shadow-sm hover:bg-slate-50 [&::-webkit-details-marker]:hidden"
+            >
+              +
+            </summary>
+            <div className="absolute bottom-14 left-0 z-30 min-w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+              <label
+                htmlFor={"message-file-" + conversationId}
+                className={"flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-xs font-semibold text-slate-700 hover:bg-emerald-50 " + (busy ? "pointer-events-none opacity-50" : "")}
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-lg">▤</span>
+                <span>Document, photo or file</span>
+              </label>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void startRecording()}
+                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-xs font-semibold text-slate-700 hover:bg-emerald-50 disabled:opacity-50"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-lg">🎙</span>
+                <span>Record voice message</span>
+              </button>
+            </div>
+          </details>
+        )}
+        {recording ? (
+          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2">
+            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-rose-600" />
+            <span className="min-w-0 flex-1 text-xs font-semibold text-rose-700" role="status">
               Recording · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
             </span>
-            <button type="button" onClick={stopRecording} className="min-h-10 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white">
-              Stop
-            </button>
-            <button type="button" onClick={cancelVoiceNote} className="min-h-10 rounded-full border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-600">
-              Cancel
-            </button>
-          </>
+            <button type="button" onClick={stopRecording} className="min-h-9 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white">Done</button>
+            <button type="button" onClick={cancelVoiceNote} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-600">Cancel</button>
+          </div>
         ) : voiceDraft && voicePreviewUrl ? (
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2">
             <audio controls src={voicePreviewUrl} className="h-9 min-w-0 flex-1" />
-            <button type="button" disabled={busy} onClick={() => void sendFile(voiceDraft, "voice")} aria-label="Send voice note" title="Send voice note" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xl text-white hover:bg-emerald-700 disabled:opacity-50">
-              <span aria-hidden="true">➤</span>
-            </button>
-            <button type="button" disabled={busy} onClick={clearVoiceDraft} aria-label="Discard voice note" title="Discard voice note" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-300 text-lg text-slate-600 disabled:opacity-50">
-              ×
-            </button>
+            <button type="button" disabled={busy} onClick={() => void sendFile(voiceDraft, "voice")} aria-label="Send voice note" title="Send voice note" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xl text-white hover:bg-emerald-700 disabled:opacity-50">➤</button>
+            <button type="button" disabled={busy} onClick={clearVoiceDraft} aria-label="Discard voice note" title="Discard voice note" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-lg text-slate-600 disabled:opacity-50">×</button>
           </div>
         ) : null}
-        {busy && <span className="text-xs text-slate-500" role="status">Uploading…</span>}
+        {busy && <span className="shrink-0 text-xs text-slate-500" role="status">Uploading…</span>}
       </div>
-      <p className="mt-1 text-[10px] text-slate-400">
-        Private attachments · 24-hour availability · 20 MB maximum
-      </p>
+      <p className="mt-1 pl-1 text-[10px] text-slate-400">Private attachments · 24-hour availability · 20 MB maximum</p>
       {error && <p role="alert" className="mt-1 text-xs text-rose-700">{error}</p>}
     </div>
   );

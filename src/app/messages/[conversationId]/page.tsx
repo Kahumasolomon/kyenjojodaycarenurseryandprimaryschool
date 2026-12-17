@@ -61,7 +61,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       id: { not: user.id },
       role: { in: ["ADMIN", "TEACHER", "BURSAR"] },
     },
-    select: { id: true, name: true, role: true },
+    select: { id: true, name: true, role: true, teacherProfile: { select: { isHeadTeacher: true } } },
     orderBy: [{ role: "asc" }, { name: "asc" }],
   });
   const staffContacts = (await Promise.all(contactCandidates.map(async (contact) =>
@@ -163,7 +163,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">{contact.name.slice(0, 1).toUpperCase()}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-semibold text-slate-800">{contact.name}</span>
-                        <span className="block text-[10px] text-slate-400">{contact.role.replace("_", " ")}</span>
+                        <span className="block text-[10px] text-slate-400">{contact.teacherProfile?.isHeadTeacher ? "HEAD TEACHER" : contact.role.replace("_", " ")}</span>
                       </span>
                       <span className="text-xs text-emerald-700">Chat</span>
                     </button>

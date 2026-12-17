@@ -40,15 +40,15 @@ export async function saveSubjectAttendanceAction(formData: FormData): Promise<S
       update: { teacherId: teacher.id },
       create: { teacherId: teacher.id, subjectId, classLevel, stream, date: today },
     });
+    const previous = await prisma.subjectAttendance.findMany({
+      where: { sessionId: session.id, learnerId: { in: classLearners.map((learner) => learner.id) } },
+      select: { learnerId: true, status: true },
+    });
+    const previousStatus = new Map(previous.map((item) => [item.learnerId, item.status]));
     await prisma.subjectAttendance.createMany({
       data: classLearners.map((learner) => ({ sessionId: session.id, learnerId: learner.id, status: "ABSENT" })),
       skipDuplicates: true,
     });
-    const previous = await prisma.subjectAttendance.findMany({
-      where: { sessionId: session.id, learnerId: { in: learnerIds } },
-      select: { learnerId: true, status: true },
-    });
-    const previousPresent = new Set(previous.filter((item) => item.status === "PRESENT").map((item) => item.learnerId));
     await prisma.$transaction(learnerIds.map((learnerId) =>
       prisma.subjectAttendance.upsert({
         where: { sessionId_learnerId: { sessionId: session.id, learnerId } },
@@ -56,10 +56,18 @@ export async function saveSubjectAttendanceAction(formData: FormData): Promise<S
         create: { sessionId: session.id, learnerId, status: "PRESENT" },
       })
     ));
-    const newlyPresent = classLearners.filter((learner) => learnerIds.includes(learner.id) && !previousPresent.has(learner.id));
-    await Promise.all(newlyPresent.map((learner) =>
-      sendNotificationToGuardians(learner.id, "Lesson attendance recorded", `${learner.firstName} ${learner.lastName} (${classLevel}) was marked present for ${classSubject.subject.name}.`)
-    ));
+    const changedLearners = classLearners.filter((learner) => {
+      const nextStatus = learnerIds.includes(learner.id) ? "PRESENT" : "ABSENT";
+      return previousStatus.get(learner.id) !== nextStatus;
+    });
+    await Promise.all(changedLearners.map((learner) => {
+      const status = learnerIds.includes(learner.id) ? "present" : "absent";
+      return sendNotificationToGuardians(
+        learner.id,
+        "Lesson attendance recorded",
+        `${learner.firstName} ${learner.lastName} (${classLevel}) was marked ${status} for ${classSubject.subject.name}.`
+      );
+    }));
   } catch (error) {
     console.error("Subject attendance save failed", error);
     return { success: false, message: "Could not save subject attendance. Please try again." };

@@ -167,7 +167,7 @@ export default async function MessagesInboxPage({
   const tabs: { key: View; label: string; count: number }[] = [
     { key: "chats", label: "Chats", count: allConversations.filter((item) => item.type !== "GROUP").length },
     { key: "contacts", label: "Contacts", count: contacts.length },
-    { key: "groups", label: "Groups", count: allConversations.filter((item) => item.type === "GROUP").length },
+    { key: "groups", label: "Groups", count: user.role === "ADMIN" ? adminGroups.length : allConversations.filter((item) => item.type === "GROUP").length },
   ];
 
   return (

@@ -22,6 +22,7 @@ const ALLOWED_TYPES = [
 type UploadPayload = {
   conversationId: string;
   replyToId?: string | null;
+  learnerId?: string | null;
   kind: "file" | "voice";
   originalName: string;
 };
@@ -65,6 +66,10 @@ export async function POST(request: Request) {
         const payload = parsePayload(clientPayload);
         if (!payload || !(await canPostToConversation(user.id, payload.conversationId))) {
           throw new Error("You cannot attach files in this conversation.");
+        }
+        if (payload.learnerId) {
+          const linkedLearner = await prisma.learnerProfile.findFirst({ where: { id: payload.learnerId, guardians: { some: { guardian: { userId: user.id } } } }, select: { id: true } });
+          if (user.role !== "PARENT" || !linkedLearner) throw new Error("You can only attach a message to a learner linked to your parent account.");
         }
         if (payload.replyToId) {
           const reply = await prisma.conversationMessage.findFirst({
@@ -111,6 +116,10 @@ export async function POST(request: Request) {
           select: { id: true },
         });
         if (existing) return;
+        if (payload.learnerId) {
+          const linkedLearner = await prisma.learnerProfile.findFirst({ where: { id: payload.learnerId, guardians: { some: { guardian: { userId: payload.userId } } } }, select: { id: true } });
+          if (sender.role !== "PARENT" || !linkedLearner) throw new Error("Learner access changed before upload completed.");
+        }
         if (payload.replyToId) {
           const reply = await prisma.conversationMessage.findFirst({
             where: { id: payload.replyToId, conversationId: payload.conversationId, deletedAt: null },
@@ -126,6 +135,7 @@ export async function POST(request: Request) {
               senderId: payload.userId,
               content: isVoice ? "Voice note" : "Attachment: " + payload.originalName,
               replyToId: payload.replyToId || null,
+              learnerId: payload.learnerId || null,
             },
             select: { id: true },
           });

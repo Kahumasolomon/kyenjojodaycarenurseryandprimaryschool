@@ -44,7 +44,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       where: { id: conversationId, members: { some: { userId: user.id } } },
       include: {
         members: { include: { user: { select: { id: true, name: true, role: true } } } },
-        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } } } },
+        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } } } },
       },
     }),
     prisma.conversationMember.findMany({
@@ -396,6 +396,15 @@ export default async function ConversationPage({ params, searchParams }: { param
                   <Link href={`/messages/${conversationId}#composer`} className="shrink-0 text-xs font-semibold text-slate-500 hover:text-slate-800">Cancel</Link>
                 </div>
               </>}
+              {user.role === "PARENT" && parentLearnerContext?.learners.length ? (
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <label htmlFor="message-learner" className="text-xs font-semibold text-slate-600">About learner</label>
+                  <select id="message-learner" name="learnerId" defaultValue="" className="min-h-9 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700">
+                    <option value="">General message (not about one child)</option>
+                    {parentLearnerContext.learners.map((learner) => <option key={learner.id} value={learner.id}>{learner.name} · {learner.className}</option>)}
+                  </select>
+                </div>
+              ) : null}
               <MessageAttachmentComposer conversationId={conversationId} replyToId={replyTarget?.id ?? null} />
               <div className="flex items-end gap-2">
                 <textarea name="content" required maxLength={4000} rows={2} placeholder="Write a message…" className="min-h-[48px] max-h-32 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100" />

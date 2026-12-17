@@ -8,7 +8,7 @@ export async function sendNotification(userId: string, title: string, message: s
   }
 }
 
-export async function sendNotificationToAdmins(title: string, message: string, link = "/admin/attendance-reports") {
+export async function sendNotificationToAdmins(title: string, message: string, link = "/admin") {
   try {
     const admins = await prisma.user.findMany({ where: { role: "ADMIN", status: "ACTIVE" }, select: { id: true } });
     await Promise.all(admins.map((admin) => sendNotification(admin.id, title, message, link)));

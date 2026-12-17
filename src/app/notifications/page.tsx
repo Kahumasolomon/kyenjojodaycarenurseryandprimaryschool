@@ -11,6 +11,15 @@ export default async function NotificationsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
+  // Remove attendance updates as soon as this user next opens notifications after their 24-hour lifetime.
+  await prisma.notification.deleteMany({
+    where: {
+      userId: user.id,
+      createdAt: { lte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+      title: { contains: "attendance", mode: "insensitive" },
+    },
+  });
+
   const notifications = await prisma.notification.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },

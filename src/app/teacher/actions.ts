@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { revalidatePath } from "next/cache";
-import { sendNotificationToGuardians, sendNotificationToAdmins } from "@/lib/notifications";
+import { sendNotificationToGuardians, sendDailyClassSummaryToAdmins } from "@/lib/notifications";
 
 export async function saveAttendanceAction(formData: FormData) {
   const user = await getCurrentUser();
@@ -50,14 +50,14 @@ export async function saveAttendanceAction(formData: FormData) {
     return sendNotificationToGuardians(learner.id, "Class attendance recorded", `${learner.firstName} ${learner.lastName} (${classLevel}) was marked ${status.toLowerCase()} for ${dateLabel}.`);
   }));
 
-  const classLearners = await prisma.learnerProfile.findMany({ where: { classLevel, status: "ACTIVE" }, select: { id: true } });
+  const classLearners = await prisma.learnerProfile.findMany({ where: { classLevel, status: "ACTIVE", ...(teacher.classTeacherAssignment?.stream ? { stream: teacher.classTeacherAssignment.stream } : {}) }, select: { id: true } });
   const records = classLearners.length ? await prisma.attendance.findMany({
     where: { learnerId: { in: classLearners.map((item) => item.id) }, date: attendanceDate },
     select: { status: true },
   }) : [];
   const present = records.filter((item) => item.status === "PRESENT" || item.status === "LATE").length;
-  const absent = Math.max(0, classLearners.length - present);
-  await sendNotificationToAdmins(`${classLevel} attendance summary`, `${classLevel}: ${present} present, ${absent} absent out of ${classLearners.length} active learners.`);
+  const absent = records.filter((item) => item.status === "ABSENT").length;
+  await sendDailyClassSummaryToAdmins(`${classLevel} attendance summary`, `${classLevel}: ${present} present, ${absent} absent out of ${classLearners.length} active learners.`);
 
   revalidatePath("/teacher");
 }

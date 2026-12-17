@@ -80,6 +80,12 @@ export async function requireAdmin() {
   return user;
 }
 
+export async function requireFinanceAccess() {
+  const user = await getCurrentUser();
+  if (!user || (user.role !== "ADMIN" && user.role !== "BURSAR")) redirect("/admin/login");
+  return user;
+}
+
 export async function requireGateAccess() {
   const user = await getCurrentUser();
   if (user?.role === "ADMIN") return user;

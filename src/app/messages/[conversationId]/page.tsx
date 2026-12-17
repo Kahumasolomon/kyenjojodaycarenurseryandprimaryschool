@@ -244,7 +244,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                   </div>
                 </div>
               );
-            }) : <div className="mx-auto mt-12 max-w-sm rounded-2xl border border-slate-200 bg-white/90 px-5 py-6 text-center shadow-sm"><p className="text-sm font-semibold text-slate-700">This chat is ready</p><p className="mt-1 text-xs text-slate-500">Send a message to start the conversation.</p></div>}
+            }) : <div className="mx-auto mt-12 max-w-sm rounded-2xl border border-slate-200 bg-white/90 px-5 py-6 text-center shadow-sm"><p className="text-sm font-semibold text-slate-700">This chat is ready</p><p className="mt-1 text-xs text-slate-500">Write a message to start the conversation.</p></div>}
           </div>
 
           {canPost ? (
@@ -259,8 +259,8 @@ export default async function ConversationPage({ params, searchParams }: { param
               </>}
               <MessageAttachmentComposer conversationId={conversationId} replyToId={replyTarget?.id ?? null} />
               <div className="flex items-end gap-2">
-                <textarea name="content" required maxLength={4000} rows={2} placeholder="Type a message…" className="min-h-[48px] max-h-32 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100" />
-                <button className="min-h-12 shrink-0 rounded-2xl bg-emerald-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">Send</button>
+                <textarea name="content" required maxLength={4000} rows={2} placeholder="Write a message…" className="min-h-[48px] max-h-32 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100" />
+                <button type="submit" aria-label="Send message" title="Send message" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-2xl text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"><span aria-hidden="true">➤</span></button>
               </div>
             </form>
           ) : (

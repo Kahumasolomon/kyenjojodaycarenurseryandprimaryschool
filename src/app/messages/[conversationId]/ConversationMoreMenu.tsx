@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   clearConversationForMeAction,
   deleteConversationForEveryoneAction,
@@ -13,6 +14,10 @@ export default function ConversationMoreMenu({ conversationId, isAdmin }: { conv
         More
       </summary>
       <div className="absolute right-0 top-11 z-30 min-w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+        <Link href="/messages" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">All chats</Link>
+        <Link href="/messages?view=contacts" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Contacts</Link>
+        <Link href="/messages?view=groups" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Groups</Link>
+        <div className="my-1 border-t border-slate-100" />
         <form action={clearConversationForMeAction} onSubmit={(event) => {
           if (!window.confirm("Clear the messages from your view only? Other participants will keep their messages.")) event.preventDefault();
         }}>

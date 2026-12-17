@@ -281,7 +281,7 @@ export default function FinanceClient({
                       <th className="p-3 text-right">Amount</th>
                       <th className="p-3 text-right">Status</th>
                       <th className="p-3 text-center">Invoice</th>
-                      {isAdmin && <th className="p-3 text-right">Delete</th>}
+                      {isAdmin && {isAdmin && <th className="p-3 text-right">Delete</th>}}
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -307,9 +307,9 @@ export default function FinanceClient({
                         <td className="p-3 text-center">
                           <InvoiceModal invoice={inv} buttonStyle="icon" />
                         </td>
-                        <td className="p-3 text-right">
+                        {isAdmin && <td className="p-3 text-right">
                           <button onClick={() => setDeleteTarget({ id: inv.id, type: "invoice" })} className="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 px-2 py-1 rounded">Delete</button>
-                        </td>
+                        </td>}
                       </tr>
                     ))}
                     {filteredInvoices.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-gray-500">No invoices found.</td></tr>}
@@ -345,9 +345,9 @@ export default function FinanceClient({
                         <td className="p-3 text-center">
                           <ReceiptModal paymentId={p.id} buttonStyle="icon" />
                         </td>
-                        <td className="p-3 text-right">
+                        {isAdmin && <td className="p-3 text-right">
                           <button onClick={() => setDeleteTarget({ id: p.id, type: "payment" })} className="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 px-2 py-1 rounded">Delete</button>
-                        </td>
+                        </td>}
                       </tr>
                     ))}
                     {filteredPayments.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-gray-500">No payments found.</td></tr>}

@@ -8,6 +8,7 @@ import {
   createGroupConversationAction,
   createSchoolAnnouncementAction,
   startDirectConversationAction,
+  openDirectConversationAction,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -141,22 +142,30 @@ export default async function MessagesInboxPage({ searchParams }: { searchParams
 
         <aside className="space-y-5">
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <h2 className="font-semibold text-slate-900">Start a private chat</h2>
-            <p className="mt-1 text-xs text-slate-500">The contact list follows school messaging permissions.</p>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-semibold text-slate-900">Contacts</h2>
+                <p className="mt-1 text-xs text-slate-500">Start a private chat with a permitted school contact.</p>
+              </div>
+              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">{contacts.length}</span>
+            </div>
             {contacts.length ? (
-              <form action={startDirectConversationAction} className="mt-4 space-y-3">
-                <label className="block text-xs font-semibold text-slate-600">Contact
-                  <select name="receiverId" required defaultValue="" className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
-                    <option value="" disabled>Select a contact</option>
-                    {contacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.name} · {contact.role.replace("_", " ")}</option>)}
-                  </select>
-                </label>
-                <label className="block text-xs font-semibold text-slate-600">First message
-                  <textarea name="content" required maxLength={4000} rows={3} placeholder="Write your message…" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
-                </label>
-                <button className="min-h-11 w-full rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700">Open chat</button>
-              </form>
-            ) : <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-500">No eligible contacts are available for this account.</p>}
+              <div className="mt-3 max-h-[420px] divide-y divide-slate-100 overflow-y-auto">
+                {contacts.map((contact) => (
+                  <form key={contact.id} action={openDirectConversationAction}>
+                    <input type="hidden" name="receiverId" value={contact.id} />
+                    <button className="flex min-h-[60px] w-full items-center gap-3 rounded-lg px-2 text-left transition hover:bg-emerald-50/70">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-800">{contact.name.slice(0, 1).toUpperCase()}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-slate-800">{contact.name}</span>
+                        <span className="mt-0.5 block text-[10px] uppercase tracking-wide text-slate-400">{contact.role.replace("_", " ")}</span>
+                      </span>
+                      <span className="text-xs font-semibold text-emerald-700">Message</span>
+                    </button>
+                  </form>
+                ))}
+              </div>
+            ) : <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-500">No contacts are available for this account.</p>}
           </section>
 
           {canCreateGroup && (

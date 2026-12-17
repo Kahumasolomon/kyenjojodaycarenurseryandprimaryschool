@@ -173,8 +173,9 @@ export default async function ConversationPage({ params, searchParams }: { param
               </div>
             </details>
           </div>
-          <div className="border-t border-slate-200 p-3">
-            <Link href="/messages" className="block rounded-xl border border-slate-200 px-3 py-2.5 text-center text-sm font-semibold text-slate-700 hover:bg-slate-50">Manage chats and groups</Link>
+          <div className="grid grid-cols-2 gap-2 border-t border-slate-200 p-3">
+            <Link href="/messages?view=contacts" className="rounded-xl border border-slate-200 px-2 py-2.5 text-center text-xs font-semibold text-slate-700 hover:border-emerald-200 hover:bg-emerald-50">Contacts</Link>
+            <Link href="/messages?view=groups" className="rounded-xl border border-slate-200 px-2 py-2.5 text-center text-xs font-semibold text-slate-700 hover:border-emerald-200 hover:bg-emerald-50">Groups</Link>
           </div>
         </aside>
 
@@ -190,7 +191,14 @@ export default async function ConversationPage({ params, searchParams }: { param
                 {conversation.type === "DIRECT" ? otherMembers[0]?.user.role ?? "Private chat" : `${otherMembers.length + 1} members · ${conversation.type === "ANNOUNCEMENT" ? "School announcement" : "Group chat"}`}
               </p>
             </div>
-            <Link href="/messages" className="hidden rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 sm:inline-flex lg:hidden">All chats</Link>
+            <details className="relative shrink-0">
+              <summary className="flex min-h-9 cursor-pointer list-none items-center rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">More</summary>
+              <div className="absolute right-0 top-11 z-20 min-w-36 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                <Link href="/messages" className="block rounded-lg px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">All chats</Link>
+                <Link href="/messages?view=contacts" className="block rounded-lg px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Contacts</Link>
+                <Link href="/messages?view=groups" className="block rounded-lg px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Groups</Link>
+              </div>
+            </details>
           </header>
 
           <div className="flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_1px_1px,#dfe7e2_1px,transparent_0)] bg-[size:22px_22px] px-3 py-4 sm:px-5 sm:py-6">

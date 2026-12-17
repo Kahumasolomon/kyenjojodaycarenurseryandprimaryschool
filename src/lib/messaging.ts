@@ -15,6 +15,10 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
 
   if (!sender || !receiver || sender.status !== "ACTIVE" || receiver.status !== "ACTIVE" || receiver.role === "LEARNER") return false;
 
+  // Staff members can contact one another across school departments.
+  const staffRoles = new Set(["ADMIN", "TEACHER", "BURSAR"]);
+  if (staffRoles.has(sender.role) && staffRoles.has(receiver.role)) return true;
+
   if (sender.role === "ADMIN") return true;
 
   if (sender.role === "PARENT") {

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ParentComplaintForm } from "@/components/parent/ParentForms";
 import LearningMaterials from "@/components/parent/LearningMaterials";
 import NotificationBell from "@/components/NotificationBell";
+import { canMessageUser } from "@/lib/messaging";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,17 @@ export default async function ParentDashboard() {
   });
 
   if (!guardian) return <div className="p-10 text-center text-red-600">Parent profile not found. Please contact the school office.</div>;
+
+  const possibleRecipients = await prisma.user.findMany({
+    where: { status: "ACTIVE", role: { in: ["ADMIN", "TEACHER"] }, id: { not: user.id } },
+    select: { id: true, name: true, role: true, teacherProfile: { select: { isHeadTeacher: true } } },
+    orderBy: [{ role: "asc" }, { name: "asc" }],
+  });
+  const complaintRecipients = (await Promise.all(possibleRecipients.map(async (recipient) =>
+    await canMessageUser(user.id, recipient.id)
+      ? { id: recipient.id, name: recipient.name, role: recipient.role, isHeadTeacher: recipient.teacherProfile?.isHeadTeacher ?? false }
+      : null
+  ))).filter((recipient): recipient is NonNullable<typeof recipient> => Boolean(recipient));
 
   const complaints = await prisma.complaint.findMany({
     where: { parentId: user.id },
@@ -119,7 +131,7 @@ export default async function ParentDashboard() {
         <div className="mt-8 border-t pt-8">
           <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
             <h2 className="mb-3 border-b pb-2 text-lg font-semibold text-gray-800">Lodge a Complaint</h2>
-            <ParentComplaintForm />
+            <ParentComplaintForm recipients={complaintRecipients} />
             <h3 className="mb-2 mt-6 text-sm font-semibold">My Complaints</h3>
             <div className="space-y-2">
               {complaints.map(c => (
@@ -129,7 +141,7 @@ export default async function ParentDashboard() {
                     <span className={c.status === "OPEN" ? "text-yellow-600" : "text-green-600"}>{c.status}</span>
                   </div>
                   <p className="mb-1 font-semibold">{c.subject}</p>
-                  <p className="text-gray-600">{c.description}</p>
+                  <p className="text-gray-600">{c.description}</p>{c.conversationId && <Link href={`/messages/${c.conversationId}`} className="mt-2 inline-flex min-h-8 items-center text-xs font-semibold text-indigo-700 hover:underline">Open complaint conversation →</Link>}
                 </div>
               ))}
               {complaints.length === 0 && <p className="text-xs text-gray-500">No complaints submitted.</p>}

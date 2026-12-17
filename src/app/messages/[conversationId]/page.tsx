@@ -92,6 +92,70 @@ export default async function ConversationPage({ params, searchParams }: { param
   const title = conversation.type === "DIRECT"
     ? (otherMembers[0]?.user.name ?? "Private conversation")
     : (conversation.title ?? "School group");
+  let parentLearnerContext: { parentName: string; phone: string | null; learners: { name: string; className: string }[] } | null = null;
+  if (conversation.type === "DIRECT" && otherMembers.length === 1) {
+    const otherMember = otherMembers[0];
+    const parentUserId = user.role === "PARENT"
+      ? user.id
+      : otherMember.user.role === "PARENT" ? otherMember.userId : null;
+    const staffUserId = user.role === "PARENT" ? otherMember.userId : user.id;
+
+    if (parentUserId && (user.role === "PARENT" || ["ADMIN", "TEACHER"].includes(user.role))) {
+      const guardian = await prisma.guardianProfile.findUnique({
+        where: { userId: parentUserId },
+        select: {
+          phone: true,
+          learners: {
+            select: {
+              learner: {
+                select: {
+                  firstName: true,
+                  middleName: true,
+                  lastName: true,
+                  classLevel: true,
+                  stream: true,
+                  motherPhone: true,
+                  fatherPhone: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      let relevantLearners = guardian?.learners.map(({ learner }) => learner) ?? [];
+      if (user.role === "TEACHER") {
+        const teacher = await prisma.teacherProfile.findUnique({
+          where: { userId: staffUserId },
+          include: { classTeacherAssignment: true, subjectAssignments: true },
+        });
+        if (teacher && !teacher.isHeadTeacher) {
+          relevantLearners = relevantLearners.filter((learner) => {
+            const classMatch = teacher.classTeacherAssignment?.classLevel === learner.classLevel
+              && (!teacher.classTeacherAssignment.stream || teacher.classTeacherAssignment.stream === learner.stream);
+            const subjectMatch = teacher.subjectAssignments.some((assignment) =>
+              assignment.classLevel === learner.classLevel && (!assignment.stream || assignment.stream === learner.stream)
+            );
+            return classMatch || subjectMatch;
+          });
+        }
+      }
+
+      if (guardian && relevantLearners.length) {
+        const phone = guardian.phone || relevantLearners.find((learner) => learner.motherPhone || learner.fatherPhone)?.motherPhone
+          || relevantLearners.find((learner) => learner.fatherPhone)?.fatherPhone || null;
+        parentLearnerContext = {
+          parentName: otherMember.user.role === "PARENT" ? otherMember.user.name : user.name,
+          phone,
+          learners: relevantLearners.map((learner) => ({
+            name: [learner.firstName, learner.middleName, learner.lastName].filter(Boolean).join(" "),
+            className: learner.classLevel + (learner.stream ? " " + learner.stream : ""),
+          })),
+        };
+      }
+    }
+  }
+
   const messages = [...conversation.messages].reverse();
   const selectableMessages = messages
     .filter((message) => !message.deletedAt && (message.senderId === user.id || user.role === "ADMIN"))
@@ -211,6 +275,14 @@ export default async function ConversationPage({ params, searchParams }: { param
               <p className="truncate text-xs text-slate-500">
                 {conversation.type === "DIRECT" ? otherMembers[0]?.user.role ?? "Private chat" : `${otherMembers.length + 1} members · ${conversation.type === "ANNOUNCEMENT" ? "School announcement" : "Group chat"}`}
               </p>
+              {parentLearnerContext && (
+                <div className="mt-1 space-y-0.5 text-[11px] leading-snug text-slate-600">
+                  <p className="font-semibold text-slate-700">Parent: {parentLearnerContext.parentName}{parentLearnerContext.phone ? ` · ${parentLearnerContext.phone}` : ""}</p>
+                  {parentLearnerContext.learners.map((learner, index) => (
+                    <p key={index}>Learner: {learner.name} · Class: {learner.className}</p>
+                  ))}
+                </div>
+              )}
             </div>
             <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} currentTitle={title} />
           </header>

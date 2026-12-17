@@ -10,7 +10,7 @@ export default async function AdminMessagesPage() {
   await requireAdmin();
 
   const complaints = await prisma.complaint.findMany({
-    include: { parent: true },
+    include: { parent: true, recipient: true },
     orderBy: { createdAt: "desc" },
   });
 
@@ -50,9 +50,9 @@ export default async function AdminMessagesPage() {
                       {complaint.status === "RESOLVED" ? "RESOLVED" : escalated ? "ESCALATED · 72H+" : "OPEN"}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">From {complaint.parent.name} · {complaint.createdAt.toLocaleString()}</p>
+                  <p className="mt-1 text-xs text-slate-500">From {complaint.parent.name}{complaint.recipient ? ` · Sent to ${complaint.recipient.name}` : ""} · {complaint.createdAt.toLocaleString()}</p>
                   <h3 className="mt-3 text-sm font-semibold text-slate-800">{complaint.subject}</h3>
-                  <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{complaint.description}</p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{complaint.description}</p>{complaint.conversationId && <Link href={`/messages/${complaint.conversationId}`} className="mt-3 inline-flex min-h-9 items-center rounded-lg border border-indigo-200 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Open conversation</Link>}
                   {complaint.status === "OPEN" && (
                     <form action={resolveComplaintAction} className="mt-3">
                       <input type="hidden" name="id" value={complaint.id} />

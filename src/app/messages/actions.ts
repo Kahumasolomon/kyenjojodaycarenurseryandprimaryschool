@@ -459,7 +459,7 @@ export async function forwardConversationMessageAction(formData: FormData) {
   ]);
   if (!original || !allowed || !(await canPostToConversation(user.id, original.conversationId))) return;
   const directKey = [user.id, receiverId].sort().join(":");
-  const forwardedContent = "Forwarded message:\\n" + original.content.slice(0, MAX_MESSAGE_LENGTH - 20);
+  const forwardedContent = "Forwarded message:\n" + (original.content || "[Attachment message — please ask the sender to share the attachment again]").slice(0, MAX_MESSAGE_LENGTH - 20);
   const conversation = await prisma.conversation.upsert({
     where: { directKey },
     update: {},

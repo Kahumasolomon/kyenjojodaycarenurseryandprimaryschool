@@ -187,6 +187,7 @@ export async function sendConversationMessageAction(formData: FormData) {
   const conversationId = String(formData.get("conversationId") || "");
   const content = String(formData.get("content") || "").trim();
   const replyToId = String(formData.get("replyToId") || "").trim() || null;
+  const learnerId = String(formData.get("learnerId") || "").trim() || null;
   if (!conversationId) redirect("/messages?sendError=missing-chat");
   if (!content || content.length > MAX_MESSAGE_LENGTH) {
     redirect(`/messages/${conversationId}?sendError=empty#composer`);
@@ -194,6 +195,14 @@ export async function sendConversationMessageAction(formData: FormData) {
   if (!(await canPostToConversation(user.id, conversationId))) {
     redirect(`/messages/${conversationId}?sendError=not-allowed#composer`);
   }
+  if (learnerId) {
+    const linkedLearner = await prisma.learnerProfile.findFirst({
+      where: { id: learnerId, guardians: { some: { guardian: { userId: user.id } } } },
+      select: { id: true },
+    });
+    if (user.role !== "PARENT" || !linkedLearner) redirect("/messages/" + conversationId + "?sendError=invalid-learner#composer");
+  }
+
   if (replyToId) {
     const replyTarget = await prisma.conversationMessage.findFirst({
       where: { id: replyToId, conversationId, deletedAt: null },
@@ -205,7 +214,7 @@ export async function sendConversationMessageAction(formData: FormData) {
   try {
     const members = await prisma.$transaction(async (tx) => {
       await tx.conversationMessage.create({
-        data: { conversationId, senderId: user.id, content, replyToId },
+        data: { conversationId, senderId: user.id, content, replyToId, learnerId },
       });
       await tx.conversation.update({
         where: { id: conversationId },

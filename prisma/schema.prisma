@@ -40,7 +40,8 @@ model User {
   
   sentMessages     Message[]      @relation("SentMessages")
   receivedMessages Message[]      @relation("ReceivedMessages")
-  complaints       Complaint[]
+  complaints       Complaint[] @relation("ParentComplaints")
+  receivedComplaints Complaint[] @relation("ComplaintRecipient")
   notifications    Notification[]
   createdConversations Conversation[] @relation("ConversationCreator")
   conversationMemberships ConversationMember[]
@@ -102,6 +103,7 @@ model Conversation {
   createdBy User                  @relation("ConversationCreator", fields: [createdById], references: [id], onDelete: Cascade)
   members   ConversationMember[]
   messages  ConversationMessage[]
+  complaints Complaint[]
 
   @@index([type, updatedAt])
   @@index([createdById])
@@ -167,15 +169,21 @@ model Complaint {
   id          String   @id @default(cuid())
   ticketNo    String   @unique
   parentId    String
+  recipientId String?
+  conversationId String?
   subject     String
   description String
   status      String   @default("OPEN")
   createdAt   DateTime @default(now())
   resolvedAt  DateTime?
 
-  parent      User     @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  parent      User     @relation("ParentComplaints", fields: [parentId], references: [id], onDelete: Cascade)
+  recipient   User?    @relation("ComplaintRecipient", fields: [recipientId], references: [id], onDelete: SetNull)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
 
   @@index([parentId])
+  @@index([recipientId])
+  @@index([conversationId])
 }
 
 model AcademicYear {

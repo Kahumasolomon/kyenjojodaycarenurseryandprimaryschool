@@ -36,30 +36,15 @@ export default function GateScannerClient() {
   const [vehiclePlate, setVehiclePlate] = useState("");
   const handleScanResult = (result: GateState) => setScanState(result);
 
-  // Call getUserMedia from the Scan button click so the browser can show its
-  // native permission prompt before the QR scanner starts requesting video.
-  const requestCameraAndOpen = async () => {
+  // Mount the shared scanner directly. It owns one camera stream for the
+  // entire scan session, avoiding a temporary open/stop/reopen race.
+  const requestCameraAndOpen = () => {
     setCameraError(null);
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       setCameraError("Camera access requires a secure HTTPS connection and a supported browser. You can still enter the admission number manually.");
       return;
     }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
-      stream.getTracks().forEach((track) => track.stop());
-      setShowCameraScanner(true);
-    } catch (error) {
-      const name = error instanceof DOMException ? error.name : "";
-      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-        setCameraError("Camera permission was not granted. Allow camera access in the browser prompt, then tap Scan again. If this site was blocked earlier, change its Camera permission in browser settings.");
-      } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
-        setCameraError("No camera was found on this device. Please use manual admission-number entry.");
-      } else if (name === "NotReadableError" || name === "TrackStartError") {
-        setCameraError("The camera is being used by another app or cannot start. Close other camera apps and try again.");
-      } else {
-        setCameraError("The camera could not be opened. Check browser camera support and try again, or use manual entry.");
-      }
-    }
+    setShowCameraScanner(true);
   };
 
   const handleCameraScan = async (decodedText: string) => {

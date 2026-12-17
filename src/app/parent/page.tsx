@@ -19,9 +19,9 @@ export default async function ParentDashboard() {
           learner: {
             include: {
               invoices: { include: { payments: true } },
-              marks: { include: { subject: true, exam: true } },
+              marks: { include: { subject: true, exam: true }, orderBy: { exam: { year: "desc" } } },
               gateLogs: { include: { collector: true }, orderBy: { timestamp: "desc" }, take: 3 },
-              attendances: { orderBy: { date: "desc" }, take: 30 }
+              attendances: { orderBy: { date: "desc" } }
             }
           },
         },

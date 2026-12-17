@@ -207,6 +207,10 @@ export async function sendConversationMessageAction(formData: FormData) {
         where: { id: conversationId },
         data: { updatedAt: new Date() },
       });
+      await tx.conversationMember.updateMany({
+        where: { conversationId },
+        data: { hiddenAt: null },
+      });
       return tx.conversationMember.findMany({
         where: { conversationId, userId: { not: user.id } },
         select: { userId: true },
@@ -339,4 +343,153 @@ export async function requestAttachmentReshareAction(formData: FormData) {
     "/messages/" + attachment.message.conversationId,
   );
   revalidatePath("/messages/" + attachment.message.conversationId);
+}
+
+
+/** Hide a message only from the current user's view. */
+export async function hideConversationMessageAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") return;
+  const messageId = String(formData.get("messageId") || "");
+  const message = await prisma.conversationMessage.findFirst({
+    where: { id: messageId, conversation: { members: { some: { userId: user.id } } } },
+    select: { id: true, conversationId: true },
+  });
+  if (!message) return;
+  await prisma.conversationMessageVisibility.createMany({
+    data: [{ messageId: message.id, userId: user.id }],
+    skipDuplicates: true,
+  });
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + message.conversationId);
+}
+
+/** Only Admin can remove a message from every participant's view. */
+export async function deleteConversationMessageForEveryoneAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "ADMIN") return;
+  const messageId = String(formData.get("messageId") || "");
+  const message = await prisma.conversationMessage.findFirst({
+    where: { id: messageId, conversation: { members: { some: { userId: user.id } } }, deletedAt: null },
+    select: { id: true, conversationId: true },
+  });
+  if (!message) return;
+  await prisma.conversationMessage.update({ where: { id: message.id }, data: { deletedAt: new Date() } });
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + message.conversationId);
+}
+
+/** Clear only this member's visible message history. */
+export async function clearConversationForMeAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") return;
+  const conversationId = String(formData.get("conversationId") || "");
+  if (!conversationId || !(await canAccessConversation(user.id, conversationId))) return;
+  const now = new Date();
+  await prisma.conversationMember.update({
+    where: { conversationId_userId: { conversationId, userId: user.id } },
+    data: { clearedAt: now, lastReadAt: now },
+  });
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + conversationId);
+}
+
+/** Remove this conversation from only the current member's chat list. */
+export async function hideConversationForMeAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") return;
+  const conversationId = String(formData.get("conversationId") || "");
+  if (!conversationId || !(await canAccessConversation(user.id, conversationId))) return;
+  await prisma.conversationMember.update({
+    where: { conversationId_userId: { conversationId, userId: user.id } },
+    data: { hiddenAt: new Date() },
+  });
+  revalidatePath("/messages");
+  redirect("/messages");
+}
+
+/** Admin-only removal of a conversation and its contents for all participants. */
+export async function deleteConversationForEveryoneAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "ADMIN") return;
+  const conversationId = String(formData.get("conversationId") || "");
+  const conversation = await prisma.conversation.findFirst({
+    where: { id: conversationId, members: { some: { userId: user.id } } },
+    select: { id: true, type: true, title: true, _count: { select: { members: true, messages: true } } },
+  });
+  if (!conversation) return;
+  await prisma.$transaction([
+    prisma.auditLog.create({
+      data: {
+        userId: user.id,
+        action: "DELETE_CONVERSATION_FOR_EVERYONE",
+        details: JSON.stringify({
+          conversationId,
+          type: conversation.type,
+          title: conversation.title,
+          members: conversation._count.members,
+          messages: conversation._count.messages,
+        }),
+      },
+    }),
+    prisma.conversation.delete({ where: { id: conversationId } }),
+  ]);
+  revalidatePath("/messages");
+  redirect("/messages");
+}
+
+/** Forward a message to a permitted contact by creating/reusing a direct chat. */
+export async function forwardConversationMessageAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") return;
+  const messageId = String(formData.get("messageId") || "");
+  const receiverId = String(formData.get("receiverId") || "");
+  if (!messageId || !receiverId || receiverId === user.id) return;
+  const [original, allowed] = await Promise.all([
+    prisma.conversationMessage.findFirst({
+      where: {
+        id: messageId,
+        deletedAt: null,
+        hiddenForUsers: { none: { userId: user.id } },
+        conversation: { members: { some: { userId: user.id } } },
+      },
+      select: { content: true, conversationId: true },
+    }),
+    canMessageUser(user.id, receiverId),
+  ]);
+  if (!original || !allowed || !(await canPostToConversation(user.id, original.conversationId))) return;
+  const directKey = [user.id, receiverId].sort().join(":");
+  const forwardedContent = "Forwarded message:\\n" + original.content.slice(0, MAX_MESSAGE_LENGTH - 20);
+  const conversation = await prisma.conversation.upsert({
+    where: { directKey },
+    update: {},
+    create: {
+      type: "DIRECT",
+      directKey,
+      createdById: user.id,
+      members: { create: [{ userId: user.id }, { userId: receiverId }] },
+    },
+    select: { id: true },
+  });
+  await prisma.conversationMember.createMany({
+    data: [{ conversationId: conversation.id, userId: user.id }, { conversationId: conversation.id, userId: receiverId }],
+    skipDuplicates: true,
+  });
+  await prisma.$transaction([
+    prisma.conversationMessage.create({
+      data: { conversationId: conversation.id, senderId: user.id, content: forwardedContent },
+    }),
+    prisma.conversation.update({
+      where: { id: conversation.id },
+      data: { updatedAt: new Date() },
+    }),
+    prisma.conversationMember.updateMany({
+      where: { conversationId: conversation.id },
+      data: { hiddenAt: null },
+    }),
+  ]);
+  await sendNotification(receiverId, "Forwarded message", user.name + " forwarded you a message.", "/messages/" + conversation.id);
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + conversation.id);
+  redirect("/messages/" + conversation.id);
 }

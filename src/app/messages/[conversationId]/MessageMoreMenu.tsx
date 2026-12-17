@@ -49,7 +49,7 @@ export default function MessageMoreMenu({
         <button type="button" onClick={() => void copyMessage()} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">
           Copy message
         </button>
-        {canReply && contacts.length > 0 && (
+        {contacts.length > 0 && (
           <form action={forwardConversationMessageAction} className="border-t border-slate-100 px-2 py-2">
             <input type="hidden" name="messageId" value={messageId} />
             <label className="mb-1 block px-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Forward to contact</label>

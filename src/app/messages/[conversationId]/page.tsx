@@ -3,7 +3,8 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
-import { deleteConversationMessageAction, resendConversationMessageAction, sendConversationMessageAction, requestAttachmentReshareAction } from "../actions";
+import { canMessageUser } from "@/lib/messaging";
+import { deleteConversationMessageAction, resendConversationMessageAction, sendConversationMessageAction, requestAttachmentReshareAction, openDirectConversationAction } from "../actions";
 import MarkConversationRead from "./MarkConversationRead";
 import BulkMessageManager from "./BulkMessageManager";
 import ConfirmActionButton from "./ConfirmActionButton";
@@ -53,6 +54,19 @@ export default async function ConversationPage({ params, searchParams }: { param
     }),
   ]);
   if (!conversation) notFound();
+
+  const contactCandidates = await prisma.user.findMany({
+    where: {
+      status: "ACTIVE",
+      id: { not: user.id },
+      role: { in: ["ADMIN", "TEACHER", "BURSAR"] },
+    },
+    select: { id: true, name: true, role: true },
+    orderBy: [{ role: "asc" }, { name: "asc" }],
+  });
+  const staffContacts = (await Promise.all(contactCandidates.map(async (contact) =>
+    await canMessageUser(user.id, contact.id) ? contact : null
+  ))).filter((contact): contact is NonNullable<typeof contact> => Boolean(contact));
 
   const otherMembers = conversation.members.filter((member) => member.userId !== user.id);
   const title = conversation.type === "DIRECT"
@@ -135,6 +149,30 @@ export default async function ConversationPage({ params, searchParams }: { param
               </Link>
             )) : <p className="px-5 py-8 text-center text-sm text-slate-500">Your chats will appear here.</p>}
           </nav>
+          <div className="border-t border-slate-100 px-3 py-2">
+            <details>
+              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between rounded-lg px-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                <span>Staff contacts</span>
+                <span className="text-[10px] font-medium text-slate-400">{staffContacts.length} available</span>
+              </summary>
+              <div className="mt-1 max-h-52 space-y-1 overflow-y-auto">
+                {staffContacts.map((contact) => (
+                  <form key={contact.id} action={openDirectConversationAction}>
+                    <input type="hidden" name="receiverId" value={contact.id} />
+                    <button className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-emerald-50">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">{contact.name.slice(0, 1).toUpperCase()}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-semibold text-slate-800">{contact.name}</span>
+                        <span className="block text-[10px] text-slate-400">{contact.role.replace("_", " ")}</span>
+                      </span>
+                      <span className="text-xs text-emerald-700">Chat</span>
+                    </button>
+                  </form>
+                ))}
+                {!staffContacts.length && <p className="px-2 py-3 text-xs text-slate-400">No staff contacts available.</p>}
+              </div>
+            </details>
+          </div>
           <div className="border-t border-slate-200 p-3">
             <Link href="/messages" className="block rounded-xl border border-slate-200 px-3 py-2.5 text-center text-sm font-semibold text-slate-700 hover:bg-slate-50">Manage chats and groups</Link>
           </div>
@@ -189,29 +227,41 @@ export default async function ConversationPage({ params, searchParams }: { param
                         {message.attachments.map((attachment) => {
                           const expired = Boolean(attachment.deletedAt) || attachment.expiresAt <= new Date();
                           const href = "/api/messages/attachments/" + attachment.id;
+                          const sizeLabel = attachment.sizeBytes < 1024 * 1024
+                            ? Math.max(1, Math.round(attachment.sizeBytes / 1024)) + " KB"
+                            : (attachment.sizeBytes / (1024 * 1024)).toFixed(1) + " MB";
                           return (
-                            <div key={attachment.id} className="mt-2 rounded-xl border border-slate-200 bg-white/80 p-2.5">
+                            <div key={attachment.id} className="mt-2 max-w-full">
                               {expired ? (
-                                <div><p className="text-xs font-medium text-slate-500">Expired attachment · {attachment.originalName}</p><form action={requestAttachmentReshareAction} className="mt-2"><input type="hidden" name="attachmentId" value={attachment.id} /><button className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Ask sender to share again</button></form></div>
+                                <div className="max-w-[280px] rounded-xl border border-slate-200 bg-white/80 p-2.5">
+                                  <p className="text-xs font-medium text-slate-500">Expired · {attachment.originalName}</p>
+                                  <form action={requestAttachmentReshareAction} className="mt-2">
+                                    <input type="hidden" name="attachmentId" value={attachment.id} />
+                                    <button className="min-h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">Request again</button>
+                                  </form>
+                                </div>
                               ) : attachment.mimeType.startsWith("audio/") ? (
-                                <div>
-                                  <p className="mb-2 text-xs font-semibold text-slate-700">{attachment.originalName}</p>
-                                  <audio controls preload="none" src={href} className="w-full" />
-                                  <a href={href} download className="mt-1 inline-block text-xs font-semibold text-emerald-800">Download voice note</a>
+                                <div className="flex max-w-[300px] items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/80 px-2.5 py-2">
+                                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm" aria-hidden="true">♫</span>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="truncate text-[11px] font-semibold text-slate-700">Voice message</p>
+                                    <audio controls preload="none" src={href} aria-label="Play voice message" className="mt-1 h-8 w-full max-w-[220px]" />
+                                  </div>
                                 </div>
                               ) : attachment.mimeType.startsWith("image/") ? (
-                                <div>
-                                  <a href={href} target="_blank" rel="noreferrer">
-                                    <img src={href} alt={attachment.originalName} className="max-h-56 max-w-full rounded-lg object-contain" />
-                                  </a>
-                                  <a href={href} download className="mt-1 inline-block text-xs font-semibold text-emerald-800">{attachment.originalName} · Download</a>
-                                </div>
+                                <a href={href} target="_blank" rel="noreferrer" className="inline-block max-w-full">
+                                  <img src={href} alt={attachment.originalName} className="max-h-52 max-w-[min(280px,68vw)] rounded-xl object-contain" />
+                                </a>
                               ) : (
-                                <a href={href} download className="break-all text-xs font-semibold text-emerald-800 hover:underline">
-                                  {attachment.originalName} · Download
+                                <a href={href} download className="flex min-h-14 max-w-[300px] items-center gap-3 rounded-xl border border-slate-200 bg-white/90 px-3 py-2 hover:bg-white">
+                                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-lg" aria-hidden="true">▤</span>
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-xs font-semibold text-slate-800">{attachment.originalName}</span>
+                                    <span className="mt-0.5 block text-[10px] text-slate-400">{sizeLabel} · Private file</span>
+                                  </span>
+                                  <span className="shrink-0 text-xs font-semibold text-emerald-700">↓</span>
                                 </a>
                               )}
-                              {!expired && <p className="mt-1 text-[10px] text-slate-400">Available until {attachment.expiresAt.toLocaleString()}</p>}
                             </div>
                           );
                         })}

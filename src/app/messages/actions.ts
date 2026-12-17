@@ -285,7 +285,7 @@ export async function markConversationReadAction(conversationId: string) {
 
   await prisma.conversationMember.update({
     where: { conversationId_userId: { conversationId, userId: user.id } },
-    data: { lastReadAt: new Date() },
+    data: { lastReadAt: new Date(), hiddenAt: null },
   });
   revalidatePath("/messages");
 }

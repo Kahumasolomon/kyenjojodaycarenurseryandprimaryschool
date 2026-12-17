@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
+import ConfirmationModal from "@/components/admin/ConfirmationModal";
 import {
   clearConversationForMeAction,
   deleteConversationForEveryoneAction,
@@ -24,6 +25,7 @@ export default function ConversationMoreMenu({
 }) {
   const [pending, setPending] = useState<PendingAction>(null);
   const [renameOpen, setRenameOpen] = useState(false);
+  const actionFormRef = useRef<HTMLFormElement>(null);
 
   const confirmation = pending === "clear"
     ? { title: "Clear this chat?", body: "Messages will disappear only from your view. Other participants will keep their copies.", button: "Clear chat", action: clearConversationForMeAction }
@@ -36,9 +38,7 @@ export default function ConversationMoreMenu({
   return (
     <>
       <details className="relative shrink-0">
-        <summary className="flex min-h-9 cursor-pointer items-center rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-          More
-        </summary>
+        <summary className="flex min-h-9 cursor-pointer items-center rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">More</summary>
         <div className="absolute right-0 top-11 z-30 min-w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
           <Link href="/messages" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">All chats</Link>
           <Link href="/messages?view=contacts" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Contacts</Link>
@@ -52,11 +52,7 @@ export default function ConversationMoreMenu({
           <div className="my-1 border-t border-slate-100" />
           <button type="button" onClick={() => setPending("clear")} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">Clear chat for me</button>
           <button type="button" onClick={() => setPending("hide")} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50">Delete chat for me</button>
-          {isAdmin && (
-            <button type="button" onClick={() => setPending("delete")} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">
-              {isGroup ? "Delete group for everyone" : "Delete for everyone"}
-            </button>
-          )}
+          {isAdmin && <button type="button" onClick={() => setPending("delete")} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">{isGroup ? "Delete group for everyone" : "Delete for everyone"}</button>}
         </div>
       </details>
 
@@ -79,17 +75,19 @@ export default function ConversationMoreMenu({
       )}
 
       {confirmation && pending && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
-          <section role="dialog" aria-modal="true" aria-labelledby="conversation-confirm-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
-            <h2 id="conversation-confirm-title" className="text-lg font-bold text-slate-900">{confirmation.title}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">{confirmation.body}</p>
-            <form action={confirmation.action} className="mt-5 flex flex-wrap justify-end gap-2">
-              <input type="hidden" name="conversationId" value={conversationId} />
-              <button type="button" onClick={() => setPending(null)} className="min-h-10 rounded-lg border border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
-              <button type="submit" className={`min-h-10 rounded-lg px-4 text-xs font-semibold text-white ${pending === "delete" || pending === "hide" ? "bg-rose-700 hover:bg-rose-800" : "bg-slate-800 hover:bg-slate-900"}`}>{confirmation.button}</button>
-            </form>
-          </section>
-        </div>
+        <>
+          <form ref={actionFormRef} action={confirmation.action} className="hidden">
+            <input type="hidden" name="conversationId" value={conversationId} />
+          </form>
+          <ConfirmationModal
+            isOpen
+            title={confirmation.title}
+            message={confirmation.body}
+            confirmLabel={confirmation.button}
+            onCancel={() => setPending(null)}
+            onConfirm={() => actionFormRef.current?.requestSubmit()}
+          />
+        </>
       )}
     </>
   );

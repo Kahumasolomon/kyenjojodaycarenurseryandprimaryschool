@@ -312,7 +312,7 @@ export default function FinanceClient({
                         </td>}
                       </tr>
                     ))}
-                    {filteredInvoices.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-gray-500">No invoices found.</td></tr>}
+                    {filteredInvoices.length === 0 && <tr><td colSpan={isAdmin ? 7 : 6} className="p-6 text-center text-gray-500">No invoices found.</td></tr>}
                   </tbody>
                 </table>
               )}
@@ -350,7 +350,7 @@ export default function FinanceClient({
                         </td>}
                       </tr>
                     ))}
-                    {filteredPayments.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-gray-500">No payments found.</td></tr>}
+                    {filteredPayments.length === 0 && <tr><td colSpan={isAdmin ? 7 : 6} className="p-6 text-center text-gray-500">No payments found.</td></tr>}
                   </tbody>
                 </table>
               )}

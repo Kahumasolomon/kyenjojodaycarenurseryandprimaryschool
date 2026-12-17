@@ -103,7 +103,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   const canPost = await canPostToConversation(user.id, conversationId);
   const replyTarget = searchParams?.replyTo
     ? await prisma.conversationMessage.findFirst({
-        where: { id: searchParams.replyTo, conversationId, deletedAt: null },
+        where: { id: searchParams.replyTo, conversationId, deletedAt: null, hiddenForUsers: { none: { userId: user.id } } },
         select: { id: true, content: true, sender: { select: { name: true } } },
       })
     : null;
@@ -115,6 +115,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       where: {
         conversationId: item.id,
         senderId: { not: user.id },
+        hiddenForUsers: { none: { userId: user.id } },
         createdAt: { gt: membership.lastReadAt ?? membership.joinedAt },
       },
     });

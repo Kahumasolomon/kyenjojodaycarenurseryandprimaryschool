@@ -12,7 +12,7 @@ const links = [
   { href: "/teacher/marks", label: "Grades" },
   { href: "/teacher/homework", label: "Homework" },
   { href: "/teacher/materials", label: "Learning materials" },
-  { href: "/teacher/messages", label: "Messages" },
+  { href: "/teacher/messages", label: "Communication Centre" },
 ];
 
 function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {

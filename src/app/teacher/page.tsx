@@ -171,6 +171,30 @@ export default async function TeacherDashboard() {
         </div>
       </section>
 
+      <section aria-label="Teacher quick access" className="space-y-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">Quick access</h2>
+          <p className="mt-1 text-sm text-slate-500">Open the tools you use most during the school day.</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          {[
+            { href: "/teacher/learners", title: "My learners", detail: "Class list and learner records", icon: "👥" },
+            { href: "/teacher/subject-attendance", title: "Take attendance", detail: "Daily and lesson registers", icon: "✓" },
+            { href: "/teacher/marks", title: "Grades", detail: "Record and review marks", icon: "📊" },
+            { href: "/teacher/homework", title: "Homework", detail: "Set and review assignments", icon: "📝" },
+            { href: "/teacher/materials", title: "Learning materials", detail: "Share class resources", icon: "📚" },
+            { href: "/teacher/messages", title: "Communication", detail: "Parents, staff and groups", icon: "💬" },
+            { href: "/teacher/attendance-reports", title: "Attendance reports", detail: "Review register history", icon: "📅" },
+          ].map((item) => (
+            <Link key={item.href} href={item.href} className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-lg text-indigo-700">{item.icon}</span>
+              <span className="mt-3 block text-sm font-bold text-slate-900 group-hover:text-indigo-700">{item.title}</span>
+              <span className="mt-1 block text-xs leading-relaxed text-slate-500">{item.detail}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <section aria-label="Teaching overview" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { label: "Active learners", value: learners.length, hint: teacher.isHeadTeacher ? "Across the school" : "In your class register" },

@@ -92,7 +92,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   const title = conversation.type === "DIRECT"
     ? (otherMembers[0]?.user.name ?? "Private conversation")
     : (conversation.title ?? "School group");
-  let parentLearnerContext: { parentName: string; phone: string | null; learners: { name: string; className: string }[] } | null = null;
+  let parentLearnerContext: { parentName: string; parentId: string; phone: string | null; learners: { id: string; name: string; className: string }[] } | null = null;
   if (conversation.type === "DIRECT" && otherMembers.length === 1) {
     const otherMember = otherMembers[0];
     const parentUserId = user.role === "PARENT"
@@ -104,11 +104,13 @@ export default async function ConversationPage({ params, searchParams }: { param
       const guardian = await prisma.guardianProfile.findUnique({
         where: { userId: parentUserId },
         select: {
+          id: true,
           phone: true,
           learners: {
             select: {
               learner: {
                 select: {
+                  id: true,
                   firstName: true,
                   middleName: true,
                   lastName: true,
@@ -146,8 +148,10 @@ export default async function ConversationPage({ params, searchParams }: { param
           || relevantLearners.find((learner) => learner.fatherPhone)?.fatherPhone || null;
         parentLearnerContext = {
           parentName: otherMember.user.role === "PARENT" ? otherMember.user.name : user.name,
+          parentId: guardian.id,
           phone,
           learners: relevantLearners.map((learner) => ({
+            id: learner.id,
             name: [learner.firstName, learner.middleName, learner.lastName].filter(Boolean).join(" "),
             className: learner.classLevel + (learner.stream ? " " + learner.stream : ""),
           })),
@@ -277,9 +281,9 @@ export default async function ConversationPage({ params, searchParams }: { param
               </p>
               {parentLearnerContext && (
                 <div className="mt-1 space-y-0.5 text-[11px] leading-snug text-slate-600">
-                  <p className="font-semibold text-slate-700">Parent: {parentLearnerContext.parentName}{parentLearnerContext.phone ? ` · ${parentLearnerContext.phone}` : ""}</p>
-                  {parentLearnerContext.learners.map((learner, index) => (
-                    <p key={index}>Learner: {learner.name} · Class: {learner.className}</p>
+                  <p className="font-semibold text-slate-700">Parent: {user.role === "ADMIN" ? <Link href={`/admin/parents/${parentLearnerContext.parentId}`} className="text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{parentLearnerContext.parentName}</Link> : parentLearnerContext.parentName}{parentLearnerContext.phone ? ` · ${parentLearnerContext.phone}` : ""}</p>
+                  {parentLearnerContext.learners.map((learner) => (
+                    <p key={learner.id}>Learner: {user.role === "ADMIN" ? <Link href={`/admin/learners/${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{learner.name}</Link> : user.role === "TEACHER" ? <Link href={`/teacher/learners/${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{learner.name}</Link> : <Link href={`/parent#learner-${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2">{learner.name}</Link>} · Class: {learner.className}</p>
                   ))}
                 </div>
               )}

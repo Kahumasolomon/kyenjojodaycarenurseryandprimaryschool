@@ -20,6 +20,7 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
   if (staffRoles.has(sender.role) && staffRoles.has(receiver.role)) return true;
 
   if (sender.role === "ADMIN") return true;
+  if (sender.role === "GATEKEEPER") return receiver.role === "ADMIN";
 
   if (sender.role === "PARENT") {
     if (receiver.role === "ADMIN") return true;

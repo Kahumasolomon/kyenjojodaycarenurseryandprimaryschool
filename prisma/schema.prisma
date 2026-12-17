@@ -13,6 +13,7 @@ enum Role {
   PARENT
   LEARNER
   BURSAR
+  GATEKEEPER
 }
 
 enum ConversationType {

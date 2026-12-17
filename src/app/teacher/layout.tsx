@@ -30,7 +30,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
           )}
         </div>
       </header>
-      <main className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-5 sm:py-7 lg:ml-64 lg:w-[calc(100%-16rem)] lg:px-8">
+      <main className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-5 sm:py-7 lg:ml-64 lg:w-[calc(100%-16rem)] lg:max-w-none lg:px-8">
         {children}
       </main>
     </div>

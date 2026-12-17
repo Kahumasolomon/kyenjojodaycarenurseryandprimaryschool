@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ACCEPT = ".pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.gif,audio/*";
 
-export default function MessageAttachmentComposer({ conversationId, replyToId, learnerOptions = [] }: { conversationId: string; replyToId?: string | null; learnerOptions?: { id: string; label: string }[] }) {
+export default function MessageAttachmentComposer({ conversationId, replyToId }: { conversationId: string; replyToId?: string | null }) {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -18,7 +18,6 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, l
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const previewUrl = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [learnerId, setLearnerId] = useState("");
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [voiceDraft, setVoiceDraft] = useState<File | null>(null);
@@ -58,7 +57,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, l
           clientPayload: JSON.stringify({
             conversationId,
             replyToId: replyToId || null,
-            learnerId: learnerId || null,
+            learnerId: String(fileInput.current?.form ? new FormData(fileInput.current.form).get("learnerId") || "" : "") || null,
             kind,
             originalName: file.name,
           }),
@@ -149,7 +148,6 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, l
 
   return (
     <div className="mb-2">
-      {learnerOptions.length > 0 && <div className="mb-2 flex flex-wrap items-center gap-2"><label htmlFor={"message-learner-" + conversationId} className="text-xs font-semibold text-slate-600">About learner</label><select id={"message-learner-" + conversationId} value={learnerId} onChange={(event) => setLearnerId(event.target.value)} disabled={busy} className="min-h-9 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700"><option value="">General message (not about one child)</option>{learnerOptions.map((learner) => <option key={learner.id} value={learner.id}>{learner.label}</option>)}</select></div>}
       <div className="flex min-w-0 items-center gap-2">
         <input
           ref={fileInput}

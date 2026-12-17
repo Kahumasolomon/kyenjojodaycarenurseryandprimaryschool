@@ -70,6 +70,7 @@ export async function saveClassTeacherAssignment(formData: FormData): Promise<As
     });
 
     revalidatePath("/admin/teachers");
+    revalidatePath("/teacher/learners");
     revalidatePath(assignmentPath(profile.userId));
     return { ok: true, message: `Class teacher responsibility saved for ${classLevel}.` };
   } catch (error) {
@@ -92,6 +93,7 @@ export async function removeClassTeacherAssignment(formData: FormData): Promise<
 
     await prisma.classTeacherAssignment.deleteMany({ where: { teacherId } });
     revalidatePath("/admin/teachers");
+    revalidatePath("/teacher/learners");
     revalidatePath(assignmentPath(profile.userId));
     return { ok: true, message: "Class teacher responsibility removed." };
   } catch (error) {
@@ -132,6 +134,7 @@ export async function addTeacherSubjectAssignment(formData: FormData): Promise<A
     });
 
     revalidatePath("/admin/teachers");
+    revalidatePath("/teacher/learners");
     revalidatePath(assignmentPath(profile.userId));
     return { ok: true, message: `Subject assignment saved for ${classLevel}. Existing assignments were kept.` };
   } catch (error) {
@@ -160,6 +163,7 @@ export async function removeTeacherSubjectAssignment(formData: FormData): Promis
     });
 
     revalidatePath("/admin/teachers");
+    revalidatePath("/teacher/learners");
     revalidatePath(assignmentPath(profile.userId));
     return result.count
       ? { ok: true, message: "Subject assignment removed." }

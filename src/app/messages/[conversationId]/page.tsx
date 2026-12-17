@@ -313,6 +313,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                 <div key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}>
                   <div className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 shadow-sm sm:max-w-[75%] ${own ? "rounded-br-md bg-[#d9fdd3] text-slate-800" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}>
                     {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-emerald-800">{message.sender.name}</p>}
+                    {message.learner && <p className="mb-1 text-[10px] font-semibold text-indigo-700">About: {user.role === "ADMIN" ? <Link href={"/admin/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : user.role === "TEACHER" ? <Link href={"/teacher/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : <>{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</>}</p>}
                     {message.replyTo && (
                       <div className={`mb-2 rounded-lg border-l-2 px-2.5 py-1.5 text-[11px] ${own ? "border-emerald-600 bg-emerald-100 text-slate-700" : "border-emerald-400 bg-slate-50 text-slate-600"}`}>
                         <p className="font-semibold">Reply to {message.replyTo.sender.name}</p>
@@ -405,7 +406,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                   </select>
                 </div>
               ) : null}
-              <MessageAttachmentComposer conversationId={conversationId} replyToId={replyTarget?.id ?? null} />
+              <MessageAttachmentComposer conversationId={conversationId} replyToId={replyTarget?.id ?? null} learnerOptions={user.role === "PARENT" ? (parentLearnerContext?.learners.map((learner) => ({ id: learner.id, label: learner.name + " · " + learner.className })) ?? []) : []} />
               <div className="flex items-end gap-2">
                 <textarea name="content" required maxLength={4000} rows={2} placeholder="Write a message…" className="min-h-[48px] max-h-32 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100" />
                 <button type="submit" aria-label="Send message" title="Send message" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-2xl text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"><span aria-hidden="true">➤</span></button>

@@ -146,7 +146,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
   }
 
   return (
-    <div className="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+    <div className="mb-2 rounded-2xl bg-transparent">
       <div className="flex flex-wrap items-center gap-2">
         <input
           ref={fileInput}
@@ -166,12 +166,12 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
           title="Attach a file"
         >
           <span aria-hidden="true" className="text-base">＋</span>
-          Attach file
+          <span className="hidden sm:inline">Attach file</span>
         </label>
         {!recording && !voiceDraft ? (
-          <button type="button" disabled={busy} onClick={() => void startRecording()} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={() => void startRecording()} className="inline-flex min-h-10 w-10 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-0 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:w-auto sm:px-3">
             <span aria-hidden="true">🎙</span>
-            Voice note
+            <span className="hidden sm:inline">Voice note</span>
           </button>
         ) : recording ? (
           <>
@@ -186,7 +186,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
             </button>
           </>
         ) : voiceDraft && voicePreviewUrl ? (
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 rounded-xl bg-white p-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2">
             <audio controls src={voicePreviewUrl} className="h-9 min-w-0 flex-1" />
             <button type="button" disabled={busy} onClick={() => void sendFile(voiceDraft, "voice")} aria-label="Send voice note" title="Send voice note" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xl text-white hover:bg-emerald-700 disabled:opacity-50">
               <span aria-hidden="true">➤</span>
@@ -198,10 +198,10 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
         ) : null}
         {busy && <span className="text-xs text-slate-500" role="status">Uploading…</span>}
       </div>
-      <p className="mt-2 text-[11px] text-slate-500">
-        Private files and voice notes are available for 24 hours. Maximum file size: 20 MB. Voice notes stop at 3 minutes.
+      <p className="mt-1 text-[10px] text-slate-400">
+        Private attachments · 24-hour availability · 20 MB maximum
       </p>
-      {error && <p role="alert" className="mt-2 text-xs text-rose-700">{error}</p>}
+      {error && <p role="alert" className="mt-1 text-xs text-rose-700">{error}</p>}
     </div>
   );
 }

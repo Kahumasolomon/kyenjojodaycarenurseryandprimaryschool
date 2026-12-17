@@ -19,7 +19,7 @@ function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Teacher navigation" className="space-y-1">
+    <nav aria-label="Teacher navigation" className="flex w-full flex-col gap-1">
       {links.map((link) => {
         const active = pathname === link.href ||
           (link.href !== "/teacher" && pathname.startsWith(link.href));
@@ -29,7 +29,7 @@ function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
             href={link.href}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-11 items-center rounded-xl px-4 py-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 ${
+            className={`flex min-h-11 w-full shrink-0 items-center rounded-xl px-4 py-3 text-sm font-semibold leading-5 transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 ${
               active
                 ? "bg-indigo-50 text-indigo-700"
                 : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -87,8 +87,8 @@ export default function TeacherNavigation() {
         <span aria-hidden="true" className="text-2xl leading-none">☰</span>
       </button>
 
-      <aside className="fixed bottom-0 left-0 top-[73px] z-30 hidden w-64 overflow-y-auto border-r border-slate-200 bg-white px-4 py-5 lg:block">
-        <p className="mb-3 px-4 text-xs font-bold uppercase tracking-wider text-slate-400">Workspace</p>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 overflow-x-hidden overflow-y-auto border-r border-slate-200 bg-white px-4 pb-6 pt-5 lg:block" style={{ top: "72px", height: "calc(100dvh - 72px)" }}>
+        <p className="mb-4 px-4 text-xs font-bold uppercase tracking-wider text-slate-400">Workspace</p>
         <NavigationLinks />
       </aside>
 

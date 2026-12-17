@@ -82,7 +82,7 @@ export async function requireAdmin() {
 
 export async function requireFinanceAccess() {
   const user = await getCurrentUser();
-  if (!user || (user.role !== "ADMIN" && user.role !== "BURSAR")) redirect("/admin/login");
+  if (!user || (user.role !== "ADMIN" && user.role !== "BURSAR")) redirect("/login");
   return user;
 }
 

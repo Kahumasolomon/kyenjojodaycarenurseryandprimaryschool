@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import TimetableForm from "@/components/admin/TimetableForm";
 import { createSlotAction, deleteSlotAction } from "./actions";
+import ConfirmSubmitButton from "@/components/admin/ConfirmSubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -47,10 +48,7 @@ export default async function AdminTimetablePage() {
                       <td className="px-3 py-2">{slot.subject}</td>
                       <td className="px-3 py-2 text-gray-500">{slot.teacher || "-"}</td>
                       <td className="px-3 py-2 text-right">
-                        <form action={deleteSlotAction}>
-                          <input type="hidden" name="id" value={slot.id} />
-                          <button type="submit" className="text-xs text-red-600 underline">Delete</button>
-                        </form>
+                        <ConfirmSubmitButton action={deleteSlotAction} fields={{ id: slot.id }} title="Delete this timetable slot?" message={`This removes ${slot.subject} from ${classLevel}'s timetable on ${slot.dayOfWeek}.`} confirmLabel="Delete slot" />
                       </td>
                     </tr>
                   ))}

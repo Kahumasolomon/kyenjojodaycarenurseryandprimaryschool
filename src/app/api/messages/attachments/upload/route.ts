@@ -44,6 +44,10 @@ function parsePayload(value: string | null | undefined): UploadPayload | null {
 }
 
 export async function POST(request: Request) {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    return NextResponse.json({ error: "File storage is not configured. Please contact the school administrator." }, { status: 503 });
+  }
+
   let body: HandleUploadBody;
   try {
     body = (await request.json()) as HandleUploadBody;

@@ -18,11 +18,11 @@ export default async function AdminMessagesPage() {
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Inbox & Complaints</h1>
-          <p className="mt-1 text-sm text-slate-500">Manage parent complaints here. All school conversations use the shared messaging inbox.</p>
+          <h1 className="text-2xl font-bold text-slate-900">Communication Centre</h1>
+          <p className="mt-1 text-sm text-slate-500">School conversations, parent concerns and complaint follow-up in one place.</p>
         </div>
         <Link href="/messages" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">
-          Open school messages
+          Open full messaging inbox
         </Link>
       </div>
 

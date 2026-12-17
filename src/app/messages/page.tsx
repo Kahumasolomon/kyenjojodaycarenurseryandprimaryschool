@@ -57,17 +57,13 @@ export default async function MessagesInboxPage({ searchParams }: { searchParams
     where: {
       status: "ACTIVE",
       id: { not: user.id },
-      role: user.role === "ADMIN"
-        ? { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR"] }
-        : user.role === "TEACHER"
-          ? { in: ["ADMIN", "TEACHER", "PARENT"] }
-          : user.role === "PARENT"
-            ? { in: ["ADMIN", "TEACHER"] }
-            : user.role === "BURSAR"
-              ? { in: ["ADMIN"] }
-              : { in: ["ADMIN", "TEACHER", "PARENT"] },
+      role: user.role === "PARENT"
+        ? { in: ["ADMIN", "TEACHER"] }
+        : user.role === "BURSAR"
+          ? { in: ["ADMIN", "TEACHER", "BURSAR"] }
+          : { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR"] },
     },
-    select: { id: true, name: true, role: true },
+    select: { id: true, name: true, role: true, teacherProfile: { select: { isHeadTeacher: true } } },
     orderBy: { name: "asc" },
   });
   const contacts = (await Promise.all(candidateUsers.map(async (candidate) =>
@@ -157,7 +153,7 @@ export default async function MessagesInboxPage({ searchParams }: { searchParams
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-800">{contact.name.slice(0, 1).toUpperCase()}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-slate-800">{contact.name}</span>
-                        <span className="mt-0.5 block text-[10px] uppercase tracking-wide text-slate-400">{contact.role.replace("_", " ")}</span>
+                        <span className="mt-0.5 block text-[10px] uppercase tracking-wide text-slate-400">{contact.teacherProfile?.isHeadTeacher ? "HEAD TEACHER" : contact.role.replace("_", " ")}</span>
                       </span>
                       <span className="text-xs font-semibold text-emerald-700">Message</span>
                     </button>

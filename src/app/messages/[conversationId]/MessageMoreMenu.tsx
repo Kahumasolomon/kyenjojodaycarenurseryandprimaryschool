@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import {
   deleteConversationMessageForEveryoneAction,
@@ -24,6 +25,8 @@ export default function MessageMoreMenu({
   isAdmin: boolean;
   contacts: Contact[];
 }) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
   async function copyMessage() {
     try {
       await navigator.clipboard.writeText(content);
@@ -69,20 +72,24 @@ export default function MessageMoreMenu({
           </button>
         </form>
         {isAdmin && (
-          <form
-            action={deleteConversationMessageForEveryoneAction}
-            onSubmit={(event) => {
-              if (!window.confirm("Delete this message for everyone in the conversation?")) event.preventDefault();
-            }}
-            className="border-t border-slate-100 pt-1"
-          >
-            <input type="hidden" name="messageId" value={messageId} />
-            <button type="submit" className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">
-              Delete for everyone
-            </button>
-          </form>
+          <button type="button" onClick={() => setConfirmDelete(true)} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">
+            Delete for everyone
+          </button>
         )}
       </div>
+      {confirmDelete && isAdmin && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
+          <section role="dialog" aria-modal="true" aria-labelledby="delete-message-title" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+            <h2 id="delete-message-title" className="text-lg font-bold text-slate-900">Delete this message for everyone?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">The message will be removed from every participant's conversation. This cannot be undone.</p>
+            <form action={deleteConversationMessageForEveryoneAction} className="mt-5 flex justify-end gap-2">
+              <input type="hidden" name="messageId" value={messageId} />
+              <button type="button" onClick={() => setConfirmDelete(false)} className="min-h-10 rounded-lg border border-slate-200 px-4 text-xs font-semibold text-slate-700">Cancel</button>
+              <button type="submit" className="min-h-10 rounded-lg bg-rose-700 px-4 text-xs font-semibold text-white hover:bg-rose-800">Delete message</button>
+            </form>
+          </section>
+        </div>
+      )}
     </details>
   );
 }

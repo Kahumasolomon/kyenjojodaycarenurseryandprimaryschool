@@ -52,6 +52,10 @@ export async function openDirectConversationAction(formData: FormData) {
       ],
       skipDuplicates: true,
     });
+    await prisma.conversationMember.updateMany({
+      where: { conversationId: conversation.id, userId: { in: [user.id, receiverId] } },
+      data: { hiddenAt: null },
+    });
     const memberCount = await prisma.conversationMember.count({
       where: { conversationId: conversation.id, userId: { in: [user.id, receiverId] } },
     });

@@ -59,7 +59,7 @@ export default async function ConversationPage({ params, searchParams }: { param
     where: {
       status: "ACTIVE",
       id: { not: user.id },
-      role: { in: ["ADMIN", "TEACHER", "BURSAR"] },
+      role: { in: ["ADMIN", "TEACHER", "BURSAR", "GATEKEEPER"] },
     },
     select: { id: true, name: true, role: true, teacherProfile: { select: { isHeadTeacher: true } } },
     orderBy: [{ role: "asc" }, { name: "asc" }],

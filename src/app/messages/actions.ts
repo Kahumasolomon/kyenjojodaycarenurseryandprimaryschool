@@ -303,7 +303,7 @@ export async function deleteConversationMessageAction(formData: FormData) {
     },
     select: { id: true, senderId: true, conversationId: true, deletedAt: true },
   });
-  if (!message || message.deletedAt || (message.senderId !== user.id && user.role !== "ADMIN")) return;
+  if (!message || message.deletedAt || user.role !== "ADMIN") return;
 
   await prisma.conversationMessage.update({
     where: { id: message.id },
@@ -370,7 +370,7 @@ export async function deleteConversationMessageForEveryoneAction(formData: FormD
   if (!user || user.role !== "ADMIN") return;
   const messageId = String(formData.get("messageId") || "");
   const message = await prisma.conversationMessage.findFirst({
-    where: { id: messageId, conversation: { members: { some: { userId: user.id } } }, deletedAt: null },
+    where: { id: messageId, deletedAt: null },
     select: { id: true, conversationId: true },
   });
   if (!message) return;
@@ -414,7 +414,7 @@ export async function deleteConversationForEveryoneAction(formData: FormData) {
   if (!user || user.role !== "ADMIN") return;
   const conversationId = String(formData.get("conversationId") || "");
   const conversation = await prisma.conversation.findFirst({
-    where: { id: conversationId, members: { some: { userId: user.id } } },
+    where: { id: conversationId },
     select: { id: true, type: true, title: true, _count: { select: { members: true, messages: true } } },
   });
   if (!conversation) return;

@@ -18,9 +18,9 @@ import {
 } from "./actions";
 
 export default function FinanceClient({ 
-  learners, years, feeStructures, allInvoices, allPayments, stats, learnerHistoryMap
+  isAdmin, learners, years, feeStructures, allInvoices, allPayments, stats, learnerHistoryMap
 }: { 
-  learners: any[], years: any[], feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>
+  isAdmin: boolean, learners: any[], years: any[], feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>
 }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -150,12 +150,10 @@ export default function FinanceClient({
           <p className="text-sm text-gray-500">Monitor transactions and manage fees.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/finance/settings" className="rounded-md border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition">
-            Settings
-          </Link>
-          <Link href="/admin/finance/schedules" className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs sm:text-sm font-bold text-indigo-700 hover:bg-indigo-100 shadow-sm transition">
-            Term Schedule
-          </Link>
+          {isAdmin && <>
+            <Link href="/admin/finance/settings" className="rounded-md border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition">Settings</Link>
+            <Link href="/admin/finance/schedules" className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs sm:text-sm font-bold text-indigo-700 hover:bg-indigo-100 shadow-sm transition">Term Schedule</Link>
+          </>}
           
           {/* BULK INVOICE BUTTON */}
           <BulkInvoiceModal years={years} classes={classes} />
@@ -283,7 +281,7 @@ export default function FinanceClient({
                       <th className="p-3 text-right">Amount</th>
                       <th className="p-3 text-right">Status</th>
                       <th className="p-3 text-center">Invoice</th>
-                      <th className="p-3 text-right">Delete</th>
+                      {isAdmin && <th className="p-3 text-right">Delete</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y">

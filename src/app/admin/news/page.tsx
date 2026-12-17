@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { deleteNewsAction } from "./actions";
+import ConfirmSubmitButton from "@/components/admin/ConfirmSubmitButton";
 
 export default async function NewsListPage({
   searchParams,
@@ -52,12 +53,7 @@ export default async function NewsListPage({
             >
               Edit
             </Link>
-            <form action={deleteNewsAction}>
-              <input type="hidden" name="id" value={n.id} />
-              <button type="submit" className="text-xs text-red-600 underline">
-                Delete
-              </button>
-            </form>
+            <ConfirmSubmitButton action={deleteNewsAction} fields={{ id: n.id }} title={`Delete “${n.title}”?`} message="This news post or event will be permanently removed from the school website." confirmLabel="Delete post" />
           </li>
         ))}
       </ul>

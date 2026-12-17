@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { canMessageUser } from "@/lib/messaging";
 import Link from "next/link";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
+import AdminGroupActions from "./AdminGroupActions";
 import {
   createGroupConversationAction,
   createSchoolAnnouncementAction,
@@ -85,6 +86,21 @@ export default async function MessagesInboxPage({
     }),
   );
 
+  const adminGroups = user.role === "ADMIN"
+    ? await prisma.conversation.findMany({
+        where: { type: "GROUP" },
+        include: {
+          members: true,
+          messages: {
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            include: { sender: { select: { name: true } } },
+          },
+        },
+        orderBy: { updatedAt: "desc" },
+      })
+    : [];
+
   const candidateUsers = await prisma.user.findMany({
     where: {
       status: "ACTIVE",
@@ -137,7 +153,17 @@ export default async function MessagesInboxPage({
     roleLabel(contact.role, contact.teacherProfile?.isHeadTeacher).toLocaleLowerCase().includes(query),
   );
   const chatItems = filteredConversations.filter((item) => item.type !== "GROUP");
-  const groupItems = filteredConversations.filter((item) => item.type === "GROUP");
+  const groupItems = user.role === "ADMIN"
+    ? adminGroups.filter((item) => !query || item.title?.toLocaleLowerCase().includes(query) || (item.messages[0]?.content ?? "").toLocaleLowerCase().includes(query)).map((item) => ({
+        id: item.id,
+        type: item.type,
+        title: item.title ?? "School group",
+        memberCount: item.members.length,
+        latest: item.messages[0] ?? null,
+        unread: 0,
+        updatedAt: item.updatedAt,
+      }))
+    : filteredConversations.filter((item) => item.type === "GROUP");
   const tabs: { key: View; label: string; count: number }[] = [
     { key: "chats", label: "Chats", count: allConversations.filter((item) => item.type !== "GROUP").length },
     { key: "contacts", label: "Contacts", count: contacts.length },
@@ -273,7 +299,7 @@ export default async function MessagesInboxPage({
             {groupItems.length ? (
               <div className="divide-y divide-slate-100">
                 {groupItems.map((item) => (
-                  <Link key={item.id} href={`/messages/${item.id}`} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition hover:bg-emerald-50/40 sm:px-5">
+                  <div key={item.id} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition hover:bg-emerald-50/40 sm:px-5">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-800">G</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-slate-900">{item.title}</span>
@@ -281,7 +307,8 @@ export default async function MessagesInboxPage({
                       <span className="mt-1 block text-[10px] uppercase tracking-wide text-slate-400">{item.memberCount} members</span>
                     </span>
                     {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-700 px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}
-                  </Link>
+                  {user.role === "ADMIN" ? <AdminGroupActions conversationId={item.id} title={item.title} /> : <Link href={`/messages/${item.id}`} className="min-h-9 rounded-lg px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">Open</Link>}
+                  </div>
                 ))}
               </div>
             ) : (

@@ -5,17 +5,17 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { TimetableState } from "@/app/admin/timetable/actions";
 
-type TeacherOption = { id: string; name: string };
+type TeacherOptions = Record<string, { classTeacher: string[]; subjects: Record<string, string[]> }>;
 type SlotValues = { id?: string; classLevel?: string; dayOfWeek?: string; startTime?: string; endTime?: string; subject?: string; teacher?: string | null };
 
 const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
 export default function TimetableForm({
-  action, teachers, subjectOptions, initial, compact = false,
+  action, subjectOptions, teacherOptions, initial, compact = false,
 }: {
   action: (prev: TimetableState, fd: FormData) => Promise<TimetableState>;
-  teachers: TeacherOption[];
+  teacherOptions: TeacherOptions;
   subjectOptions: Record<string, string[]>;
   initial?: SlotValues;
   compact?: boolean;
@@ -25,6 +25,11 @@ export default function TimetableForm({
   const [classLevel, setClassLevel] = useState(initial?.classLevel || "");
   const [subject, setSubject] = useState(initial?.subject || "");
   const availableSubjects = useMemo(() => subjectOptions[classLevel] || [], [subjectOptions, classLevel]);
+  const availableTeachers = useMemo(() => {
+    const assigned = teacherOptions[classLevel];
+    if (!assigned) return [];
+    return Array.from(new Set([...(assigned.classTeacher || []), ...(assigned.subjects[subject] || [])]));
+  }, [teacherOptions, classLevel, subject]);
 
   useEffect(() => {
     if (state?.success) router.refresh();
@@ -68,10 +73,10 @@ export default function TimetableForm({
         </label>
         <label className="block text-xs font-semibold text-slate-600 sm:col-span-2">Responsible teacher
           <select name="teacher" defaultValue={initial?.teacher || ""} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
-            <option value="">Not assigned yet</option>
-            {teachers.map(teacher => <option key={teacher.id} value={teacher.name}>{teacher.name}</option>)}
+            <option value="">{!classLevel ? "Select a class first" : !subject ? "Select a subject first" : availableTeachers.length ? "Select an assigned teacher" : "No teacher assigned to this class and subject"}</option>
+            {availableTeachers.map(name => <option key={name} value={name}>{name}</option>)}
           </select>
-          <span className="mt-1 block font-normal text-slate-400">Choose an existing teacher account so the lesson appears in their teaching overview.</span>
+          <span className="mt-1 block font-normal text-slate-400">Only the class teacher and teachers assigned to this class and subject are listed.</span>
         </label>
       </div>
       {state?.error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{state.error}</p>}

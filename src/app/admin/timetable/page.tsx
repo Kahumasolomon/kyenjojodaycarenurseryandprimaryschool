@@ -17,26 +17,18 @@ function displayTime(value: string) {
 
 export default async function AdminTimetablePage() {
   await requireAdmin();
-  const [slots, classTeacherRows, subjectTeacherRows, classSubjectRows] = await Promise.all([
+  const [slots, subjectTeacherRows, classSubjectRows] = await Promise.all([
     prisma.timetable.findMany({ orderBy: [{ classLevel: "asc" }, { startTime: "asc" }] }),
-    prisma.classTeacherAssignment.findMany({ include: { teacher: { include: { user: { select: { name: true, status: true } } } } } }),
     prisma.teacherSubjectAssignment.findMany({ include: { teacher: { include: { user: { select: { name: true, status: true } } } }, subject: { select: { name: true } } } }),
     prisma.classSubject.findMany({ include: { subject: { select: { name: true } } }, orderBy: [{ classLevel: "asc" }, { subject: { name: "asc" } }] }),
   ]);
 
   const subjectOptions: Record<string, string[]> = {};
-  const teacherOptions: Record<string, { classTeacher: string[]; subjects: Record<string, string[]> }> = {};
-  for (const row of classTeacherRows) {
-    const name = row.teacher.user?.name;
-    if (name && row.teacher.user?.status === "ACTIVE") {
-      teacherOptions[row.classLevel] ??= { classTeacher: [], subjects: {} };
-      teacherOptions[row.classLevel].classTeacher.push(name);
-    }
-  }
+  const teacherOptions: Record<string, { subjects: Record<string, string[]> }> = {};
   for (const row of subjectTeacherRows) {
     const name = row.teacher.user?.name;
     if (name && row.teacher.user?.status === "ACTIVE") {
-      teacherOptions[row.classLevel] ??= { classTeacher: [], subjects: {} };
+      teacherOptions[row.classLevel] ??= { subjects: {} };
       teacherOptions[row.classLevel].subjects[row.subject.name] ??= [];
       teacherOptions[row.classLevel].subjects[row.subject.name].push(name);
     }

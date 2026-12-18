@@ -27,6 +27,14 @@ function validSlot(slot: ReturnType<typeof readSlot>) {
   return null;
 }
 
+async function validateAllocatedSubject(classLevel: string, subjectName: string) {
+  const allocation = await prisma.classSubject.findFirst({
+    where: { classLevel, subject: { name: subjectName } },
+    select: { subjectId: true },
+  });
+  return Boolean(allocation);
+}
+
 function refreshTimetable() {
   revalidatePath("/admin/timetable");
   revalidatePath("/teacher");

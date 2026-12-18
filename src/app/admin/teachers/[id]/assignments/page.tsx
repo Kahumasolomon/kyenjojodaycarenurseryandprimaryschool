@@ -21,7 +21,14 @@ export default async function TeacherAssignmentsPage({ params }: { params: { id:
   });
   if (!teacher?.teacherProfile) notFound();
 
-  const subjects = await prisma.subject.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } });
+  const [subjects, classSubjectRows] = await Promise.all([
+    prisma.subject.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    prisma.classSubject.findMany({ select: { classLevel: true, subjectId: true } }),
+  ]);
+  const subjectsByClass = classSubjectRows.reduce<Record<string, string[]>>((map, row) => {
+    (map[row.classLevel] ||= []).push(row.subjectId);
+    return map;
+  }, {});
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">

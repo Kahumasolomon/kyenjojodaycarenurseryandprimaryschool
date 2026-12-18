@@ -89,6 +89,7 @@ export async function updateSlotAction(_prev: TimetableState, formData: FormData
   if (error) return { error, success: false };
 
   try {
+    if (!(await validateAssignedTeacher(slot.classLevel, slot.subject, slot.teacher))) return { error: "Choose only the class teacher or a teacher assigned to this class and subject.", success: false };
     const clash = await prisma.timetable.findFirst({
       where: { id: { not: id }, classLevel: slot.classLevel, dayOfWeek: slot.dayOfWeek,
         startTime: { lt: slot.endTime }, endTime: { gt: slot.startTime } },

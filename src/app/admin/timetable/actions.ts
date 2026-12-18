@@ -50,6 +50,7 @@ export async function createSlotAction(_prev: TimetableState, formData: FormData
 
   try {
     if (!(await validateAllocatedSubject(slot.classLevel, slot.subject))) return { error: "Choose a subject allocated to this class in Admin → Class Subjects.", success: false };
+    if (!(await validateAllocatedSubject(slot.classLevel, slot.subject))) return { error: "Choose a subject allocated to this class in Admin → Class Subjects.", success: false };
     const clash = await prisma.timetable.findFirst({
       where: { classLevel: slot.classLevel, dayOfWeek: slot.dayOfWeek,
         startTime: { lt: slot.endTime }, endTime: { gt: slot.startTime } },

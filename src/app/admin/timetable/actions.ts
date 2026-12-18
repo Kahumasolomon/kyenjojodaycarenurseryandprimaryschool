@@ -37,17 +37,12 @@ async function validateAllocatedSubject(classLevel: string, subjectName: string)
 
 async function validateAssignedTeacher(classLevel: string, subjectName: string, teacherName: string) {
   if (!teacherName) return true;
-  const [classTeacher, subjectTeacher] = await Promise.all([
-    prisma.classTeacherAssignment.findFirst({
-      where: { classLevel, teacher: { user: { name: teacherName, status: "ACTIVE" } } },
-      select: { id: true },
-    }),
-    prisma.teacherSubjectAssignment.findFirst({
+  const subjectTeacher = await prisma.teacherSubjectAssignment.findFirst({
       where: { classLevel, subject: { name: subjectName }, teacher: { user: { name: teacherName, status: "ACTIVE" } } },
       select: { id: true },
     }),
-  ]);
-  return Boolean(classTeacher || subjectTeacher);
+  });
+  return Boolean(subjectTeacher);
 }
 
 function refreshTimetable() {
@@ -64,7 +59,6 @@ export async function createSlotAction(_prev: TimetableState, formData: FormData
   if (error) return { error, success: false };
 
   try {
-    if (!(await validateAllocatedSubject(slot.classLevel, slot.subject))) return { error: "Choose a subject allocated to this class in Admin → Class Subjects.", success: false };
     if (!(await validateAllocatedSubject(slot.classLevel, slot.subject))) return { error: "Choose a subject allocated to this class in Admin → Class Subjects.", success: false };
     if (!(await validateAssignedTeacher(slot.classLevel, slot.subject, slot.teacher))) return { error: "Choose only the class teacher or a teacher assigned to this class and subject.", success: false };
     const clash = await prisma.timetable.findFirst({
@@ -89,6 +83,7 @@ export async function updateSlotAction(_prev: TimetableState, formData: FormData
   if (error) return { error, success: false };
 
   try {
+    if (!(await validateAllocatedSubject(slot.classLevel, slot.subject))) return { error: "Choose a subject allocated to this class in Admin → Class Subjects.", success: false };
     if (!(await validateAssignedTeacher(slot.classLevel, slot.subject, slot.teacher))) return { error: "Choose only the class teacher or a teacher assigned to this class and subject.", success: false };
     const clash = await prisma.timetable.findFirst({
       where: { id: { not: id }, classLevel: slot.classLevel, dayOfWeek: slot.dayOfWeek,

@@ -17,13 +17,30 @@ function displayTime(value: string) {
 
 export default async function AdminTimetablePage() {
   await requireAdmin();
-  const [slots, teachers, classSubjectRows] = await Promise.all([
+  const [slots, classTeacherRows, subjectTeacherRows, classSubjectRows] = await Promise.all([
     prisma.timetable.findMany({ orderBy: [{ classLevel: "asc" }, { startTime: "asc" }] }),
-    prisma.user.findMany({ where: { role: "TEACHER", status: "ACTIVE" }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    prisma.classTeacherAssignment.findMany({ include: { teacher: { include: { user: { select: { name: true, status: true } } } } } }),
+    prisma.teacherSubjectAssignment.findMany({ include: { teacher: { include: { user: { select: { name: true, status: true } } } }, subject: { select: { name: true } } } }),
     prisma.classSubject.findMany({ include: { subject: { select: { name: true } } }, orderBy: [{ classLevel: "asc" }, { subject: { name: "asc" } }] }),
   ]);
 
   const subjectOptions: Record<string, string[]> = {};
+  const teacherOptions: Record<string, { classTeacher: string[]; subjects: Record<string, string[]> }> = {};
+  for (const row of classTeacherRows) {
+    const name = row.teacher.user?.name;
+    if (name && row.teacher.user?.status === "ACTIVE") {
+      teacherOptions[row.classLevel] ??= { classTeacher: [], subjects: {} };
+      teacherOptions[row.classLevel].classTeacher.push(name);
+    }
+  }
+  for (const row of subjectTeacherRows) {
+    const name = row.teacher.user?.name;
+    if (name && row.teacher.user?.status === "ACTIVE") {
+      teacherOptions[row.classLevel] ??= { classTeacher: [], subjects: {} };
+      teacherOptions[row.classLevel].subjects[row.subject.name] ??= [];
+      teacherOptions[row.classLevel].subjects[row.subject.name].push(name);
+    }
+  }
   for (const row of classSubjectRows) {
     if (!subjectOptions[row.classLevel]) subjectOptions[row.classLevel] = [];
     subjectOptions[row.classLevel].push(row.subject.name);
@@ -68,7 +85,7 @@ export default async function AdminTimetablePage() {
 
       <section className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
         <div className="lg:sticky lg:top-4">
-          <TimetableForm action={createSlotAction} teachers={teachers} subjectOptions={subjectOptions} />
+          <TimetableForm action={createSlotAction} subjectOptions={subjectOptions} teacherOptions={teacherOptions} />
           <div className="mt-3 rounded-xl bg-slate-100 px-4 py-3 text-xs leading-relaxed text-slate-600">
             <strong className="text-slate-800">Scheduling tip:</strong> assign a teacher account rather than typing a name. This links the lesson to that teacher’s teaching overview.
           </div>
@@ -108,7 +125,7 @@ export default async function AdminTimetablePage() {
                         <details className="group">
                           <summary className="min-h-9 cursor-pointer list-none rounded-lg border border-slate-200 px-3 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50">Edit</summary>
                           <div className="mt-3 sm:absolute sm:right-8 sm:z-10 sm:w-[min(440px,calc(100vw-2rem))]">
-                            <TimetableForm action={updateSlotAction} teachers={teachers} subjectOptions={subjectOptions} initial={slot} compact />
+                            <TimetableForm action={updateSlotAction} subjectOptions={subjectOptions} teacherOptions={teacherOptions} initial={slot} compact />
                           </div>
                         </details>
                         <ConfirmSubmitButton

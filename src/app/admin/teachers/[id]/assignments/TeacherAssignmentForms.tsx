@@ -25,6 +25,7 @@ type Props = {
   userId: string;
   classTeacher: ClassTeacher;
   subjects: SubjectOption[];
+  subjectsByClass: Record<string, string[]>;
   assignments: SubjectAssignment[];
 };
 
@@ -145,6 +146,7 @@ export default function TeacherAssignmentForms({
   teacherId,
   classTeacher,
   subjects,
+  subjectsByClass,
   assignments,
 }: Props) {
   const router = useRouter();

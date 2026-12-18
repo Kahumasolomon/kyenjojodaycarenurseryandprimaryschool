@@ -19,10 +19,17 @@ export default async function AdminTimetablePage() {
   await requireAdmin();
   const [slots, teachers, classSubjectRows] = await Promise.all([
     prisma.timetable.findMany({ orderBy: [{ classLevel: "asc" }, { startTime: "asc" }] }),
-    prisma.user.findMany({ where: { role: "TEACHER", status: "ACTIVE" }, select: { id: true, name: true }, orderBy: { name: "asc" } }),\n    prisma.classSubject.findMany({ include: { subject: { select: { name: true } } }, orderBy: [{ classLevel: "asc" }, { subject: { name: "asc" } }] }),
+    prisma.user.findMany({ where: { role: "TEACHER", status: "ACTIVE" }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    prisma.classSubject.findMany({ include: { subject: { select: { name: true } } }, orderBy: [{ classLevel: "asc" }, { subject: { name: "asc" } }] }),
   ]);
 
-  const subjectOptions: Record<string, string[]> = {};\n  for (const row of classSubjectRows) {\n    if (!subjectOptions[row.classLevel]) subjectOptions[row.classLevel] = [];\n    subjectOptions[row.classLevel].push(row.subject.name);\n  }\n\n  const grouped: Record<string, typeof slots> = {};
+  const subjectOptions: Record<string, string[]> = {};
+  for (const row of classSubjectRows) {
+    if (!subjectOptions[row.classLevel]) subjectOptions[row.classLevel] = [];
+    subjectOptions[row.classLevel].push(row.subject.name);
+  }
+
+  const grouped: Record<string, typeof slots> = {};
   for (const slot of slots) {
     if (!grouped[slot.classLevel]) grouped[slot.classLevel] = [];
     grouped[slot.classLevel].push(slot);

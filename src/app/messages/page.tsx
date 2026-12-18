@@ -1,0 +1,362 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/session";
+import { prisma } from "@/lib/db";
+import { canMessageUser } from "@/lib/messaging";
+import Link from "next/link";
+import RefreshWhileVisible from "@/components/RefreshWhileVisible";
+import AdminGroupActions from "./AdminGroupActions";
+import {
+  createGroupConversationAction,
+  createSchoolAnnouncementAction,
+  openDirectConversationAction,
+} from "./actions";
+
+export const dynamic = "force-dynamic";
+
+type View = "chats" | "contacts" | "groups";
+
+function shortTime(date: Date) {
+  const today = new Date();
+  return date.toDateString() === today.toDateString()
+    ? date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : date.toLocaleDateString([], { day: "numeric", month: "short" });
+}
+
+function roleLabel(role: string, isHeadTeacher?: boolean) {
+  if (isHeadTeacher) return "Head Teacher";
+  return role.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+export default async function MessagesInboxPage({
+  searchParams,
+}: {
+  searchParams?: { startError?: string; view?: string; q?: string };
+}) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") redirect("/login");
+
+  const activeView: View =
+    searchParams?.view === "contacts" || searchParams?.view === "groups"
+      ? searchParams.view
+      : "chats";
+  const query = (searchParams?.q ?? "").trim().toLocaleLowerCase();
+
+  const memberships = await prisma.conversationMember.findMany({
+    where: { userId: user.id },
+    include: {
+      conversation: {
+        include: {
+          members: { include: { user: { select: { id: true, name: true, role: true } } } },
+          messages: {
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            include: { sender: { select: { name: true } } },
+          },
+        },
+      },
+    },
+    orderBy: { conversation: { updatedAt: "desc" } },
+  });
+
+  const allConversations = await Promise.all(
+    memberships.map(async (membership) => {
+      const conversation = membership.conversation;
+      const latest = conversation.messages[0];
+      const unread = await prisma.conversationMessage.count({
+        where: {
+          conversationId: conversation.id,
+          senderId: { not: user.id },
+          createdAt: { gt: membership.lastReadAt ?? membership.joinedAt },
+        },
+      });
+      const otherMembers = conversation.members.filter((member) => member.userId !== user.id);
+      const title =
+        conversation.type === "DIRECT"
+          ? otherMembers[0]?.user.name ?? "Private conversation"
+          : conversation.title ?? "School group";
+      return {
+        id: conversation.id,
+        type: conversation.type,
+        title,
+        memberCount: conversation.members.length,
+        latest,
+        unread,
+        updatedAt: conversation.updatedAt,
+      };
+    }),
+  );
+
+  const adminGroups = user.role === "ADMIN"
+    ? await prisma.conversation.findMany({
+        where: { type: "GROUP" },
+        include: {
+          members: true,
+          messages: {
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            include: { sender: { select: { name: true } } },
+          },
+        },
+        orderBy: { updatedAt: "desc" },
+      })
+    : [];
+
+  const candidateUsers = await prisma.user.findMany({
+    where: {
+      status: "ACTIVE",
+      id: { not: user.id },
+      role:
+        user.role === "PARENT"
+          ? { in: ["ADMIN", "TEACHER"] }
+          : user.role === "GATEKEEPER"
+            ? { in: ["ADMIN"] }
+            : user.role === "BURSAR"
+              ? { in: ["ADMIN", "TEACHER", "BURSAR"] }
+              : { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER"] },
+    },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      teacherProfile: { select: { isHeadTeacher: true } },
+    },
+    orderBy: { name: "asc" },
+  });
+  const contacts = (
+    await Promise.all(
+      candidateUsers.map(async (candidate) =>
+        (await canMessageUser(user.id, candidate.id)) ? candidate : null,
+      ),
+    )
+  ).filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate));
+
+  const teacherProfile =
+    user.role === "TEACHER"
+      ? await prisma.teacherProfile.findUnique({
+          where: { userId: user.id },
+          select: { isHeadTeacher: true },
+        })
+      : null;
+  const canAnnounce = user.role === "ADMIN" || teacherProfile?.isHeadTeacher === true;
+  const canCreateGroup = user.role === "ADMIN" || user.role === "TEACHER";
+
+  const filteredConversations = allConversations.filter((item) => {
+    if (!query) return true;
+    return (
+      item.title.toLocaleLowerCase().includes(query) ||
+      (item.latest?.content ?? "").toLocaleLowerCase().includes(query)
+    );
+  });
+  const filteredContacts = contacts.filter((contact) =>
+    !query ||
+    contact.name.toLocaleLowerCase().includes(query) ||
+    roleLabel(contact.role, contact.teacherProfile?.isHeadTeacher).toLocaleLowerCase().includes(query),
+  );
+  const chatItems = filteredConversations.filter((item) => item.type !== "GROUP");
+  const groupItems = user.role === "ADMIN"
+    ? adminGroups.filter((item) => !query || item.title?.toLocaleLowerCase().includes(query) || (item.messages[0]?.content ?? "").toLocaleLowerCase().includes(query)).map((item) => ({
+        id: item.id,
+        type: item.type,
+        title: item.title ?? "School group",
+        memberCount: item.members.length,
+        latest: item.messages[0] ?? null,
+        unread: 0,
+        updatedAt: item.updatedAt,
+      }))
+    : filteredConversations.filter((item) => item.type === "GROUP");
+  const tabs: { key: View; label: string; count: number }[] = [
+    { key: "chats", label: "Chats", count: allConversations.filter((item) => item.type !== "GROUP").length },
+    { key: "contacts", label: "Contacts", count: contacts.length },
+    { key: "groups", label: "Groups", count: user.role === "ADMIN" ? adminGroups.length : allConversations.filter((item) => item.type === "GROUP").length },
+  ];
+
+  return (
+    <main className="mx-auto w-full max-w-5xl px-3 py-4 sm:px-6 sm:py-7">
+      <RefreshWhileVisible intervalMs={8000} />
+      <header className="mb-5 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">School communication</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{user.role === "GATEKEEPER" ? "Gatekeeper Communication Centre" : user.role === "PARENT" ? "Parent Communication Centre" : user.role === "TEACHER" ? "Teacher Communication Centre" : user.role === "ADMIN" ? "School Communication Centre" : "Messages"}</h1>
+          <p className="mt-1 text-sm text-slate-500">{user.role === "GATEKEEPER" ? "Receive and respond to messages from the school Admin." : "Keep school conversations, contacts and groups together in one place."}</p>
+        </div>
+        <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-lg font-bold text-emerald-800 sm:flex">
+          {user.name.slice(0, 1).toUpperCase()}
+        </div>
+      </header>
+
+      {searchParams?.startError && (
+        <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          {searchParams.startError === "not-allowed"
+            ? "This recipient is not available for messaging from your account."
+            : searchParams.startError === "invalid"
+              ? "Choose a contact and enter a message before sending."
+              : "The chat could not be opened. Please try again."}
+        </div>
+      )}
+
+      <nav aria-label="Messaging sections" className="mb-4 flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
+        {tabs.map((tab) => (
+          <Link
+            key={tab.key}
+            href={`/messages?view=${tab.key}`}
+            aria-current={activeView === tab.key ? "page" : undefined}
+            className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition ${activeView === tab.key ? "bg-emerald-700 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
+          >
+            {tab.label}
+            <span className={`rounded-full px-2 py-0.5 text-[11px] ${activeView === tab.key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"}`}>
+              {tab.count}
+            </span>
+          </Link>
+        ))}
+      </nav>
+
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-100 p-4 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-slate-900">
+                {activeView === "chats" ? "Recent chats" : activeView === "contacts" ? "Your contacts" : "Your groups"}
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                {activeView === "chats"
+                  ? "Open a conversation to continue where you left off."
+                  : activeView === "contacts"
+                    ? "Choose a school contact to start a private conversation."
+                    : "Shared conversations with the people in your school community."}
+              </p>
+            </div>
+            <form action="/messages" method="GET" className="flex w-full gap-2 sm:w-auto">
+              <input type="hidden" name="view" value={activeView} />
+              <input
+                type="search"
+                name="q"
+                defaultValue={searchParams?.q ?? ""}
+                placeholder={activeView === "contacts" ? "Search contacts" : activeView === "groups" ? "Search groups" : "Search chats"}
+                aria-label="Search messages"
+                className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100 sm:w-64"
+              />
+              <button className="min-h-10 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50">Search</button>
+            </form>
+          </div>
+        </div>
+
+        {activeView === "chats" && (
+          chatItems.length ? (
+            <div className="divide-y divide-slate-100">
+              {chatItems.map((item) => (
+                <Link key={item.id} href={`/messages/${item.id}`} className="flex min-h-[78px] items-center gap-3 px-4 py-3 transition hover:bg-emerald-50/40 focus:bg-emerald-50/40 focus:outline-none sm:px-5">
+                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-base font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                    {item.type === "ANNOUNCEMENT" ? "!" : item.title.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-semibold text-slate-900">{item.title}</span>
+                      <time className="shrink-0 text-[11px] text-slate-400">{shortTime(item.updatedAt)}</time>
+                    </span>
+                    <span className="mt-1 block truncate text-xs text-slate-500">
+                      {item.latest ? `${item.latest.sender.name}: ${item.latest.content}` : "No messages yet"}
+                    </span>
+                    <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-slate-400">Private conversation</span>
+                  </span>
+                  {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-700 px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="px-6 py-14 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-2xl text-emerald-700">✉</div>
+              <h3 className="mt-4 font-semibold text-slate-900">No chats yet</h3>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">Start a conversation from Contacts, or open Groups to create a shared chat.</p>
+              <Link href="/messages?view=contacts" className="mt-4 inline-flex min-h-10 items-center rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800">Find contacts</Link>
+            </div>
+          )
+        )}
+
+        {activeView === "contacts" && (
+          filteredContacts.length ? (
+            <div className="divide-y divide-slate-100">
+              {filteredContacts.map((contact) => (
+                <form key={contact.id} action={openDirectConversationAction}>
+                  <input type="hidden" name="receiverId" value={contact.id} />
+                  <button className="flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-emerald-50/40 sm:px-5">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">{contact.name.slice(0, 1).toUpperCase()}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-slate-900">{contact.name}</span>
+                      <span className="mt-1 block text-xs text-slate-500">{roleLabel(contact.role, contact.teacherProfile?.isHeadTeacher)}</span>
+                    </span>
+                    <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">Message</span>
+                  </button>
+                </form>
+              ))}
+            </div>
+          ) : (
+            <div className="px-6 py-14 text-center text-sm text-slate-500">No matching contacts are available for this account.</div>
+          )
+        )}
+
+        {activeView === "groups" && (
+          <div>
+            {groupItems.length ? (
+              <div className="divide-y divide-slate-100">
+                {groupItems.map((item) => (
+                  <div key={item.id} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition hover:bg-emerald-50/40 sm:px-5">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-800">G</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-slate-900">{item.title}</span>
+                      <span className="mt-1 block truncate text-xs text-slate-500">{item.latest ? `${item.latest.sender.name}: ${item.latest.content}` : "Group created — start the conversation"}</span>
+                      <span className="mt-1 block text-[10px] uppercase tracking-wide text-slate-400">{item.memberCount} members</span>
+                    </span>
+                    {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-700 px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}
+                  {user.role === "ADMIN" ? <AdminGroupActions conversationId={item.id} title={item.title} /> : <Link href={`/messages/${item.id}`} className="min-h-9 rounded-lg px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">Open</Link>}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="px-6 py-8 text-center text-sm text-slate-500">No groups yet. Create one below to bring a team or parent community together.</div>
+            )}
+
+            {canCreateGroup && (
+              <div className="border-t border-slate-100 bg-slate-50/70 p-4 sm:p-5">
+                <h3 className="font-semibold text-slate-900">Create a group</h3>
+                <p className="mt-1 text-xs text-slate-500">Name the group and select at least two contacts. You will be added automatically.</p>
+                <form action={createGroupConversationAction} className="mt-4 space-y-4">
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Group name
+                    <input name="title" required maxLength={100} placeholder="e.g. P3 Parents" className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
+                  </label>
+                  <div>
+                    <p className="mb-2 text-xs font-semibold text-slate-600">Select group members</p>
+                    <div className="grid max-h-64 grid-cols-1 gap-1 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 sm:grid-cols-2">
+                      {contacts.map((contact) => (
+                        <label key={contact.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-emerald-50">
+                          <input type="checkbox" name="memberIds" value={contact.id} className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600" />
+                          <span className="min-w-0">
+                            <span className="block truncate text-xs font-semibold text-slate-800">{contact.name}</span>
+                            <span className="block text-[10px] text-slate-400">{roleLabel(contact.role, contact.teacherProfile?.isHeadTeacher)}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <button className="min-h-11 w-full rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 sm:w-auto">Create group</button>
+                </form>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {activeView === "groups" && canAnnounce && (
+        <section className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5">
+          <h2 className="font-semibold text-slate-900">School announcement</h2>
+          <p className="mt-1 text-xs text-slate-600">Share an important update with active school staff and parent accounts.</p>
+          <form action={createSchoolAnnouncementAction} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_2fr_auto] sm:items-start">
+            <input name="title" required maxLength={100} placeholder="Announcement title" className="min-h-11 rounded-xl border border-amber-200 bg-white px-3 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100" />
+            <textarea name="content" required maxLength={4000} rows={2} placeholder="Write the announcement…" className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100" />
+            <button className="min-h-11 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white hover:bg-amber-700">Publish</button>
+          </form>
+        </section>
+      )}
+    </main>
+  );
+}

@@ -2,50 +2,145 @@
 
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
+import { verifyPassword } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 
 export type ExamState = { error: string | null; success: boolean };
 
-// Action to create a Master Subject
-export async function createSubjectAction(_prev: ExamState, formData: FormData): Promise<ExamState> {
-  await requireAdmin();
-  const name = String(formData.get("name") || "").trim();
-  const code = String(formData.get("code") || "").trim();
+function value(data: FormData, key: string) {
+  return String(data.get(key) || "").trim();
+}
 
-  if (!name) return { error: "Subject name is required.", success: false };
-
-  try {
-    await prisma.subject.create({ 
-      data: { name, code: code || null } 
-    });
-  } catch (error) {
-    return { error: "Subject already exists.", success: false };
-  }
-  
+function refreshSetup() {
   revalidatePath("/admin/exams");
   revalidatePath("/admin/subjects");
+  revalidatePath("/admin/timetable");
+  revalidatePath("/teacher");
+}
+
+export async function createSubjectAction(_prev: ExamState, formData: FormData): Promise<ExamState> {
+  await requireAdmin();
+  const name = value(formData, "name");
+  const code = value(formData, "code");
+  if (!name) return { error: "Subject name is required.", success: false };
+  try {
+    await prisma.subject.create({ data: { name, code: code || null } });
+  } catch {
+    return { error: "A subject with that name or code already exists.", success: false };
+  }
+  refreshSetup();
   return { error: null, success: true };
 }
 
-// Action to create an Exam
-export async function createExamAction(_prev: ExamState, formData: FormData): Promise<ExamState> {
+export async function updateSubjectAction(formData: FormData): Promise<ExamState> {
   await requireAdmin();
-  const name = String(formData.get("name") || "").trim();
-  const term = String(formData.get("term") || "").trim();
-  const year = parseInt(String(formData.get("year") || "0"), 10);
+  const id = value(formData, "id");
+  const name = value(formData, "name");
+  const code = value(formData, "code");
+  if (!id || !name) return { error: "Subject name is required.", success: false };
+  try {
+    await prisma.$transaction(async (tx) => {
+      const existing = await tx.subject.findUnique({ where: { id }, select: { name: true } });
+      if (!existing) throw new Error("Subject not found");
+      await tx.subject.update({ where: { id }, data: { name, code: code || null } });
+      if (existing.name !== name) {
+        await Promise.all([
+          tx.timetable.updateMany({ where: { subject: existing.name }, data: { subject: name } }),
+          tx.homework.updateMany({ where: { subject: existing.name }, data: { subject: name } }),
+          tx.learningMaterial.updateMany({ where: { subject: existing.name }, data: { subject: name } }),
+        ]);
+      }
+    });
+  } catch {
+    return { error: "Could not update subject. Check that its name and code are not already in use.", success: false };
+  }
+  refreshSetup();
+  return { error: null, success: true };
+}
 
-  if (!name || !term || isNaN(year)) {
-    return { error: "Name, term, and year are required.", success: false };
+export async function deleteSubjectAction(formData: FormData): Promise<ExamState> {
+  const admin = await requireAdmin();
+  const id = value(formData, "id");
+  const password = String(formData.get("password") || "");
+  if (!id || !password) return { error: "Enter your administrator password to continue.", success: false };
+
+  const account = await prisma.user.findUnique({ where: { id: admin.id }, select: { passwordHash: true, role: true, status: true } });
+  if (!account || account.role !== "ADMIN" || account.status !== "ACTIVE" || !(await verifyPassword(password, account.passwordHash))) {
+    return { error: "The administrator password is incorrect.", success: false };
+  }
+
+  const subject = await prisma.subject.findUnique({ where: { id }, select: { id: true, name: true } });
+  if (!subject) return { error: "This subject no longer exists. Refresh the page and try again.", success: false };
+
+  const [classes, teachers, marks, attendance, timetable, homework, materials] = await Promise.all([
+    prisma.classSubject.count({ where: { subjectId: id } }),
+    prisma.teacherSubjectAssignment.count({ where: { subjectId: id } }),
+    prisma.mark.count({ where: { subjectId: id } }),
+    prisma.subjectAttendanceSession.count({ where: { subjectId: id } }),
+    prisma.timetable.count({ where: { subject: subject.name } }),
+    prisma.homework.count({ where: { subject: subject.name } }),
+    prisma.learningMaterial.count({ where: { subject: subject.name } }),
+  ]);
+  const linked = classes + teachers + marks + attendance + timetable + homework + materials;
+  if (linked > 0) {
+    return { error: "This subject is in use and cannot be permanently deleted. Remove or reassign its class, teacher, timetable and learning links first. Existing marks and attendance are protected.", success: false };
   }
 
   try {
-    await prisma.exam.create({ 
-      data: { name, term, year } 
-    });
-  } catch (error) {
-    return { error: "Could not create exam.", success: false };
+    await prisma.subject.delete({ where: { id } });
+  } catch {
+    return { error: "The subject could not be deleted because another school record still uses it.", success: false };
   }
-  
+  refreshSetup();
+  return { error: null, success: true };
+}
+
+export async function createExamAction(_prev: ExamState, formData: FormData): Promise<ExamState> {
+  await requireAdmin();
+  const name = value(formData, "name");
+  const term = value(formData, "term");
+  const year = Number.parseInt(value(formData, "year"), 10);
+  if (!name || !term || !Number.isInteger(year) || year < 2000 || year > 2200) {
+    return { error: "Enter an exam name, term and valid year.", success: false };
+  }
+  try {
+    await prisma.exam.create({ data: { name, term, year } });
+  } catch {
+    return { error: "Could not create this exam.", success: false };
+  }
+  revalidatePath("/admin/exams");
+  return { error: null, success: true };
+}
+
+export async function updateExamAction(formData: FormData): Promise<ExamState> {
+  await requireAdmin();
+  const id = value(formData, "id");
+  const name = value(formData, "name");
+  const term = value(formData, "term");
+  const year = Number.parseInt(value(formData, "year"), 10);
+  if (!id || !name || !term || !Number.isInteger(year) || year < 2000 || year > 2200) {
+    return { error: "Enter an exam name, term and valid year.", success: false };
+  }
+  try {
+    await prisma.exam.update({ where: { id }, data: { name, term, year } });
+  } catch {
+    return { error: "Could not update this exam.", success: false };
+  }
+  revalidatePath("/admin/exams");
+  return { error: null, success: true };
+}
+
+export async function deleteExamAction(formData: FormData): Promise<ExamState> {
+  await requireAdmin();
+  const id = value(formData, "id");
+  if (!id) return { error: "Exam not found.", success: false };
+  const marks = await prisma.mark.count({ where: { examId: id } });
+  if (marks > 0) return { error: "This exam already has learner marks. It cannot be deleted because that would remove assessment history.", success: false };
+  try {
+    await prisma.exam.delete({ where: { id } });
+  } catch {
+    return { error: "Could not delete this exam. Refresh and try again.", success: false };
+  }
   revalidatePath("/admin/exams");
   return { error: null, success: true };
 }

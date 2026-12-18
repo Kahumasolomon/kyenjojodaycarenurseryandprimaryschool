@@ -1,96 +1,70 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { replyMessageAction, resolveComplaintAction } from "./actions";
+import { resolveComplaintAction } from "./actions";
+import MessagesInboxPage from "@/app/messages/page";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminMessagesPage() {
-  const admin = await requireAdmin();
-
-  const messages = await prisma.message.findMany({
-    where: { OR: [{ receiverId: admin.id }, { senderId: admin.id }] },
-    include: { sender: true, receiver: true },
-    orderBy: { createdAt: "desc" },
-  });
+  await requireAdmin();
 
   const complaints = await prisma.complaint.findMany({
-    include: { parent: true },
+    include: { parent: true, recipient: true },
     orderBy: { createdAt: "desc" },
   });
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
-      <div>
-        <h1 className="font-serif text-2xl font-bold text-primary mb-4">Inbox & Complaints</h1>
-        
-        <div className="grid gap-6 md:grid-cols-2">
-          
-          {/* COMPLAINTS */}
-          <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
-            <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Complaint Tickets</h2>
-            {complaints.length === 0 ? <p className="text-sm text-gray-500">No complaints lodged.</p> : (
-              <div className="space-y-3">
-                {complaints.map(c => {
-                  const hoursOpen = (new Date().getTime() - c.createdAt.getTime()) / (1000 * 60 * 60);
-                  const isEscalated = c.status === "OPEN" && hoursOpen > 72;
-                  
-                  return (
-                    <div key={c.id} className={`p-3 rounded border text-sm ${isEscalated ? 'bg-red-50 border-red-300' : 'bg-gray-50 border-gray-200'}`}>
-                      <div className="flex justify-between items-start mb-1">
-                        <span className="font-bold text-primary">{c.ticketNo}</span>
-                        {c.status === "RESOLVED" ? (
-                          <span className="bg-green-100 text-green-800 px-2 py-0.5 rounded text-xs font-bold">RESOLVED</span>
-                        ) : isEscalated ? (
-                          <span className="bg-red-600 text-white px-2 py-0.5 rounded text-xs font-bold animate-pulse">ESCALATED (72H+)</span>
-                        ) : (
-                          <span className="bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded text-xs font-bold">OPEN</span>
-                        )}
-                      </div>
-                      <p className="text-xs text-gray-500 mb-2">From: {c.parent.name} | {c.createdAt.toLocaleString()}</p>
-                      <p className="font-semibold mb-1">{c.subject}</p>
-                      <p className="text-gray-700 mb-3">{c.description}</p>
-                      
-                      {c.status === "OPEN" && (
-                        <form action={resolveComplaintAction}>
-                          <input type="hidden" name="id" value={c.id} />
-                          <button type="submit" className="bg-gray-800 text-white text-xs px-3 py-1 rounded">Mark as Resolved</button>
-                        </form>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* MESSAGES */}
-          <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
-            <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Direct Messages</h2>
-            {messages.length === 0 ? <p className="text-sm text-gray-500">No messages yet.</p> : (
-              <div className="space-y-4">
-                {messages.map(m => (
-                  <div key={m.id} className={`p-3 rounded border text-sm ${m.senderId === admin.id ? 'bg-blue-50 border-blue-100' : 'bg-gray-50 border-gray-100'}`}>
-                    <p className="text-xs text-gray-500 mb-1">
-                      <span className="font-semibold text-gray-700">{m.sender.name}</span> &rarr; <span className="font-semibold text-gray-700">{m.receiver.name}</span> 
-                      <span className="ml-2">({m.createdAt.toLocaleTimeString()})</span>
-                    </p>
-                    <p className="mb-2">{m.content}</p>
-                    
-                    {m.receiverId === admin.id && (
-                      <form action={replyMessageAction} className="flex gap-2 mt-2">
-                        <input type="hidden" name="receiverId" value={m.senderId} />
-                        <input name="content" placeholder="Reply..." required className="flex-1 rounded border px-2 py-1 text-xs" />
-                        <button type="submit" className="bg-primary text-white px-3 py-1 rounded text-xs">Send</button>
-                      </form>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Communication Centre</h1>
+          <p className="mt-1 text-sm text-slate-500">School conversations, parent concerns and complaint follow-up in one place.</p>
         </div>
+        <Link href="/messages" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">
+          Open full messaging inbox
+        </Link>
       </div>
+
+      <section aria-label="School messaging inbox" className="rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:p-4">
+        <MessagesInboxPage />
+      </section>
+
+      <section id="complaints" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-100 px-4 py-4 sm:px-5">
+          <h2 className="text-lg font-semibold text-slate-900">Parent complaint tickets</h2>
+          <p className="mt-1 text-xs text-slate-500">Review and resolve concerns submitted through the Parent Portal.</p>
+        </div>
+        {complaints.length === 0 ? (
+          <p className="p-8 text-center text-sm text-slate-500">No complaints have been lodged.</p>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {complaints.map((complaint) => {
+              const hoursOpen = (Date.now() - complaint.createdAt.getTime()) / (1000 * 60 * 60);
+              const escalated = complaint.status === "OPEN" && hoursOpen > 72;
+              return (
+                <article key={complaint.id} className="p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-slate-900">{complaint.ticketNo}</p>
+                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${complaint.status === "RESOLVED" ? "bg-emerald-50 text-emerald-700" : escalated ? "bg-rose-100 text-rose-700" : "bg-amber-50 text-amber-700"}`}>
+                      {complaint.status === "RESOLVED" ? "RESOLVED" : escalated ? "ESCALATED · 72H+" : "OPEN"}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">From {complaint.parent.name}{complaint.recipient ? ` · Sent to ${complaint.recipient.name}` : ""} · {complaint.createdAt.toLocaleString()}</p>
+                  <h3 className="mt-3 text-sm font-semibold text-slate-800">{complaint.subject}</h3>
+                  <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{complaint.description}</p>{complaint.conversationId && <Link href={`/messages/${complaint.conversationId}`} className="mt-3 inline-flex min-h-9 items-center rounded-lg border border-indigo-200 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Open conversation</Link>}
+                  {complaint.status === "OPEN" && (
+                    <form action={resolveComplaintAction} className="mt-3">
+                      <input type="hidden" name="id" value={complaint.id} />
+                      <button className="min-h-10 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-700">Mark as resolved</button>
+                    </form>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

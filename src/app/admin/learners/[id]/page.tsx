@@ -191,7 +191,7 @@ export default async function LearnerProfilePage({ params }: { params: { id: str
               ) : (
                 learner.guardians.map(g => (
                   <div key={g.guardianId} className="flex items-center justify-between bg-gray-50 p-2 rounded mb-1">
-                    <span className="font-semibold">{g.guardian.user?.name || "Unknown"}</span>
+                    <span className="font-semibold">{g.guardian.user ? <Link href={`/admin/parents/${g.guardian.id}`} className="text-indigo-700 hover:underline">{g.guardian.user.name}</Link> : "Unknown"}</span>
                     <span className="text-xs text-green-600 font-semibold">{g.guardian.user?.email}</span>
                   </div>
                 ))

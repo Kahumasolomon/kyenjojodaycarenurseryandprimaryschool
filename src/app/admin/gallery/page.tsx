@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { deletePhotoAction } from "./actions";
+import ConfirmSubmitButton from "@/components/admin/ConfirmSubmitButton";
 
 export default async function GalleryListPage() {
   await requireAdmin();
@@ -19,10 +20,7 @@ export default async function GalleryListPage() {
             <img src={p.imagePath} alt={p.caption} className="h-40 w-full object-cover" />
             <div className="p-3">
               <p className="text-sm font-medium">{p.caption}</p>
-              <form action={deletePhotoAction} className="mt-2">
-                <input type="hidden" name="id" value={p.id} />
-                <button type="submit" className="text-xs text-red-600 underline">Delete</button>
-              </form>
+              <div className="mt-2"><ConfirmSubmitButton action={deletePhotoAction} fields={{ id: p.id }} title="Delete this gallery photo?" message="This photo will be permanently removed from the school gallery." confirmLabel="Delete photo" /></div>
             </div>
           </div>
         ))}

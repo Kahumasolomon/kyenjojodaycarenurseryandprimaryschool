@@ -2,11 +2,17 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
-import { ParentMessageForm, ParentComplaintForm } from "@/components/parent/ParentForms";
 import LearningMaterials from "@/components/parent/LearningMaterials";
 import NotificationBell from "@/components/NotificationBell";
 
 export const dynamic = "force-dynamic";
+
+function displayLessonTime(value: string) {
+  const match = /^(\\d{2}):(\\d{2})$/.exec(value);
+  if (!match) return "Time needs updating";
+  const hour = Number(match[1]);
+  return String(hour % 12 || 12) + ":" + match[2] + " " + (hour >= 12 ? "PM" : "AM");
+}
 
 export default async function ParentDashboard() {
   const user = await getCurrentUser();
@@ -18,10 +24,11 @@ export default async function ParentDashboard() {
       learners: {
         include: {
           learner: {
-            include: { 
+            include: {
               invoices: { include: { payments: true } },
-              marks: { include: { subject: true, exam: true } },
-              gateLogs: { include: { collector: true }, orderBy: { timestamp: "desc" }, take: 3 }
+              marks: { include: { subject: true, exam: true }, orderBy: { exam: { year: "desc" } } },
+              gateLogs: { include: { collector: true }, orderBy: { timestamp: "desc" }, take: 3 },
+              attendances: { orderBy: { date: "desc" } }
             }
           },
         },
@@ -29,91 +36,171 @@ export default async function ParentDashboard() {
     },
   });
 
-  if (!guardian) return <div className="p-10 text-center text-red-600">Profile not found.</div>;
+  if (!guardian) return <div className="p-10 text-center text-red-600">Parent profile not found. Please contact the school office.</div>;
+  const classLevels = [...new Set(guardian.learners.map((item) => item.learner.classLevel))];
+  const [homework, timetable] = await Promise.all([
+    prisma.homework.findMany({
+      where: { classLevel: { in: classLevels } },
+      include: { teacher: { include: { user: { select: { name: true } } } } },
+      orderBy: { dueDate: "asc" },
+      take: 30,
+    }),
+    prisma.timetable.findMany({
+      where: { classLevel: { in: classLevels } },
+      orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
+    }),
+  ]);
 
-  const messages = await prisma.message.findMany({
-    where: { OR: [{ senderId: user.id }, { receiverId: user.id }] },
-    include: { sender: true, receiver: true },
-    orderBy: { createdAt: "desc" },
-  });
 
-  const complaints = await prisma.complaint.findMany({
-    where: { parentId: user.id },
-    orderBy: { createdAt: "desc" },
-  });
 
-  const childClassLevels = guardian.learners.map(l => l.learner.classLevel);
-  const staff = await prisma.user.findMany({
-    where: { OR: [{ role: "ADMIN" }, { role: "TEACHER", teacherProfile: { assignedClass: { in: childClassLevels } } }] },
-    select: { id: true, name: true, role: true } 
-  });
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10">
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="font-serif text-2xl font-bold text-primary">Welcome, {user.name}</h1>
+    <main className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
+      <div className="mb-8 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="truncate font-serif text-2xl font-bold text-primary">Welcome, {user.name}</h1>
           <p className="text-sm text-gray-600">Parent Portal</p>
+          <Link href="/parent/change-password" className="mt-2 inline-flex min-h-9 items-center rounded-md border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/5">Change Password</Link>
         </div>
-        <div className="flex items-center gap-4">
-          <NotificationBell />
-          <form action="/api/logout" method="post">
-             <button type="submit" className="rounded bg-gray-200 px-3 py-1 text-sm text-gray-800 hover:bg-gray-300">Sign out</button>
-          </form>
-        </div>
+        <div className="flex shrink-0 items-center gap-2"><Link href="/parent/messages" className="inline-flex min-h-10 items-center rounded-xl bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 sm:px-4 sm:text-sm">Communication Centre</Link><NotificationBell /></div>
       </div>
 
       <div className="space-y-8">
+        {guardian.learners.length === 0 && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            No learner has been linked to this parent account yet. Please contact the school office.
+          </div>
+        )}
         {guardian.learners.map((link) => {
           const learner = link.learner;
           return (
-            <div key={learner.id} className="rounded-lg border border-primary/20 bg-white shadow-sm overflow-hidden">
-              <div className="bg-primary text-white px-4 py-3 flex justify-between items-center">
-                <div>
+            <div key={learner.id} id={`learner-${learner.id}`} className="overflow-hidden rounded-lg border border-primary/20 bg-white shadow-sm">
+              <div className="flex flex-col gap-3 bg-primary px-4 py-3 text-white sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
                   <h2 className="text-lg font-semibold">{learner.firstName} {learner.lastName}</h2>
-                  <p className="text-xs text-white/80">Adm No: {learner.admissionNo} | Class: {learner.classLevel} {learner.stream}</p>
+                  <p className="text-xs text-white/80">Adm No: {learner.admissionNo} | Class: {learner.classLevel}{learner.stream ? ` ${learner.stream}` : ""}</p>
                 </div>
-                <Link href={`/reports/${learner.id}`} className="bg-accent text-primary-dark font-bold px-3 py-1.5 rounded text-sm hover:bg-accent-light transition">
+                <Link href={`/reports/${learner.id}`} className="inline-flex min-h-10 items-center justify-center rounded bg-accent px-3 py-2 text-sm font-bold text-primary-dark transition hover:bg-accent-light">
                   View Report Card
                 </Link>
               </div>
-              <div className="p-4 grid gap-6 md:grid-cols-2">
-                <div className="space-y-4">
-                  <div>
-                    <h3 className="font-semibold text-gray-800 mb-3 border-b pb-2">Fees</h3>
-                    {learner.invoices.length === 0 ? <p className="text-sm text-gray-500">No invoices.</p> : (
-                      <div className="space-y-2">
-                        {learner.invoices.map(inv => {
-                          const totalPaid = inv.payments.reduce((sum, p) => sum + p.amount, 0);
-                          const balance = inv.amount - totalPaid;
-                          return (
-                            <div key={inv.id} className="flex justify-between bg-gray-50 p-2 rounded text-sm">
-                              <span>{inv.term}</span>
-                              <span className={balance <= 0 ? "text-green-600 font-bold" : "text-red-600 font-bold"}>
-                                {balance <= 0 ? "Paid" : `${balance.toLocaleString()} UGX`}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
+
+              <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4 sm:px-4">
+                {[
+                  ["Present", learner.attendances.filter((item) => item.status === "PRESENT").length],
+                  ["Absent", learner.attendances.filter((item) => item.status === "ABSENT").length],
+                  ["Late", learner.attendances.filter((item) => item.status === "LATE").length],
+                  ["Attendance records", learner.attendances.length],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <p className="text-[11px] font-medium text-slate-500">{label}</p>
+                    <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{value}</p>
                   </div>
+                ))}
+              </div>
+
+              <section className="mx-3 rounded-xl border border-slate-200 p-4 sm:mx-4">
+                <h3 className="mb-3 text-sm font-bold text-slate-900">Recent attendance</h3>
+                {learner.attendances.length ? (
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {learner.attendances.slice(0, 6).map((attendance) => (
+                      <div key={attendance.id} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                        <span className="text-slate-600">{attendance.date.toLocaleDateString("en-GB")}</span>
+                        <span className={"rounded-full px-2 py-1 text-[10px] font-bold " + (attendance.status === "PRESENT" ? "bg-emerald-100 text-emerald-800" : attendance.status === "ABSENT" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800")}>{attendance.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : <p className="text-xs text-slate-500">No attendance has been recorded yet.</p>}
+              </section>
+              <div className="grid gap-4 px-3 sm:px-4 md:grid-cols-2">
+                <section className="rounded-xl border border-slate-200 p-4">
+                  <h3 className="mb-3 text-sm font-bold text-slate-900">Learner information</h3>
+                  <dl className="grid grid-cols-2 gap-3 text-xs">
+                    <div><dt className="text-slate-500">Boarding</dt><dd className="mt-1 font-semibold">{learner.boardingStatus}</dd></div>
+                    <div><dt className="text-slate-500">Bus route</dt><dd className="mt-1 font-semibold">{learner.busRoute || "Not assigned"}</dd></div>
+                    <div><dt className="text-slate-500">Date of birth</dt><dd className="mt-1 font-semibold">{learner.dateOfBirth ? learner.dateOfBirth.toLocaleDateString("en-GB") : "Not recorded"}</dd></div>
+                    <div><dt className="text-slate-500">Learner status</dt><dd className="mt-1 font-semibold">{learner.status}</dd></div>
+                  </dl>
+                </section>
+                <section className="rounded-xl border border-slate-200 p-4">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-slate-900">Recent grades</h3>
+                    <Link href={"/reports/" + learner.id} className="text-xs font-semibold text-indigo-700 hover:underline">Full report</Link>
+                  </div>
+                  {learner.marks.length ? (
+                    <div className="space-y-2">{learner.marks.slice(0, 5).map((mark) => (
+                      <div key={mark.id} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                        <span className="min-w-0"><span className="block truncate font-semibold">{mark.subject.name}</span><span className="text-slate-500">{mark.exam.name}</span></span>
+                        <span className="shrink-0 font-bold">{mark.score}%</span>
+                      </div>
+                    ))}</div>
+                  ) : <p className="text-xs text-slate-500">No grades have been published yet.</p>}
+                </section>
+              </div>
+              <div className="grid gap-4 px-3 sm:px-4 md:grid-cols-2">
+                <section className="rounded-xl border border-slate-200 p-4">
+                  <h3 className="mb-3 text-sm font-bold text-slate-900">Homework and assignments</h3>
+                  {homework.filter((item) => item.classLevel === learner.classLevel).length ? (
+                    <div className="space-y-2">{homework.filter((item) => item.classLevel === learner.classLevel).slice(0, 6).map((item) => (
+                      <article key={item.id} className="rounded-lg bg-slate-50 p-3">
+                        <p className="text-xs font-semibold text-slate-800">{item.title}</p>
+                        <p className="mt-1 text-[11px] text-slate-500">{item.subject} · Due {item.dueDate.toLocaleDateString("en-GB")}</p>
+                        {item.teacher.user?.name && <p className="mt-1 text-[10px] text-slate-400">Teacher: {item.teacher.user.name}</p>}
+                        <p className="mt-1 line-clamp-2 text-xs text-slate-600">{item.description}</p>
+                      </article>
+                    ))}</div>
+                  ) : <p className="text-xs text-slate-500">No homework has been posted for this class.</p>}
+                </section>
+                <section className="rounded-xl border border-slate-200 p-4">
+                  <h3 className="mb-3 text-sm font-bold text-slate-900">Class timetable</h3>
+                  {timetable.filter((item) => item.classLevel === learner.classLevel).length ? (
+                    <div className="space-y-2">{timetable.filter((item) => item.classLevel === learner.classLevel).map((item) => (
+                      <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                        <div className="min-w-0">
+                          <span className="block font-semibold text-slate-800">{item.dayOfWeek} · {item.subject}</span>
+                          <span className="mt-0.5 block text-[11px] text-slate-500">Teacher: {item.teacher || "To be assigned"}</span>
+                        </div>
+                        <span className="shrink-0 text-right text-slate-500">{displayLessonTime(item.startTime)}–{displayLessonTime(item.endTime)}</span>
+                      </div>
+                    ))}</div>
+                  ) : <p className="text-xs text-slate-500">The class timetable has not been published yet.</p>}
+                </section>
+              </div>
+              <div className="grid gap-6 p-4 md:grid-cols-2">
+                <div>
+                  <h3 className="mb-3 border-b pb-2 font-semibold text-gray-800">Fees</h3>
+                  {learner.invoices.length === 0 ? <p className="text-sm text-gray-500">No invoices.</p> : (
+                    <div className="space-y-2">
+                      {learner.invoices.map(inv => {
+                        const totalPaid = inv.payments.reduce((sum, p) => sum + p.amount, 0);
+                        const balance = inv.amount - totalPaid;
+                        return (
+                          <div key={inv.id} className="flex justify-between rounded bg-gray-50 p-2 text-sm">
+                            <span>{inv.term}</span>
+                            <span className={balance <= 0 ? "font-bold text-green-600" : "font-bold text-red-600"}>
+                              {balance <= 0 ? "Paid" : `${balance.toLocaleString()} UGX`}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-                
+
                 <div className="space-y-4">
                   <div>
-                    <h3 className="font-semibold text-gray-800 mb-3 border-b pb-2">Gate Activity</h3>
+                    <h3 className="mb-3 border-b pb-2 font-semibold text-gray-800">Gate Activity</h3>
                     {learner.gateLogs.length === 0 ? <p className="text-sm text-gray-500">No gate activity yet.</p> : (
                       <div className="space-y-2">
                         {learner.gateLogs.map(log => (
-                          <div key={log.id} className="flex flex-col bg-gray-50 p-2 rounded text-sm">
+                          <div key={log.id} className="flex flex-col rounded bg-gray-50 p-2 text-sm">
                             <div className="flex justify-between">
-                              <span className={log.type === "ARRIVAL" ? "text-green-700 font-semibold" : "text-red-700 font-semibold"}>{log.type}</span>
-                              <span className="text-gray-600">{log.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                              <span className={log.type === "ARRIVAL" ? "font-semibold text-green-700" : "font-semibold text-red-700"}>{log.type}</span>
+                              <span className="text-gray-600">{log.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                             </div>
                             {log.type === "DEPARTURE" && log.collector && (
-                              <div className="text-[10px] text-gray-500 mt-1 border-t pt-1">
-                                Collected by: <span className="font-semibold text-gray-700">{log.collector.name}</span> 
+                              <div className="mt-1 border-t pt-1 text-[10px] text-gray-500">
+                                Collected by: <span className="font-semibold text-gray-700">{log.collector.name}</span>
                               </div>
                             )}
                           </div>
@@ -121,48 +208,14 @@ export default async function ParentDashboard() {
                       </div>
                     )}
                   </div>
-                  
                   <LearningMaterials classLevel={learner.classLevel} />
-                  
                 </div>
               </div>
             </div>
           );
         })}
 
-        <div className="grid gap-6 md:grid-cols-2 mt-8 border-t pt-8">
-          <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
-            <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Send a Message</h2>
-            <ParentMessageForm staff={staff} />
-            <h3 className="font-semibold text-sm mt-6 mb-2">My Messages</h3>
-            <div className="space-y-2">
-              {messages.map(m => (
-                <div key={m.id} className={`p-2 rounded text-xs ${m.senderId === user.id ? 'bg-blue-50' : 'bg-gray-50'}`}>
-                  <p className="text-[10px] text-gray-500 mb-1">{m.senderId === user.id ? `To: ${m.receiver.name}` : `From: ${m.sender.name}`} | {m.createdAt.toLocaleDateString()}</p>
-                  <p>{m.content}</p>
-                </div>
-              ))}
-            </div>
-          </div>
 
-          <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
-            <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Lodge a Complaint</h2>
-            <ParentComplaintForm />
-            <h3 className="font-semibold text-sm mt-6 mb-2">My Complaints</h3>
-            <div className="space-y-2">
-              {complaints.map(c => (
-                <div key={c.id} className="bg-gray-50 p-2 rounded text-xs border">
-                  <div className="flex justify-between font-bold mb-1">
-                    <span>{c.ticketNo}</span>
-                    <span className={c.status === "OPEN" ? "text-yellow-600" : "text-green-600"}>{c.status}</span>
-                  </div>
-                  <p className="font-semibold mb-1">{c.subject}</p>
-                  <p className="text-gray-600">{c.description}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
       </div>
     </main>
   );

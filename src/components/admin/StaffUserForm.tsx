@@ -37,6 +37,7 @@ export default function StaffUserForm({ action }: { action: (prev: StaffState, f
           <option value="BURSAR">Bursar (Finance)</option>
           <option value="ADMIN">Administrator</option>
           <option value="TEACHER">Teacher</option>
+          <option value="GATEKEEPER">Gatekeeper</option>
         </select>
       </div>
 

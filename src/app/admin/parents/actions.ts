@@ -4,7 +4,6 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { hashPassword } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
 export type ParentState = { error: string | null; success: boolean };
 
@@ -16,44 +15,58 @@ export async function createParentAction(_prev: ParentState, formData: FormData)
   const password = String(formData.get("password") || "");
   const phone = String(formData.get("phone") || "").trim();
   const relationship = String(formData.get("relationship") || "").trim();
-  
-  // Get array of learner IDs selected in the form
-  const learnerIds = formData.getAll("learnerIds") as string[];
+  const learnerIds = [...new Set(formData.getAll("learnerIds").map((value) => String(value).trim()).filter(Boolean))];
 
   if (!name || !email || !password) {
     return { error: "Name, email, and password are required.", success: false };
   }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: "Enter a valid email address.", success: false };
+  }
+  if (password.length < 8) {
+    return { error: "Use a password with at least 8 characters.", success: false };
+  }
+  if (learnerIds.length === 0) {
+    return { error: "Select at least one learner to link to this parent account.", success: false };
+  }
 
   try {
-    const passwordHash = await hashPassword(password);
+    const [existingUser, matchingLearners] = await Promise.all([
+      prisma.user.findUnique({ where: { email }, select: { id: true } }),
+      prisma.learnerProfile.findMany({ where: { id: { in: learnerIds } }, select: { id: true } }),
+    ]);
 
-    // 1. Create the User (Role: PARENT)
-    // 2. Create the GuardianProfile
-    // 3. Link to the selected Learners
+    if (existingUser) {
+      return { error: "A user with this email already exists.", success: false };
+    }
+    if (matchingLearners.length !== learnerIds.length) {
+      return { error: "One or more selected learners could not be found. Refresh the page and try again.", success: false };
+    }
+
+    const passwordHash = await hashPassword(password);
     await prisma.user.create({
       data: {
         name,
         email,
         passwordHash,
         role: "PARENT",
+        status: "ACTIVE",
         guardianProfile: {
           create: {
             phone: phone || null,
             relationship: relationship || null,
             learners: {
-              create: learnerIds.map((id) => ({
-                learnerId: id,
-              })),
+              create: learnerIds.map((learnerId) => ({ learnerId })),
             },
           },
         },
       },
     });
-  } catch (error: any) {
-    if (error.code === 'P2002') {
+  } catch (error: unknown) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       return { error: "A user with this email already exists.", success: false };
     }
-    return { error: `Could not create parent account: ${error.message}`, success: false };
+    return { error: "Could not create the parent account. Please check the details and try again.", success: false };
   }
 
   revalidatePath("/admin/parents");

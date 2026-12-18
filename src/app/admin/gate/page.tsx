@@ -1,11 +1,11 @@
-import { requireAdmin } from "@/lib/session";
+import { requireGateAccess } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import GateScannerClient from "@/components/admin/GateScannerClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function GateScannerPage() {
-  await requireAdmin();
+  await requireGateAccess();
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);

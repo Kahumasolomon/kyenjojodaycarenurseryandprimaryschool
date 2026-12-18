@@ -44,6 +44,7 @@ export default async function UsersAdminPage() {
                   <span className={`px-2 py-1 rounded-md ${
                     u.role === 'ADMIN' ? 'bg-primary text-white' : 
                     u.role === 'BURSAR' ? 'bg-orange-100 text-orange-800' :
+                    u.role === 'GATEKEEPER' ? 'bg-purple-100 text-purple-800' :
                     u.role === 'TEACHER' ? 'bg-blue-100 text-blue-800' : 
                     u.role === 'PARENT' ? 'bg-green-100 text-green-800' : 
                     'bg-gray-100 text-gray-800'

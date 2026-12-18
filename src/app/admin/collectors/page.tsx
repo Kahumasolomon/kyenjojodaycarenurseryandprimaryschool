@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import CollectorForm from "@/components/admin/CollectorForm";
 import { createCollectorAction, deleteCollectorAction } from "./actions";
+import ConfirmSubmitButton from "@/components/admin/ConfirmSubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -45,10 +46,7 @@ export default async function CollectorsPage() {
                   </div>
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <form action={deleteCollectorAction} className="inline">
-                    <input type="hidden" name="id" value={c.id} />
-                    <button type="submit" className="text-xs text-red-600 underline">Delete</button>
-                  </form>
+                  <ConfirmSubmitButton action={deleteCollectorAction} fields={{ id: c.id }} title={`Remove ${c.name} as an authorized collector?`} message="This person will no longer be listed as an authorized child collector. Review the linked learners before confirming." confirmLabel="Remove collector" />
                 </td>
               </tr>
             ))}

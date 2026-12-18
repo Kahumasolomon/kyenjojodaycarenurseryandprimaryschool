@@ -11,7 +11,7 @@ export default async function NewUserPage() {
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="font-serif text-2xl font-bold text-primary">Create Staff User</h1>
-          <p className="text-sm text-gray-500 mt-1">Create an account for a Bursar, Admin, or Teacher.</p>
+          <p className="text-sm text-gray-500 mt-1">Create an account for a Bursar, Admin, Teacher, or Gatekeeper.</p>
         </div>
         <Link href="/admin/users" className="text-sm font-semibold text-primary hover:underline">
           &larr; Back

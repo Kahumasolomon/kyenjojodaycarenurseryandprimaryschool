@@ -13,6 +13,13 @@ enum Role {
   PARENT
   LEARNER
   BURSAR
+  GATEKEEPER
+}
+
+enum ConversationType {
+  DIRECT
+  GROUP
+  ANNOUNCEMENT
 }
 
 model User {
@@ -26,14 +33,21 @@ model User {
   updatedAt    DateTime  @updatedAt
   
   sessions        Session[]
+  passwordResetTokens PasswordResetToken[]
   teacherProfile  TeacherProfile?
   guardianProfile GuardianProfile?
   learnerProfile  LearnerProfile?
   
   sentMessages     Message[]      @relation("SentMessages")
   receivedMessages Message[]      @relation("ReceivedMessages")
-  complaints       Complaint[]
+  complaints       Complaint[] @relation("ParentComplaints")
+  receivedComplaints Complaint[] @relation("ComplaintRecipient")
   notifications    Notification[]
+  createdConversations Conversation[] @relation("ConversationCreator")
+  conversationMemberships ConversationMember[]
+  conversationMessages ConversationMessage[]
+  hiddenMessages ConversationMessageVisibility[]
+  conversationAttachments ConversationAttachment[] @relation("ConversationAttachmentSender")
 }
 
 model Session {
@@ -77,19 +91,119 @@ model Message {
   @@index([receiverId])
 }
 
+// New shared communication structure. Legacy Message rows remain intact during migration.
+model Conversation {
+  id          String           @id @default(cuid())
+  type        ConversationType
+  title       String?
+  directKey   String?          @unique
+  createdById String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  createdBy User                  @relation("ConversationCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  members   ConversationMember[]
+  messages  ConversationMessage[]
+  complaints Complaint[]
+
+  @@index([type, updatedAt])
+  @@index([createdById])
+}
+
+model ConversationMember {
+  id             String   @id @default(cuid())
+  conversationId String
+  userId         String
+  joinedAt       DateTime @default(now())
+  lastReadAt     DateTime?
+  isMuted        Boolean  @default(false)
+  clearedAt      DateTime?
+  hiddenAt       DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId, joinedAt])
+}
+
+model ConversationMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String
+  createdAt      DateTime @default(now())
+  editedAt       DateTime?
+  deletedAt      DateTime?
+  replyToId      String?
+  learnerId      String?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo      ConversationMessage?  @relation("ConversationMessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  learner      LearnerProfile? @relation(fields: [learnerId], references: [id], onDelete: SetNull)
+  replies      ConversationMessage[] @relation("ConversationMessageReplies")
+  attachments  ConversationAttachment[]
+  hiddenForUsers ConversationMessageVisibility[]
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt])
+  @@index([replyToId])
+  @@index([learnerId, createdAt])
+}
+
+model ConversationMessageVisibility {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  message ConversationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([userId, createdAt])
+}
+
+model ConversationAttachment {
+  id           String   @id @default(cuid())
+  messageId    String
+  senderId     String
+  blobPathname String   @unique
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  expiresAt    DateTime
+  deletedAt    DateTime?
+  createdAt    DateTime @default(now())
+
+  message ConversationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  sender  User                 @relation("ConversationAttachmentSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt, deletedAt])
+  @@index([messageId])
+  @@index([senderId, createdAt])
+}
+
 model Complaint {
   id          String   @id @default(cuid())
   ticketNo    String   @unique
   parentId    String
+  recipientId String?
+  conversationId String?
   subject     String
   description String
   status      String   @default("OPEN")
   createdAt   DateTime @default(now())
   resolvedAt  DateTime?
 
-  parent      User     @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  parent      User     @relation("ParentComplaints", fields: [parentId], references: [id], onDelete: Cascade)
+  recipient   User?    @relation("ComplaintRecipient", fields: [recipientId], references: [id], onDelete: SetNull)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
 
   @@index([parentId])
+  @@index([recipientId])
+  @@index([conversationId])
 }
 
 model AcademicYear {
@@ -99,6 +213,8 @@ model AcademicYear {
   enrollments Enrollment[]
   invoices    FeeInvoice[]
   feeStructures FeeStructure[]
+  termInvoiceSchedules TermInvoiceSchedule[]
+  invoiceGenerationRuns InvoiceGenerationRun[]
 }
 
 model Enrollment {
@@ -128,6 +244,10 @@ model TeacherProfile {
   marks          Mark[]
   homeworks      Homework[] 
   materials      LearningMaterial[]
+  isHeadTeacher  Boolean @default(false)
+  classTeacherAssignment ClassTeacherAssignment?
+  subjectAssignments TeacherSubjectAssignment[]
+  subjectAttendanceSessions SubjectAttendanceSession[]
 }
 
 model LearnerProfile {
@@ -184,7 +304,9 @@ model LearnerProfile {
   reasonForTransfer String?
 
   guardians       LearnerGuardian[]
+  conversationMessages ConversationMessage[]
   attendances     Attendance[]
+  subjectAttendances SubjectAttendance[]
   invoices        FeeInvoice[]
   marks           Mark[]
   gateLogs        GateLog[]
@@ -284,6 +406,7 @@ model FeeInvoice {
   payments       FeePayment[]
 
   @@index([learnerId])
+  @@unique([learnerId, academicYearId, term])
 }
 
 model FeePayment {
@@ -305,6 +428,8 @@ model Subject {
   code          String?        @unique
   marks         Mark[]
   classSubjects ClassSubject[]
+  teacherAssignments TeacherSubjectAssignment[]
+  attendanceSessions SubjectAttendanceSession[]
 }
 
 model ClassSubject {
@@ -314,6 +439,60 @@ model ClassSubject {
   subject    Subject    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@unique([classLevel, subjectId])
+}
+
+
+model ClassTeacherAssignment {
+  id         String @id @default(cuid())
+  teacherId  String @unique
+  classLevel String @unique
+  stream     String?
+  teacher    TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+}
+
+model TeacherSubjectAssignment {
+  id         String @id @default(cuid())
+  teacherId  String
+  subjectId  String
+  classLevel String
+  stream     String @default("")
+  teacher    TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subject    Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([teacherId, subjectId, classLevel, stream])
+  @@index([classLevel, subjectId])
+}
+
+model SubjectAttendanceSession {
+  id         String @id @default(cuid())
+  teacherId  String
+  subjectId  String
+  classLevel String
+  stream     String @default("")
+  date       DateTime @default(now())
+  createdAt  DateTime @default(now())
+  teacher    TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subject    Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  records    SubjectAttendance[]
+
+  @@unique([subjectId, classLevel, stream, date])
+  @@index([teacherId, date])
+  @@index([classLevel, subjectId, date])
+}
+
+model SubjectAttendance {
+  id        String @id @default(cuid())
+  sessionId String
+  learnerId String
+  status    String
+  markedAt  DateTime @default(now())
+  session   SubjectAttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  learner   LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, learnerId])
+  @@index([learnerId, markedAt])
 }
 
 model Exam {
@@ -461,4 +640,51 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+model TermInvoiceSchedule {
+  id             String      @id @default(cuid())
+  academicYearId String
+  term           String
+  invoiceDate    DateTime
+  enabled        Boolean     @default(true)
+  generatedAt    DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+
+  @@unique([academicYearId, term])
+  @@index([enabled, invoiceDate])
+}
+
+model InvoiceGenerationRun {
+  id             String       @id @default(cuid())
+  academicYearId String
+  term           String
+  source         String
+  status         String       @default("RUNNING")
+  createdCount  Int          @default(0)
+  skippedCount  Int          @default(0)
+  missingFeeCount Int        @default(0)
+  errorCount     Int          @default(0)
+  details        String?
+  createdAt      DateTime     @default(now())
+  completedAt    DateTime?
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+
+  @@index([academicYearId, term, createdAt])
+}
+
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }

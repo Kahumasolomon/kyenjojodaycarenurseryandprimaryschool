@@ -3,41 +3,65 @@
 import { useState } from "react";
 import { Scanner } from "@yudiel/react-qr-scanner";
 
-export default function QRScanner({ 
-  onScan, 
-  onClose 
-}: { 
-  onScan: (text: string) => void, 
-  onClose: () => void 
+function cameraErrorMessage(error: unknown): string {
+  const name = error instanceof DOMException ? error.name : "";
+  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+    return "Camera permission is blocked for this website. Allow Camera in your browser's site settings, then tap Scan again.";
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+    return "No camera was found on this device. Use manual admission-number entry instead.";
+  }
+  if (name === "NotReadableError" || name === "TrackStartError") {
+    return "The camera could not start. Close other apps using the camera, then try again.";
+  }
+  if (name === "OverconstrainedError") {
+    return "The requested camera is unavailable. Check that your device camera is connected and try again.";
+  }
+  return "The camera could not be opened. Check this website's camera permission and make sure you are using HTTPS.";
+}
+
+export default function QRScanner({
+  onScan,
+  onClose
+}: {
+  onScan: (text: string) => void,
+  onClose: () => void
 }) {
   const [error, setError] = useState<string | null>(null);
 
-  return (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-black/90 backdrop-blur-sm p-4 sm:p-10 items-center justify-center">
-      <div className="w-full max-w-md bg-white rounded-2xl overflow-hidden shadow-2xl">
-        <div className="bg-primary px-4 py-3 flex justify-between items-center text-white">
-          <h3 className="font-bold text-lg">Scan Learner ID</h3>
-          <button onClick={onClose} className="text-white/80 hover:text-white font-bold text-xl">&times;</button>
+  // The Scanner owns the camera stream for its full lifetime. Do not open a
+  // temporary stream and immediately stop it before mounting the QR scanner.
+  if (typeof window !== "undefined" && !window.isSecureContext) {
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4">
+        <div className="w-full max-w-md rounded-2xl bg-white p-5">
+          <h3 className="text-lg font-bold">Camera requires HTTPS</h3>
+          <p className="mt-2 text-sm text-gray-700">Open the school website using its secure HTTPS address before scanning.</p>
+          <button type="button" onClick={onClose} className="mt-4 w-full rounded bg-primary px-4 py-2 font-semibold text-white">Close</button>
         </div>
-        
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/90 p-4 backdrop-blur-sm sm:p-10">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div className="flex items-center justify-between bg-primary px-4 py-3 text-white">
+          <h3 className="text-lg font-bold">Scan Learner ID</h3>
+          <button type="button" onClick={onClose} aria-label="Close camera scanner" className="text-xl font-bold text-white/80 hover:text-white">&times;</button>
+        </div>
         <div className="p-4">
-          {error && <p className="text-red-600 text-sm mb-2">{error}</p>}
-          
-          <div className="rounded-xl overflow-hidden border-2 border-primary/20 aspect-square relative">
+          {error && <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+          <div className="relative aspect-square overflow-hidden rounded-xl border-2 border-primary/20">
             <Scanner
+              constraints={{ facingMode: { ideal: "environment" } }}
               onScan={(result) => {
-                if (result && result.length > 0) {
-                  onScan(result[0].rawValue);
-                  onClose();
-                }
+                if (result && result.length > 0) onScan(result[0].rawValue);
               }}
-              onError={(err) => setError("Camera access denied. Please enable camera permissions in your browser settings.")}
+              onError={(err) => setError(cameraErrorMessage(err))}
             />
           </div>
-          
-          <p className="text-center text-xs text-gray-500 mt-4">
-            Point the camera at the QR code on the learner's ID card.
-          </p>
+          <p className="mt-4 text-center text-xs text-gray-500">Allow camera access if your browser asks, then point the camera at the learner's QR code.</p>
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import HomeworkForm from "@/components/admin/HomeworkForm";
@@ -10,41 +11,86 @@ export default async function TeacherHomeworkPage() {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") redirect("/login");
 
-  const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id } });
-  if (!teacher) return <div>Profile error.</div>;
+  const teacher = await prisma.teacherProfile.findUnique({
+    where: { userId: user.id },
+    include: {
+      classTeacherAssignment: true,
+      subjectAssignments: { include: { subject: true } },
+    },
+  });
+  if (!teacher) return <div className="rounded-2xl border bg-white p-5">Teacher profile not found. Please contact the Admin.</div>;
+
+  let classSubjects: { classLevel: string; subjectId: string; subject: { name: string } }[] = [];
+  if (teacher.isHeadTeacher) {
+    classSubjects = await prisma.classSubject.findMany({ include: { subject: { select: { name: true } } } });
+  } else {
+    const subjectIds = teacher.subjectAssignments.map((item) => item.subjectId);
+    const assignedClassLevels = teacher.classTeacherAssignment ? [teacher.classTeacherAssignment.classLevel] : [];
+    classSubjects = await prisma.classSubject.findMany({
+      where: {
+        OR: [
+          { classLevel: { in: assignedClassLevels } },
+          { classLevel: { in: teacher.subjectAssignments.map((item) => item.classLevel) }, subjectId: { in: subjectIds } },
+        ],
+      },
+      include: { subject: { select: { name: true } } },
+    });
+    classSubjects = classSubjects.filter((item) =>
+      teacher.classTeacherAssignment?.classLevel === item.classLevel ||
+      teacher.subjectAssignments.some((assignment) => assignment.classLevel === item.classLevel && assignment.subjectId === item.subjectId)
+    );
+  }
+
+  const assignments = Array.from(new Map(classSubjects.map((item) => [
+    `${item.classLevel}|${item.subjectId}`,
+    { value: `${item.classLevel}|${item.subjectId}`, label: `${item.classLevel} — ${item.subject.name}` },
+  ])).values());
 
   const homeworks = await prisma.homework.findMany({
     where: { teacherId: teacher.id },
-    orderBy: { createdAt: "desc" }
+    orderBy: { createdAt: "desc" },
   });
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
-      <div className="mb-6 flex gap-4">
-        <a href="/teacher" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-300">Attendance</a>
-        <a href="/teacher/marks" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-300">Enter Grades</a>
-        <a href="/teacher/homework" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white">Homework</a>
-      </div>
+    <div className="space-y-6">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="mb-5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Teaching tools</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Homework</h1>
+          <p className="mt-1 text-sm text-slate-500">Create clear assignments for the classes and subjects you teach.</p>
+        </div>
+        <HomeworkForm action={createHomeworkAction} assignments={assignments} />
+      </section>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <div>
-          <HomeworkForm action={createHomeworkAction} />
+      <section className="space-y-3">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Recent assignments</h2>
+            <p className="mt-1 text-sm text-slate-500">Homework you have shared with learners.</p>
+          </div>
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{homeworks.length} total</span>
         </div>
-        <div className="space-y-4">
-          <h2 className="font-bold text-primary">Recent Assignments</h2>
-          {homeworks.map(hw => (
-            <div key={hw.id} className="bg-white p-4 rounded border">
-              <div className="flex justify-between items-start mb-2">
-                <h3 className="font-semibold text-primary">{hw.title}</h3>
-                <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">{hw.subject}</span>
-              </div>
-              <p className="text-sm text-gray-700 mb-2">{hw.description}</p>
-              <p className="text-xs text-red-600 font-medium">Due: {hw.dueDate.toLocaleDateString()}</p>
-            </div>
-          ))}
-          {homeworks.length === 0 && <p className="text-sm text-gray-500">No homework posted yet.</p>}
-        </div>
-      </div>
+        {homeworks.length ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            {homeworks.map((homework) => (
+              <article key={homework.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h3 className="font-semibold text-slate-900">{homework.title}</h3>
+                  <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">{homework.subject} · {homework.classLevel}</span>
+                </div>
+                <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">{homework.description}</p>
+                <p className="mt-4 text-xs font-semibold text-rose-700">Due {homework.dueDate.toLocaleDateString()}</p>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-7 text-center">
+            <p className="font-semibold text-slate-800">No homework posted yet</p>
+            <p className="mt-1 text-sm text-slate-500">Your new assignments will appear here after you publish them.</p>
+          </div>
+        )}
+      </section>
+      <p className="text-xs text-slate-400">Use the portal navigation above to move between your teaching tools. <Link href="/teacher" className="font-medium text-indigo-700 hover:underline">Back to dashboard</Link></p>
     </div>
   );
 }

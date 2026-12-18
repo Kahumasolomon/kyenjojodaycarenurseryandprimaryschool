@@ -1,18 +1,18 @@
-import { requireAdmin } from "@/lib/session";
+import { requireFinanceAccess } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import FinanceClient from "./FinanceClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminFinancePage() {
-  await requireAdmin();
+  const financeUser = await requireFinanceAccess();
 
   const learners = await prisma.learnerProfile.findMany({ orderBy: { firstName: "asc" } });
   const years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
   const feeStructures = await prisma.feeStructure.findMany();
 
   const allInvoicesRaw = await prisma.feeInvoice.findMany({ 
-    include: { payments: true, learner: true },
+    include: { payments: true, learner: true, academicYear: true },
     orderBy: { createdAt: "desc" }
   });
   
@@ -22,7 +22,7 @@ export default async function AdminFinancePage() {
   });
 
   const allPayments = await prisma.feePayment.findMany({
-    include: { invoice: { include: { learner: true } } },
+    include: { invoice: { include: { learner: true, academicYear: true } } },
     orderBy: { createdAt: "desc" }
   });
 
@@ -54,6 +54,7 @@ export default async function AdminFinancePage() {
 
   return (
     <FinanceClient 
+      isAdmin={financeUser.role === "ADMIN"}
       learners={learners}
       years={years}
       feeStructures={feeStructures}

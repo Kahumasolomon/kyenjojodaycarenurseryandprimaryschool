@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import CommunityForm from "@/components/admin/CommunityForm";
 import { createProfileAction, deleteProfileAction } from "./actions";
+import ConfirmSubmitButton from "@/components/admin/ConfirmSubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -39,10 +40,7 @@ export default async function AdminCommunityPage() {
                     <p className="text-xs text-gray-500">{p.title}</p>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <form action={deleteProfileAction} className="inline">
-                      <input type="hidden" name="id" value={p.id} />
-                      <button type="submit" className="text-xs text-red-600 underline">Delete</button>
-                    </form>
+                    <ConfirmSubmitButton action={deleteProfileAction} fields={{ id: p.id }} title={`Delete ${p.name}'s profile?`} message="This profile will be permanently removed from the PTA and prefects section." confirmLabel="Delete profile" />
                   </td>
                 </tr>
               ))}

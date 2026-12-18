@@ -153,6 +153,9 @@ export default function TeacherAssignmentForms({
   const [classBusy, setClassBusy] = useState(false);
   const [subjectBusy, setSubjectBusy] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [selectedClass, setSelectedClass] = useState("");
+  const [selectedSubject, setSelectedSubject] = useState("");
+  const availableSubjects = subjects.filter(subject => (subjectsByClass[selectedClass] || []).includes(subject.id));
 
   async function runClassAction(
     formData: FormData,
@@ -426,18 +429,40 @@ export default function TeacherAssignmentForms({
         >
           <input type="hidden" name="teacherId" value={teacherId} />
           <label className="min-w-0 text-sm font-medium text-gray-700">
-            Subject
-            <select className={fieldClass} name="subjectId" defaultValue="" required>
-              <option value="" disabled>Select subject</option>
-              {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
+            Class
+            <select
+              className={fieldClass}
+              name="classLevel"
+              value={selectedClass}
+              onChange={(event) => {
+                setSelectedClass(event.target.value);
+                setSelectedSubject("");
+                setSubjectFeedback(null);
+              }}
+              required
+            >
+              <option value="" disabled>Select class first</option>
+              {classOptions.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
           <label className="min-w-0 text-sm font-medium text-gray-700">
-            Class
-            <select className={fieldClass} name="classLevel" defaultValue="" required>
-              <option value="" disabled>Select class</option>
-              {classOptions.map((item) => <option key={item} value={item}>{item}</option>)}
+            Subject
+            <select
+              className={fieldClass}
+              name="subjectId"
+              value={selectedSubject}
+              onChange={(event) => setSelectedSubject(event.target.value)}
+              disabled={!selectedClass || availableSubjects.length === 0}
+              required
+            >
+              <option value="" disabled>
+                {!selectedClass ? "Select a class first" : availableSubjects.length ? "Select subject for " + selectedClass : "No subjects allocated to " + selectedClass}
+              </option>
+              {availableSubjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
             </select>
+            <span className="mt-1 block text-xs font-normal text-gray-500">
+              {!selectedClass ? "Choose a class to see its allocated subjects." : availableSubjects.length ? availableSubjects.length + " subject(s) allocated to " + selectedClass + "." : "Ask Admin to allocate subjects to this class in Class Subjects."}
+            </span>
           </label>
           <label className="min-w-0 text-sm font-medium text-gray-700">
             Stream (optional)

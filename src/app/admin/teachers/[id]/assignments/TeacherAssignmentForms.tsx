@@ -92,9 +92,11 @@ function ConfirmationDialog({
 }) {
   if (!confirmation) return null;
 
+  const destructive = confirmation.kind === "remove-class" || confirmation.kind === "remove-subject";
+
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onCancel();
       }}
@@ -104,27 +106,35 @@ function ConfirmationDialog({
         aria-modal="true"
         aria-labelledby="assignment-confirm-title"
         aria-describedby="assignment-confirm-description"
-        className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6"
+        className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
       >
-        <div className="flex items-start gap-3">
-          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-lg text-amber-800">
-            !
-          </span>
-          <div className="min-w-0 flex-1">
-            <h3 id="assignment-confirm-title" className="text-base font-semibold text-gray-900">
-              {confirmation.title}
-            </h3>
-            <p id="assignment-confirm-description" className="mt-2 break-words text-sm leading-6 text-gray-600">
-              {confirmation.description}
-            </p>
+        <div className="p-5 sm:p-6">
+          <div className="flex items-start gap-3">
+            <span
+              aria-hidden="true"
+              className={destructive
+                ? "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-lg font-bold text-red-700"
+                : "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50 text-lg font-bold text-blue-700"}
+            >
+              {destructive ? "!" : "?"}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Please confirm</p>
+              <h3 id="assignment-confirm-title" className="mt-1 text-lg font-bold leading-6 text-slate-900">
+                {confirmation.title}
+              </h3>
+              <p id="assignment-confirm-description" className="mt-2 break-words text-sm leading-6 text-slate-600">
+                {confirmation.description}
+              </p>
+            </div>
           </div>
         </div>
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50 p-4 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
             Cancel
           </button>
@@ -132,9 +142,11 @@ function ConfirmationDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            className={destructive
+              ? "min-h-11 w-full rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              : "min-h-11 w-full rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"}
           >
-            {busy ? "Saving..." : confirmation.confirmLabel}
+            {busy ? "Please wait..." : confirmation.confirmLabel}
           </button>
         </div>
       </section>

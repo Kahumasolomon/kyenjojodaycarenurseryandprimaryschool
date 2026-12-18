@@ -39,7 +39,18 @@ export async function updateSubjectAction(formData: FormData): Promise<ExamState
   const code = value(formData, "code");
   if (!id || !name) return { error: "Subject name is required.", success: false };
   try {
-    await prisma.subject.update({ where: { id }, data: { name, code: code || null } });
+    await prisma.$transaction(async (tx) => {
+      const existing = await tx.subject.findUnique({ where: { id }, select: { name: true } });
+      if (!existing) throw new Error("Subject not found");
+      await tx.subject.update({ where: { id }, data: { name, code: code || null } });
+      if (existing.name !== name) {
+        await Promise.all([
+          tx.timetable.updateMany({ where: { subject: existing.name }, data: { subject: name } }),
+          tx.homework.updateMany({ where: { subject: existing.name }, data: { subject: name } }),
+          tx.learningMaterial.updateMany({ where: { subject: existing.name }, data: { subject: name } }),
+        ]);
+      }
+    });
   } catch {
     return { error: "Could not update subject. Check that its name and code are not already in use.", success: false };
   }

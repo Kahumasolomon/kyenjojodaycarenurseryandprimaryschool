@@ -7,6 +7,13 @@ import NotificationBell from "@/components/NotificationBell";
 
 export const dynamic = "force-dynamic";
 
+function displayLessonTime(value: string) {
+  const match = /^(\\d{2}):(\\d{2})$/.exec(value);
+  if (!match) return "Time needs updating";
+  const hour = Number(match[1]);
+  return String(hour % 12 || 12) + ":" + match[2] + " " + (hour >= 12 ? "PM" : "AM");
+}
+
 export default async function ParentDashboard() {
   const user = await getCurrentUser();
   if (!user || user.role !== "PARENT") redirect("/login");
@@ -149,8 +156,11 @@ export default async function ParentDashboard() {
                   {timetable.filter((item) => item.classLevel === learner.classLevel).length ? (
                     <div className="space-y-2">{timetable.filter((item) => item.classLevel === learner.classLevel).map((item) => (
                       <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
-                        <span className="font-semibold text-slate-800">{item.dayOfWeek} · {item.subject}</span>
-                        <span className="text-slate-500">{item.startTime}–{item.endTime}</span>
+                        <div className="min-w-0">
+                          <span className="block font-semibold text-slate-800">{item.dayOfWeek} · {item.subject}</span>
+                          <span className="mt-0.5 block text-[11px] text-slate-500">Teacher: {item.teacher || "To be assigned"}</span>
+                        </div>
+                        <span className="shrink-0 text-right text-slate-500">{displayLessonTime(item.startTime)}–{displayLessonTime(item.endTime)}</span>
                       </div>
                     ))}</div>
                   ) : <p className="text-xs text-slate-500">The class timetable has not been published yet.</p>}

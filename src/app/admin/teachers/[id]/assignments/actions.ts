@@ -120,6 +120,17 @@ export async function addTeacherSubjectAssignment(formData: FormData): Promise<A
     });
     if (!profile?.userId) return { ok: false, message: "Teacher account not found. Refresh the page and try again." };
 
+    const allocatedSubject = await prisma.classSubject.findUnique({
+      where: { classLevel_subjectId: { classLevel, subjectId } },
+      select: { id: true },
+    });
+    if (!allocatedSubject) {
+      return {
+        ok: false,
+        message: `This subject is not allocated to ${classLevel}. Choose a subject allocated to that class in Class Subjects first.`,
+      };
+    }
+
     await prisma.teacherSubjectAssignment.upsert({
       where: {
         teacherId_subjectId_classLevel_stream: {

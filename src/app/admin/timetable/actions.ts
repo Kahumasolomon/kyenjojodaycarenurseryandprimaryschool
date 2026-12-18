@@ -35,6 +35,21 @@ async function validateAllocatedSubject(classLevel: string, subjectName: string)
   return Boolean(allocation);
 }
 
+async function validateAssignedTeacher(classLevel: string, subjectName: string, teacherName: string) {
+  if (!teacherName) return true;
+  const [classTeacher, subjectTeacher] = await Promise.all([
+    prisma.classTeacherAssignment.findFirst({
+      where: { classLevel, teacher: { user: { name: teacherName, status: "ACTIVE" } } },
+      select: { id: true },
+    }),
+    prisma.teacherSubjectAssignment.findFirst({
+      where: { classLevel, subject: { name: subjectName }, teacher: { user: { name: teacherName, status: "ACTIVE" } } },
+      select: { id: true },
+    }),
+  ]);
+  return Boolean(classTeacher || subjectTeacher);
+}
+
 function refreshTimetable() {
   revalidatePath("/admin/timetable");
   revalidatePath("/teacher");
@@ -51,6 +66,7 @@ export async function createSlotAction(_prev: TimetableState, formData: FormData
   try {
     if (!(await validateAllocatedSubject(slot.classLevel, slot.subject))) return { error: "Choose a subject allocated to this class in Admin → Class Subjects.", success: false };
     if (!(await validateAllocatedSubject(slot.classLevel, slot.subject))) return { error: "Choose a subject allocated to this class in Admin → Class Subjects.", success: false };
+    if (!(await validateAssignedTeacher(slot.classLevel, slot.subject, slot.teacher))) return { error: "Choose only the class teacher or a teacher assigned to this class and subject.", success: false };
     const clash = await prisma.timetable.findFirst({
       where: { classLevel: slot.classLevel, dayOfWeek: slot.dayOfWeek,
         startTime: { lt: slot.endTime }, endTime: { gt: slot.startTime } },

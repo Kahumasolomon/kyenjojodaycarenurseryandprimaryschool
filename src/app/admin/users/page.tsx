@@ -30,7 +30,7 @@ export default async function UsersAdminPage() {
       },
       guardianProfile: {
         include: {
-          learners: { include: { learner: { select: { id: true, firstName: true, lastName: true, admissionNo: true, classLevel: true } } },
+          learners: { include: { learner: { select: { id: true, firstName: true, lastName: true, admissionNo: true, classLevel: true } } } },
         },
       },
       learnerProfile: { select: { admissionNo: true, firstName: true, lastName: true, classLevel: true, status: true } },

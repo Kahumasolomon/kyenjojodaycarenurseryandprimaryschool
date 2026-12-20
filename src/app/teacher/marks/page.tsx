@@ -88,7 +88,15 @@ export default async function TeacherMarksPage({
     ? searchParams.subjectId!
     : subjects[0]?.subjectId || "";
   const selectedAssignment = subjects.find((item) => item.subjectId === selectedSubjectId);
-  const exams = await prisma.exam.findMany({ orderBy: [{ year: "desc" }, { createdAt: "desc" }] });
+  const exams = selectedClass && selectedSubjectId
+    ? await prisma.exam.findMany({
+        where: { OR: [
+          { classLevel: selectedClass.classLevel, subjectId: selectedSubjectId, stream: selectedClass.stream },
+          { classLevel: null, subjectId: null },
+        ] },
+        orderBy: [{ year: "desc" }, { createdAt: "desc" }],
+      })
+    : [];
   const selectedExamId = exams.some((exam) => exam.id === searchParams.examId) ? searchParams.examId! : "";
 
   if (uniqueAssignments.length === 0) {
@@ -132,7 +140,7 @@ export default async function TeacherMarksPage({
       <header className="space-y-1">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-indigo-600">Teacher workspace</p>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Learner grades</h1>
-        <p className="text-sm text-slate-500">Choose your class, assigned subject and exam. Saved scores stay visible so you can review and update them.</p>
+        <p className="text-sm text-slate-500">Choose your class, assigned subject and class-specific exam. Subject teachers submit marks for class-teacher approval.</p>
       </header>
 
       <form method="GET" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
@@ -201,7 +209,7 @@ export default async function TeacherMarksPage({
                       </div>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
-                      <p className="text-xs text-slate-500">{mark ? <><span className="font-semibold text-emerald-700">Saved: {mark.score}/100</span> · You can edit the score above and save changes.</> : "No score saved yet."}</p>
+                      <p className="text-xs text-slate-500">{mark ? <><span className="font-semibold text-emerald-700">{mark.approvalStatus === "APPROVED" ? "Approved" : mark.approvalStatus === "PENDING" ? "Pending approval" : "Declined"}: {mark.score}/100</span> · Changes to approved marks require class-teacher approval.</> : "No score saved yet."}</p>
                       {mark && <MarkDeleteButton markId={mark.id} learnerName={learnerName} />}
                     </div>
                   </article>

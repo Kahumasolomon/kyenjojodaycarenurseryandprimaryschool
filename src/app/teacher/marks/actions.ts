@@ -134,7 +134,7 @@ async function canReviewClassMarks(userId: string, classLevel: string, stream: s
   return teacher.isHeadTeacher || isClassTeacherFor(teacher, classLevel, stream);
 }
 
-export async function reviewMarkAction(markId: string, decision: "APPROVED" | "DECLINED", note = "") {
+export async function reviewMarkAction(markId: string, decision: "APPROVED" | "DECLINED", note: string | FormData = "") {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") return { success: false, error: "Please sign in again." };
   const mark = await prisma.mark.findUnique({
@@ -154,7 +154,7 @@ export async function reviewMarkAction(markId: string, decision: "APPROVED" | "D
       approvalStatus: decision,
       reviewedAt: new Date(),
       reviewedByUserId: user.id,
-      reviewNote: note.trim() || null,
+      reviewNote: (typeof note === "string" ? note : String(note.get("note") || "")).trim() || null,
     },
   });
   refreshMarks();
@@ -183,7 +183,7 @@ export async function reviewMarkChangeAction(requestId: string, decision: "APPRO
           approvalStatus: "APPROVED",
           reviewedAt: new Date(),
           reviewedByUserId: user.id,
-          reviewNote: note.trim() || "Subject-teacher mark change approved.",
+          reviewNote: (typeof note === "string" ? note : String(note.get("note") || "")).trim() || "Subject-teacher mark change approved.",
         },
       });
     }
@@ -193,7 +193,7 @@ export async function reviewMarkChangeAction(requestId: string, decision: "APPRO
         status: decision,
         reviewedAt: new Date(),
         reviewedByUserId: user.id,
-        reviewNote: note.trim() || null,
+        reviewNote: (typeof note === "string" ? note : String(note.get("note") || "")).trim() || null,
       },
     });
   });

@@ -6,10 +6,23 @@ import { hashPassword } from "@/lib/auth";
 import { logAction } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { put } from "@vercel/blob";
-import crypto from "crypto";
 
 export type LearnerState = { error: string | null; success: boolean };
+
+function validateLearnerPhotoUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol !== "https:" ||
+      !url.hostname.endsWith(".public.blob.vercel-storage.com") ||
+      !url.pathname.startsWith("/learners/") ||
+      url.pathname.includes("..")
+    ) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
 
 export async function createLearnerAction(_prev: LearnerState, formData: FormData): Promise<LearnerState> {
   const admin = await requireAdmin();
@@ -39,18 +52,10 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
     return { error: "First Name, Last Name, and Class are required.", success: false };
   }
 
-  let photoUrl = null;
-  const file = formData.get("photo") as File | null;
-  if (file && file.size > 0) {
-    if (file.size > 5 * 1024 * 1024) return { error: "Photo must be under 5MB.", success: false };
-    try {
-      const ext = file.name.split('.').pop() || "jpg";
-      const filename = `learners/${crypto.randomBytes(8).toString("hex")}.${ext}`;
-      const blob = await put(filename, file, { access: 'public' });
-      photoUrl = blob.url;
-    } catch (err) {
-      return { error: "Failed to upload photo.", success: false };
-    }
+  const photoUrlInput = String(formData.get("photoUrl") || "").trim();
+  const photoUrl = photoUrlInput ? validateLearnerPhotoUrl(photoUrlInput) : null;
+  if (photoUrlInput && !photoUrl) {
+    return { error: "The uploaded photo link is invalid. Please upload the photo again.", success: false };
   }
 
   const dobRaw = String(formData.get("dateOfBirth") || "");
@@ -134,18 +139,10 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
   const firstName = String(formData.get("firstName") || "").trim();
   const lastName = String(formData.get("lastName") || "").trim();
   
-  let photoUrl = formData.get("existingPhoto") as string || null;
-  const file = formData.get("photo") as File | null;
-  if (file && file.size > 0) {
-    if (file.size > 5 * 1024 * 1024) return { error: "Photo must be under 5MB.", success: false };
-    try {
-      const ext = file.name.split('.').pop() || "jpg";
-      const filename = `learners/${crypto.randomBytes(8).toString("hex")}.${ext}`;
-      const blob = await put(filename, file, { access: 'public' });
-      photoUrl = blob.url;
-    } catch (err) {
-      return { error: "Failed to upload photo.", success: false };
-    }
+  const photoUrlInput = String(formData.get("photoUrl") || formData.get("existingPhoto") || "").trim();
+  const photoUrl = photoUrlInput ? validateLearnerPhotoUrl(photoUrlInput) : null;
+  if (photoUrlInput && !photoUrl) {
+    return { error: "The uploaded photo link is invalid. Please upload the photo again.", success: false };
   }
 
   const dobRaw = String(formData.get("dateOfBirth") || "");

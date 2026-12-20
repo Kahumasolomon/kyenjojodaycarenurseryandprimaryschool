@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import ExamsSubjectsManager from "@/components/admin/ExamsSubjectsManager";
 
@@ -12,5 +13,5 @@ export default async function ExamsAdminPage() {
     prisma.classSubject.findMany({ include: { subject: { select: { name: true } } }, orderBy: [{ classLevel: "asc" }, { subject: { name: "asc" } }] }),
   ]);
 
-  return <main className="px-3 py-4 sm:px-6 sm:py-6"><ExamsSubjectsManager subjects={subjects} exams={exams} classSubjects={classSubjects} /></main>;
+  return <main className="px-3 py-4 sm:px-6 sm:py-6"><div className="mx-auto mb-4 flex max-w-6xl justify-end"><Link href="/admin/exams/marks" className="rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white">Manage learner marks</Link></div><ExamsSubjectsManager subjects={subjects} exams={exams} classSubjects={classSubjects} /></main>;
 }

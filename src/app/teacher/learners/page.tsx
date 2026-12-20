@@ -161,7 +161,7 @@ export default async function TeacherLearnersPage({
                         </span>
                         <h2 className="mt-3 text-lg font-bold text-slate-900">{card.classLevel}</h2>
                         <p className="mt-0.5 text-sm font-medium text-slate-600">
-                          {card.kind === "subject" ? card.subjectName : "Full class register"}
+                          {card.kind === "subject" ? `${card.subjectName} · Assigned subject only` : "Full class register · Class teacher"}
                         </p>
                         {card.stream && <p className="mt-1 text-xs text-slate-500">Stream: {card.stream}</p>}
                       </div>

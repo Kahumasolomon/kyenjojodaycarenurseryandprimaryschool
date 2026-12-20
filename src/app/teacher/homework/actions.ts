@@ -33,9 +33,8 @@ export async function createHomeworkAction(_prev: HomeworkState, formData: FormD
   if (!classSubject) return { error: "That subject is not allocated to the selected class.", success: false };
 
   const subjectAssigned = teacher.subjectAssignments.some((item) => item.classLevel === classLevel && item.subjectId === subjectId);
-  const isClassTeacher = teacher.classTeacherAssignment?.classLevel === classLevel;
-  if (!teacher.isHeadTeacher && !subjectAssigned && !isClassTeacher) {
-    return { error: "You are not assigned to this class or subject.", success: false };
+  if (!teacher.isHeadTeacher && !subjectAssigned) {
+    return { error: "You must be assigned to teach this exact subject in this class before posting homework.", success: false };
   }
 
   const dueDate = new Date(dueDateRaw);

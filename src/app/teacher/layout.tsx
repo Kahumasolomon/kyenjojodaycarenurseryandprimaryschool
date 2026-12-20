@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/session";
 import Link from "next/link";
 import TeacherNavigation from "./TeacherNavigation";
 import NotificationBell from "@/components/NotificationBell";
+import TeacherBackButton from "@/components/teacher/TeacherBackButton";
 
 export default async function TeacherLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -30,6 +31,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
           )}
         </div>
       </header>
+      <TeacherBackButton />
       <main className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-5 sm:py-7 lg:ml-64 lg:w-[calc(100%-16rem)] lg:max-w-none lg:px-8">
         {children}
       </main>

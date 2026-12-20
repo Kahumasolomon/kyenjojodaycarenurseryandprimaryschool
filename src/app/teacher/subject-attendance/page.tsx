@@ -34,6 +34,15 @@ export default async function SubjectAttendancePage({ searchParams }: { searchPa
       })
     : [];
 
+  const requested = assignments.find((item) =>
+    item.classLevel === searchParams.classLevel &&
+    item.subjectId === searchParams.subjectId &&
+    (item.stream || "") === (searchParams.stream || "")
+  );
+  const initialSelectedKey = requested
+    ? `${requested.subjectId}|${requested.classLevel}|${requested.stream}`
+    : undefined;
+
   return (
     <main className="mx-auto max-w-4xl space-y-5 px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">

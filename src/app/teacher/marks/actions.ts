@@ -40,6 +40,10 @@ function isClassTeacherFor(
     (!teacher.classTeacherAssignment.stream || teacher.classTeacherAssignment.stream === stream);
 }
 
+async function writeMarkAudit(userId: string, action: string, details: Record<string, unknown>) {
+  await prisma.auditLog.create({ data: { userId, action, details: JSON.stringify(details) } });
+}
+
 function refreshMarks() {
   revalidatePath("/teacher/marks");
   revalidatePath("/teacher/report-cards");
@@ -102,6 +106,7 @@ export async function saveMarksAction(formData: FormData) {
           reviewNote: "Entered directly by class teacher or Head Teacher.",
         },
       });
+      await writeMarkAudit(user.id, "MARK_DIRECT_EDIT", { learnerId, examId, subjectId, score, role: teacher.isHeadTeacher ? "HEAD_TEACHER" : "CLASS_TEACHER" });
       continue;
     }
 
@@ -109,6 +114,7 @@ export async function saveMarksAction(formData: FormData) {
       await prisma.mark.create({
         data: { examId, subjectId, learnerId, score, teacherId: teacher.id, approvalStatus: "PENDING" },
       });
+      await writeMarkAudit(user.id, "MARK_SUBMITTED_FOR_APPROVAL", { learnerId, examId, subjectId, score });
     } else if (existing.approvalStatus === "DECLINED") {
       await prisma.mark.update({
         where: { id: existing.id },
@@ -125,6 +131,7 @@ export async function saveMarksAction(formData: FormData) {
         await prisma.markChangeRequest.create({
           data: { markId: existing.id, proposedScore: score, requestedByTeacherId: teacher.id },
         });
+        await writeMarkAudit(user.id, "MARK_CHANGE_REQUESTED", { markId: existing.id, learnerId, examId, subjectId, oldScore: existing.score, proposedScore: score });
       }
     }
   }
@@ -162,6 +169,7 @@ export async function reviewMarkAction(markId: string, decision: "APPROVED" | "D
       reviewNote: (typeof note === "string" ? note : String(note.get("note") || "")).trim() || null,
     },
   });
+  await writeMarkAudit(user.id, decision === "APPROVED" ? "MARK_APPROVED" : "MARK_DECLINED", { markId: mark.id, score: mark.score, decision });
   refreshMarks();
   return { success: true };
 }
@@ -202,6 +210,7 @@ export async function reviewMarkChangeAction(requestId: string, decision: "APPRO
       },
     });
   });
+  await writeMarkAudit(user.id, decision === "APPROVED" ? "MARK_CHANGE_APPROVED" : "MARK_CHANGE_DECLINED", { markId: request.markId, requestId: request.id, oldScore: request.mark.score, proposedScore: request.proposedScore, decision });
   refreshMarks();
   return { success: true };
 }
@@ -223,6 +232,7 @@ export async function deleteMarkAction(markId: string) {
   }
 
   await prisma.mark.delete({ where: { id: mark.id } });
+  await writeMarkAudit(user.id, "MARK_DELETED", { markId: mark.id, learnerId: mark.learnerId, examId: mark.examId, subjectId: mark.subjectId, score: mark.score });
   refreshMarks();
   return { success: true };
 }

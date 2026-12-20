@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormState } from "react-dom";
+import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
 import type { LearnerState } from "@/app/admin/learners/actions";
@@ -21,6 +22,40 @@ export default function LearnerForm({
   const [classLevel, setClassLevel] = useState(initialData?.classLevel || "");
   const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
+  const [photoUrl, setPhotoUrl] = useState<string>(initialData?.photoUrl || "");
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
+
+  async function handlePhotoChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      setPhotoUploadError("Choose a JPG, PNG or WEBP image.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoUploadError("The photo must be 5 MB or smaller.");
+      event.target.value = "";
+      return;
+    }
+    setPhotoUploading(true);
+    setPhotoUploadError(null);
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100) || "learner-photo";
+      const blob = await upload("learners/" + Date.now() + "-" + safeName, file, {
+        access: "public",
+        handleUploadUrl: "/api/learners/photo/upload",
+      });
+      setPhotoUrl(blob.url);
+    } catch (error) {
+      console.error("Learner photo upload failed", error);
+      setPhotoUploadError(error instanceof Error ? error.message : "Photo upload failed. Please try again.");
+    } finally {
+      setPhotoUploading(false);
+    }
+  }
 
   useEffect(() => {
     if (state?.success) {
@@ -43,6 +78,7 @@ export default function LearnerForm({
   };
 
   const handleSubmitClick = () => {
+    if (photoUploading) return;
     if (isEdit) {
       setShowConfirm(true);
     } else {
@@ -51,6 +87,10 @@ export default function LearnerForm({
   };
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    if (photoUploading) {
+      e.preventDefault();
+      return;
+    }
     if (step < 4) {
       e.preventDefault();
     }
@@ -69,6 +109,7 @@ export default function LearnerForm({
       >
         {initialData?.id && <input type="hidden" name="id" value={initialData.id} />}
         {initialData?.photoUrl && <input type="hidden" name="existingPhoto" value={initialData.photoUrl} />}
+        <input type="hidden" name="photoUrl" value={photoUrl} />
 
         <div className="bg-gray-50 px-4 py-3 border-b border-gray-200 flex justify-between items-center text-xs font-semibold text-gray-500">
           <span className={step >= 1 ? "text-primary" : ""}>1. Bio</span>
@@ -85,8 +126,21 @@ export default function LearnerForm({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium mb-1">Learner Photo (Optional)</label>
-                <input name="photo" type="file" accept="image/*" className="w-full text-sm border p-2 rounded" />
-                {initialData?.photoUrl && <p className="text-xs text-green-600 font-semibold mt-1">Current photo exists.</p>}
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                  onChange={handlePhotoChange}
+                  disabled={photoUploading}
+                  className="w-full min-h-11 text-sm border p-2 rounded disabled:opacity-60"
+                />
+                {photoUploading && <p role="status" className="mt-2 text-xs font-semibold text-blue-700">Uploading photo securely…</p>}
+                {photoUploadError && <p role="alert" className="mt-2 text-xs font-semibold text-red-700">{photoUploadError}</p>}
+                {photoUrl && (
+                  <div className="mt-3 flex items-center gap-3">
+                    <img src={photoUrl} alt="Learner photo preview" className="h-16 w-16 rounded-lg border border-gray-200 object-cover" />
+                    <p className="text-xs font-medium text-green-700">{initialData?.photoUrl === photoUrl ? "Current photo" : "Photo uploaded successfully"}</p>
+                  </div>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Admission Number *</label>
@@ -276,8 +330,8 @@ export default function LearnerForm({
                 Next Step &rarr;
               </button>
             ) : (
-              <button type="button" onClick={handleSubmitClick} className="rounded bg-accent px-6 py-2 text-sm font-semibold text-white hover:bg-accent-dark shadow-md">
-                {isEdit ? "Save Changes" : "Save Learner"}
+              <button type="button" onClick={handleSubmitClick} disabled={photoUploading} className="rounded bg-accent px-6 py-2 text-sm font-semibold text-white hover:bg-accent-dark shadow-md disabled:cursor-not-allowed disabled:opacity-60">
+                {photoUploading ? "Uploading photo…" : isEdit ? "Save Changes" : "Save Learner"}
               </button>
             )}
           </div>

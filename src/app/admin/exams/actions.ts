@@ -99,12 +99,17 @@ export async function createExamAction(_prev: ExamState, formData: FormData): Pr
   await requireAdmin();
   const name = value(formData, "name");
   const term = value(formData, "term");
+  const classLevel = value(formData, "classLevel");
+  const subjectId = value(formData, "subjectId");
+  const stream = value(formData, "stream");
   const year = Number.parseInt(value(formData, "year"), 10);
-  if (!name || !term || !Number.isInteger(year) || year < 2000 || year > 2200) {
-    return { error: "Enter an exam name, term and valid year.", success: false };
+  if (!name || !term || !classLevel || !subjectId || !Number.isInteger(year) || year < 2000 || year > 2200) {
+    return { error: "Choose a class and subject, then enter an exam name, term and valid year.", success: false };
   }
+  const allocation = await prisma.classSubject.findFirst({ where: { classLevel, subjectId } });
+  if (!allocation) return { error: "That subject is not allocated to the selected class.", success: false };
   try {
-    await prisma.exam.create({ data: { name, term, year } });
+    await prisma.exam.create({ data: { name, term, year, classLevel, subjectId, stream } });
   } catch {
     return { error: "Could not create this exam.", success: false };
   }
@@ -117,12 +122,17 @@ export async function updateExamAction(formData: FormData): Promise<ExamState> {
   const id = value(formData, "id");
   const name = value(formData, "name");
   const term = value(formData, "term");
+  const classLevel = value(formData, "classLevel");
+  const subjectId = value(formData, "subjectId");
+  const stream = value(formData, "stream");
   const year = Number.parseInt(value(formData, "year"), 10);
-  if (!id || !name || !term || !Number.isInteger(year) || year < 2000 || year > 2200) {
-    return { error: "Enter an exam name, term and valid year.", success: false };
+  if (!id || !name || !term || !classLevel || !subjectId || !Number.isInteger(year) || year < 2000 || year > 2200) {
+    return { error: "Choose a class and subject, then enter an exam name, term and valid year.", success: false };
   }
+  const allocation = await prisma.classSubject.findFirst({ where: { classLevel, subjectId } });
+  if (!allocation) return { error: "That subject is not allocated to the selected class.", success: false };
   try {
-    await prisma.exam.update({ where: { id }, data: { name, term, year } });
+    await prisma.exam.update({ where: { id }, data: { name, term, year, classLevel, subjectId, stream } });
   } catch {
     return { error: "Could not update this exam.", success: false };
   }

@@ -10,6 +10,7 @@ type AssignmentOption = { value: string; label: string };
 export default function HomeworkForm({ action, assignments, initialAssignmentKey }: {
   action: (prev: HomeworkState, fd: FormData) => Promise<HomeworkState>;
   assignments: AssignmentOption[];
+  initialAssignmentKey?: string;
 }) {
   const [state, formAction] = useFormState(action, { error: null, success: false });
   const router = useRouter();

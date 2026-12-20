@@ -16,20 +16,20 @@ export async function saveMarksAction(formData: FormData) {
 
   const examId = String(formData.get("examId") || "");
   const subjectId = String(formData.get("subjectId") || "");
-  const classLevel = String(formData.get("classLevel") || "");
+  const classLevel = String(formData.get("classLevel") || "");\n  const stream = String(formData.get("stream") || "");
   if (!examId || !subjectId || !classLevel) return;
 
   const classSubject = await prisma.classSubject.findFirst({ where: { classLevel, subjectId } });
   if (!classSubject) return;
 
   const assignment = teacher.subjectAssignments.find((item) =>
-    item.subjectId === subjectId && item.classLevel === classLevel
+    item.subjectId === subjectId && item.classLevel === classLevel && (item.stream || "") === stream
   );
   if (!teacher.isHeadTeacher && !assignment) return;
 
   const learnerIds = Array.from(new Set(formData.getAll("learnerIds").map(String)));
   const learners = await prisma.learnerProfile.findMany({
-    where: { id: { in: learnerIds }, classLevel, status: "ACTIVE", ...(assignment?.stream ? { stream: assignment.stream } : {}) },
+    where: { id: { in: learnerIds }, classLevel, status: "ACTIVE", ...(stream ? { stream } : {}) },
     select: { id: true },
   });
   if (learners.length !== learnerIds.length) return;

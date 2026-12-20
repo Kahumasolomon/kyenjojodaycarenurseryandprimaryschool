@@ -8,11 +8,12 @@ import {
 } from "@/app/admin/exams/actions";
 
 type Subject = { id: string; name: string; code: string | null };
-type Exam = { id: string; name: string; term: string; year: number; createdAt: Date };
+type Exam = { id: string; name: string; term: string; year: number; classLevel: string | null; subjectId: string | null; stream: string; createdAt: Date };
+type ClassSubjectOption = { classLevel: string; subjectId: string; subject: { name: string } };
 
 const empty: ExamState = { error: null, success: false };
 
-export default function ExamsSubjectsManager({ subjects, exams }: { subjects: Subject[]; exams: Exam[] }) {
+export default function ExamsSubjectsManager({ subjects, exams, classSubjects }: { subjects: Subject[]; exams: Exam[]; classSubjects: ClassSubjectOption[] }) {
   const [tab, setTab] = useState<"subjects" | "exams">("subjects");
   const [query, setQuery] = useState("");
   const [editingSubject, setEditingSubject] = useState<string | null>(null);
@@ -127,7 +128,7 @@ export default function ExamsSubjectsManager({ subjects, exams }: { subjects: Su
           <section className="h-fit rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <h2 className="text-lg font-bold text-slate-900">Create an exam</h2><p className="mt-1 text-sm text-slate-500">Set up an assessment for a term and year.</p>
             <form onSubmit={createExam} className="mt-4 space-y-3">
-              <label className="block text-sm font-medium text-slate-700">Exam name<input name="name" required placeholder="e.g. End of Term Examination" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/></label>
+              <label className="block text-sm font-medium text-slate-700">Class<select name="classLevel" required defaultValue="" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base"><option value="" disabled>Select class</option>{Array.from(new Set(classSubjects.map(x=>x.classLevel))).map(c=><option key={c} value={c}>{c}</option>)}</select></label>\n              <label className="block text-sm font-medium text-slate-700">Subject<select name="subjectId" required defaultValue="" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base"><option value="" disabled>Select subject</option>{classSubjects.map(x=><option key={x.classLevel+":"+x.subjectId} value={x.subjectId}>{x.classLevel} · {x.subject.name}</option>)}</select></label>\n              <label className="block text-sm font-medium text-slate-700">Stream <span className="font-normal text-slate-400">(optional)</span><input name="stream" placeholder="e.g. East" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base"/></label>\n              <label className="block text-sm font-medium text-slate-700">Exam name<input name="name" required placeholder="e.g. End of Term Examination" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/></label>
               <label className="block text-sm font-medium text-slate-700">Term<input name="term" required placeholder="e.g. Term 1" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/></label>
               <label className="block text-sm font-medium text-slate-700">Year<input name="year" type="number" min="2000" max="2200" defaultValue={new Date().getFullYear()} required className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/></label>
               <button disabled={pending} className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">{pending ? "Saving..." : "Create exam"}</button>
@@ -140,11 +141,11 @@ export default function ExamsSubjectsManager({ subjects, exams }: { subjects: Su
                 {editingExam === ex.id ? <form onSubmit={e=>{e.preventDefault();run(updateExamAction,e.currentTarget,()=>setEditingExam(null));}} className="space-y-2">
                   <input type="hidden" name="id" value={ex.id}/>
                   <input name="name" defaultValue={ex.name} required aria-label="Exam name" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/>
-                  <div className="grid grid-cols-2 gap-2"><input name="term" defaultValue={ex.term} required aria-label="Term" className="min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/><input name="year" type="number" min="2000" max="2200" defaultValue={ex.year} required aria-label="Year" className="min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/></div>
+                  <div className="grid grid-cols-2 gap-2"><select name="classLevel" defaultValue={ex.classLevel || ""} required aria-label="Class" className="min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm">{Array.from(new Set(classSubjects.map(x=>x.classLevel))).map(c=><option key={c} value={c}>{c}</option>)}</select><select name="subjectId" defaultValue={ex.subjectId || ""} required aria-label="Subject" className="min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm">{classSubjects.filter(x=>x.classLevel===ex.classLevel).map(x=><option key={x.subjectId} value={x.subjectId}>{x.subject.name}</option>)}</select></div>\n                  <input name="stream" defaultValue={ex.stream || ""} placeholder="Stream (optional)" aria-label="Stream" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/>\n                  <div className="grid grid-cols-2 gap-2"><input name="term" defaultValue={ex.term} required aria-label="Term" className="min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/><input name="year" type="number" min="2000" max="2200" defaultValue={ex.year} required aria-label="Year" className="min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/></div>
                   <div className="flex gap-2"><button disabled={pending} className="flex-1 rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white">Save</button><button type="button" onClick={()=>setEditingExam(null)} className="rounded-lg border px-3 py-2 text-sm">Cancel</button></div>
                 </form> : <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">▤</div>
-                  <div className="min-w-0 flex-1"><p className="truncate font-semibold text-slate-800">{ex.name}</p><p className="text-xs text-slate-500">{ex.term} · {ex.year}</p></div>
+                  <div className="min-w-0 flex-1"><p className="truncate font-semibold text-slate-800">{ex.name}</p><p className="text-xs text-slate-500">{ex.classLevel || "Unassigned"} · {classSubjects.find(x=>x.subjectId===ex.subjectId)?.subject.name || "Subject not assigned"} · {ex.term} · {ex.year}</p></div>
                   <button type="button" onClick={()=>{setEditingExam(ex.id);setError(null);}} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
                   <button type="button" onClick={()=>{setDeleteExam(ex);setError(null);}} className="rounded-lg px-2 py-2 text-xs font-semibold text-red-600 hover:bg-red-50">Delete</button>
                 </div>}

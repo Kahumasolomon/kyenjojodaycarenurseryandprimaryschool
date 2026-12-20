@@ -28,7 +28,7 @@ export default function StaffUserForm({ action }: { action: (prev: StaffState, f
       </div>
       <div>
         <label className="block text-sm font-medium mb-1">Password</label>
-        <input name="password" type="text" required minLength={6} className="w-full rounded border p-2.5 text-sm" />
+        <input name="password" type="password" autoComplete="new-password" required minLength={6} className="w-full rounded border p-2.5 text-sm" />
       </div>
       <div>
         <label className="block text-sm font-medium mb-1">Role</label>

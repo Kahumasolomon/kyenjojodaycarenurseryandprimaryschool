@@ -5,7 +5,7 @@ import SubjectAttendanceClient from "./SubjectAttendanceClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function SubjectAttendancePage() {
+export default async function SubjectAttendancePage({ searchParams }: { searchParams: { classLevel?: string; subjectId?: string; stream?: string } }) {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") redirect("/login");
 
@@ -43,7 +43,7 @@ export default async function SubjectAttendancePage() {
         </div>
         <a href="/teacher" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold">Teacher Portal</a>
       </div>
-      <SubjectAttendanceClient assignments={assignments} learners={learners} />
+      <SubjectAttendanceClient assignments={assignments} learners={learners} initialSelectedKey={initialSelectedKey} />
     </main>
   );
 }

@@ -154,3 +154,51 @@ export async function deleteExamAction(formData: FormData): Promise<ExamState> {
   revalidatePath("/admin/exams");
   return { error: null, success: true };
 }
+
+
+export async function updateMarkAsAdminAction(formData: FormData): Promise<ExamState> {
+  const admin = await requireAdmin();
+  const markId = value(formData, "markId");
+  const score = Number(value(formData, "score"));
+  if (!markId || !Number.isInteger(score) || score < 0 || score > 100) {
+    return { error: "Enter a valid mark from 0 to 100.", success: false };
+  }
+  const mark = await prisma.mark.findUnique({
+    where: { id: markId },
+    include: { learner: { select: { firstName: true, lastName: true, classLevel: true } }, subject: { select: { name: true } }, exam: { select: { name: true, term: true, year: true } } },
+  });
+  if (!mark) return { error: "This mark no longer exists.", success: false };
+
+  await prisma.$transaction(async (tx) => {
+    await tx.mark.update({
+      where: { id: mark.id },
+      data: {
+        score,
+        approvalStatus: "APPROVED",
+        reviewedAt: new Date(),
+        reviewedByUserId: admin.id,
+        reviewNote: "Updated directly by Admin.",
+      },
+    });
+    await tx.markChangeRequest.updateMany({
+      where: { markId: mark.id, status: "PENDING" },
+      data: { status: "DECLINED", reviewedAt: new Date(), reviewedByUserId: admin.id, reviewNote: "Superseded by a direct Admin update." },
+    });
+    await tx.auditLog.create({
+      data: {
+        userId: admin.id,
+        action: "MARK_ADMIN_EDIT",
+        details: JSON.stringify({
+          markId: mark.id, learnerId: mark.learnerId, learner: mark.learner.firstName + " " + mark.learner.lastName,
+          classLevel: mark.learner.classLevel, subject: mark.subject.name, exam: mark.exam.name,
+          oldScore: mark.score, newScore: score,
+        }),
+      },
+    });
+  });
+
+  revalidatePath("/admin/exams/marks");
+  revalidatePath("/teacher/marks");
+  revalidatePath("/teacher/report-cards");
+  return { error: null, success: true };
+}

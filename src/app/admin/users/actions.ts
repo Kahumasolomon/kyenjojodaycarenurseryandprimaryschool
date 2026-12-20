@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { hashPassword, verifyPassword } from "@/lib/auth";
+import { logAction } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 
 export type StaffState = { error: string | null; success: boolean };

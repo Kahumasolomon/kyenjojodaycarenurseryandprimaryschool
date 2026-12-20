@@ -10,7 +10,7 @@ const examTypes = ["Beginning of Term", "Mid-Term", "End of Term"];
 export default async function TeacherReportCardsPage({
   searchParams,
 }: {
-  searchParams: { term?: string; year?: string; examName?: string };
+  searchParams: { term?: string; year?: string; examName?: string; classLevel?: string };
 }) {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") redirect("/login");
@@ -20,8 +20,11 @@ export default async function TeacherReportCardsPage({
   });
   if (!teacher) redirect("/login");
 
+  const availableClasses = teacher.isHeadTeacher
+    ? await prisma.classSubject.findMany({ distinct: ["classLevel"], select: { classLevel: true }, orderBy: { classLevel: "asc" } })
+    : [];
   const selectedClass = teacher.isHeadTeacher
-    ? (searchParams.term ? searchParams.term : teacher.classTeacherAssignment?.classLevel)
+    ? (availableClasses.some((item) => item.classLevel === searchParams.classLevel) ? searchParams.classLevel : availableClasses[0]?.classLevel)
     : teacher.classTeacherAssignment?.classLevel;
   if (!selectedClass) {
     return <main className="mx-auto max-w-3xl p-6"><h1 className="text-2xl font-bold">Class report cards</h1><p className="mt-2 text-sm text-slate-600">A class-teacher assignment is required to prepare report cards.</p></main>;
@@ -72,7 +75,7 @@ export default async function TeacherReportCardsPage({
         <PrintReportCardsButton disabled={learners.length === 0} />
       </header>
 
-      <form method="GET" className="print-hide grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+      <form method="GET" className="print-hide grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3">\n        {teacher.isHeadTeacher && <label className="text-xs font-semibold text-slate-700">Class<select name="classLevel" defaultValue={selectedClass} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">{availableClasses.map((item) => <option key={item.classLevel} value={item.classLevel}>{item.classLevel}</option>)}</select></label>}
         <label className="text-xs font-semibold text-slate-700">Term
           <select name="term" defaultValue={term} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">
             <option>Term 1</option><option>Term 2</option><option>Term 3</option>

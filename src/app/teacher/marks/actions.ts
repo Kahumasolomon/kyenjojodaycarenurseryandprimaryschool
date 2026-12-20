@@ -148,17 +148,17 @@ async function canReviewClassMarks(userId: string, classLevel: string, stream: s
 
 export async function reviewMarkAction(markId: string, decision: "APPROVED" | "DECLINED", note: string | FormData = "") {
   const user = await getCurrentUser();
-  if (!user || user.role !== "TEACHER") return { success: false, error: "Please sign in again." };
+  if (!user || user.role !== "TEACHER") return;
   const mark = await prisma.mark.findUnique({
     where: { id: markId },
     include: { learner: { select: { classLevel: true, stream: true } } },
   });
-  if (!mark) return { success: false, error: "This mark no longer exists." };
+  if (!mark) return;
   const stream = mark.learner.stream || "";
   if (!(await canReviewClassMarks(user.id, mark.learner.classLevel, stream))) {
-    return { success: false, error: "Only the class teacher or Head Teacher can review these marks." };
+    return;
   }
-  if (mark.approvalStatus !== "PENDING") return { success: false, error: "This mark has already been reviewed." };
+  if (mark.approvalStatus !== "PENDING") return;
 
   await prisma.mark.update({
     where: { id: mark.id },
@@ -171,20 +171,20 @@ export async function reviewMarkAction(markId: string, decision: "APPROVED" | "D
   });
   await writeMarkAudit(user.id, decision === "APPROVED" ? "MARK_APPROVED" : "MARK_DECLINED", { markId: mark.id, score: mark.score, decision });
   refreshMarks();
-  return { success: true };
+  return;
 }
 
 export async function reviewMarkChangeAction(requestId: string, decision: "APPROVED" | "DECLINED", note: string | FormData = "") {
   const user = await getCurrentUser();
-  if (!user || user.role !== "TEACHER") return { success: false, error: "Please sign in again." };
+  if (!user || user.role !== "TEACHER") return;
   const request = await prisma.markChangeRequest.findUnique({
     where: { id: requestId },
     include: { mark: { include: { learner: { select: { classLevel: true, stream: true } } } } },
   });
-  if (!request || request.status !== "PENDING") return { success: false, error: "This change request is no longer pending." };
+  if (!request || request.status !== "PENDING") return;
   const stream = request.mark.learner.stream || "";
   if (!(await canReviewClassMarks(user.id, request.mark.learner.classLevel, stream))) {
-    return { success: false, error: "Only the class teacher or Head Teacher can review this change." };
+    return;
   }
 
   await prisma.$transaction(async (tx) => {
@@ -212,7 +212,7 @@ export async function reviewMarkChangeAction(requestId: string, decision: "APPRO
   });
   await writeMarkAudit(user.id, decision === "APPROVED" ? "MARK_CHANGE_APPROVED" : "MARK_CHANGE_DECLINED", { markId: request.markId, requestId: request.id, oldScore: request.mark.score, proposedScore: request.proposedScore, decision });
   refreshMarks();
-  return { success: true };
+  return;
 }
 
 export async function deleteMarkAction(markId: string) {

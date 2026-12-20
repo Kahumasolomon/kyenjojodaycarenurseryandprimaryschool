@@ -74,6 +74,16 @@ export default async function TeacherLearnersPage({
     }),
   })));
 
+  // A class teacher can teach the full class curriculum; a subject teacher
+  // sees only their own subject allocations for each class.
+  const classTeacherSubjects = teacher.classTeacherAssignment
+    ? await prisma.classSubject.findMany({
+        where: { classLevel: teacher.classTeacherAssignment.classLevel },
+        include: { subject: { select: { id: true, name: true } } },
+        orderBy: { subject: { name: "asc" } },
+      })
+    : [];
+
   const groupedCards = Array.from(
     cards.reduce((groups, card) => {
       const groupKey = `${card.classLevel}|${card.stream}`;
@@ -88,6 +98,24 @@ export default async function TeacherLearnersPage({
       return groups;
     }, new Map<string, { key: string; classLevel: string; stream: string; learnerCount: number; isClassTeacher: boolean; subjects: AssignmentCard[] }>())
   ).map(([, group]) => group);
+
+  if (teacher.classTeacherAssignment) {
+    const classGroup = groupedCards.find((group) =>
+      group.classLevel === teacher.classTeacherAssignment!.classLevel &&
+      group.stream === (teacher.classTeacherAssignment!.stream || "")
+    );
+    if (classGroup) {
+      classGroup.subjects = classTeacherSubjects.map((item) => ({
+        key: `subject|${item.classLevel}|${item.subjectId}|${classGroup.stream}`,
+        classLevel: item.classLevel,
+        stream: classGroup.stream,
+        subjectId: item.subjectId,
+        subjectName: item.subject.name,
+        learnerCount: classGroup.learnerCount,
+        kind: "subject" as const,
+      }));
+    }
+  }
 
   const selectedGroup = groupedCards.find((group) => group.key === (searchParams.group || ""));
 
@@ -189,23 +217,27 @@ export default async function TeacherLearnersPage({
                       <Link href={`/teacher/learners?${new URLSearchParams({classLevel:selectedGroup.classLevel,stream:selectedGroup.stream,scope:"class"}).toString()}`} className="inline-flex min-h-11 items-center rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Open full class register →</Link>
                     )}
                   </div>
-                  <div className="p-4 sm:p-5">
+                  <div className="space-y-4 p-4 sm:p-5">
                     {selectedGroup.subjects.length ? (
-                      <>
-                        <p className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-500">Your subjects in this class</p>
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                          {selectedGroup.subjects.map((subject) => {
-                            const params = new URLSearchParams({classLevel:subject.classLevel,stream:subject.stream,scope:"subject",subjectId:subject.subjectId!});
-                            return (
-                              <Link key={subject.key} href={`/teacher/learners?${params.toString()}`} className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm font-semibold text-indigo-900 transition hover:border-indigo-300 hover:bg-indigo-100">
-                                <span>{subject.subjectName}</span><span aria-hidden="true" className="text-indigo-600">→</span>
-                              </Link>
-                            );
-                          })}
+                      <form action="/teacher/learners" method="GET" className="space-y-3">
+                        <input type="hidden" name="group" value={selectedGroup.key} />
+                        <input type="hidden" name="classLevel" value={selectedGroup.classLevel} />
+                        <input type="hidden" name="stream" value={selectedGroup.stream} />
+                        <input type="hidden" name="scope" value="subject" />
+                        <label htmlFor="teacher-subject-picker" className="block text-sm font-semibold text-slate-800">Choose a subject</label>
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          <select id="teacher-subject-picker" name="subjectId" defaultValue="" required className="min-h-12 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                            <option value="" disabled>Select your subject</option>
+                            {selectedGroup.subjects.map((subject) => (
+                              <option key={subject.key} value={subject.subjectId}>{subject.subjectName}</option>
+                            ))}
+                          </select>
+                          <button type="submit" className="min-h-12 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">Open subject</button>
                         </div>
-                      </>
+                        <p className="text-xs text-slate-500">{selectedGroup.isClassTeacher ? "As class teacher, you can select any subject allocated to this class." : "Only subjects assigned to you in this class are listed."}</p>
+                      </form>
                     ) : (
-                      <p className="text-sm text-slate-500">You are assigned as class teacher. There are no separate subject assignments for you in this class.</p>
+                      <p className="text-sm text-slate-500">No subjects are currently assigned to you in this class.</p>
                     )}
                   </div>
                 </article>

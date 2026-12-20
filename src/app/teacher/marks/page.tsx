@@ -32,14 +32,16 @@ export default async function TeacherMarksPage({
   const selectedSubjectId = subjects.some((item) => item.subjectId === searchParams.subjectId)
     ? searchParams.subjectId!
     : subjects[0]?.subjectId || "";
-  const selectedStream = searchParams.stream || "";\n  const selectedExamId = searchParams.examId;
+  const selectedStream = searchParams.stream || "";
+  const selectedExamId = searchParams.examId;
 
   if (assignmentOptions.length === 0) {
     return <div className="mx-auto max-w-4xl p-6"><h1 className="text-2xl font-bold text-primary">Enter Grades</h1><p className="mt-3 text-sm text-gray-600">No subject/class assignments are available. Ask the Admin to assign the subjects you teach.</p></div>;
   }
 
   const exams = await prisma.exam.findMany({ orderBy: { createdAt: "desc" } });
-  const matchingSubjectOptions = subjects.filter((item) => item.subjectId === selectedSubjectId);\n  const selectedAssignment = matchingSubjectOptions.find((item) => (item.stream || "") === selectedStream) || matchingSubjectOptions[0];
+  const matchingSubjectOptions = subjects.filter((item) => item.subjectId === selectedSubjectId);
+  const selectedAssignment = matchingSubjectOptions.find((item) => (item.stream || "") === selectedStream) || matchingSubjectOptions[0];
   const learners = selectedClassLevel
     ? await prisma.learnerProfile.findMany({
         where: { classLevel: selectedClassLevel, status: "ACTIVE", ...(selectedAssignment?.stream ? { stream: selectedAssignment.stream } : {}) },

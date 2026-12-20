@@ -8,7 +8,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="teacher-shell-header sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
+      <header className="teacher-shell-header sticky top-0 z-40 border-b border-slate-200 bg-white shadow-sm">
         <div className="mx-auto flex min-h-[72px] max-w-7xl items-center gap-3 px-3 py-3 sm:px-5 lg:px-8">
           <TeacherNavigation />
           <Link href="/teacher" className="flex min-w-0 flex-1 items-center gap-3">

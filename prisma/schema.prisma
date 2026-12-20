@@ -248,6 +248,7 @@ model TeacherProfile {
   classTeacherAssignment ClassTeacherAssignment?
   subjectAssignments TeacherSubjectAssignment[]
   subjectAttendanceSessions SubjectAttendanceSession[]
+  markChangeRequests MarkChangeRequest[]
 }
 
 model LearnerProfile {
@@ -430,6 +431,7 @@ model Subject {
   classSubjects ClassSubject[]
   teacherAssignments TeacherSubjectAssignment[]
   attendanceSessions SubjectAttendanceSession[]
+  exams         Exam[]
 }
 
 model ClassSubject {
@@ -497,11 +499,17 @@ model SubjectAttendance {
 
 model Exam {
   id        String   @id @default(cuid())
-  name      String   
-  term      String   
-  year      Int      
+  name      String
+  term      String
+  year      Int
+  classLevel String?
+  subjectId String?
+  stream    String   @default("")
+  subject   Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
   marks     Mark[]
+
+  @@index([classLevel, subjectId, term, year])
 }
 
 model Mark {
@@ -516,8 +524,32 @@ model Mark {
   subject   Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   learner   LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
   teacher   TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  approvalStatus String @default("APPROVED")
+  submittedAt DateTime @default(now())
+  reviewedAt DateTime?
+  reviewedByUserId String?
+  reviewNote String?
+  changeRequests MarkChangeRequest[]
 
-  @@unique([examId, subjectId, learnerId]) 
+  @@unique([examId, subjectId, learnerId])
+  @@index([approvalStatus])
+}
+
+model MarkChangeRequest {
+  id String @id @default(cuid())
+  markId String
+  proposedScore Int
+  requestedByTeacherId String
+  status String @default("PENDING")
+  requestedAt DateTime @default(now())
+  reviewedAt DateTime?
+  reviewedByUserId String?
+  reviewNote String?
+  mark Mark @relation(fields: [markId], references: [id], onDelete: Cascade)
+  requestedByTeacher TeacherProfile @relation(fields: [requestedByTeacherId], references: [id], onDelete: Restrict)
+
+  @@index([status, requestedAt])
+  @@index([markId])
 }
 
 model Timetable {

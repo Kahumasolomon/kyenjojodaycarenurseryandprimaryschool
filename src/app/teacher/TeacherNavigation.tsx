@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 
 const links = [
   { href: "/teacher", label: "Dashboard" },
-  { href: "/teacher/learners", label: "Class register" },
+  { href: "/teacher/learners", label: "My classes & subjects" },
   { href: "/teacher/subject-attendance", label: "Subject attendance" },
   { href: "/teacher/attendance-reports", label: "Attendance reports" },
   { href: "/teacher/marks", label: "Grades" },

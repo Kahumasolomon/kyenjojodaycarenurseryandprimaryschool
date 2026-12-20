@@ -55,7 +55,21 @@ export async function updateUserAccountAction(formData: FormData): Promise<UserA
   try {
     const existing = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, name: true, email: true } });
     if (!existing) return { error: "Account not found. Refresh and try again.", success: false };
-    await prisma.user.update({ where: { id: userId }, data: { name, email } });
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          name,
+          email,
+          ...(existing.role === "TEACHER" ? { teacherProfile: { upsert: { create: {}, update: {} } } } : {}),
+        },
+      });
+      // Timetable currently stores the assigned teacher's display name as text.
+      // Keep those existing timetable rows in sync when a teacher is renamed.
+      if (existing.role === "TEACHER" && existing.name !== name) {
+        await tx.timetable.updateMany({ where: { teacher: existing.name }, data: { teacher: name } });
+      }
+    });
     await logAction(admin.id, "EDIT_USER_ACCOUNT", `Updated account details for ${existing.role}: ${existing.name} (${existing.email}) → ${name} (${email})`);
     revalidatePath("/admin/users");
     if (existing.role === "TEACHER") revalidatePath("/admin/teachers");

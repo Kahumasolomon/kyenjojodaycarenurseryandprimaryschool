@@ -179,6 +179,7 @@ export default async function TeacherLearnersPage({
                       <div className="mt-3 grid grid-cols-2 gap-2">
                         <Link href={`/teacher/marks?classLevel=${encodeURIComponent(card.classLevel)}&subjectId=${encodeURIComponent(card.subjectId!)}`} className="flex min-h-10 items-center justify-center rounded-xl border border-slate-200 px-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50">Enter grades</Link>
                         <Link href={`/teacher/subject-attendance?classLevel=${encodeURIComponent(card.classLevel)}&subjectId=${encodeURIComponent(card.subjectId!)}&stream=${encodeURIComponent(card.stream)}`} className="flex min-h-10 items-center justify-center rounded-xl border border-slate-200 px-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50">Lesson attendance</Link>
+                        <Link href={`/teacher/homework?classLevel=${encodeURIComponent(card.classLevel)}&subjectId=${encodeURIComponent(card.subjectId!)}`} className="col-span-2 flex min-h-10 items-center justify-center rounded-xl border border-slate-200 px-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50">Set homework</Link>
                       </div>
                     )}
                   </article>

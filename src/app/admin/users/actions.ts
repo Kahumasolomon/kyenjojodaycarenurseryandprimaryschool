@@ -3,7 +3,6 @@
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { hashPassword, verifyPassword } from "@/lib/auth";
-import { logAction } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 
 export type StaffState = { error: string | null; success: boolean };
@@ -29,12 +28,12 @@ export async function resetPasswordAction(formData: FormData): Promise<UserActio
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true } });
     if (!user) return { error: "Account not found. Refresh and try again.", success: false };
     const passwordHash = await hashPassword(newPassword);
-    await prisma.$transaction([
-      prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
-      prisma.session.deleteMany({ where: { userId } }),
-      prisma.passwordResetToken.deleteMany({ where: { userId } }),
-    ]);
-    await logAction(admin.id, "RESET_PASSWORD", `Reset password and signed out sessions for ${user.name} (${user.email})`);
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: userId }, data: { passwordHash } });
+      await tx.session.deleteMany({ where: { userId } });
+      await tx.passwordResetToken.deleteMany({ where: { userId } });
+      await tx.auditLog.create({ data: { userId: admin.id, action: "RESET_PASSWORD", details: `Reset password and signed out sessions for ${user.name} (${user.email})` } });
+    });
     revalidatePath("/admin/users");
     return { error: null, success: true };
   } catch {
@@ -67,10 +66,13 @@ export async function updateUserAccountAction(formData: FormData): Promise<UserA
       // Timetable currently stores the assigned teacher's display name as text.
       // Keep those existing timetable rows in sync when a teacher is renamed.
       if (existing.role === "TEACHER" && existing.name !== name) {
-        await tx.timetable.updateMany({ where: { teacher: existing.name }, data: { teacher: name } });
+        const sameNameTeachers = await tx.user.count({ where: { role: "TEACHER", name: existing.name } });
+        if (sameNameTeachers === 1) {
+          await tx.timetable.updateMany({ where: { teacher: existing.name }, data: { teacher: name } });
+        }
       }
+      await tx.auditLog.create({ data: { userId: admin.id, action: "EDIT_USER_ACCOUNT", details: `Updated account details for ${existing.role}: ${existing.name} (${existing.email}) → ${name} (${email})` } });
     });
-    await logAction(admin.id, "EDIT_USER_ACCOUNT", `Updated account details for ${existing.role}: ${existing.name} (${existing.email}) → ${name} (${email})`);
     revalidatePath("/admin/users");
     if (existing.role === "TEACHER") revalidatePath("/admin/teachers");
     if (existing.role === "PARENT") revalidatePath("/admin/parents");
@@ -93,23 +95,24 @@ export async function changeUserStatusAction(formData: FormData): Promise<UserAc
   try {
     const target = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true, role: true, status: true } });
     if (!target) return { error: "Account not found. Refresh and try again.", success: false };
-    if (target.role === "ADMIN" && nextStatus === "DISABLED") {
-      const activeAdmins = await prisma.user.count({ where: { role: "ADMIN", status: "ACTIVE" } });
-      if (activeAdmins <= 1) return { error: "The last active administrator cannot be deactivated. Create another administrator first.", success: false };
-    }
     await prisma.$transaction(async (tx) => {
+      if (target.role === "ADMIN" && nextStatus === "DISABLED") {
+        const activeAdmins = await tx.user.count({ where: { role: "ADMIN", status: "ACTIVE" } });
+        if (activeAdmins <= 1) throw new Error("LAST_ACTIVE_ADMIN");
+      }
       await tx.user.update({ where: { id: userId }, data: { status: nextStatus } });
       if (nextStatus === "DISABLED") {
         await tx.session.deleteMany({ where: { userId } });
         await tx.passwordResetToken.deleteMany({ where: { userId } });
       }
-    });
-    await logAction(admin.id, nextStatus === "DISABLED" ? "DEACTIVATE_USER" : "REACTIVATE_USER", `${nextStatus === "DISABLED" ? "Deactivated" : "Reactivated"} ${target.role} account: ${target.name} (${target.email}). Linked records preserved.`);
+      await tx.auditLog.create({ data: { userId: admin.id, action: nextStatus === "DISABLED" ? "DEACTIVATE_USER" : "REACTIVATE_USER", details: `${nextStatus === "DISABLED" ? "Deactivated" : "Reactivated"} ${target.role} account: ${target.name} (${target.email}). Linked records preserved.` } });
+    }, { isolationLevel: "Serializable" });
     revalidatePath("/admin/users");
     if (target.role === "TEACHER") revalidatePath("/admin/teachers");
     if (target.role === "PARENT") revalidatePath("/admin/parents");
     return { error: null, success: true };
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "LAST_ACTIVE_ADMIN") return { error: "The last active administrator cannot be deactivated. Create another administrator first.", success: false };
     return { error: "Account status could not be changed. Linked school records have been preserved.", success: false };
   }
 }

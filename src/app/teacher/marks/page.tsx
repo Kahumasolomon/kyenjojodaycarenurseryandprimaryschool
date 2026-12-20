@@ -129,7 +129,10 @@ export default async function TeacherMarksPage({
           subjectId: selectedSubjectId,
           learnerId: { in: learners.map((learner) => learner.id) },
         },
-        include: { learner: { select: { firstName: true, lastName: true, admissionNo: true } } },
+        include: {
+          learner: { select: { firstName: true, lastName: true, admissionNo: true } },
+          changeRequests: { where: { status: "PENDING" }, select: { id: true, proposedScore: true } },
+        },
       })
     : [];
   const marksByLearner = new Map(existingMarks.map((mark) => [mark.learnerId, mark]));
@@ -209,7 +212,7 @@ export default async function TeacherMarksPage({
                       </div>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
-                      <p className="text-xs text-slate-500">{mark ? <><span className="font-semibold text-emerald-700">{mark.approvalStatus === "APPROVED" ? "Approved" : mark.approvalStatus === "PENDING" ? "Pending approval" : "Declined"}: {mark.score}/100</span> · Changes to approved marks require class-teacher approval.</> : "No score saved yet."}</p>
+                      <p className="text-xs text-slate-500">{mark ? <><span className="font-semibold text-emerald-700">{mark.approvalStatus === "APPROVED" ? (mark.changeRequests.length ? "Change pending approval" : "Approved") : mark.approvalStatus === "PENDING" ? "Pending approval" : "Declined"}: {mark.score}/100</span> · Changes to approved marks require class-teacher approval.</> : "No score saved yet."}</p>
                       {mark && <MarkDeleteButton markId={mark.id} learnerName={learnerName} />}
                     </div>
                   </article>

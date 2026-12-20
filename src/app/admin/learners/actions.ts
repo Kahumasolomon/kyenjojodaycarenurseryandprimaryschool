@@ -139,9 +139,13 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
   const firstName = String(formData.get("firstName") || "").trim();
   const lastName = String(formData.get("lastName") || "").trim();
   
-  const photoUrlInput = String(formData.get("photoUrl") || formData.get("existingPhoto") || "").trim();
-  const photoUrl = photoUrlInput ? validateLearnerPhotoUrl(photoUrlInput) : null;
-  if (photoUrlInput && !photoUrl) {
+  const photoUrlInput = String(formData.get("photoUrl") || "").trim();
+  const existingPhoto = String(formData.get("existingPhoto") || "").trim();
+  const isNewPhoto = Boolean(photoUrlInput && photoUrlInput !== existingPhoto);
+  const photoUrl = isNewPhoto
+    ? validateLearnerPhotoUrl(photoUrlInput)
+    : existingPhoto || null;
+  if (isNewPhoto && !photoUrl) {
     return { error: "The uploaded photo link is invalid. Please upload the photo again.", success: false };
   }
 

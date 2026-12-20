@@ -62,6 +62,7 @@ export default async function TeacherMarksPage({
         <p className="mt-1 text-sm text-slate-500">Choose your assigned class, subject and exam, then enter scores on each learner card.</p>
       </header>
       <form className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+        <input type="hidden" name="stream" value={selectedAssignment?.stream || ""} />
         <label className="block text-xs font-semibold text-slate-600">Class
           <select name="classLevel" defaultValue={selectedClassLevel} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" required>
             {classLevels.map((item) => <option key={item} value={item}>{item}</option>)}

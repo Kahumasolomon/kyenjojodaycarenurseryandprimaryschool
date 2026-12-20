@@ -16,7 +16,8 @@ export async function saveMarksAction(formData: FormData) {
 
   const examId = String(formData.get("examId") || "");
   const subjectId = String(formData.get("subjectId") || "");
-  const classLevel = String(formData.get("classLevel") || "");\n  const stream = String(formData.get("stream") || "");
+  const classLevel = String(formData.get("classLevel") || "");
+  const stream = String(formData.get("stream") || "");
   if (!examId || !subjectId || !classLevel) return;
 
   const classSubject = await prisma.classSubject.findFirst({ where: { classLevel, subjectId } });

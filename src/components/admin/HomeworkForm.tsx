@@ -7,7 +7,7 @@ import type { HomeworkState } from "@/app/teacher/homework/actions";
 
 type AssignmentOption = { value: string; label: string };
 
-export default function HomeworkForm({ action, assignments }: {
+export default function HomeworkForm({ action, assignments, initialAssignmentKey }: {
   action: (prev: HomeworkState, fd: FormData) => Promise<HomeworkState>;
   assignments: AssignmentOption[];
 }) {
@@ -26,7 +26,7 @@ export default function HomeworkForm({ action, assignments }: {
     <form action={formAction} className="space-y-3 rounded border border-gray-200 bg-white p-4">
       <h2 className="font-bold text-primary">Assign New Homework</h2>
       <label className="block text-xs font-medium text-gray-600">Class and subject</label>
-      <select name="assignmentKey" required className="w-full rounded border p-2 text-sm">
+      <select name="assignmentKey" defaultValue={initialAssignmentKey || assignments[0]?.value || ""} required className="w-full rounded border p-3 text-sm">
         {assignments.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
       </select>
       <input name="title" placeholder="Homework Title" required className="w-full rounded border p-2 text-sm" />

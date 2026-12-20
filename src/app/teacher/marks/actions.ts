@@ -109,6 +109,11 @@ export async function saveMarksAction(formData: FormData) {
       await prisma.mark.create({
         data: { examId, subjectId, learnerId, score, teacherId: teacher.id, approvalStatus: "PENDING" },
       });
+    } else if (existing.approvalStatus === "DECLINED") {
+      await prisma.mark.update({
+        where: { id: existing.id },
+        data: { score, teacherId: teacher.id, approvalStatus: "PENDING", submittedAt: new Date(), reviewedAt: null, reviewedByUserId: null, reviewNote: null },
+      });
     } else if (existing.approvalStatus === "PENDING" && existing.teacherId === teacher.id) {
       await prisma.mark.update({ where: { id: existing.id }, data: { score, submittedAt: new Date() } });
     } else if (existing.score !== score) {
@@ -161,7 +166,7 @@ export async function reviewMarkAction(markId: string, decision: "APPROVED" | "D
   return { success: true };
 }
 
-export async function reviewMarkChangeAction(requestId: string, decision: "APPROVED" | "DECLINED", note = "") {
+export async function reviewMarkChangeAction(requestId: string, decision: "APPROVED" | "DECLINED", note: string | FormData = "") {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") return { success: false, error: "Please sign in again." };
   const request = await prisma.markChangeRequest.findUnique({

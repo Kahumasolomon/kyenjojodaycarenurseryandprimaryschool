@@ -7,7 +7,7 @@ import { createHomeworkAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function TeacherHomeworkPage() {
+export default async function TeacherHomeworkPage({ searchParams }: { searchParams: { classLevel?: string; subjectId?: string } }) {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") redirect("/login");
 
@@ -24,27 +24,22 @@ export default async function TeacherHomeworkPage() {
   if (teacher.isHeadTeacher) {
     classSubjects = await prisma.classSubject.findMany({ include: { subject: { select: { name: true } } } });
   } else {
-    const subjectIds = teacher.subjectAssignments.map((item) => item.subjectId);
-    const assignedClassLevels = teacher.classTeacherAssignment ? [teacher.classTeacherAssignment.classLevel] : [];
-    classSubjects = await prisma.classSubject.findMany({
-      where: {
-        OR: [
-          { classLevel: { in: assignedClassLevels } },
-          { classLevel: { in: teacher.subjectAssignments.map((item) => item.classLevel) }, subjectId: { in: subjectIds } },
-        ],
-      },
-      include: { subject: { select: { name: true } } },
-    });
-    classSubjects = classSubjects.filter((item) =>
-      teacher.classTeacherAssignment?.classLevel === item.classLevel ||
-      teacher.subjectAssignments.some((assignment) => assignment.classLevel === item.classLevel && assignment.subjectId === item.subjectId)
-    );
+    const assignedPairs = teacher.subjectAssignments.map((item) => ({ classLevel: item.classLevel, subjectId: item.subjectId }));
+    classSubjects = assignedPairs.length
+      ? await prisma.classSubject.findMany({
+          where: { OR: assignedPairs },
+          include: { subject: { select: { name: true } } },
+        })
+      : [];
   }
 
   const assignments = Array.from(new Map(classSubjects.map((item) => [
     `${item.classLevel}|${item.subjectId}`,
     { value: `${item.classLevel}|${item.subjectId}`, label: `${item.classLevel} — ${item.subject.name}` },
   ])).values());
+
+  const requestedKey = searchParams.classLevel && searchParams.subjectId ? `${searchParams.classLevel}|${searchParams.subjectId}` : undefined;
+  const initialAssignmentKey = requestedKey && assignments.some((item) => item.value === requestedKey) ? requestedKey : undefined;
 
   const homeworks = await prisma.homework.findMany({
     where: { teacherId: teacher.id },
@@ -59,7 +54,7 @@ export default async function TeacherHomeworkPage() {
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Homework</h1>
           <p className="mt-1 text-sm text-slate-500">Create clear assignments for the classes and subjects you teach.</p>
         </div>
-        <HomeworkForm action={createHomeworkAction} assignments={assignments} />
+        <HomeworkForm action={createHomeworkAction} assignments={assignments} initialAssignmentKey={initialAssignmentKey} />
       </section>
 
       <section className="space-y-3">

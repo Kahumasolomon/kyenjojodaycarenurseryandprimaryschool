@@ -129,7 +129,22 @@ export default async function TeacherLearnersPage({
     (selectedScope === "subject"
       ? card.kind === "subject" && card.subjectId === selectedSubject
       : card.kind === "class")
-  );
+  ) || (selectedScope === "subject" && teacher.classTeacherAssignment &&
+    selectedClass === teacher.classTeacherAssignment.classLevel &&
+    selectedStream === (teacher.classTeacherAssignment.stream || "")
+      ? (() => {
+          const item = classTeacherSubjects.find((subject) => subject.subjectId === selectedSubject);
+          return item ? {
+            key: `subject|${item.classLevel}|${item.subjectId}|${selectedStream}`,
+            classLevel: item.classLevel,
+            stream: selectedStream,
+            subjectId: item.subjectId,
+            subjectName: item.subject.name,
+            learnerCount: 0,
+            kind: "subject" as const,
+          } : undefined;
+        })()
+      : undefined);
 
   if ((selectedClass || selectedSubject) && !selectedCard && !teacher.isHeadTeacher) {
     redirect("/teacher/learners");

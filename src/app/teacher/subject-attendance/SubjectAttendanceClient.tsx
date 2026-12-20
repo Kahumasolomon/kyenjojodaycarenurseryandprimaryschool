@@ -7,8 +7,8 @@ import { saveSubjectAttendanceAction } from "./actions";
 type Assignment = { subjectId: string; subjectName: string; classLevel: string; stream: string };
 type Learner = { id: string; firstName: string; lastName: string; admissionNo: string; qrToken: string; classLevel: string; stream: string | null };
 
-export default function SubjectAttendanceClient({ assignments, learners }: { assignments: Assignment[]; learners: Learner[] }) {
-  const [selectedKey, setSelectedKey] = useState(assignments[0] ? `${assignments[0].subjectId}|${assignments[0].classLevel}|${assignments[0].stream}` : "");
+export default function SubjectAttendanceClient({ assignments, learners, initialSelectedKey }: { assignments: Assignment[]; learners: Learner[]; initialSelectedKey?: string }) {
+  const [selectedKey, setSelectedKey] = useState(initialSelectedKey || (assignments[0] ? `${assignments[0].subjectId}|${assignments[0].classLevel}|${assignments[0].stream}` : ""));
   const [scannedIds, setScannedIds] = useState<string[]>([]);
   const [showScanner, setShowScanner] = useState(false);
   const [manualCode, setManualCode] = useState("");

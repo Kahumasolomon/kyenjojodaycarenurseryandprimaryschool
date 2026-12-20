@@ -24,10 +24,10 @@ async function canManageClassSubject(
   const subjectAssignment = teacher.subjectAssignments.some((item) =>
     item.subjectId === subjectId &&
     item.classLevel === classLevel &&
-    (item.stream || "") === stream
+    ((item.stream || "") === stream || (item.stream || "") === "")
   );
   const classTeacher = teacher.classTeacherAssignment?.classLevel === classLevel &&
-    (teacher.classTeacherAssignment.stream || "") === stream;
+    (!teacher.classTeacherAssignment.stream || teacher.classTeacherAssignment.stream === stream);
   return subjectAssignment || classTeacher;
 }
 

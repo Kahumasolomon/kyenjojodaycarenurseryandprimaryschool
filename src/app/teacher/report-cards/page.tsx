@@ -1,0 +1,138 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/session";
+import { prisma } from "@/lib/db";
+import PrintReportCardsButton from "@/components/teacher/PrintReportCardsButton";
+
+export const dynamic = "force-dynamic";
+
+const examTypes = ["Beginning of Term", "Mid-Term", "End of Term"];
+
+export default async function TeacherReportCardsPage({
+  searchParams,
+}: {
+  searchParams: { term?: string; year?: string; examName?: string };
+}) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "TEACHER") redirect("/login");
+  const teacher = await prisma.teacherProfile.findUnique({
+    where: { userId: user.id },
+    include: { classTeacherAssignment: true },
+  });
+  if (!teacher) redirect("/login");
+
+  const selectedClass = teacher.isHeadTeacher
+    ? (searchParams.term ? searchParams.term : teacher.classTeacherAssignment?.classLevel)
+    : teacher.classTeacherAssignment?.classLevel;
+  if (!selectedClass) {
+    return <main className="mx-auto max-w-3xl p-6"><h1 className="text-2xl font-bold">Class report cards</h1><p className="mt-2 text-sm text-slate-600">A class-teacher assignment is required to prepare report cards.</p></main>;
+  }
+
+  const term = searchParams.term && searchParams.term.startsWith("Term ") ? searchParams.term : "Term 1";
+  const year = Number(searchParams.year) || new Date().getFullYear();
+  const examName = examTypes.includes(searchParams.examName || "") ? searchParams.examName! : "End of Term";
+
+  const whereLearners = {
+    classLevel: selectedClass,
+    status: "ACTIVE",
+    ...(!teacher.isHeadTeacher && teacher.classTeacherAssignment?.stream
+      ? { stream: teacher.classTeacherAssignment.stream }
+      : {}),
+  };
+  const [learners, classSubjects] = await Promise.all([
+    prisma.learnerProfile.findMany({
+      where: whereLearners,
+      orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+      select: { id: true, firstName: true, middleName: true, lastName: true, admissionNo: true, stream: true },
+    }),
+    prisma.classSubject.findMany({
+      where: { classLevel: selectedClass },
+      include: { subject: { select: { id: true, name: true } } },
+      orderBy: { subject: { name: "asc" } },
+    }),
+  ]);
+  const marks = learners.length ? await prisma.mark.findMany({
+    where: {
+      approvalStatus: "APPROVED",
+      learnerId: { in: learners.map((learner) => learner.id) },
+      exam: { name: examName, term, year, classLevel: selectedClass },
+    },
+    select: { learnerId: true, subjectId: true, score: true },
+  }) : [];
+  const scoreMap = new Map(marks.map((mark) => [mark.learnerId + ":" + mark.subjectId, mark.score]));
+
+  return (
+    <main className="mx-auto w-full max-w-6xl space-y-5 px-3 py-5 sm:px-6 sm:py-8">
+      <style>{`@media print { .print-hide { display: none !important; } .report-card { break-after: page; box-shadow: none !important; border: 1px solid #94a3b8 !important; } body { background: white !important; } }`}</style>
+      <header className="print-hide flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">Class teacher workspace</p>
+          <h1 className="mt-1 text-2xl font-bold text-slate-900">Class report cards</h1>
+          <p className="mt-1 text-sm text-slate-500">Only approved subject marks are included in official report cards.</p>
+        </div>
+        <PrintReportCardsButton disabled={learners.length === 0} />
+      </header>
+
+      <form method="GET" className="print-hide grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+        <label className="text-xs font-semibold text-slate-700">Term
+          <select name="term" defaultValue={term} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">
+            <option>Term 1</option><option>Term 2</option><option>Term 3</option>
+          </select>
+        </label>
+        <label className="text-xs font-semibold text-slate-700">Year
+          <input name="year" type="number" min="2000" max="2200" defaultValue={year} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" />
+        </label>
+        <label className="text-xs font-semibold text-slate-700">Assessment
+          <select name="examName" defaultValue={examName} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">
+            {examTypes.map((type) => <option key={type}>{type}</option>)}
+          </select>
+        </label>
+        <div className="sm:col-span-3"><button className="min-h-11 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white">Load report cards</button></div>
+      </form>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-bold text-slate-900">{selectedClass} · {examName} · {term} {year}</h2>
+        <p className="text-xs text-slate-500">{learners.length} learners · {classSubjects.length} subjects · {marks.length} approved marks</p>
+      </div>
+
+      {learners.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No active learners are currently assigned to this class.</div>
+      ) : classSubjects.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No subjects are allocated to this class yet.</div>
+      ) : (
+        <div className="grid gap-4">
+          {learners.map((learner) => {
+            const scores = classSubjects.map((item) => scoreMap.get(learner.id + ":" + item.subjectId));
+            const entered = scores.filter((score): score is number => typeof score === "number");
+            const total = entered.reduce((sum, score) => sum + score, 0);
+            const average = entered.length ? total / entered.length : null;
+            return (
+              <article key={learner.id} className="report-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+                <div className="border-b border-slate-200 pb-3 text-center">
+                  <h2 className="text-lg font-extrabold uppercase tracking-wide text-slate-900">Kyenjojo Day Care Nursery and Primary School</h2>
+                  <p className="mt-1 text-sm font-semibold text-slate-700">Learner Report Card</p>
+                  <p className="mt-1 text-xs text-slate-500">{examName} · {term} {year}</p>
+                </div>
+                <div className="my-4 grid grid-cols-2 gap-2 text-sm">
+                  <p><span className="text-slate-500">Learner:</span> <strong>{learner.firstName} {learner.middleName || ""} {learner.lastName}</strong></p>
+                  <p><span className="text-slate-500">Admission No:</span> <strong>{learner.admissionNo}</strong></p>
+                  <p><span className="text-slate-500">Class:</span> <strong>{selectedClass}{learner.stream ? " · " + learner.stream : ""}</strong></p>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[420px] border-collapse text-sm">
+                    <thead><tr className="bg-slate-100 text-left"><th className="border border-slate-300 px-3 py-2">Subject</th><th className="border border-slate-300 px-3 py-2 text-center">Score / 100</th><th className="border border-slate-300 px-3 py-2">Teacher comment</th></tr></thead>
+                    <tbody>{classSubjects.map((item) => {
+                      const score = scoreMap.get(learner.id + ":" + item.subjectId);
+                      return <tr key={item.subjectId}><td className="border border-slate-300 px-3 py-2">{item.subject.name}</td><td className="border border-slate-300 px-3 py-2 text-center font-semibold">{typeof score === "number" ? score : "—"}</td><td className="border border-slate-300 px-3 py-2 text-slate-400">—</td></tr>;
+                    })}</tbody>
+                    <tfoot><tr className="bg-slate-50 font-bold"><td className="border border-slate-300 px-3 py-2">Total / Average</td><td className="border border-slate-300 px-3 py-2 text-center">{total} / {average === null ? "—" : average.toFixed(1)}</td><td className="border border-slate-300 px-3 py-2">{entered.length} of {classSubjects.length} subjects entered</td></tr></tfoot>
+                  </table>
+                </div>
+                <div className="mt-6 grid grid-cols-2 gap-6 text-xs text-slate-600"><p className="border-t border-slate-400 pt-2">Class Teacher's Signature</p><p className="border-t border-slate-400 pt-2">Head Teacher's Signature</p></div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </main>
+  );
+}

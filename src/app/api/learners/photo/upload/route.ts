@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       onBeforeGenerateToken: async (pathname) => {
         await requireAdmin();
 
-        if (!pathname.startsWith("learners/") || pathname.includes("..") || pathname.includes("\\\\")) {
+        if (!pathname.startsWith("learners/") || pathname.includes("..") || pathname.includes("\\")) {
           throw new Error("Invalid learner photo path.");
         }
 

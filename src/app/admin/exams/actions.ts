@@ -103,7 +103,7 @@ export async function createExamAction(_prev: ExamState, formData: FormData): Pr
   const subjectId = value(formData, "subjectId");
   const stream = value(formData, "stream");
   const year = Number.parseInt(value(formData, "year"), 10);
-  if (!name || !term || !classLevel || !subjectId || !Number.isInteger(year) || year < 2000 || year > 2200) {
+  if (!["Beginning of Term", "Mid-Term", "End of Term"].includes(name) || !term || !classLevel || !subjectId || !Number.isInteger(year) || year < 2000 || year > 2200) {
     return { error: "Choose a class and subject, then enter an exam name, term and valid year.", success: false };
   }
   const allocation = await prisma.classSubject.findFirst({ where: { classLevel, subjectId } });
@@ -126,7 +126,7 @@ export async function updateExamAction(formData: FormData): Promise<ExamState> {
   const subjectId = value(formData, "subjectId");
   const stream = value(formData, "stream");
   const year = Number.parseInt(value(formData, "year"), 10);
-  if (!id || !name || !term || !classLevel || !subjectId || !Number.isInteger(year) || year < 2000 || year > 2200) {
+  if (!id || !["Beginning of Term", "Mid-Term", "End of Term"].includes(name) || !term || !classLevel || !subjectId || !Number.isInteger(year) || year < 2000 || year > 2200) {
     return { error: "Choose a class and subject, then enter an exam name, term and valid year.", success: false };
   }
   const allocation = await prisma.classSubject.findFirst({ where: { classLevel, subjectId } });

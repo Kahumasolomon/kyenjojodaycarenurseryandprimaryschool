@@ -18,7 +18,7 @@ type AssignmentCard = {
 export default async function TeacherLearnersPage({
   searchParams,
 }: {
-  searchParams: { classLevel?: string; subjectId?: string; stream?: string; scope?: string };
+  searchParams: { classLevel?: string; subjectId?: string; stream?: string; scope?: string; group?: string };
 }) {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") redirect("/login");
@@ -89,6 +89,8 @@ export default async function TeacherLearnersPage({
     }, new Map<string, { key: string; classLevel: string; stream: string; learnerCount: number; isClassTeacher: boolean; subjects: AssignmentCard[] }>())
   ).map(([, group]) => group);
 
+  const selectedGroup = groupedCards.find((group) => group.key === (searchParams.group || ""));
+
   const selectedClass = searchParams.classLevel || "";
   const selectedSubject = searchParams.subjectId || "";
   const selectedStream = searchParams.stream || "";
@@ -145,8 +147,8 @@ export default async function TeacherLearnersPage({
               : "Choose one class or subject at a time. Learners from different classes are kept in separate registers."}
           </p>
         </div>
-        <Link href={selectedCard ? "/teacher/learners" : "/teacher"} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
-          {selectedCard ? "← All assignments" : "Teacher dashboard"}
+        <Link href={selectedCard ? (selectedCard.kind === "subject" ? `/teacher/learners?group=${encodeURIComponent(`${selectedCard.classLevel}|${selectedCard.stream}`)}` : "/teacher/learners") : "/teacher"} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+          {selectedCard ? "← Back to class menu" : "Teacher dashboard"}
         </Link>
       </header>
 
@@ -158,37 +160,61 @@ export default async function TeacherLearnersPage({
               <p className="mt-1 text-sm text-slate-500">Ask Admin to assign your class or subjects.</p>
             </section>
           ) : (
-            <section className="space-y-3">
-              {groupedCards.map((group) => (
-                <article key={group.key} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <section className="space-y-4">
+              <form action="/teacher/learners" method="GET" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <label htmlFor="teacher-class-picker" className="mb-2 block text-sm font-semibold text-slate-800">Choose a class</label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <select id="teacher-class-picker" name="group" defaultValue={selectedGroup?.key || ""} className="min-h-12 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                    <option value="">Choose class</option>
+                    {groupedCards.map((group) => (
+                      <option key={group.key} value={group.key}>{group.classLevel}{group.stream ? ` · ${group.stream}` : ""}{group.isClassTeacher ? " · Class teacher" : ""}</option>
+                    ))}
+                  </select>
+                  <button type="submit" disabled={!selectedGroup && groupedCards.length === 0} className="min-h-12 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50">Show class</button>
+                </div>
+                <p className="mt-2 text-xs text-slate-500">Select one class to see only the subjects assigned to you there.</p>
+              </form>
+              {selectedGroup ? (
+                <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg font-bold text-slate-900">{group.classLevel}</h2>
-                        {group.isClassTeacher && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">Class teacher</span>}
-                        {group.stream && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">{group.stream}</span>}
+                        <h2 className="text-lg font-bold text-slate-900">{selectedGroup.classLevel}</h2>
+                        {selectedGroup.isClassTeacher && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">Class teacher</span>}
+                        {selectedGroup.stream && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">{selectedGroup.stream}</span>}
                       </div>
-                      <p className="mt-1 text-xs text-slate-500">{group.learnerCount} active learners · {group.subjects.length} assigned subject{group.subjects.length === 1 ? "" : "s"}</p>
+                      <p className="mt-1 text-xs text-slate-500">{selectedGroup.learnerCount} active learners · {selectedGroup.subjects.length} assigned subject{selectedGroup.subjects.length === 1 ? "" : "s"}</p>
                     </div>
-                    {group.isClassTeacher && (
-                      <Link href={`/teacher/learners?${new URLSearchParams({classLevel:group.classLevel,stream:group.stream,scope:"class"}).toString()}`} className="inline-flex min-h-10 items-center rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Full class register →</Link>
+                    {selectedGroup.isClassTeacher && (
+                      <Link href={`/teacher/learners?${new URLSearchParams({classLevel:selectedGroup.classLevel,stream:selectedGroup.stream,scope:"class"}).toString()}`} className="inline-flex min-h-11 items-center rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Open full class register →</Link>
                     )}
                   </div>
-                  <div className="p-3 sm:p-4">
-                    {group.subjects.length ? (
+                  <div className="p-4 sm:p-5">
+                    {selectedGroup.subjects.length ? (
                       <>
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Your subjects in this class</p>
-                        <div className="flex flex-wrap gap-2">
-                          {group.subjects.map((subject) => {
+                        <p className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-500">Your subjects in this class</p>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                          {selectedGroup.subjects.map((subject) => {
                             const params = new URLSearchParams({classLevel:subject.classLevel,stream:subject.stream,scope:"subject",subjectId:subject.subjectId!});
-                            return <Link key={subject.key} href={`/teacher/learners?${params.toString()}`} className="inline-flex min-h-10 items-center rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-800 hover:border-indigo-300 hover:bg-indigo-100">{subject.subjectName} →</Link>;
+                            return (
+                              <Link key={subject.key} href={`/teacher/learners?${params.toString()}`} className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm font-semibold text-indigo-900 transition hover:border-indigo-300 hover:bg-indigo-100">
+                                <span>{subject.subjectName}</span><span aria-hidden="true" className="text-indigo-600">→</span>
+                              </Link>
+                            );
                           })}
                         </div>
                       </>
-                    ) : <p className="text-sm text-slate-500">You are assigned as the class teacher. No subject-teaching assignments are linked to you in this class.</p>}
+                    ) : (
+                      <p className="text-sm text-slate-500">You are assigned as class teacher. There are no separate subject assignments for you in this class.</p>
+                    )}
                   </div>
                 </article>
-              ))}
+              ) : (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-9 text-center">
+                  <p className="font-semibold text-slate-800">Choose a class to continue</p>
+                  <p className="mt-1 text-sm text-slate-500">Your subjects and class register will appear here.</p>
+                </div>
+              )}
             </section>
           )}
           <p className="text-xs leading-5 text-slate-500">Your learner lists follow the class and subject allocations set by Admin. Adding or moving a learner is managed by Admin, and your registers update automatically.</p>

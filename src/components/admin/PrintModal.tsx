@@ -27,6 +27,13 @@ export default function PrintModal({
     if (!documentRef.current) return;
     setIsGenerating(true);
     try {
+      await Promise.all(Array.from(documentRef.current.querySelectorAll("img")).map(async (img) => {
+        if (!img.complete) await new Promise<void>((resolve) => {
+          img.addEventListener("load", () => resolve(), { once: true });
+          img.addEventListener("error", () => resolve(), { once: true });
+        });
+        if (img.decode) await img.decode().catch(() => undefined);
+      }));
       const html2pdf = (await import("html2pdf.js")).default;
       
       const opt = {

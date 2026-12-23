@@ -79,6 +79,19 @@ export default function QRScanner({
     setScannerKey(value => value + 1);
   };
 
+  const feedbackText = (feedback.error || feedback.message || "").toLowerCase();
+  const feedbackLabel = busy
+    ? "SCANNING"
+    : feedback.success
+      ? "RECORDED"
+      : feedbackText.includes("not found") || feedbackText.includes("no matching")
+        ? "NOT FOUND"
+        : feedbackText.includes("arrival is already") || feedbackText.includes("no arrival") || feedbackText.includes("no open arrival") || feedbackText.includes("departure is on file")
+          ? "CHECK EXIT"
+          : feedback.error || feedback.message
+            ? "ERROR"
+            : "";
+
   return (
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/90 p-4 backdrop-blur-sm sm:p-10">
       <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
@@ -87,9 +100,13 @@ export default function QRScanner({
           <button type="button" onClick={onClose} aria-label="Close camera scanner" className="text-xl font-bold text-white/80 hover:text-white">&times;</button>
         </div>
         <div className="p-4">
-          {(feedback.error || feedback.message || busy) && (
-            <div role={feedback.error || !feedback.success ? "alert" : "status"} className={`mb-3 rounded-lg border px-3 py-3 text-sm font-semibold ${busy ? "border-blue-200 bg-blue-50 text-blue-800" : feedback.success ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"}`}>
-              {busy ? "Checking learner record…" : feedback.error || feedback.message}
+          {feedbackLabel && (
+            <div
+              role={busy || feedback.success ? "status" : "alert"}
+              aria-live="assertive"
+              className={`mb-3 rounded-xl border-2 px-3 py-4 text-center text-2xl font-black tracking-wide shadow-sm ${busy ? "border-blue-500 bg-blue-600 text-white" : feedback.success ? "border-green-600 bg-green-600 text-white" : feedbackLabel === "CHECK EXIT" ? "border-amber-500 bg-amber-400 text-black" : "border-red-600 bg-red-600 text-white"}`}
+            >
+              {feedbackLabel}
             </div>
           )}
           {error && (
@@ -115,7 +132,7 @@ export default function QRScanner({
               onError={(err) => setError(cameraErrorMessage(err))}
             />
           </div>
-          <p className="mt-4 text-center text-xs text-gray-500">Point the camera at the learner’s Admission Number QR code.</p>
+          <p className="mt-4 text-center text-xs text-gray-500">Show learner QR code.</p>
           <div className="mt-3 text-center">
             <button type="button" onClick={() => setShowPermissionHelp(value => !value)} className="text-xs font-semibold text-blue-700 underline underline-offset-2">{showPermissionHelp ? "Hide camera instructions" : "Camera permission help"}</button>
           </div>

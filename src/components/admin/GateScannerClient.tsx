@@ -13,9 +13,12 @@ export default function GateScannerClient() {
   const [admissionNo, setAdmissionNo] = useState("");
   const [cameraHelpOpen, setCameraHelpOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);\n  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
 
   const submitScan = async (code: string) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setScanState({ error: null, success: false, message: null });
     const data = new FormData();
@@ -27,12 +30,14 @@ export default function GateScannerClient() {
       const result = await scanGateAction({ error: null, success: false, message: null }, data);
       setScanState(result);
       if (result.success) {
-        setMode("MANUAL");
         setAdmissionNo("");
         setCollectorName("");
         setVehiclePlate("");
       }
+    } catch {
+      setScanState({ error: "Could not check this learner. Please try again.", success: false, message: null });
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -102,8 +107,8 @@ export default function GateScannerClient() {
         </form>
       )}
 
-      {scanState.error && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">{scanState.error}</div>}
-      {scanState.message && <div role="status" className={`mt-4 rounded-lg border px-3 py-2.5 text-sm font-medium ${scanState.success ? "border-green-200 bg-green-50 text-green-800" : "border-amber-200 bg-amber-50 text-amber-900"}`}>{scanState.message}</div>}
+      {mode === "MANUAL" && scanState.error && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">{scanState.error}</div>}
+      {mode === "MANUAL" && scanState.message && <div role={scanState.success ? "status" : "alert"} className={`mt-4 rounded-lg border px-3 py-2.5 text-sm font-medium ${scanState.success ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"}`}>{scanState.message}</div>}
     </section>
   );
 }

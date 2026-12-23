@@ -27,6 +27,7 @@ export default function GateScannerClient() {
       const result = await scanGateAction({ error: null, success: false, message: null }, data);
       setScanState(result);
       if (result.success) {
+        setMode("MANUAL");
         setAdmissionNo("");
         setCollectorName("");
         setVehiclePlate("");

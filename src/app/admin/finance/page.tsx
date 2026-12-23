@@ -1,11 +1,13 @@
 import { requireFinanceAccess } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import { getPublicSettings } from "@/lib/settings";
 import FinanceClient from "./FinanceClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminFinancePage() {
   const financeUser = await requireFinanceAccess();
+  const settings = await getPublicSettings();
 
   const learners = await prisma.learnerProfile.findMany({ orderBy: { firstName: "asc" } });
   const years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
@@ -55,6 +57,7 @@ export default async function AdminFinancePage() {
   return (
     <FinanceClient 
       isAdmin={financeUser.role === "ADMIN"}
+      logoPath={settings.logo_path}
       learners={learners}
       years={years}
       feeStructures={feeStructures}

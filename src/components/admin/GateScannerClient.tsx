@@ -31,8 +31,6 @@ export default function GateScannerClient() {
       setScanState(result);
       if (result.success) {
         setAdmissionNo("");
-        setCollectorName("");
-        setVehiclePlate("");
       }
     } catch {
       setScanState({ error: "Could not check this learner. Please try again.", success: false, message: null });

@@ -70,6 +70,7 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
   const data = {
     admissionNo, firstName, lastName, classLevel, photoUrl, dateOfBirth, admissionDate, applicationDate,
     boardingStatus: String(formData.get("boardingStatus") || "DAY"),
+    canGoHomeAlone: formData.get("canGoHomeAlone") === "on",
     status: String(formData.get("status") || "ACTIVE"),
     medicalAlert: String(formData.get("medicalAlert") || ""),
     house: String(formData.get("house") || ""),
@@ -161,6 +162,7 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
   const data = {
     firstName, lastName, photoUrl, dateOfBirth, admissionDate, applicationDate,
     boardingStatus: String(formData.get("boardingStatus") || "DAY"),
+    canGoHomeAlone: formData.get("canGoHomeAlone") === "on",
     status: String(formData.get("status") || "ACTIVE"),
     medicalAlert: String(formData.get("medicalAlert") || ""),
     house: String(formData.get("house") || ""),

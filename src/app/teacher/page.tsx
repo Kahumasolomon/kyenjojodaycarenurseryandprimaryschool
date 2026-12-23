@@ -48,7 +48,6 @@ export default async function TeacherDashboard() {
       lastName: true,
       admissionNo: true,
       medicalAlert: true,
-      qrToken: true,
       classLevel: true,
       stream: true,
     },

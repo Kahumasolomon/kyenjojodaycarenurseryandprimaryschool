@@ -86,6 +86,11 @@ export default function QRScanner({
           <button type="button" onClick={onClose} aria-label="Close camera scanner" className="text-xl font-bold text-white/80 hover:text-white">&times;</button>
         </div>
         <div className="p-4">
+          {(feedback.error || feedback.message || busy) && (
+            <div role={feedback.error || !feedback.success ? "alert" : "status"} className={`mb-3 rounded-lg border px-3 py-3 text-sm font-semibold ${busy ? "border-blue-200 bg-blue-50 text-blue-800" : feedback.success ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"}`}>
+              {busy ? "Checking learner record…" : feedback.error || feedback.message}
+            </div>
+          )}
           {error && (
             <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               <p>{error}</p>
@@ -97,7 +102,14 @@ export default function QRScanner({
               key={scannerKey}
               constraints={{ facingMode: { ideal: "environment" } }}
               onScan={(result) => {
-                if (result && result.length > 0) onScan(result[0].rawValue);
+                const value = result?.[0]?.rawValue?.trim();
+                if (!value) {
+                  lastScannedValue.current = null;
+                  return;
+                }
+                if (value === lastScannedValue.current) return;
+                lastScannedValue.current = value;
+                void onScan(value);
               }}
               onError={(err) => setError(cameraErrorMessage(err))}
             />

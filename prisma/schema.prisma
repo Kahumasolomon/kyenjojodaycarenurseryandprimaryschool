@@ -260,7 +260,8 @@ model LearnerProfile {
   
   applicationDate DateTime @default(now())
   admissionDate   DateTime @default(now())
-  boardingStatus  String   @default("DAY") 
+  boardingStatus  String   @default("DAY")
+  canGoHomeAlone  Boolean  @default(false) 
   status          String   @default("ACTIVE") 
   medicalAlert    String?  
   house           String?  

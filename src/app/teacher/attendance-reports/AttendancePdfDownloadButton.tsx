@@ -22,6 +22,13 @@ export default function AttendancePdfDownloadButton({
     setDownloading(true);
     setError("");
     try {
+      await Promise.all(Array.from(documentElement.querySelectorAll("img")).map(async (img) => {
+        if (!img.complete) await new Promise<void>((resolve) => {
+          img.addEventListener("load", () => resolve(), { once: true });
+          img.addEventListener("error", () => resolve(), { once: true });
+        });
+        if (img.decode) await img.decode().catch(() => undefined);
+      }));
       const html2pdfModule = await import("html2pdf.js");
       const html2pdf = (html2pdfModule as any).default || html2pdfModule;
       await html2pdf()

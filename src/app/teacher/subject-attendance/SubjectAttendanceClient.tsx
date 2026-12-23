@@ -25,14 +25,14 @@ export default function SubjectAttendanceClient({ assignments, learners, initial
     if (!selected) return;
     const normalized = code.trim().toLowerCase();
     const learner = classLearners.find((item) =>
-      item.qrToken.toLowerCase() === normalized || item.admissionNo.toLowerCase() === normalized
+      item.admissionNo.trim().toLowerCase() === normalized
     );
     if (!learner) {
       setMessage("Learner not found in the selected class or stream.");
       return;
     }
     setScannedIds((current) => current.includes(learner.id) ? current : [...current, learner.id]);
-    setMessage(`${learner.firstName} ${learner.lastName} added.`);
+    setMessage("Learner marked present for this lesson. Save attendance to finish.");
     setManualCode("");
   };
 
@@ -74,7 +74,7 @@ export default function SubjectAttendanceClient({ assignments, learners, initial
               <div className="mb-4 flex flex-wrap gap-2">
                 <button type="button" onClick={() => setShowScanner(true)} className="rounded bg-gray-900 px-4 py-2 text-sm font-semibold text-white">Scan learner QR</button>
                 <form onSubmit={(event) => { event.preventDefault(); addLearner(manualCode); }} className="flex min-w-[220px] flex-1 gap-2">
-                  <input value={manualCode} onChange={(event) => setManualCode(event.target.value)} placeholder="Admission number / QR token" className="min-w-0 flex-1 rounded border px-3 py-2 text-sm" />
+                  <input value={manualCode} onChange={(event) => setManualCode(event.target.value)} placeholder="Learner Admission Number" className="min-w-0 flex-1 rounded border px-3 py-2 text-sm" />
                   <button type="submit" className="rounded border px-3 py-2 text-sm font-semibold">Add</button>
                 </form>
               </div>
@@ -86,11 +86,11 @@ export default function SubjectAttendanceClient({ assignments, learners, initial
               </div>
               {scanned.length === 0 ? <p className="text-sm text-gray-500">No learners scanned yet.</p> : (
                 <ul className="divide-y">
-                  {scanned.map((learner) => <li key={learner.id} className="py-2 text-sm">{learner.admissionNo} — {learner.firstName} {learner.lastName}</li>)}
+                  {scanned.map((learner) => <li key={learner.id} className="py-2 text-sm">{learner.admissionNo} <span className="ml-2 text-xs font-medium text-green-700">Present</span></li>)}
                 </ul>
               )}
               <form onSubmit={handleSubmit} className="mt-4">
-                <button type="submit" disabled={saving || scanned.length === 0} className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Saving..." : "Save Subject Attendance"}</button>
+                <button type="submit" disabled={saving || scanned.length === 0} className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Saving..." : "Save lesson attendance"}</button>
               </form>
             </section>
           )}

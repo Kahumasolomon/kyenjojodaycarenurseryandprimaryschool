@@ -6,46 +6,81 @@ import { useEffect } from "react";
 import type { CollectorState } from "@/app/admin/collectors/actions";
 import type { LearnerProfile } from "@prisma/client";
 
-export default function CollectorForm({ action, learners }: { action: (prev: CollectorState, fd: FormData) => Promise<CollectorState>, learners: LearnerProfile[] }) {
+type ExistingCollector = {
+  id: string;
+  name: string;
+  relationship: string | null;
+  phone: string | null;
+  learners: { learnerId: string }[];
+};
+
+export default function CollectorForm({
+  action,
+  learners,
+  collector,
+  onCancel,
+}: {
+  action: (prev: CollectorState, fd: FormData) => Promise<CollectorState>;
+  learners: LearnerProfile[];
+  collector?: ExistingCollector;
+  onCancel?: () => void;
+}) {
   const [state, formAction] = useFormState(action, { error: null, success: false });
   const router = useRouter();
 
   useEffect(() => {
-    if (state?.success) router.refresh();
-  }, [state?.success, router]);
+    if (state?.success) {
+      router.refresh();
+      onCancel?.();
+    }
+  }, [state?.success, router, onCancel]);
+
+  const selectedLearners = new Set(collector?.learners.map(link => link.learnerId) ?? []);
 
   return (
-    <form action={formAction} className="space-y-4 bg-white p-4 rounded border border-gray-200">
-      <h2 className="text-lg font-bold text-primary">Register Authorized Collector</h2>
-      
+    <form action={formAction} className="space-y-4 rounded border border-gray-200 bg-white p-4">
+      {collector && <input type="hidden" name="id" value={collector.id} />}
+      <h2 className="text-lg font-bold text-primary">
+        {collector ? "Edit Authorised Collector" : "Register Authorised Collector"}
+      </h2>
+
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label className="block text-sm font-medium">Full Name</label>
-          <input name="name" required className="mt-1 w-full rounded border p-2 text-sm" />
+          <input name="name" required defaultValue={collector?.name ?? ""} className="mt-1 w-full rounded border p-2 text-sm" />
         </div>
         <div>
           <label className="block text-sm font-medium">Relationship</label>
-          <input name="relationship" placeholder="e.g. Mother, Uncle, Driver" className="mt-1 w-full rounded border p-2 text-sm" />
+          <input name="relationship" defaultValue={collector?.relationship ?? ""} placeholder="e.g. Mother, Uncle, Driver" className="mt-1 w-full rounded border p-2 text-sm" />
         </div>
         <div>
           <label className="block text-sm font-medium">Phone Number</label>
-          <input name="phone" className="mt-1 w-full rounded border p-2 text-sm" />
+          <input name="phone" defaultValue={collector?.phone ?? ""} className="mt-1 w-full rounded border p-2 text-sm" />
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-medium mb-2">Link to Learners (Hold Ctrl to select multiple)</label>
-        <select name="learnerIds" multiple className="w-full rounded border p-2 text-sm h-32">
-          {learners.map(l => (
-            <option key={l.id} value={l.id}>{l.firstName} {l.lastName} ({l.admissionNo})</option>
+        <label className="mb-2 block text-sm font-medium">Link to Learners (Hold Ctrl to select multiple)</label>
+        <select name="learnerIds" multiple defaultValue={[...selectedLearners]} className="h-32 w-full rounded border p-2 text-sm">
+          {learners.map(learner => (
+            <option key={learner.id} value={learner.id}>
+              {learner.firstName} {learner.lastName} ({learner.admissionNo})
+            </option>
           ))}
         </select>
       </div>
 
       {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
-      <button type="submit" className="bg-primary text-white px-4 py-2 rounded text-sm font-semibold hover:bg-primary-dark">
-        Save Collector
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
+          {collector ? "Save Changes" : "Save Collector"}
+        </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} className="rounded border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">
+            Cancel
+          </button>
+        )}
+      </div>
     </form>
   );
 }

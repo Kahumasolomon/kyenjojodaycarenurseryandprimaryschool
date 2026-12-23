@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import PrintReportCardsButton from "@/components/teacher/PrintReportCardsButton";
+import { getPublicSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,7 @@ export default async function TeacherReportCardsPage({
   const term = searchParams.term && searchParams.term.startsWith("Term ") ? searchParams.term : "Term 1";
   const year = Number(searchParams.year) || new Date().getFullYear();
   const examName = examTypes.includes(searchParams.examName || "") ? searchParams.examName! : "End of Term";
+  const settings = await getPublicSettings();
 
   const whereLearners = {
     classLevel: selectedClass,
@@ -111,7 +113,9 @@ export default async function TeacherReportCardsPage({
             return (
               <article key={learner.id} className="report-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
                 <div className="border-b border-slate-200 pb-3 text-center">
-                  <h2 className="text-lg font-extrabold uppercase tracking-wide text-slate-900">Kyenjojo Day Care Nursery and Primary School</h2>
+                  <img src={settings.logo_path || "/logo.png"} alt="School logo" className="mx-auto mb-2 h-16 w-16 object-contain" crossOrigin="anonymous" />
+                  <h2 className="text-lg font-extrabold uppercase tracking-wide text-slate-900">{settings.school_name}</h2>
+                  <p className="mt-1 text-[10px] text-slate-500">{[settings.location, settings.phone, settings.email].filter(Boolean).join(" · ")}</p>
                   <p className="mt-1 text-sm font-semibold text-slate-700">Learner Report Card</p>
                   <p className="mt-1 text-xs text-slate-500">{examName} · {term} {year}</p>
                 </div>

@@ -11,8 +11,8 @@ export default async function LearnerIDCardPage({ params }: { params: { id: stri
   const learner = await prisma.learnerProfile.findUnique({ where: { id: params.id } });
   if (!learner) notFound();
 
-  const qrUrl = `https://kyenjojodaycarenurseryandprimaryschool.online/admin/learners/${learner.id}/edit`;
-  const qrDataUrl = await generateQRCode(qrUrl);
+  // The QR payload is the same Admission Number used for gate and attendance lookups.
+  const qrDataUrl = await generateQRCode(learner.admissionNo);
 
   return (
     <main className="min-h-screen bg-gray-100 py-10 flex flex-col items-center">
@@ -82,7 +82,7 @@ export default async function LearnerIDCardPage({ params }: { params: { id: stri
               {/* QR Column */}
               <td style={{ width: '80px', padding: '8px', verticalAlign: 'middle', textAlign: 'center' }}>
                 <img src={qrDataUrl} alt="QR" style={{ width: '65px', height: '65px', margin: '0 auto' }} crossOrigin="anonymous" />
-                <p style={{ fontSize: '6px', color: '#6b7280', margin: 0, marginTop: '2px' }}>Scan to Verify</p>
+                <p style={{ fontSize: '6px', color: '#6b7280', margin: 0, marginTop: '2px' }}>Scan Admission Number</p>
               </td>
             </tr>
             

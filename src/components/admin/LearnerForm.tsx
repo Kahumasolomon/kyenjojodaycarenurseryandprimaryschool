@@ -232,6 +232,20 @@ export default function LearnerForm({
                 <label className="block text-sm font-medium mb-1">Bus Route</label>
                 <input name="busRoute" defaultValue={initialData?.busRoute} placeholder="e.g. Route A" className="w-full rounded border p-2.5 text-sm" />
               </div>
+              <div className="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <label className="flex min-h-11 items-start gap-3 text-sm font-semibold text-amber-950">
+                  <input
+                    type="checkbox"
+                    name="canGoHomeAlone"
+                    defaultChecked={initialData?.canGoHomeAlone === true}
+                    className="mt-0.5 h-5 w-5 rounded border-amber-400 text-amber-700 focus:ring-amber-500"
+                  />
+                  <span>Approved to go home alone</span>
+                </label>
+                <p className="mt-2 pl-8 text-xs leading-relaxed text-amber-800">
+                  Only enable this when the school has confirmed permission. Otherwise, Gatekeeper must verify a registered authorised collector.
+                </p>
+              </div>
               <div>
                 <label className="block text-sm font-medium mb-1">House / Team</label>
                 <input name="house" defaultValue={initialData?.house} placeholder="e.g. Lions, Eagles" className="w-full rounded border p-2.5 text-sm" />

@@ -9,61 +9,45 @@ export type GateState = { error: string | null; success: boolean; message: strin
 
 export async function scanGateAction(_prev: GateState, formData: FormData): Promise<GateState> {
   const user = await requireGateAccess();
-  
-  const tokenOrAdm = String(formData.get("token") || "").trim();
+  const admissionNo = String(formData.get("token") || "").trim().toUpperCase();
   const type = String(formData.get("type") || "ARRIVAL");
   const collectorName = String(formData.get("collectorName") || "").trim();
   const vehiclePlate = String(formData.get("vehiclePlate") || "").trim();
 
-  if (!["ARRIVAL", "DEPARTURE"].includes(type)) return { error: "Invalid gate action.", success: false, message: null };
-  if (!tokenOrAdm) return { error: "Please enter a code.", success: false, message: null };
+  if (!["ARRIVAL", "DEPARTURE"].includes(type)) return { error: "Please choose a valid gate action.", success: false, message: null };
+  if (!admissionNo) return { error: "Enter or scan a learner Admission Number.", success: false, message: null };
 
-  const learner = await prisma.learnerProfile.findFirst({
-    where: { OR: [{ qrToken: tokenOrAdm }, { admissionNo: tokenOrAdm }] }
-  });
-
-  if (!learner) return { error: "Learner not found. Invalid QR code or Admission Number.", success: false, message: null };
-
-  // --- SECURITY CHECK: BLOCK NON-ACTIVE LEARNERS ---
+  const learner = await prisma.learnerProfile.findUnique({ where: { admissionNo } });
+  if (!learner) return { error: "No active learner matches that Admission Number. Check the number and try again.", success: false, message: null };
   if (learner.status !== "ACTIVE") {
-    return { 
-      error: `SECURITY ALERT: ${learner.firstName} is currently ${learner.status}. Entry is DENIED.`, 
-      success: false, 
-      message: null 
-    };
+    return { error: "This learner is not currently active. Please contact the school office before proceeding.", success: false, message: null };
   }
 
-  let collectorId = null;
-
+  let collectorId: string | null = null;
   if (type === "DEPARTURE") {
-    if (!collectorName) return { error: "Collector name is required for departure.", success: false, message: null };
-
-    const authorized = await prisma.learnerCollector.findFirst({
-      where: { learnerId: learner.id, collector: { name: { equals: collectorName, mode: 'insensitive' } } },
-      include: { collector: true }
+    if (!collectorName) return { error: "Enter the authorised collector’s name before recording departure.", success: false, message: null };
+    const authorised = await prisma.learnerCollector.findFirst({
+      where: { learnerId: learner.id, collector: { name: { equals: collectorName, mode: "insensitive" } } },
+      select: { collectorId: true }
     });
-
-    if (!authorized) {
-      return { error: `SECURITY BLOCK: ${collectorName} is NOT authorized to collect ${learner.firstName}. Do not release the child.`, success: false, message: null };
-    }
-    collectorId = authorized.collectorId;
+    if (!authorised) return { error: "Collection not authorised. Do not release the learner; contact the school office.", success: false, message: null };
+    collectorId = authorised.collectorId;
   }
 
   try {
+    const now = new Date();
     await prisma.gateLog.create({
-      data: { learnerId: learner.id, type: type, loggedBy: user.id, collectorId: collectorId, vehiclePlate: vehiclePlate || null }
+      data: { learnerId: learner.id, type, loggedBy: user.id, collectorId, vehiclePlate: vehiclePlate || null }
     });
-
-    const time = new Date().toLocaleTimeString("en-GB", { hour: '2-digit', minute: '2-digit' });
+    const time = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     if (type === "ARRIVAL") {
-      await sendNotificationToGuardians(learner.id, "Gate Arrival", `${learner.firstName} arrived at school at ${time}.`);
+      await sendNotificationToGuardians(learner.id, "Gate Arrival", `Your child arrived at school at ${time}.`);
     } else {
-      await sendNotificationToGuardians(learner.id, "Gate Departure", `${learner.firstName} departed at ${time} with ${collectorName}.`);
+      await sendNotificationToGuardians(learner.id, "Gate Departure", `Your child departed at ${time} with the authorised collector.`);
     }
-
-    const collectorMsg = type === "DEPARTURE" ? ` to ${collectorName}` : "";
-    return { error: null, success: true, message: `${learner.firstName} ${learner.lastName} marked as ${type}${collectorMsg} at ${time}.` };
-  } catch (error) {
-    return { error: "Database error while logging scan.", success: false, message: null };
+    revalidatePath("/admin/gate");
+    return { error: null, success: true, message: type === "ARRIVAL" ? "Arrival recorded successfully." : "Departure recorded successfully." };
+  } catch {
+    return { error: "We couldn’t save this gate record. Please try again or contact the school office.", success: false, message: null };
   }
 }

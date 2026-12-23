@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import AttendancePdfDownloadButton from "./AttendancePdfDownloadButton";
+import { getPublicSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -139,6 +140,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
       })
     : [];
 
+  const settings = await getPublicSettings();
   const className = classLevel || "No class selected";
   const streamLabel = (report === "lesson" ? reportStream : stream) ? ` · ${report === "lesson" ? reportStream : stream}` : "";
   const title = report === "class" ? "Daily Class Attendance Register" : "Daily Lesson Attendance Record";
@@ -198,7 +200,9 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
       <div className="text-center text-xs font-semibold text-slate-500 report-controls">A4 document preview · Download creates a clean PDF without portal navigation</div>
       <section id="attendance-pdf-document" className="attendance-report space-y-5 border border-slate-200 shadow-sm">
         <div className="border-b border-slate-200 pb-4 text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">Kyenjojo Daycare Nursery and Primary School</p>
+          <img src={settings.logo_path || "/logo.png"} alt="School logo" className="mx-auto mb-2 h-20 w-20 object-contain" crossOrigin="anonymous" />
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">{settings.school_name}</p>
+          <p className="mt-1 text-xs text-slate-500">{[settings.location, settings.phone, settings.email].filter(Boolean).join(" · ")}</p>
           <h2 className="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">{title}</h2>
           <p className="mt-1 text-sm text-slate-600">{displayDate(date)}</p>
           <p className="mt-1 text-sm font-semibold text-slate-800">{className}{streamLabel}</p>

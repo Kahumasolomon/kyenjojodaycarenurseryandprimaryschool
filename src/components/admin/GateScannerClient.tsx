@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import QRScanner from "./QRScanner";
 import { scanGateAction, type GateState } from "@/app/admin/gate/actions";
 
@@ -13,7 +13,7 @@ export default function GateScannerClient() {
   const [admissionNo, setAdmissionNo] = useState("");
   const [cameraHelpOpen, setCameraHelpOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);\n  const busyRef = useRef(false);
 
   const submitScan = async (code: string) => {
     setBusy(true);
@@ -92,7 +92,7 @@ export default function GateScannerClient() {
         <div className="mt-3">
           {cameraError && <p role="alert" className="mb-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{cameraError}</p>}
           <p className="mb-2 text-center text-sm text-gray-600">Point the camera at the learner’s Admission Number QR code.</p>
-          <QRScanner onScan={submitScan} onClose={() => setMode("MANUAL")} />
+          <QRScanner onScan={submitScan} onClose={() => setMode("MANUAL")} feedback={scanState} busy={busy} />
         </div>
       ) : (
         <form className="mt-3 space-y-3" onSubmit={e => { e.preventDefault(); void submitScan(admissionNo); }}>

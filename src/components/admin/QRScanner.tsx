@@ -4,20 +4,45 @@ import { useState } from "react";
 import { Scanner } from "@yudiel/react-qr-scanner";
 
 function cameraErrorMessage(error: unknown): string {
-  const name = error instanceof DOMException ? error.name : "";
-  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-    return "Camera permission is blocked for this website. Allow Camera in your browser's site settings, then tap Scan again.";
+  // @yudiel/react-qr-scanner reports IScannerError objects with a "kind"
+  // field. Older code only checked DOMException.name, hiding useful errors.
+  const scannerError = error && typeof error === "object"
+    ? error as { kind?: string; message?: string; cause?: unknown }
+    : null;
+  const cause = scannerError?.cause;
+  const causeName = cause && typeof cause === "object" && "name" in cause
+    ? String((cause as { name?: unknown }).name || "")
+    : "";
+  const kind = scannerError?.kind || "";
+
+  if (kind === "permission-denied" || causeName === "NotAllowedError" || causeName === "PermissionDeniedError") {
+    return "Camera permission is blocked. In the site settings, set Camera to Allow, then try again.";
   }
-  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
-    return "No camera was found on this device. Use manual admission-number entry instead.";
+  if (kind === "no-camera" || causeName === "NotFoundError" || causeName === "DevicesNotFoundError") {
+    return "No camera was detected. Check that a webcam is connected and enabled, or use manual Admission Number entry.";
   }
-  if (name === "NotReadableError" || name === "TrackStartError") {
-    return "The camera could not start. Close other apps using the camera, then try again.";
+  if (kind === "in-use" || causeName === "NotReadableError" || causeName === "TrackStartError") {
+    return "The camera may be in use by another app or browser tab. Close the Windows Camera app and other tabs using the camera, then try again.";
   }
-  if (name === "OverconstrainedError") {
-    return "The requested camera is unavailable. Check that your device camera is connected and try again.";
+  if (kind === "overconstrained" || causeName === "OverconstrainedError") {
+    return "This camera does not support the requested camera setting. Try again using the default camera.";
   }
-  return "The camera could not be opened. Check this website's camera permission and make sure you are using HTTPS.";
+  if (kind === "insecure-context" || causeName === "SecurityError") {
+    return "Camera access requires the secure HTTPS school website. Reopen this page using its https:// address.";
+  }
+  if (kind === "unsupported" || kind === "type-error") {
+    return "This browser could not access the camera. Update the browser or use manual Admission Number entry.";
+  }
+  if (kind === "aborted" || causeName === "AbortError") {
+    return "Camera startup was interrupted. Try opening the scanner again.";
+  }
+
+  // Preserve a useful library message rather than replacing every failure
+  // with the same misleading permission warning.
+  if (scannerError?.message && scannerError.message.trim()) {
+    return `Camera error: ${scannerError.message}`;
+  }
+  return "The camera could not start. Close other apps using the camera and try again, or enter the Admission Number manually.";
 }
 
 export default function QRScanner({
@@ -29,9 +54,8 @@ export default function QRScanner({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [showPermissionHelp, setShowPermissionHelp] = useState(false);
+  const [scannerKey, setScannerKey] = useState(0);
 
-  // The Scanner owns the camera stream for its full lifetime. Do not open a
-  // temporary stream and immediately stop it before mounting the QR scanner.
   if (typeof window !== "undefined" && !window.isSecureContext) {
     return (
       <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4">
@@ -44,6 +68,11 @@ export default function QRScanner({
     );
   }
 
+  const retryCamera = () => {
+    setError(null);
+    setScannerKey(value => value + 1);
+  };
+
   return (
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/90 p-4 backdrop-blur-sm sm:p-10">
       <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
@@ -52,9 +81,15 @@ export default function QRScanner({
           <button type="button" onClick={onClose} aria-label="Close camera scanner" className="text-xl font-bold text-white/80 hover:text-white">&times;</button>
         </div>
         <div className="p-4">
-          {error && <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+          {error && (
+            <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              <p>{error}</p>
+              <button type="button" onClick={retryCamera} className="mt-2 rounded-md bg-red-700 px-3 py-2 text-xs font-semibold text-white hover:bg-red-800">Try camera again</button>
+            </div>
+          )}
           <div className="relative aspect-square overflow-hidden rounded-xl border-2 border-primary/20">
             <Scanner
+              key={scannerKey}
               constraints={{ facingMode: { ideal: "environment" } }}
               onScan={(result) => {
                 if (result && result.length > 0) onScan(result[0].rawValue);

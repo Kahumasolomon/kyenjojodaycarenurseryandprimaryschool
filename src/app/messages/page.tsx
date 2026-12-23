@@ -5,6 +5,8 @@ import { canMessageUser } from "@/lib/messaging";
 import Link from "next/link";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import AdminGroupActions from "./AdminGroupActions";
+import { ParentComplaintForm } from "@/components/parent/ParentForms";
+import { resolveComplaintAction } from "@/app/admin/messages/actions";
 import {
   createGroupConversationAction,
   createSchoolAnnouncementAction,
@@ -13,7 +15,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type View = "chats" | "contacts" | "groups";
+type View = "chats" | "contacts" | "groups" | "concerns";
 
 function shortTime(date: Date) {
   const today = new Date();
@@ -36,7 +38,7 @@ export default async function MessagesInboxPage({
   if (!user || user.role === "LEARNER") redirect("/login");
 
   const activeView: View =
-    searchParams?.view === "contacts" || searchParams?.view === "groups"
+    searchParams?.view === "contacts" || searchParams?.view === "groups" || searchParams?.view === "concerns"
       ? searchParams.view
       : "chats";
   const query = (searchParams?.q ?? "").trim().toLocaleLowerCase();
@@ -130,6 +132,29 @@ export default async function MessagesInboxPage({
     )
   ).filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate));
 
+  const complaintWhere = user.role === "ADMIN"
+    ? {}
+    : user.role === "PARENT"
+      ? { parentId: user.id }
+      : user.role === "TEACHER"
+        ? { recipientId: user.id }
+        : { id: "__no_complaints__" };
+  const complaints = ["ADMIN", "PARENT", "TEACHER"].includes(user.role)
+    ? await prisma.complaint.findMany({
+        where: complaintWhere,
+        include: { parent: { select: { id: true, name: true } }, recipient: { select: { id: true, name: true } } },
+        orderBy: { createdAt: "desc" },
+      })
+    : [];
+  const complaintRecipients = user.role === "PARENT"
+    ? contacts.map((contact) => ({
+        id: contact.id,
+        name: contact.name,
+        role: contact.role,
+        isHeadTeacher: contact.teacherProfile?.isHeadTeacher ?? false,
+      }))
+    : [];
+
   const teacherProfile =
     user.role === "TEACHER"
       ? await prisma.teacherProfile.findUnique({
@@ -168,6 +193,7 @@ export default async function MessagesInboxPage({
     { key: "chats", label: "Chats", count: allConversations.filter((item) => item.type !== "GROUP").length },
     { key: "contacts", label: "Contacts", count: contacts.length },
     { key: "groups", label: "Groups", count: user.role === "ADMIN" ? adminGroups.length : allConversations.filter((item) => item.type === "GROUP").length },
+    ...(["ADMIN", "PARENT", "TEACHER"].includes(user.role) ? [{ key: "concerns" as const, label: "Concerns", count: complaints.length }] : []),
   ];
 
   return (
@@ -215,14 +241,14 @@ export default async function MessagesInboxPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold text-slate-900">
-                {activeView === "chats" ? "Recent chats" : activeView === "contacts" ? "Your contacts" : "Your groups"}
+                {activeView === "chats" ? "Recent chats" : activeView === "contacts" ? "Your contacts" : activeView === "groups" ? "Your groups" : "Complaints and concerns"}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
                 {activeView === "chats"
                   ? "Open a conversation to continue where you left off."
                   : activeView === "contacts"
                     ? "Choose a school contact to start a private conversation."
-                    : "Shared conversations with the people in your school community."}
+                    : activeView === "groups" ? "Shared conversations with the people in your school community." : user.role === "PARENT" ? "Send a concern and follow the replies in its conversation." : user.role === "TEACHER" ? "Follow up on parent concerns assigned to you in the same message threads." : "Review school concerns and continue each case in its conversation."}
               </p>
             </div>
             <form action="/messages" method="GET" className="flex w-full gap-2 sm:w-auto">
@@ -231,7 +257,7 @@ export default async function MessagesInboxPage({
                 type="search"
                 name="q"
                 defaultValue={searchParams?.q ?? ""}
-                placeholder={activeView === "contacts" ? "Search contacts" : activeView === "groups" ? "Search groups" : "Search chats"}
+                placeholder={activeView === "contacts" ? "Search contacts" : activeView === "groups" ? "Search groups" : activeView === "concerns" ? "Search concerns" : "Search chats"}
                 aria-label="Search messages"
                 className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100 sm:w-64"
               />
@@ -341,6 +367,53 @@ export default async function MessagesInboxPage({
                   <button className="min-h-11 w-full rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 sm:w-auto">Create group</button>
                 </form>
               </div>
+            )}
+          </div>
+        )}
+
+        {activeView === "concerns" && (
+          <div className="divide-y divide-slate-100">
+            {user.role === "PARENT" && (
+              <div className="bg-slate-50/70 p-4 sm:p-5">
+                <h3 className="font-semibold text-slate-900">Contact the school</h3>
+                <p className="mt-1 text-xs text-slate-500">Choose an authorised teacher or Admin. Your concern receives a ticket number and opens a private conversation for replies.</p>
+                <div className="mt-4 max-w-2xl rounded-xl border border-slate-200 bg-white p-4">
+                  <ParentComplaintForm recipients={complaintRecipients} />
+                </div>
+              </div>
+            )}
+            {complaints.length ? complaints.map((complaint) => {
+              const hoursOpen = (Date.now() - complaint.createdAt.getTime()) / (1000 * 60 * 60);
+              const escalated = complaint.status === "OPEN" && hoursOpen > 72;
+              return (
+                <article key={complaint.id} className="p-4 sm:px-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-bold text-slate-700">{complaint.ticketNo}</p>
+                      <h3 className="mt-1 text-sm font-semibold text-slate-900">{complaint.subject}</h3>
+                    </div>
+                    <span className={complaint.status === "RESOLVED" ? "rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700" : escalated ? "rounded-full bg-rose-100 px-2.5 py-1 text-[10px] font-bold text-rose-700" : "rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700"}>
+                      {complaint.status === "RESOLVED" ? "RESOLVED" : escalated ? "ESCALATED · 72H+" : "OPEN"}
+                    </span>
+                  </div>
+                  {user.role !== "PARENT" && <p className="mt-1 text-xs text-slate-500">From {complaint.parent.name}{complaint.recipient ? " · Assigned to " + complaint.recipient.name : ""}</p>}
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{complaint.description}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {complaint.conversationId && <Link href={"/messages/" + complaint.conversationId} className="inline-flex min-h-9 items-center rounded-lg bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Open conversation</Link>}
+                    {user.role !== "PARENT" && complaint.status === "OPEN" && (
+                      <form action={resolveComplaintAction}>
+                        <input type="hidden" name="id" value={complaint.id} />
+                        <button className="min-h-9 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">Mark resolved</button>
+                      </form>
+                    )}
+                    <span className="text-[11px] text-slate-400">{complaint.createdAt.toLocaleDateString()}</span>
+                  </div>
+                </article>
+              );
+            }) : user.role !== "PARENT" ? (
+              <p className="px-5 py-10 text-center text-sm text-slate-500">No complaints are assigned here.</p>
+            ) : (
+              <p className="px-5 py-8 text-center text-sm text-slate-500">You have no submitted concerns yet.</p>
             )}
           </div>
         )}

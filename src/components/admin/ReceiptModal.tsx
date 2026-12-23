@@ -24,6 +24,13 @@ export default function ReceiptModal({ paymentId, buttonText = "Print Receipt", 
 
   const handleDownload = async () => {
     if (!documentRef.current) return;
+    await Promise.all(Array.from(documentRef.current.querySelectorAll("img")).map(async (img) => {
+      if (!img.complete) await new Promise<void>((resolve) => {
+        img.addEventListener("load", () => resolve(), { once: true });
+        img.addEventListener("error", () => resolve(), { once: true });
+      });
+      if (img.decode) await img.decode().catch(() => undefined);
+    }));
     const html2pdf = (await import("html2pdf.js")).default;
     const opt = {
       margin:       10, // 10mm margin prevents cut-offs

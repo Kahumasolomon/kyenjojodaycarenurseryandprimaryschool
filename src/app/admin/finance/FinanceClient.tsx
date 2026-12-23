@@ -18,9 +18,9 @@ import {
 } from "./actions";
 
 export default function FinanceClient({ 
-  isAdmin, learners, years, feeStructures, allInvoices, allPayments, stats, learnerHistoryMap
+  isAdmin, learners, years, feeStructures, allInvoices, allPayments, stats, learnerHistoryMap, logoPath = "/logo.png"
 }: { 
-  isAdmin: boolean, learners: any[], years: any[], feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>
+  isAdmin: boolean, learners: any[], years: any[], feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>, logoPath?: string
 }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -229,7 +229,7 @@ export default function FinanceClient({
                   ))}
                 </div>
               )}
-              <PrintListModal data={printData} year={filterYear || "All"} title={`${activeTab} List`} />
+              <PrintListModal data={printData} year={filterYear || "All"} title={`${activeTab} List`} logoPath={logoPath} />
             </div>
           </div>
 
@@ -343,7 +343,7 @@ export default function FinanceClient({
                         <td className="p-3"><span className="bg-gray-100 px-2 py-1 rounded text-xs font-bold">{p.method}</span></td>
                         <td className="p-3 text-right font-bold text-green-600">{p.amount.toLocaleString()} UGX</td>
                         <td className="p-3 text-center">
-                          <ReceiptModal paymentId={p.id} buttonStyle="icon" />
+                          <ReceiptModal paymentId={p.id} buttonStyle="icon" logoPath={logoPath} />
                         </td>
                         {isAdmin && <td className="p-3 text-right">
                           <button onClick={() => setDeleteTarget({ id: p.id, type: "payment" })} className="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 px-2 py-1 rounded">Delete</button>

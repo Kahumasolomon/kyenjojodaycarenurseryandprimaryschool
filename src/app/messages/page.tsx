@@ -155,6 +155,15 @@ export default async function MessagesInboxPage({
       }))
     : [];
 
+  const visibleComplaints = complaints.filter((complaint) =>
+    !query ||
+    complaint.ticketNo.toLocaleLowerCase().includes(query) ||
+    complaint.subject.toLocaleLowerCase().includes(query) ||
+    complaint.description.toLocaleLowerCase().includes(query) ||
+    complaint.parent.name.toLocaleLowerCase().includes(query) ||
+    (complaint.recipient?.name ?? "").toLocaleLowerCase().includes(query)
+  );
+
   const teacherProfile =
     user.role === "TEACHER"
       ? await prisma.teacherProfile.findUnique({
@@ -382,7 +391,7 @@ export default async function MessagesInboxPage({
                 </div>
               </div>
             )}
-            {complaints.length ? complaints.map((complaint) => {
+            {visibleComplaints.length ? visibleComplaints.map((complaint) => {
               const hoursOpen = (Date.now() - complaint.createdAt.getTime()) / (1000 * 60 * 60);
               const escalated = complaint.status === "OPEN" && hoursOpen > 72;
               return (

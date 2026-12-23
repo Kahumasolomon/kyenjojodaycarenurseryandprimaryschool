@@ -74,6 +74,7 @@ export default function QRScanner({
   }
 
   const retryCamera = () => {
+    lastScannedValue.current = null;
     setError(null);
     setScannerKey(value => value + 1);
   };

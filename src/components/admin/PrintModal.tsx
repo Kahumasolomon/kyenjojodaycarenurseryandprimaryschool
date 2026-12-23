@@ -8,7 +8,8 @@ export default function PrintModal({
   learner,
   learners,
   buttonText = "Print",
-  buttonStyle = "primary"
+  buttonStyle = "primary",
+  logoPath = "/logo.png"
 }: {
   title: string;
   type: "blank" | "filled" | "list";
@@ -16,6 +17,7 @@ export default function PrintModal({
   learners?: any[];
   buttonText?: string;
   buttonStyle?: "primary" | "icon";
+  logoPath?: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -97,7 +99,7 @@ export default function PrintModal({
                   <tbody>
                     <tr>
                       <td className="w-[20%] align-middle">
-                        <img src="/logo.png" alt="Logo" style={{ height: '50px', width: 'auto', objectFit: 'contain', maxWidth: '100px' }} crossOrigin="anonymous" />
+                        <img src={logoPath || "/logo.png"} alt="School logo" style={{ height: '50px', width: 'auto', objectFit: 'contain', maxWidth: '100px' }} crossOrigin="anonymous" />
                       </td>
                       <td className="w-[60%] align-middle text-center">
                         <h1 className="text-lg font-serif font-bold uppercase leading-tight" style={{ color: '#1E40AF' }}>Kyenjojo Daycare Nursery and Primary School</h1>

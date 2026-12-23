@@ -28,13 +28,13 @@ export default function GateScannerForm() {
     if (inputRef.current) {
       inputRef.current.value = data;
     }
-    setShowScanner(false);
+    formRef.current?.requestSubmit();
   };
 
   return (
     <div className="bg-white p-6 rounded-lg shadow border border-gray-200 relative">
       {showScanner && (
-        <QRScanner onScan={handleScan} onClose={() => setShowScanner(false)} />
+        <QRScanner onScan={handleScan} onClose={() => setShowScanner(false)} feedback={state} busy={false} />
       )}
 
       <form ref={formRef} action={formAction} className="space-y-4">

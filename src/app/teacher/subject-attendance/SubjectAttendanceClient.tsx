@@ -20,6 +20,7 @@ export default function SubjectAttendanceClient({ assignments, learners, initial
     learner.classLevel === selected.classLevel && (!selected.stream || (learner.stream || "") === selected.stream)
   ) : [], [learners, selected]);
   const scanned = classLearners.filter((learner) => scannedIds.includes(learner.id));
+  const scanSucceeded = message.startsWith("Learner marked present") || message.startsWith("Learner is already");
 
   const addLearner = (code: string) => {
     if (!selected) return;
@@ -29,6 +30,10 @@ export default function SubjectAttendanceClient({ assignments, learners, initial
     );
     if (!learner) {
       setMessage("Learner not found in the selected class or stream.");
+      return;
+    }
+    if (scannedIds.includes(learner.id)) {
+      setMessage("Learner is already on this lesson attendance list.");
       return;
     }
     setScannedIds((current) => current.includes(learner.id) ? current : [...current, learner.id]);
@@ -46,10 +51,15 @@ export default function SubjectAttendanceClient({ assignments, learners, initial
     data.set("classLevel", selected.classLevel);
     data.set("stream", selected.stream);
     scannedIds.forEach((id) => data.append("learnerIds", id));
-    const result = await saveSubjectAttendanceAction(data);
-    setMessage(result.message);
-    if (result.success) setScannedIds([]);
-    setSaving(false);
+    try {
+      const result = await saveSubjectAttendanceAction(data);
+      setMessage(result.message);
+      if (result.success) setScannedIds([]);
+    } catch {
+      setMessage("Could not save attendance. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -78,8 +88,23 @@ export default function SubjectAttendanceClient({ assignments, learners, initial
                   <button type="submit" className="rounded border px-3 py-2 text-sm font-semibold">Add</button>
                 </form>
               </div>
-              {showScanner && <QRScanner onScan={(value) => { addLearner(value); setShowScanner(false); }} onClose={() => setShowScanner(false)} />}
-              {message && <p className="mb-3 rounded bg-blue-50 p-2 text-sm text-blue-800">{message}</p>}
+              {showScanner && (
+                <QRScanner
+                  onScan={addLearner}
+                  onClose={() => setShowScanner(false)}
+                  feedback={{
+                    error: message && !scanSucceeded ? message : null,
+                    success: scanSucceeded,
+                    message: message || null,
+                  }}
+                  busy={saving}
+                />
+              )}
+              {message && (
+                <p className={`mb-3 rounded p-2 text-sm ${scanSucceeded ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>
+                  {message}
+                </p>
+              )}
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="font-semibold text-primary">Scanned learners</h2>
                 <span className="text-sm text-gray-600">{scanned.length} added</span>

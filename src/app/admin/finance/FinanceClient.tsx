@@ -305,7 +305,7 @@ export default function FinanceClient({
                           )}
                         </td>
                         <td className="p-3 text-center">
-                          <InvoiceModal invoice={inv} buttonStyle="icon" />
+                          <InvoiceModal invoice={inv} buttonStyle="icon" logoPath={logoPath} />
                         </td>
                         {isAdmin && <td className="p-3 text-right">
                           <button onClick={() => setDeleteTarget({ id: inv.id, type: "invoice" })} className="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 px-2 py-1 rounded">Delete</button>

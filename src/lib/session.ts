@@ -88,7 +88,7 @@ export async function requireFinanceAccess() {
 
 export async function requireGateAccess() {
   const user = await getCurrentUser();
-  if (user?.role === "ADMIN") return user;
+  if (user?.role === "ADMIN" || user?.role === "GATEKEEPER") return user;
 
   if (user?.role === "TEACHER") {
     const profile = await prisma.teacherProfile.findUnique({

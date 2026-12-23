@@ -130,6 +130,11 @@ export default function GateScannerClient() {
             <div className="mt-3">
               <p className="mb-2 text-center text-sm text-slate-600">Hold the learner’s QR code in front of the camera.</p>
               <QRScanner onScan={submitScan} onClose={() => setMode("MANUAL")} feedback={scanState} busy={busy} />
+              {(scanState.error || scanState.message) && (
+                <div role={scanState.success ? "status" : "alert"} className={`mt-3 rounded-xl border px-4 py-3 text-sm font-semibold ${scanState.success ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-900"}`}>
+                  {scanState.error || scanState.message}
+                </div>
+              )}
             </div>
           ) : (
             <form className="mt-3 space-y-3" onSubmit={e => { e.preventDefault(); void submitScan(admissionNo); }}>

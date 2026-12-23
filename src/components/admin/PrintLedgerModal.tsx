@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 
-export default function PrintLedgerModal({ data, year, title }: { data: any[], year: string, title: string }) {
+export default function PrintLedgerModal({ data, year, title, logoPath = "/logo.png" }: { data: any[], year: string, title: string, logoPath?: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const documentRef = useRef<HTMLDivElement>(null);
@@ -57,10 +57,13 @@ export default function PrintLedgerModal({ data, year, title }: { data: any[], y
                 WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' 
               }}
             >
-              <div className="text-center mb-6 border-b-2 border-gray-800 pb-4">
+              <div className="mb-6 flex items-center justify-center gap-4 border-b-2 border-gray-800 pb-4">
+                <img src={logoPath || "/logo.png"} alt="School logo" className="h-16 w-16 object-contain" crossOrigin="anonymous" />
+                <div className="text-center">
                 <h1 className="text-2xl font-bold text-gray-900 uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
                 <p className="text-sm font-semibold">{title} - Year: {year || "All"}</p>
                 <p className="text-xs text-gray-500 mt-1">Generated on: {new Date().toLocaleString()}</p>
+                </div>
               </div>
 
               <table className="w-full text-left border-collapse">

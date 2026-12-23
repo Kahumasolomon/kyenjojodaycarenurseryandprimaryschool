@@ -14,28 +14,31 @@ type Learner = {
   stream: string | null;
 };
 
-export default function TeacherAttendanceClient({ 
-  learners, 
-  existingAttendance 
-}: { 
-  learners: Learner[], 
-  existingAttendance: Record<string, string> 
+export default function TeacherAttendanceClient({
+  learners,
+  existingAttendance,
+}: {
+  learners: Learner[];
+  existingAttendance: Record<string, string>;
 }) {
   const [attendance, setAttendance] = useState<Record<string, string>>(existingAttendance);
   const classOptions = Array.from(new Set(learners.map((learner) => learner.classLevel))).sort();
   const [selectedClass, setSelectedClass] = useState(classOptions[0] || "");
-  const visibleLearners = useMemo(() => learners.filter((learner) => learner.classLevel === selectedClass), [learners, selectedClass]);
+  const visibleLearners = useMemo(
+    () => learners.filter((learner) => learner.classLevel === selectedClass),
+    [learners, selectedClass]
+  );
   const [showScanner, setShowScanner] = useState(false);
   const [scanMessage, setScanMessage] = useState<string | null>(null);
+  const scanSucceeded = Boolean(scanMessage?.startsWith("Attendance"));
 
   const handleScan = (scannedText: string) => {
-    // Admission Number is the single learner identifier used by the school QR cards.
-    const learner = visibleLearners.find(l =>
-      l.admissionNo.trim().toLowerCase() === scannedText.trim().toLowerCase()
+    const learner = visibleLearners.find(
+      (l) => l.admissionNo.trim().toLowerCase() === scannedText.trim().toLowerCase()
     );
 
     if (learner) {
-      setAttendance(prev => ({ ...prev, [learner.id]: "PRESENT" }));
+      setAttendance((prev) => ({ ...prev, [learner.id]: "PRESENT" }));
       setScanMessage("Attendance marked present. Save the register to finish.");
       setTimeout(() => setScanMessage(null), 3000);
     } else {
@@ -47,34 +50,50 @@ export default function TeacherAttendanceClient({
   return (
     <div className="rounded-lg border border-primary/20 bg-white shadow-sm overflow-hidden relative">
       {showScanner && (
-        <QRScanner onScan={handleScan} onClose={() => setShowScanner(false)} />
+        <QRScanner
+          onScan={handleScan}
+          onClose={() => setShowScanner(false)}
+          feedback={{
+            error: scanMessage && !scanSucceeded ? scanMessage : null,
+            success: scanSucceeded,
+            message: scanMessage,
+          }}
+          busy={false}
+        />
       )}
 
       <div className="bg-primary/5 px-4 py-3 border-b border-primary/10 flex justify-between items-center">
         <div>
           <h2 className="font-semibold text-primary">Daily Class Attendance</h2>
           {classOptions.length > 1 && (
-            <select value={selectedClass} onChange={(event) => setSelectedClass(event.target.value)} className="mt-2 rounded border px-2 py-1 text-sm">
+            <select
+              value={selectedClass}
+              onChange={(event) => setSelectedClass(event.target.value)}
+              className="mt-2 rounded border px-2 py-1 text-sm"
+            >
               {classOptions.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           )}
         </div>
-        <button 
-          type="button" 
+        <button
+          type="button"
           onClick={() => setShowScanner(true)}
           className="bg-gray-900 text-white px-3 py-1.5 rounded text-sm font-bold hover:bg-black transition flex items-center gap-2"
         >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
           Scan ID
         </button>
       </div>
 
       {scanMessage && (
-        <div className={`px-4 py-2 text-sm font-bold ${scanMessage.startsWith("Attendance") ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>
+        <div className={`px-4 py-2 text-sm font-bold ${scanSucceeded ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>
           {scanMessage}
         </div>
       )}
-      
+
       <form action={saveAttendanceAction} className="p-4">
         <input type="hidden" name="classLevel" value={selectedClass} />
         {visibleLearners.length === 0 ? (
@@ -91,7 +110,6 @@ export default function TeacherAttendanceClient({
             <tbody className="divide-y divide-gray-100">
               {visibleLearners.map((learner) => {
                 const currentStatus = attendance[learner.id] || "PRESENT";
-
                 return (
                   <tr key={learner.id}>
                     <td className="px-3 py-3 text-gray-600">{learner.admissionNo}</td>
@@ -101,39 +119,36 @@ export default function TeacherAttendanceClient({
                     </td>
                     <td className="px-3 py-3 text-center space-x-2">
                       <input type="hidden" name="learnerIds" value={learner.id} />
-                      
                       <label className="inline-flex items-center gap-1 cursor-pointer">
-                        <input 
-                          type="radio" 
-                          name={`status_${learner.id}`} 
-                          value="PRESENT" 
+                        <input
+                          type="radio"
+                          name={`status_${learner.id}`}
+                          value="PRESENT"
                           checked={currentStatus === "PRESENT"}
-                          onChange={() => setAttendance(prev => ({ ...prev, [learner.id]: "PRESENT" }))}
-                          className="text-primary" 
+                          onChange={() => setAttendance((prev) => ({ ...prev, [learner.id]: "PRESENT" }))}
+                          className="text-primary"
                         />
                         <span>Present</span>
                       </label>
-                      
                       <label className="inline-flex items-center gap-1 cursor-pointer">
-                        <input 
-                          type="radio" 
-                          name={`status_${learner.id}`} 
-                          value="ABSENT" 
+                        <input
+                          type="radio"
+                          name={`status_${learner.id}`}
+                          value="ABSENT"
                           checked={currentStatus === "ABSENT"}
-                          onChange={() => setAttendance(prev => ({ ...prev, [learner.id]: "ABSENT" }))}
-                          className="text-red-500" 
+                          onChange={() => setAttendance((prev) => ({ ...prev, [learner.id]: "ABSENT" }))}
+                          className="text-red-500"
                         />
                         <span>Absent</span>
                       </label>
-
                       <label className="inline-flex items-center gap-1 cursor-pointer">
-                        <input 
-                          type="radio" 
-                          name={`status_${learner.id}`} 
-                          value="LATE" 
+                        <input
+                          type="radio"
+                          name={`status_${learner.id}`}
+                          value="LATE"
                           checked={currentStatus === "LATE"}
-                          onChange={() => setAttendance(prev => ({ ...prev, [learner.id]: "LATE" }))}
-                          className="text-yellow-500" 
+                          onChange={() => setAttendance((prev) => ({ ...prev, [learner.id]: "LATE" }))}
+                          className="text-yellow-500"
                         />
                         <span>Late</span>
                       </label>
@@ -144,7 +159,6 @@ export default function TeacherAttendanceClient({
             </tbody>
           </table>
         )}
-
         {visibleLearners.length > 0 && (
           <button type="submit" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
             Save class attendance

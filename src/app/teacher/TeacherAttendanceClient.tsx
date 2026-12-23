@@ -30,19 +30,17 @@ export default function TeacherAttendanceClient({
   const [scanMessage, setScanMessage] = useState<string | null>(null);
 
   const handleScan = (scannedText: string) => {
-    // Find the learner by Admission Number or QR token
+    // Admission Number is the single learner identifier used by the school QR cards.
     const learner = visibleLearners.find(l =>
-      l.admissionNo.toLowerCase() === scannedText.toLowerCase() ||
-      l.qrToken.toLowerCase() === scannedText.toLowerCase() ||
-      l.id === scannedText
+      l.admissionNo.trim().toLowerCase() === scannedText.trim().toLowerCase()
     );
 
     if (learner) {
       setAttendance(prev => ({ ...prev, [learner.id]: "PRESENT" }));
-      setScanMessage(`✅ ${learner.firstName} ${learner.lastName} marked PRESENT`);
+      setScanMessage("Attendance marked present. Save the register to finish.");
       setTimeout(() => setScanMessage(null), 3000);
     } else {
-      setScanMessage(`❌ Learner not found in this class.`);
+      setScanMessage("No matching Admission Number in the selected class.");
       setTimeout(() => setScanMessage(null), 3000);
     }
   };
@@ -73,7 +71,7 @@ export default function TeacherAttendanceClient({
       </div>
 
       {scanMessage && (
-        <div className={`px-4 py-2 text-sm font-bold ${scanMessage.includes("✅") ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>
+        <div className={`px-4 py-2 text-sm font-bold ${scanMessage.startsWith("Attendance") ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>
           {scanMessage}
         </div>
       )}
@@ -150,7 +148,7 @@ export default function TeacherAttendanceClient({
 
         {visibleLearners.length > 0 && (
           <button type="submit" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
-            Save Attendance
+            Save class attendance
           </button>
         )}
       </form>

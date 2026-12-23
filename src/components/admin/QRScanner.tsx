@@ -28,6 +28,7 @@ export default function QRScanner({
   onClose: () => void
 }) {
   const [error, setError] = useState<string | null>(null);
+  const [showPermissionHelp, setShowPermissionHelp] = useState(false);
 
   // The Scanner owns the camera stream for its full lifetime. Do not open a
   // temporary stream and immediately stop it before mounting the QR scanner.
@@ -61,7 +62,11 @@ export default function QRScanner({
               onError={(err) => setError(cameraErrorMessage(err))}
             />
           </div>
-          <p className="mt-4 text-center text-xs text-gray-500">Allow camera access if your browser asks, then point the camera at the learner's QR code.</p>
+          <p className="mt-4 text-center text-xs text-gray-500">Point the camera at the learner’s Admission Number QR code.</p>
+          <div className="mt-3 text-center">
+            <button type="button" onClick={() => setShowPermissionHelp(value => !value)} className="text-xs font-semibold text-blue-700 underline underline-offset-2">{showPermissionHelp ? "Hide camera instructions" : "Camera permission help"}</button>
+          </div>
+          {showPermissionHelp && <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-left text-xs text-blue-950"><p className="font-semibold">Allow camera for this website</p><ol className="mt-1 list-decimal space-y-1 pl-5"><li>Select the lock/site information icon beside the browser address.</li><li>Open Site permissions or Permissions and set Camera to Allow.</li><li>Refresh the page, then reopen the scanner.</li></ol><p className="mt-2 text-blue-800">Your browser controls this setting. The school website cannot change it automatically.</p></div>}
         </div>
       </div>
     </div>

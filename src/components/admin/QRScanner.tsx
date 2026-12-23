@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Scanner } from "@yudiel/react-qr-scanner";
 
 function cameraErrorMessage(error: unknown): string {
@@ -47,14 +47,19 @@ function cameraErrorMessage(error: unknown): string {
 
 export default function QRScanner({
   onScan,
-  onClose
+  onClose,
+  feedback,
+  busy
 }: {
-  onScan: (text: string) => void,
-  onClose: () => void
+  onScan: (text: string) => void | Promise<void>,
+  onClose: () => void,
+  feedback: { error: string | null; success: boolean; message: string | null },
+  busy: boolean
 }) {
   const [error, setError] = useState<string | null>(null);
   const [showPermissionHelp, setShowPermissionHelp] = useState(false);
   const [scannerKey, setScannerKey] = useState(0);
+  const lastScannedValue = useRef<string | null>(null);
 
   if (typeof window !== "undefined" && !window.isSecureContext) {
     return (

@@ -29,7 +29,7 @@ export default async function SubjectAttendancePage({ searchParams }: { searchPa
   const learners = classLevels.length
     ? await prisma.learnerProfile.findMany({
         where: { classLevel: { in: classLevels }, status: "ACTIVE" },
-        select: { id: true, firstName: true, lastName: true, admissionNo: true, qrToken: true, classLevel: true, stream: true },
+        select: { id: true, firstName: true, lastName: true, admissionNo: true, classLevel: true, stream: true },
         orderBy: [{ classLevel: "asc" }, { firstName: "asc" }],
       })
     : [];

@@ -10,7 +10,6 @@ type Learner = {
   lastName: string;
   admissionNo: string;
   medicalAlert: string | null;
-  qrToken: string;
   classLevel: string;
   stream: string | null;
 };

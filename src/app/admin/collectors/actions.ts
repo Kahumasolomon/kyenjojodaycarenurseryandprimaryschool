@@ -41,3 +41,22 @@ export async function deleteCollectorAction(formData: FormData) {
   if (id) await prisma.collector.delete({ where: { id } }).catch(() => {});
   revalidatePath("/admin/collectors");
 }
+
+export async function updateSelfDeparturePermissionAction(formData: FormData) {
+  await requireAdmin();
+
+  const learnerId = String(formData.get("learnerId") || "").trim();
+  const approvedValue = String(formData.get("approved") || "");
+  if (!learnerId || !["true", "false"].includes(approvedValue)) {
+    throw new Error("Invalid learner permission request.");
+  }
+
+  await prisma.learnerProfile.update({
+    where: { id: learnerId },
+    data: { canGoHomeAlone: approvedValue === "true" },
+  });
+
+  revalidatePath("/admin/collectors");
+  revalidatePath("/admin/gate");
+  revalidatePath("/gatekeeper");
+}

@@ -24,13 +24,13 @@ export async function replyMessageAction(formData: FormData) {
 
 export async function resolveComplaintAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") return;
+  if (!user || (user.role !== "ADMIN" && user.role !== "TEACHER")) return;
 
   const id = String(formData.get("id") || "");
   if (!id) return;
 
   const complaint = await prisma.complaint.findUnique({ where: { id }, select: { parentId: true, recipientId: true, conversationId: true, ticketNo: true, subject: true } });
-  if (!complaint) return;
+  if (!complaint || (user.role === "TEACHER" && complaint.recipientId !== user.id)) return;
 
   await prisma.complaint.update({
     where: { id },
@@ -42,5 +42,8 @@ export async function resolveComplaintAction(formData: FormData) {
     await sendNotification(complaint.recipientId, "Complaint resolved", `Complaint ${complaint.ticketNo} (${complaint.subject}) has been marked as resolved.`, conversationLink);
   }
   revalidatePath("/admin/messages");
+  revalidatePath("/teacher/messages");
+  revalidatePath("/messages?view=concerns");
+  revalidatePath("/parent/messages");
   revalidatePath("/parent");
 }

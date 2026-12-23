@@ -12,7 +12,7 @@ export async function createCollectorAction(_prev: CollectorState, formData: For
   const name = String(formData.get("name") || "").trim();
   const relationship = String(formData.get("relationship") || "").trim();
   const phone = String(formData.get("phone") || "").trim();
-  const learnerIds = formData.getAll("learnerIds") as string[];
+  const learnerIds = [...new Set(formData.getAll("learnerIds").map(String).filter(Boolean))];
 
   if (!name) return { error: "Collector name is required.", success: false };
 
@@ -22,24 +22,63 @@ export async function createCollectorAction(_prev: CollectorState, formData: For
         name,
         relationship: relationship || null,
         phone: phone || null,
-        learners: {
-          create: learnerIds.map(id => ({ learnerId: id }))
-        }
-      }
+        learners: { create: learnerIds.map(learnerId => ({ learnerId })) },
+      },
     });
-  } catch (error: any) {
-    return { error: "Could not save collector.", success: false };
+  } catch {
+    return { error: "Could not save collector. Check the learner selections and try again.", success: false };
   }
 
   revalidatePath("/admin/collectors");
   return { error: null, success: true };
 }
 
+export async function updateCollectorAction(_prev: CollectorState, formData: FormData): Promise<CollectorState> {
+  await requireAdmin();
+
+  const id = String(formData.get("id") || "").trim();
+  const name = String(formData.get("name") || "").trim();
+  const relationship = String(formData.get("relationship") || "").trim();
+  const phone = String(formData.get("phone") || "").trim();
+  const learnerIds = [...new Set(formData.getAll("learnerIds").map(String).filter(Boolean))];
+
+  if (!id || !name) return { error: "Collector name is required.", success: false };
+
+  try {
+    await prisma.collector.update({
+      where: { id },
+      data: {
+        name,
+        relationship: relationship || null,
+        phone: phone || null,
+        learners: {
+          deleteMany: {},
+          create: learnerIds.map(learnerId => ({ learnerId })),
+        },
+      },
+    });
+  } catch {
+    return { error: "Could not update collector. Check the learner selections and try again.", success: false };
+  }
+
+  revalidatePath("/admin/collectors");
+  revalidatePath("/admin/gate");
+  revalidatePath("/gatekeeper");
+  return { error: null, success: true };
+}
+
 export async function deleteCollectorAction(formData: FormData) {
   await requireAdmin();
-  const id = String(formData.get("id") || "");
-  if (id) await prisma.collector.delete({ where: { id } }).catch(() => {});
+  const id = String(formData.get("id") || "").trim();
+  if (!id) throw new Error("Collector ID is required.");
+
+  // The collector and its learner links are removed. Historical gate logs remain;
+  // their optional collector reference is set to null by the database relation.
+  await prisma.collector.delete({ where: { id } });
+
   revalidatePath("/admin/collectors");
+  revalidatePath("/admin/gate");
+  revalidatePath("/gatekeeper");
 }
 
 export async function updateSelfDeparturePermissionAction(formData: FormData) {

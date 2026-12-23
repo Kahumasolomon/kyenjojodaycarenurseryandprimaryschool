@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 
-export default function ReceiptModal({ paymentId, buttonText = "Print Receipt", buttonStyle = "primary" }: { paymentId: string, buttonText?: string, buttonStyle?: "primary" | "icon" }) {
+export default function ReceiptModal({ paymentId, buttonText = "Print Receipt", buttonStyle = "primary", logoPath = "/logo.png" }: { paymentId: string, buttonText?: string, buttonStyle?: "primary" | "icon", logoPath?: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [paymentData, setPaymentData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
@@ -73,7 +73,7 @@ export default function ReceiptModal({ paymentId, buttonText = "Print Receipt", 
                       <h1 className="text-lg font-bold text-gray-900 uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
                       <p className="text-xs text-gray-600">P.O. Box XXX, Kyenjojo | Tel: 0783763036</p>
                     </div>
-                    <img src="/logo.png" alt="Logo" className="h-14 w-auto" />
+                    <img src={logoPath || "/logo.png"} alt="School logo" className="h-14 w-auto" crossOrigin="anonymous" />
                   </div>
 
                   <div className="flex justify-between mb-4">

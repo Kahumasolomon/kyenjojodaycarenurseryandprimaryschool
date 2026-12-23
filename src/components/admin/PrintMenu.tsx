@@ -3,7 +3,7 @@
 import { useState } from "react";
 import PrintModal from "./PrintModal";
 
-export default function PrintMenu({ learners }: { learners: any[] }) {
+export default function PrintMenu({ learners, logoPath = "/logo.png" }: { learners: any[]; logoPath?: string }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -23,11 +23,11 @@ export default function PrintMenu({ learners }: { learners: any[] }) {
             <div className="px-2 py-1 space-y-1">
               <div className="flex justify-between items-center bg-gray-50 rounded p-1.5">
                 <span className="text-xs font-semibold text-gray-700 pl-1">Blank Form</span>
-                <PrintModal title="Blank Admission Form" type="blank" buttonText="Open" buttonStyle="icon" />
+                <PrintModal title="Blank Admission Form" type="blank" buttonText="Open" buttonStyle="icon" logoPath={logoPath} />
               </div>
               <div className="flex justify-between items-center bg-gray-50 rounded p-1.5">
                 <span className="text-xs font-semibold text-gray-700 pl-1">Filtered List</span>
-                <PrintModal title="Filtered Learners List" type="list" learners={learners} buttonText="Open" buttonStyle="icon" />
+                <PrintModal title="Filtered Learners List" type="list" learners={learners} buttonText="Open" buttonStyle="icon" logoPath={logoPath} />
               </div>
             </div>
           </div>

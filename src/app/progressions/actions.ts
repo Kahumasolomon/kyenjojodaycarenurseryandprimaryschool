@@ -6,7 +6,7 @@ import { sendNotification } from "@/lib/notifications";
 import { canMessageUser } from "@/lib/messaging";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { isClassTermProgressionEligible } from "@/lib/academic-terms";
+import { isClassTermProgressionEligible, getCurrentAcademicTerm } from "@/lib/academic-terms";
 import { verifyPassword } from "@/lib/auth";
 
 const CLASS_ORDER = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
@@ -84,7 +84,7 @@ export async function submitLearnerProgressionRecommendationAction(formData: For
   ]);
   if (!sourceYear || !targetYear || (sourceYear.startDate && targetYear.startDate && targetYear.startDate <= sourceYear.startDate) || (!sourceYear.startDate && targetYear.name <= sourceYear.name)) redirect("/teacher/progressions?error=invalid-year");
   const termEligible = await isClassTermProgressionEligible(sourceYear.id, learner.classLevel, learner.stream);
-  const activeTerm = await prisma.academicTerm.findFirst({ where: { academicYearId: sourceYear.id, status: "ACTIVE" }, select: { termNumber: true } });
+  const activeTerm = await getCurrentAcademicTerm(sourceYear.id);
   const earlyPromotion = !termEligible && type === "PROMOTE" && !!activeTerm && activeTerm.termNumber < 3;
   if (!termEligible && !earlyPromotion) redirect("/teacher/progressions?error=term-results-incomplete");
   if (earlyPromotion) {

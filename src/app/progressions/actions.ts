@@ -42,20 +42,6 @@ async function sendLinkedMessage(senderId: string, receiverId: string, learnerId
   return conversation.id;
 }
 
-async function notifyParents(learnerId: string, title: string, message: string, link: string) {
-  const guardians = await prisma.learnerGuardian.findMany({
-    where: { learnerId, guardian: { userId: { not: null } } },
-    select: { guardian: { select: { userId: true } } },
-  });
-  const ids = [...new Set(guardians.map((item) => item.guardian.userId).filter((id): id is string => Boolean(id)))];
-  if (ids.length) {
-    await prisma.notification.createMany({
-      data: ids.map((userId) => ({ userId, title, message, link })),
-    });
-  }
-  return ids;
-}
-
 async function notifyReviewers(title: string, message: string, link = "/admin/progressions") {
   const reviewers = await prisma.user.findMany({
     where: { status: "ACTIVE", OR: [{ role: "ADMIN" }, { role: "TEACHER", teacherProfile: { is: { isHeadTeacher: true } } }] },
@@ -140,15 +126,22 @@ export async function requestProgressionParentResponseAction(formData: FormData)
   });
   if (!progression || progression.status !== "PENDING_REVIEW" || progression.recommendedByTeacherId === reviewer.teacherId) return;
   const message = `The school is reviewing the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Current class: ${progression.sourceClassLevel}. Proposed class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. Reason: ${progression.recommendationReason}. Please respond in the Parent Portal.`;
-  const parents = await notifyParents(progression.learnerId, "Learner progression proposal", message, "/parent/progressions");
+  const guardianLinks = await prisma.learnerGuardian.findMany({
+    where: { learnerId: progression.learnerId, guardian: { userId: { not: null } } },
+    select: { guardian: { select: { userId: true } } },
+  });
+  const parents = [...new Set(guardianLinks.map((item) => item.guardian.userId).filter((id): id is string => Boolean(id)))];
   if (parents.length === 0) redirect((user.role === "ADMIN" ? "/admin/progressions" : "/teacher/progressions") + "?error=no-parent-account");
   const deadline = new Date(Date.now() + PARENT_RESPONSE_WINDOW_DAYS * 24 * 60 * 60 * 1000);
-  const changed = await prisma.learnerProgression.updateMany({
-    where: { id: progressionId, status: "PENDING_REVIEW" },
-    data: { status: "PENDING_PARENT_RESPONSE", parentResponseDeadline: deadline },
+  await prisma.$transaction(async (tx) => {
+    const changed = await tx.learnerProgression.updateMany({
+      where: { id: progressionId, status: "PENDING_REVIEW" },
+      data: { status: "PENDING_PARENT_RESPONSE", parentResponseDeadline: deadline },
+    });
+    if (changed.count !== 1) throw new Error("Progression case has already changed.");
+    await tx.notification.createMany({ data: parents.map((userId) => ({ userId, title: "Learner progression proposal", message, link: "/parent/progressions" })) });
+    await tx.learnerProgressionEvent.create({ data: { progressionId, actorUserId: user.id, eventType: "PARENT_RESPONSE_REQUESTED", fromStatus: "PENDING_REVIEW", toStatus: "PENDING_PARENT_RESPONSE" } });
   });
-  if (changed.count !== 1) return;
-  await prisma.learnerProgressionEvent.create({ data: { progressionId, actorUserId: user.id, eventType: "PARENT_RESPONSE_REQUESTED", fromStatus: "PENDING_REVIEW", toStatus: "PENDING_PARENT_RESPONSE" } });
   const chats = await Promise.all(parents.map((id) => sendLinkedMessage(user.id, id, progression.learnerId, message).catch(() => null)));
   const chatId = chats.find((id): id is string => Boolean(id));
   if (chatId) await prisma.learnerProgression.update({ where: { id: progressionId }, data: { conversationId: chatId } });
@@ -213,6 +206,11 @@ export async function decideLearnerProgressionAction(formData: FormData) {
   if (decision === "APPROVE" && hasDisagreement && !overrideReason) return;
   if (decision === "REJECT" && !reason) return;
 
+  const guardianLinks = await prisma.learnerGuardian.findMany({
+    where: { learnerId: progression.learnerId, guardian: { userId: { not: null } } },
+    select: { guardian: { select: { userId: true } } },
+  });
+  const parents = [...new Set(guardianLinks.map((item) => item.guardian.userId).filter((id): id is string => Boolean(id)))];
   const nextStatus = decision === "APPROVE" ? "APPROVED" : "REJECTED";
   const decisionReason = decision === "APPROVE" ? (overrideReason || reason || "Parent agreed") : reason;
   let decisionFailed = false;
@@ -239,6 +237,7 @@ export async function decideLearnerProgressionAction(formData: FormData) {
     await tx.learnerProgression.update({
       where: { id: progressionId },
       data: {
+        status: nextStatus,
         finalDecision: decision === "APPROVE" ? (progression.recommendationType === "REPEAT" ? "APPROVED_REPEAT" : "APPROVED_PROMOTION") : "REJECTED",
         finalClassLevel: decision === "APPROVE" ? progression.proposedClassLevel : null,
         finalStream: decision === "APPROVE" ? progression.proposedStream : null,
@@ -250,6 +249,12 @@ export async function decideLearnerProgressionAction(formData: FormData) {
         events: { create: { actorUserId: user.id, eventType: decision === "APPROVE" ? "PROGRESSION_APPROVED" : "PROGRESSION_REJECTED", fromStatus: progression.status, toStatus: nextStatus, reason: decisionReason } },
       },
     });
+    if (parents.length) {
+      const parentDecisionMessage = decision === "APPROVE"
+        ? `The school approved the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Final class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. ${decisionReason}`
+        : `The school did not approve the progression proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Reason: ${reason}`;
+      await tx.notification.createMany({ data: parents.map((userId) => ({ userId, title: "Learner progression decision", message: parentDecisionMessage, link: "/parent/progressions" })) });
+    }
   });
   } catch (error) {
     console.error("Could not complete progression decision", error);
@@ -260,7 +265,6 @@ export async function decideLearnerProgressionAction(formData: FormData) {
   const decisionMessage = decision === "APPROVE"
     ? `The school approved the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Final class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. ${decisionReason}`
     : `The school did not approve the progression proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Reason: ${reason}`;
-  const parents = await notifyParents(progression.learnerId, "Learner progression decision", decisionMessage, "/parent/progressions");
   await Promise.all(parents.map((id) => sendLinkedMessage(user.id, id, progression.learnerId, decisionMessage).catch(() => null)));
   revalidatePath("/admin/progressions");
   revalidatePath("/teacher/progressions");

@@ -36,7 +36,7 @@ export default function PrintReportCardsButton({
         margin: [8, 8, 8, 8],
         filename,
         image: { type: "jpeg", quality: 0.96 },
-        html2canvas: { scale: 2, useCORS: true, allowTaint: false, backgroundColor: "#ffffff", logging: false },
+        html2canvas: { scale: 2, useCORS: true, allowTaint: false, backgroundColor: "#ffffff", logging: false, ignoreElements: (element: Element) => element.classList.contains("print-hide") },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait", compress: true },
         pagebreak: { mode: ["css", "legacy"], avoid: [".report-card"] },
       }).from(element).save();

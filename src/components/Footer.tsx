@@ -3,8 +3,8 @@ import { school, navItems } from "@/lib/content";
 
 export default function Footer() {
   return (
-    <footer className="bg-primary-dark text-white pt-16 pb-8">
-      <div className="mx-auto max-w-7xl px-4 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+    <footer className="bg-primary-dark pt-10 pb-6 text-white sm:pt-16 sm:pb-8">
+      <div className="mx-auto grid max-w-7xl gap-7 px-4 sm:grid-cols-2 sm:gap-10 lg:grid-cols-4">
         
         {/* Brand */}
         <div>
@@ -69,7 +69,7 @@ export default function Footer() {
 
       </div>
       
-      <div className="mx-auto max-w-7xl px-4 mt-12 pt-8 border-t border-blue-900/50 flex flex-col sm:flex-row justify-between items-center text-xs text-blue-300">
+      <div className="mx-auto mt-8 flex max-w-7xl flex-col items-start justify-between gap-3 border-t border-blue-900/50 px-4 pt-6 text-xs text-blue-300 sm:mt-12 sm:flex-row sm:items-center sm:pt-8">
         <p>© {new Date().getFullYear()} Kyenjojo Daycare Nursery and Primary School. All rights reserved.</p>
         <div className="flex gap-4 mt-4 sm:mt-0">
           <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>

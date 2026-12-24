@@ -30,7 +30,8 @@ export default async function NewLearnerPage() {
       <h1 className="mb-4 font-serif text-2xl font-bold text-primary">Admit New Learner</h1>
       <LearnerForm 
         action={createLearnerAction} 
-        initialData={{ admissionNo: nextAdmissionNo }} 
+        initialData={{ admissionNo: nextAdmissionNo }}
+        streams={streams}
       />
     </div>
   );

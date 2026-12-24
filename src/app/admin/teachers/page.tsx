@@ -7,7 +7,7 @@ export default async function TeachersListPage() {
   await requireAdmin();
   const teachers = await prisma.user.findMany({
     where: { role: "TEACHER" },
-    include: { teacherProfile: true },
+    include: { teacherProfile: { include: { classTeacherAssignment: true } } },
     orderBy: { name: "asc" }
   });
 
@@ -37,7 +37,7 @@ export default async function TeachersListPage() {
                   <td className="px-4 py-3 font-medium text-primary"><Link href={`/admin/teachers/${t.id}`} className="underline">{t.name}</Link><p className="text-xs font-normal text-gray-500">View profile & activity</p></td>
                   <td className="px-4 py-3">{t.email}</td>
                   <td className="px-4 py-3">
-                    <div>{t.teacherProfile?.assignedClass || "No default class"} {t.teacherProfile?.assignedStream}</div>
+                    <div>{t.teacherProfile?.classTeacherAssignment ? t.teacherProfile.classTeacherAssignment.classLevel + (t.teacherProfile.classTeacherAssignment.stream ? " · " + t.teacherProfile.classTeacherAssignment.stream : " · All streams") : "No class-teacher stream assigned"}</div>
                     {t.teacherProfile?.isHeadTeacher && <div className="text-xs font-semibold text-indigo-700">Head Teacher</div>}
                     <Link href={`/admin/teachers/${t.id}/assignments`} className="text-xs text-primary underline">Manage assignments</Link>
                   </td>

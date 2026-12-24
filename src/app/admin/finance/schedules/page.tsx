@@ -7,8 +7,9 @@ export const dynamic = "force-dynamic";
 
 export default async function TermInvoiceSchedulesPage() {
   await requireAdmin();
-  const [years, schedules] = await Promise.all([
+  const [years, terms, schedules] = await Promise.all([
     prisma.academicYear.findMany({ orderBy: { name: "desc" } }),
+    prisma.academicTerm.findMany({ include: { academicYear: { select: { name: true } } }, orderBy: [{ academicYear: { name: "desc" } }, { termNumber: "asc" }] }),
     prisma.termInvoiceSchedule.findMany({
       include: { academicYear: { select: { name: true } } },
       orderBy: [{ invoiceDate: "asc" }, { term: "asc" }],
@@ -28,16 +29,12 @@ export default async function TermInvoiceSchedulesPage() {
       <section className="rounded-xl border bg-white p-5 shadow-sm">
         <h2 className="mb-4 text-lg font-bold">Add or update a term date</h2>
         <form action={saveTermScheduleAction} className="grid gap-4 sm:grid-cols-3">
-          <label className="text-sm font-semibold text-gray-700">
-            Academic year
-            <select name="academicYearId" required className="mt-1 w-full rounded border p-2.5 font-normal">
-              <option value="">Select year</option>
-              {years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}
+          <label className="text-sm font-semibold text-gray-700 sm:col-span-2">
+            Academic year and term
+            <select name="academicTermId" required className="mt-1 w-full rounded border p-2.5 font-normal">
+              <option value="">Select configured term</option>
+              {terms.map((term) => <option key={term.id} value={term.id}>{term.academicYear.name} · {term.name}</option>)}
             </select>
-          </label>
-          <label className="text-sm font-semibold text-gray-700">
-            Term
-            <input name="term" required placeholder="Term 1" className="mt-1 w-full rounded border p-2.5 font-normal" />
           </label>
           <label className="text-sm font-semibold text-gray-700">
             Invoice generation date

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import PrintReportCardsButton from "@/components/teacher/PrintReportCardsButton";
 import { getPublicSettings } from "@/lib/settings";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
+import { getPleGrade, isPrimaryClass } from "@/lib/ple-grading";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ export default async function TeacherReportCardsPage({
   const year = selectedTerm?.academicYear.startDate?.getUTCFullYear() ?? (Number(selectedTerm?.academicYear.name.split("/")[0]) || Number(searchParams.year) || new Date().getFullYear());
   const examName = examTypes.includes(searchParams.examName || "") ? searchParams.examName! : "End of Term";
   const settings = await getPublicSettings();
+  const primaryReport = isPrimaryClass(selectedClass);
 
   const whereLearners = {
     classLevel: selectedClass,
@@ -67,9 +69,9 @@ export default async function TeacherReportCardsPage({
       learnerId: { in: learners.map((learner) => learner.id) },
       exam: { name: examName, academicTermId: selectedTerm?.id, classLevel: selectedClass },
     },
-    select: { learnerId: true, subjectId: true, score: true },
+    select: { learnerId: true, subjectId: true, score: true, teacher: { select: { user: { select: { name: true } } } } },
   }) : [];
-  const scoreMap = new Map(marks.map((mark) => [mark.learnerId + ":" + mark.subjectId, mark.score]));
+  const scoreMap = new Map(marks.map((mark) => [mark.learnerId + ":" + mark.subjectId, mark]));
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-3 py-5 sm:px-6 sm:py-8">
@@ -110,8 +112,8 @@ export default async function TeacherReportCardsPage({
         <div className="grid gap-4">
           {learners.map((learner) => {
             const scores = classSubjects.map((item) => scoreMap.get(learner.id + ":" + item.subjectId));
-            const entered = scores.filter((score): score is number => typeof score === "number");
-            const total = entered.reduce((sum, score) => sum + score, 0);
+            const entered = scores.filter((mark) => !!mark);
+            const total = entered.reduce((sum, mark) => sum + (mark?.score || 0), 0);
             const average = entered.length ? total / entered.length : null;
             return (
               <article key={learner.id} className="report-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
@@ -129,12 +131,12 @@ export default async function TeacherReportCardsPage({
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[420px] border-collapse text-sm">
-                    <thead><tr className="bg-slate-100 text-left"><th className="border border-slate-300 px-3 py-2">Subject</th><th className="border border-slate-300 px-3 py-2 text-center">Score / 100</th><th className="border border-slate-300 px-3 py-2">Teacher comment</th></tr></thead>
+                    <thead><tr className="bg-slate-100 text-left"><th className="border border-slate-300 px-3 py-2">{primaryReport ? "Subjects" : "Learning Area"}</th><th className="border border-slate-300 px-3 py-2 text-center">Score</th><th className="border border-slate-300 px-3 py-2 text-center">Out of</th><th className="border border-slate-300 px-3 py-2">Grade</th><th className="border border-slate-300 px-3 py-2">Teacher</th></tr></thead>
                     <tbody>{classSubjects.map((item) => {
-                      const score = scoreMap.get(learner.id + ":" + item.subjectId);
-                      return <tr key={item.subjectId}><td className="border border-slate-300 px-3 py-2">{item.subject.name}</td><td className="border border-slate-300 px-3 py-2 text-center font-semibold">{typeof score === "number" ? score : "—"}</td><td className="border border-slate-300 px-3 py-2 text-slate-400">—</td></tr>;
+                      const mark = scoreMap.get(learner.id + ":" + item.subjectId);
+                      return <tr key={item.subjectId}><td className="border border-slate-300 px-3 py-2">{item.subject.name}</td><td className="border border-slate-300 px-3 py-2 text-center font-semibold">{mark ? mark.score : "—"}</td><td className="border border-slate-300 px-3 py-2 text-center">100</td><td className="border border-slate-300 px-3 py-2 font-semibold">{mark ? (primaryReport ? getPleGrade(mark.score) : "—") : "—"}</td><td className="border border-slate-300 px-3 py-2">{mark?.teacher.user?.name || "—"}</td></tr>;
                     })}</tbody>
-                    <tfoot><tr className="bg-slate-50 font-bold"><td className="border border-slate-300 px-3 py-2">Total / Average</td><td className="border border-slate-300 px-3 py-2 text-center">{total} / {average === null ? "—" : average.toFixed(1)}</td><td className="border border-slate-300 px-3 py-2">{entered.length} of {classSubjects.length} subjects entered</td></tr></tfoot>
+                    <tfoot><tr className="bg-slate-50 font-bold"><td className="border border-slate-300 px-3 py-2">Total / Average</td><td className="border border-slate-300 px-3 py-2 text-center">{total} / {average === null ? "—" : average.toFixed(1)}</td><td className="border border-slate-300 px-3 py-2 text-center">100</td><td className="border border-slate-300 px-3 py-2">{average === null ? "—" : (primaryReport ? getPleGrade(average) : "—")}</td><td className="border border-slate-300 px-3 py-2">{entered.length} of {classSubjects.length} subjects entered</td></tr></tfoot>
                   </table>
                 </div>
                 <div className="mt-6 grid grid-cols-2 gap-6 text-xs text-slate-600"><p className="border-t border-slate-400 pt-2">Class Teacher's Signature</p><p className="border-t border-slate-400 pt-2">Head Teacher's Signature</p></div>

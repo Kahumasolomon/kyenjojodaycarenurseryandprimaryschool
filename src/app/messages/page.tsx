@@ -6,7 +6,7 @@ import { canAccessConversation } from "@/lib/conversations";
 import Link from "next/link";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import AdminGroupActions from "./AdminGroupActions";
-import { resolveComplaintAction } from "@/app/admin/messages/actions";
+import { openComplaintConversationAction, resolveComplaintAction } from "@/app/admin/messages/actions";
 import {
   createGroupConversationAction,
   createSchoolAnnouncementAction,
@@ -405,7 +405,10 @@ export default async function MessagesInboxPage({
                   {user.role !== "PARENT" && <p className="mt-1 text-xs text-slate-500">From {complaint.parent.name}{complaint.recipient ? " · Assigned to " + complaint.recipient.name : ""}</p>}
                   <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{complaint.description}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {complaint.conversationId && <Link href={"/messages/" + complaint.conversationId} className="inline-flex min-h-9 items-center rounded-lg bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Open conversation</Link>}
+                    <form action={openComplaintConversationAction}>
+                      <input type="hidden" name="id" value={complaint.id} />
+                      <button className="inline-flex min-h-9 items-center rounded-lg bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Open & take over</button>
+                    </form>
                     {user.role !== "PARENT" && complaint.status === "OPEN" && (
                       <form action={resolveComplaintAction}>
                         <input type="hidden" name="id" value={complaint.id} />

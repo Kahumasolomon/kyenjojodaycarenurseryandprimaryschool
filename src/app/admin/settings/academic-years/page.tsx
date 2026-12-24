@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { Fragment } from "react";
-import { createYearAction, setCurrentYearAction, updateAcademicTermAction } from "./actions";
+import { createYearAction, setCurrentYearAction, updateAcademicTermAction, updateAcademicYearDatesAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -18,20 +18,32 @@ export default async function AcademicYearsPage({ searchParams }: { searchParams
       <div className="md:col-span-1">
         <form action={createYearAction} className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 space-y-3">
           <h2 className="font-bold text-primary">Add Academic Year</h2>
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Year Name (e.g. 2025)</label>
-            <input name="name" required placeholder="2025" className="w-full rounded border p-2 text-sm" />
-          </div>
+          <p className="text-xs text-gray-500">Choose the school's opening and closing dates. The year label is generated automatically.</p>
+          <label className="block text-xs font-semibold text-gray-600">Academic year start<input type="date" name="startDate" required className="mt-1 w-full rounded border p-2 text-sm" /></label>
+          <label className="block text-xs font-semibold text-gray-600">Academic year end<input type="date" name="endDate" required className="mt-1 w-full rounded border p-2 text-sm" /></label>
           <button type="submit" className="w-full rounded-md bg-gray-900 px-4 py-2 text-sm font-bold text-white hover:bg-black transition">
-            Create Year
+            Create Academic Year
           </button>
         </form>
       </div>
 
       <div className="md:col-span-2 space-y-4">
         <h1 className="font-serif text-2xl font-bold text-primary">Academic Years & Terms</h1>
-        <p className="text-sm text-gray-600">Each academic year has three shared terms. Admin and the Head Teacher manage dates and status. Term 3 can only be completed after all active classes with a Class Teacher have submitted their results.</p>
-        {searchParams?.error && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{searchParams.error === "class-results-pending" ? "Term 3 cannot be completed until every active class with a Class Teacher submits complete results." : searchParams.error === "complete-previous-terms" ? "Complete the previous term before activating or completing this term." : searchParams.error === "dates-required" ? "Enter both start and end dates before activating or completing a term." : searchParams.error === "activate-before-completing" ? "Set the term to Active before marking it Completed." : searchParams.error === "completed-term-locked" ? "A completed term cannot be reopened from this screen." : "The term update could not be saved. Check the dates and status, then try again."}</p>}
+        <p className="text-sm text-gray-600">Each academic year has three shared terms. Set the school-year boundaries first, then configure each term's dates. Year labels are generated from the selected dates. Term 3 can only be completed after all active classes with a Class Teacher have submitted their results.</p>
+        {searchParams?.error && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{({
+          "class-results-pending":"Term 3 cannot be completed until every active class with a Class Teacher submits complete results.",
+          "complete-previous-terms":"Complete the previous term before activating or completing this term.",
+          "dates-required":"Enter both start and end dates before activating or completing a term.",
+          "activate-before-completing":"Set the term to Active before marking it Completed.",
+          "completed-term-locked":"A completed term cannot be reopened from this screen.",
+          "invalid-year-dates":"Enter a valid academic-year start and end date.",
+          "academic-year-overlap":"These dates overlap another academic year.",
+          "academic-year-exists":"An academic year with this generated label already exists.",
+          "term-outside-year":"Term dates must fall within the academic-year boundaries.",
+          "term-overlap":"Term dates cannot overlap another term in the same academic year.",
+          "term-order":"Term dates must follow Term 1, Term 2 and Term 3 in order.",
+          "year-not-found":"The academic year could not be found."
+        } as Record<string,string>)[searchParams.error] || "The calendar update could not be saved. Check the dates and try again."}</p>}
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <table className="w-full text-left text-sm">
             <thead className="bg-gray-50 border-b text-xs uppercase text-gray-600">
@@ -45,7 +57,15 @@ export default async function AcademicYearsPage({ searchParams }: { searchParams
               {years.map((y) => (
                 <Fragment key={y.id}>
                 <tr key={y.id}>
-                  <td className="px-4 py-3 font-bold text-gray-800">{y.name}</td>
+                  <td className="px-4 py-3">
+                    <div className="font-bold text-gray-800">{y.name}</div>
+                    <form action={updateAcademicYearDatesAction} className="mt-2 grid gap-2 sm:grid-cols-2">
+                      <input type="hidden" name="yearId" value={y.id} />
+                      <label className="text-[11px] font-medium text-gray-500">Year starts<input type="date" name="startDate" required defaultValue={y.startDate ? y.startDate.toISOString().slice(0,10) : ""} className="mt-1 min-h-9 w-full rounded border px-2 text-xs" /></label>
+                      <label className="text-[11px] font-medium text-gray-500">Year ends<input type="date" name="endDate" required defaultValue={y.endDate ? y.endDate.toISOString().slice(0,10) : ""} className="mt-1 min-h-9 w-full rounded border px-2 text-xs" /></label>
+                      <button className="rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold sm:col-span-2">Save year dates</button>
+                    </form>
+                  </td>
                   <td className="px-4 py-3">
                     {y.isCurrent ? (
                       <span className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold">CURRENT</span>

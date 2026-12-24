@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 const CLASS_ORDER = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 const normalizeClass = (value: string) => value.trim().toLowerCase();
 const classIndex = (value: string) => CLASS_ORDER.findIndex((item) => normalizeClass(item) === normalizeClass(value));
+const PARENT_RESPONSE_WINDOW_DAYS = 14;
 
 async function getReviewer(userId: string, role: string) {
   if (role === "ADMIN") return { teacherId: null as string | null };
@@ -136,7 +137,7 @@ export async function requestProgressionParentResponseAction(formData: FormData)
   const message = `The school is reviewing the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Current class: ${progression.sourceClassLevel}. Proposed class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. Reason: ${progression.recommendationReason}. Please respond in the Parent Portal.`;
   await prisma.learnerProgression.update({
     where: { id: progressionId },
-    data: { status: "PENDING_PARENT_RESPONSE", events: { create: { actorUserId: user.id, eventType: "PARENT_RESPONSE_REQUESTED", fromStatus: "PENDING_REVIEW", toStatus: "PENDING_PARENT_RESPONSE" } } },
+    data: { status: "PENDING_PARENT_RESPONSE", parentResponseDeadline: new Date(Date.now() + PARENT_RESPONSE_WINDOW_DAYS * 24 * 60 * 60 * 1000), events: { create: { actorUserId: user.id, eventType: "PARENT_RESPONSE_REQUESTED", fromStatus: "PENDING_REVIEW", toStatus: "PENDING_PARENT_RESPONSE" } } },
   });
   const parents = await notifyParents(progression.learnerId, "Learner progression proposal", message, "/parent/progressions");
   const chats = await Promise.all(parents.map((id) => sendLinkedMessage(user.id, id, progression.learnerId, message)));
@@ -194,6 +195,7 @@ export async function decideLearnerProgressionAction(formData: FormData) {
   if (progression.recommendedByTeacherId && progression.recommendedByTeacherId === reviewer.teacherId) return;
   const latestResponse = progression.parentResponses[progression.parentResponses.length - 1];
   if (decision === "APPROVE" && (!latestResponse || latestResponse.response !== "AGREE") && !reason) return;
+  if (decision === "APPROVE" && !latestResponse && (!progression.parentResponseDeadline || progression.parentResponseDeadline > new Date())) return;
   const hasDisagreement = progression.parentResponses.some((response) => response.response === "DISAGREE");
   if (decision === "APPROVE" && hasDisagreement && !overrideReason) return;
   if (decision === "REJECT" && !reason) return;

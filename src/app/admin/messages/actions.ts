@@ -39,6 +39,11 @@ export async function openComplaintConversationAction(formData: FormData) {
         await tx.conversationMember.deleteMany({
           where: { conversationId: existing.id, userId: { notIn: [complaint.parentId, user.id] } },
         });
+        if (removedMembers.length) {
+          await tx.notification.deleteMany({
+            where: { userId: { in: removedMembers.map((member) => member.userId) }, link: "/messages/" + existing.id },
+          });
+        }
         await tx.conversationMember.createMany({
           data: [{ conversationId: existing.id, userId: complaint.parentId }, { conversationId: existing.id, userId: user.id }],
           skipDuplicates: true,

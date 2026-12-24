@@ -330,7 +330,8 @@ export default function LearnerForm({
 
           {/* STEP 4: HEALTH & PARENTS */}
           <div data-step="4" className={step === 4 ? "block" : "hidden"}>
-            <h2 className="text-lg font-bold text-primary mb-4">Health & Parents</h2>
+            <h2 className="text-lg font-bold text-primary mb-2">Health & Parents</h2>
+            <p className="mb-4 text-xs leading-relaxed text-gray-600">At least one parent or emergency contact number is required. Every phone number entered must contain exactly 10 digits.</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium mb-1">Known Sickness / Chronic Illness</label>

@@ -28,8 +28,8 @@ function conversationLabel(type: string) {
 }
 
 function renderMessageContent(content: string) {
-  return content.split(/(https?:\\/\\/[^\\s]+)/g).map((part, index) =>
-    /^https?:\\/\\//i.test(part)
+  return content.split(/(https?:\/\/[^\s]+)/g).map((part, index) =>
+    /^https?:\/\//i.test(part)
       ? <a key={index} href={part} target="_blank" rel="noreferrer" className="break-all font-semibold text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-900">{part}</a>
       : part
   );

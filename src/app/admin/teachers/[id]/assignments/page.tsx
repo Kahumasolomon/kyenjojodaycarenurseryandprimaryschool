@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import TeacherAssignmentForms from "./TeacherAssignmentForms";
+import { getSchoolStreams } from "@/lib/streams";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +22,10 @@ export default async function TeacherAssignmentsPage({ params }: { params: { id:
   });
   if (!teacher?.teacherProfile) notFound();
 
-  const [subjects, classSubjectRows] = await Promise.all([
+  const [subjects, classSubjectRows, streams] = await Promise.all([
     prisma.subject.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
     prisma.classSubject.findMany({ select: { classLevel: true, subjectId: true } }),
+    getSchoolStreams(),
   ]);
   const subjectsByClass = classSubjectRows.reduce<Record<string, string[]>>((map, row) => {
     (map[row.classLevel] ||= []).push(row.subjectId);

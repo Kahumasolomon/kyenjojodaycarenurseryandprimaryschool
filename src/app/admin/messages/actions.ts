@@ -24,13 +24,13 @@ export async function replyMessageAction(formData: FormData) {
 
 export async function resolveComplaintAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!user || (user.role !== "ADMIN" && user.role !== "TEACHER")) return;
+  if (!user || user.role !== "ADMIN") return;
 
   const id = String(formData.get("id") || "");
   if (!id) return;
 
   const complaint = await prisma.complaint.findUnique({ where: { id }, select: { parentId: true, recipientId: true, conversationId: true, ticketNo: true, subject: true } });
-  if (!complaint || (user.role === "TEACHER" && complaint.recipientId !== user.id)) return;
+  if (!complaint) return;
 
   await prisma.complaint.update({
     where: { id },

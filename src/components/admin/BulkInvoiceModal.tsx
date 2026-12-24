@@ -17,7 +17,7 @@ export default function BulkInvoiceModal({ terms, classes }: { terms: any[], cla
       <button onClick={() => setIsOpen(true)} className="rounded-md bg-indigo-600 px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-indigo-700 shadow-sm transition">
         Bulk Invoice
       </button>
-      {isOpen && <BulkInvoiceDialog years={years} terms={terms} classes={classes} onClose={() => setIsOpen(false)} />}
+      {isOpen && <BulkInvoiceDialog terms={terms} classes={classes} onClose={() => setIsOpen(false)} />}
     </>
   );
 }

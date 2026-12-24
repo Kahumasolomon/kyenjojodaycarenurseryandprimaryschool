@@ -72,8 +72,8 @@ export async function openComplaintConversationAction(formData: FormData) {
     }
   }
 
-  if (conversationId && complaint.recipientId) {
-    await prisma.complaint.update({ where: { id: complaint.id }, data: { recipientId: null } });
+  if (conversationId) {
+    await prisma.complaint.updateMany({ where: { conversationId }, data: { recipientId: null } });
   }
 
   if (!conversationId) {

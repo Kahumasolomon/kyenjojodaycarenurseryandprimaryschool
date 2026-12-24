@@ -64,12 +64,14 @@ export async function saveMarksAction(formData: FormData) {
 
   const exam = await prisma.exam.findUnique({
     where: { id: examId },
-    select: { id: true, classLevel: true, subjectId: true, stream: true },
+    select: { id: true, name: true, academicTermId: true, classLevel: true, subjectId: true, stream: true },
   });
   if (!exam ||
-    (exam.classLevel && exam.classLevel !== classLevel) ||
-    (exam.subjectId && exam.subjectId !== subjectId) ||
-    (exam.classLevel && (exam.stream || "") !== stream) ||
+    !["Beginning of Term", "Mid-Term", "End of Term"].includes(exam.name) ||
+    !exam.academicTermId ||
+    exam.classLevel !== classLevel ||
+    exam.subjectId !== subjectId ||
+    (exam.stream !== "" && exam.stream !== stream) ||
     !(await canManageClassSubject(teacher, classLevel, subjectId, stream))) return;
 
   const learnerIds = Array.from(new Set(formData.getAll("learnerIds").map(String)));

@@ -95,6 +95,41 @@ export async function deleteSubjectAction(formData: FormData): Promise<ExamState
   return { error: null, success: true };
 }
 
+export async function createClassAssessmentAction(_prev: ExamState, formData: FormData): Promise<ExamState> {
+  await requireAdmin();
+  const name = value(formData, "name");
+  const academicTermId = value(formData, "academicTermId");
+  const classLevel = value(formData, "classLevel");
+  if (!["Beginning of Term", "Mid-Term", "End of Term"].includes(name) || !academicTermId || !classLevel) {
+    return { error: "Choose a class, assessment type and academic term.", success: false };
+  }
+  const [academicTerm, allocations] = await Promise.all([
+    prisma.academicTerm.findUnique({ where: { id: academicTermId }, include: { academicYear: { select: { name: true, startDate: true } } } }),
+    prisma.classSubject.findMany({ where: { classLevel }, select: { subjectId: true } }),
+  ]);
+  const year = academicTerm?.academicYear.startDate?.getUTCFullYear() ?? Number(academicTerm?.academicYear.name.split("/")[0]);
+  if (!academicTerm || !Number.isInteger(year)) return { error: "Choose a valid academic year and term.", success: false };
+  if (!allocations.length) return { error: "This class has no allocated subjects. Allocate its subjects first.", success: false };
+  const subjectIds = allocations.map((item) => item.subjectId);
+  try {
+    const existing = await prisma.exam.findMany({ where: { name, academicTermId, classLevel, subjectId: { in: subjectIds }, stream: "" }, select: { subjectId: true } });
+    const existingIds = new Set(existing.map((item) => item.subjectId));
+    const missing = subjectIds.filter((subjectId) => !existingIds.has(subjectId));
+    if (missing.length) {
+      await prisma.exam.createMany({
+        data: missing.map((subjectId) => ({ name, term: academicTerm.name, year, academicTermId, classLevel, subjectId, stream: "" })),
+        skipDuplicates: true,
+      });
+    }
+  } catch {
+    return { error: "The assessment could not be created. Refresh and check whether it already exists.", success: false };
+  }
+  revalidatePath("/admin/exams");
+  revalidatePath("/teacher/marks");
+  revalidatePath("/teacher/report-cards");
+  return { error: null, success: true };
+}
+
 export async function createExamAction(_prev: ExamState, formData: FormData): Promise<ExamState> {
   await requireAdmin();
   const name = value(formData, "name");
@@ -111,6 +146,8 @@ export async function createExamAction(_prev: ExamState, formData: FormData): Pr
   const term = academicTerm.name;
   const allocation = await prisma.classSubject.findFirst({ where: { classLevel, subjectId } });
   if (!allocation) return { error: "That subject is not allocated to the selected class.", success: false };
+  const duplicate = await prisma.exam.findFirst({ where: { name, academicTermId, classLevel, subjectId, stream } });
+  if (duplicate) return { error: "This assessment already exists for that class, subject and term.", success: false };
   try {
     await prisma.exam.create({ data: { name, term, year, academicTermId, classLevel, subjectId, stream } });
   } catch {
@@ -135,9 +172,16 @@ export async function updateExamAction(formData: FormData): Promise<ExamState> {
   const year = academicTerm?.academicYear.startDate?.getUTCFullYear() ?? Number(academicTerm?.academicYear.name.split("/")[0]);
   if (!academicTerm || !Number.isInteger(year)) return { error: "Choose a valid academic year and term.", success: false };
   const term = academicTerm.name;
-  const existingExam = await prisma.exam.findUnique({ where: { id }, select: { academicTermId: true, _count: { select: { marks: true } } } });
+  const existingExam = await prisma.exam.findUnique({
+    where: { id },
+    select: { name: true, academicTermId: true, classLevel: true, subjectId: true, stream: true, _count: { select: { marks: true } } },
+  });
   if (!existingExam) return { error: "This exam no longer exists.", success: false };
-  if (existingExam._count.marks > 0 && existingExam.academicTermId !== academicTermId) return { error: "The academic year or term cannot be changed after marks have been entered. Create a new exam for the correct term instead.", success: false };
+  if (existingExam._count.marks > 0 && (
+    existingExam.name !== name || existingExam.academicTermId !== academicTermId ||
+    existingExam.classLevel !== classLevel || existingExam.subjectId !== subjectId ||
+    existingExam.stream !== stream
+  )) return { error: "Assessment type, class, subject, stream and academic term cannot be changed after marks have been entered. Create a new assessment instead.", success: false };
   const allocation = await prisma.classSubject.findFirst({ where: { classLevel, subjectId } });
   if (!allocation) return { error: "That subject is not allocated to the selected class.", success: false };
   try {

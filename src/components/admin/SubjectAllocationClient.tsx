@@ -67,7 +67,7 @@ export default function SubjectAllocationClient({
     setSaving(false);
     setNotice(result.success
       ? { message: `Class subjects updated for ${currentClass}.`, type: "success" }
-      : { message: "Could not save these class subjects. Please refresh and try again.", type: "error" });
+      : { message: result.error || "Could not save these class subjects. Please refresh and try again.", type: "error" });
     if (result.success) router.refresh();
   }
 

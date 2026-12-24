@@ -90,10 +90,13 @@ export default async function TeacherMarksPage({
   const selectedAssignment = subjects.find((item) => item.subjectId === selectedSubjectId);
   const exams = selectedClass && selectedSubjectId
     ? await prisma.exam.findMany({
-        where: { OR: [
-          { classLevel: selectedClass.classLevel, subjectId: selectedSubjectId, stream: selectedClass.stream },
-          { classLevel: null, subjectId: null },
-        ] },
+        where: {
+          classLevel: selectedClass.classLevel,
+          subjectId: selectedSubjectId,
+          academicTermId: { not: null },
+          name: { in: ["Beginning of Term", "Mid-Term", "End of Term"] },
+          stream: { in: selectedClass.stream ? ["", selectedClass.stream] : [""] },
+        },
         orderBy: [{ year: "desc" }, { createdAt: "desc" }],
       })
     : [];
@@ -160,7 +163,7 @@ export default async function TeacherMarksPage({
             {subjects.map((item) => <option key={item.subjectId} value={item.subjectId}>{item.subjectName}</option>)}
           </select>
         </label>
-        <label className="block text-xs font-semibold text-slate-700">Exam
+        <label className="block text-xs font-semibold text-slate-700">Assessment period
           <select name="examId" defaultValue={selectedExamId} className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" required>
             <option value="">Select exam</option>
             {exams.map((exam) => <option key={exam.id} value={exam.id}>{exam.name} · {exam.term} {exam.year}</option>)}

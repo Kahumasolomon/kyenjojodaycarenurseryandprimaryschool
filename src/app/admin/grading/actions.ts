@@ -9,21 +9,27 @@ export type GradingState = { error: string | null; success: boolean };
 export async function createGradeAction(_prev: GradingState, formData: FormData): Promise<GradingState> {
   await requireAdmin();
 
-  const minScore = parseInt(String(formData.get("minScore") || "0"), 10);
-  const maxScore = parseInt(String(formData.get("maxScore") || "0"), 10);
+  const minScore = Number(formData.get("minScore"));
+  const maxScore = Number(formData.get("maxScore"));
   const grade = String(formData.get("grade") || "").trim().toUpperCase();
   const comment = String(formData.get("comment") || "").trim();
+  const classGroup = String(formData.get("classGroup") || "EARLY_YEARS");
 
-  if (isNaN(minScore) || isNaN(maxScore) || !grade) {
-    return { error: "Min score, Max score, and Grade are required.", success: false };
+  if (!Number.isInteger(minScore) || !Number.isInteger(maxScore) || !grade || !["EARLY_YEARS", "PRIMARY"].includes(classGroup)) {
+    return { error: "Choose a class group and enter whole-number minimum, maximum and grade values.", success: false };
   }
-  if (minScore > maxScore) {
-    return { error: "Min score cannot be greater than Max score.", success: false };
+  if (minScore < 0 || maxScore > 100 || minScore > maxScore) {
+    return { error: "Score ranges must be within 0–100 and the minimum cannot exceed the maximum.", success: false };
   }
+  const overlap = await prisma.gradingScale.findFirst({
+    where: { classGroup, minScore: { lte: maxScore }, maxScore: { gte: minScore } },
+    select: { grade: true, minScore: true, maxScore: true },
+  });
+  if (overlap) return { error: `${classGroup === "PRIMARY" ? "P1–P7" : "Day Care–Top Class"} range overlaps ${overlap.grade} (${overlap.minScore}–${overlap.maxScore}).`, success: false };
 
   try {
     await prisma.gradingScale.create({
-      data: { minScore, maxScore, grade, comment: comment || null },
+      data: { classGroup, minScore, maxScore, grade, comment: comment || null },
     });
   } catch (error) {
     return { error: "Could not save grade.", success: false };

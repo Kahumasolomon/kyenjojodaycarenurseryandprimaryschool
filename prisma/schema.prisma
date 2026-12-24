@@ -582,6 +582,7 @@ model Exam {
 
   @@index([classLevel, subjectId, term, year])
   @@index([academicTermId])
+  @@unique([name, academicTermId, classLevel, subjectId, stream])
 }
 
 model Mark {
@@ -728,12 +729,15 @@ model CommunityProfile {
 }
 
 model GradingScale {
-  id        String   @id @default(cuid())
-  minScore  Int
-  maxScore  Int
-  grade     String   
-  comment   String?  
-  createdAt DateTime @default(now())
+  id         String   @id @default(cuid())
+  classGroup String   @default("EARLY_YEARS")
+  minScore   Int
+  maxScore   Int
+  grade      String
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  @@index([classGroup, maxScore])
 }
 
 model AuditLog {

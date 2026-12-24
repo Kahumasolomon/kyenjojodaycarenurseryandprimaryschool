@@ -5,13 +5,27 @@ import { requireAdmin } from "@/lib/session";
 import { verifyPassword } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 
-export async function saveClassSubjectsAction(classLevel: string, subjectIds: string[]): Promise<{ success: boolean }> {
+export async function saveClassSubjectsAction(classLevel: string, subjectIds: string[]): Promise<{ success: boolean; error?: string }> {
   await requireAdmin();
   if (!classLevel) return { success: false };
   try {
     const valid = await prisma.subject.findMany({ where: { id: { in: subjectIds } }, select: { id: true } });
     if (valid.length !== subjectIds.length) return { success: false };
+    const current = await prisma.classSubject.findMany({ where: { classLevel }, select: { subjectId: true } });
+    const removedIds = current.map((item) => item.subjectId).filter((id) => !subjectIds.includes(id));
+    if (removedIds.length) {
+      const historicalMarks = await prisma.mark.count({
+        where: { subjectId: { in: removedIds }, exam: { classLevel } },
+      });
+      if (historicalMarks > 0) {
+        return { success: false, error: "One or more removed subjects already have learner marks. Keep those subjects allocated so historical reports remain complete; you can remove the teacher assignment separately." };
+      }
+    }
     await prisma.$transaction(async tx => {
+      if (removedIds.length) {
+        await tx.exam.deleteMany({ where: { classLevel, subjectId: { in: removedIds }, marks: { none: {} } } });
+        await tx.teacherSubjectAssignment.deleteMany({ where: { classLevel, subjectId: { in: removedIds } } });
+      }
       await tx.classSubject.deleteMany({ where: { classLevel } });
       if (subjectIds.length) await tx.classSubject.createMany({ data: subjectIds.map(subjectId => ({ classLevel, subjectId })) });
     });

@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import PrintReportCardsButton from "@/components/teacher/PrintReportCardsButton";
 import { getPublicSettings } from "@/lib/settings";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
-import { getPleGrade, isPrimaryClass } from "@/lib/ple-grading";
+import { getGradingClassGroup, isPrimaryClass } from "@/lib/ple-grading";
 
 export const dynamic = "force-dynamic";
 
@@ -43,26 +43,33 @@ export default async function TeacherReportCardsPage({
   const examName = examTypes.includes(searchParams.examName || "") ? searchParams.examName! : "End of Term";
   const settings = await getPublicSettings();
   const primaryReport = isPrimaryClass(selectedClass);
+  const gradingScales = await prisma.gradingScale.findMany({ where: { classGroup: getGradingClassGroup(selectedClass) }, orderBy: { maxScore: "desc" } });
+  const getGrade = (score: number) => gradingScales.find((band) => score >= band.minScore && score <= band.maxScore)?.grade || "—";
 
-  const whereLearners = {
-    classLevel: selectedClass,
-    status: "ACTIVE",
-    ...(!teacher.isHeadTeacher && teacher.classTeacherAssignment?.stream
-      ? { stream: teacher.classTeacherAssignment.stream }
-      : {}),
-  };
-  const [learners, classSubjects] = await Promise.all([
-    prisma.learnerProfile.findMany({
-      where: whereLearners,
-      orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
-      select: { id: true, firstName: true, middleName: true, lastName: true, admissionNo: true, stream: true },
-    }),
-    prisma.classSubject.findMany({
-      where: { classLevel: selectedClass },
-      include: { subject: { select: { id: true, name: true } } },
-      orderBy: { subject: { name: "asc" } },
-    }),
-  ]);
+  const streamFilter = !teacher.isHeadTeacher && teacher.classTeacherAssignment?.stream
+    ? { stream: teacher.classTeacherAssignment.stream }
+    : {};
+  const learnerSelect = { id: true, firstName: true, middleName: true, lastName: true, admissionNo: true, stream: true } as const;
+  const learners = selectedTerm?.academicYear.isCurrent
+    ? await prisma.learnerProfile.findMany({
+        where: { classLevel: selectedClass, status: "ACTIVE", ...streamFilter },
+        orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+        select: learnerSelect,
+      })
+    : (await prisma.enrollment.findMany({
+        where: {
+          academicYearId: selectedTerm?.academicYearId || "__no_selected_year__",
+          classLevel: selectedClass,
+          ...streamFilter,
+        },
+        include: { learner: { select: learnerSelect } },
+        orderBy: [{ learner: { firstName: "asc" } }, { learner: { lastName: "asc" } }],
+      })).map((enrollment) => enrollment.learner);
+  const currentClassSubjects = await prisma.classSubject.findMany({
+    where: { classLevel: selectedClass },
+    include: { subject: { select: { id: true, name: true } } },
+    orderBy: { subject: { name: "asc" } },
+  });
   const marks = learners.length ? await prisma.mark.findMany({
     where: {
       approvalStatus: "APPROVED",
@@ -71,6 +78,14 @@ export default async function TeacherReportCardsPage({
     },
     select: { learnerId: true, subjectId: true, score: true, teacher: { select: { user: { select: { name: true } } } } },
   }) : [];
+  const markedSubjects = marks.length
+    ? await prisma.subject.findMany({ where: { id: { in: [...new Set(marks.map((mark) => mark.subjectId))] } }, select: { id: true, name: true } })
+    : [];
+  const currentSubjectIds = new Set(currentClassSubjects.map((item) => item.subjectId));
+  const classSubjects = [
+    ...currentClassSubjects.map((item) => ({ subjectId: item.subjectId, subject: item.subject })),
+    ...markedSubjects.filter((item) => !currentSubjectIds.has(item.id)).map((item) => ({ subjectId: item.id, subject: item })),
+  ].sort((a, b) => a.subject.name.localeCompare(b.subject.name));
   const scoreMap = new Map(marks.map((mark) => [mark.learnerId + ":" + mark.subjectId, mark]));
 
   return (
@@ -121,7 +136,7 @@ export default async function TeacherReportCardsPage({
                   <img src={settings.logo_path || "/logo.png"} alt="School logo" className="mx-auto mb-2 h-16 w-16 object-contain" crossOrigin="anonymous" />
                   <h2 className="text-lg font-extrabold uppercase tracking-wide text-slate-900">{settings.school_name}</h2>
                   <p className="mt-1 text-[10px] text-slate-500">{[settings.location, settings.phone, settings.email].filter(Boolean).join(" · ")}</p>
-                  <p className="mt-1 text-sm font-semibold text-slate-700">Learner Report Card</p>
+                  <p className="mt-1 text-sm font-semibold text-slate-700">{examName === "End of Term" ? "Official End-of-Term Report" : "Provisional Performance Report"}</p>
                   <p className="mt-1 text-xs text-slate-500">{examName} · {term} {year}</p>
                 </div>
                 <div className="my-4 grid grid-cols-2 gap-2 text-sm">
@@ -134,9 +149,9 @@ export default async function TeacherReportCardsPage({
                     <thead><tr className="bg-slate-100 text-left"><th className="border border-slate-300 px-3 py-2">{primaryReport ? "Subjects" : "Learning Area"}</th><th className="border border-slate-300 px-3 py-2 text-center">Score</th><th className="border border-slate-300 px-3 py-2 text-center">Out of</th><th className="border border-slate-300 px-3 py-2">Grade</th><th className="border border-slate-300 px-3 py-2">Teacher</th></tr></thead>
                     <tbody>{classSubjects.map((item) => {
                       const mark = scoreMap.get(learner.id + ":" + item.subjectId);
-                      return <tr key={item.subjectId}><td className="border border-slate-300 px-3 py-2">{item.subject.name}</td><td className="border border-slate-300 px-3 py-2 text-center font-semibold">{mark ? mark.score : "—"}</td><td className="border border-slate-300 px-3 py-2 text-center">100</td><td className="border border-slate-300 px-3 py-2 font-semibold">{mark ? (primaryReport ? getPleGrade(mark.score) : "—") : "—"}</td><td className="border border-slate-300 px-3 py-2">{mark?.teacher.user?.name || "—"}</td></tr>;
+                      return <tr key={item.subjectId}><td className="border border-slate-300 px-3 py-2">{item.subject.name}</td><td className="border border-slate-300 px-3 py-2 text-center font-semibold">{mark ? mark.score : "—"}</td><td className="border border-slate-300 px-3 py-2 text-center">100</td><td className="border border-slate-300 px-3 py-2 font-semibold">{mark ? getGrade(mark.score) : "—"}</td><td className="border border-slate-300 px-3 py-2">{mark?.teacher.user?.name || "—"}</td></tr>;
                     })}</tbody>
-                    <tfoot><tr className="bg-slate-50 font-bold"><td className="border border-slate-300 px-3 py-2">Total / Average</td><td className="border border-slate-300 px-3 py-2 text-center">{total} / {average === null ? "—" : average.toFixed(1)}</td><td className="border border-slate-300 px-3 py-2 text-center">100</td><td className="border border-slate-300 px-3 py-2">{average === null ? "—" : (primaryReport ? getPleGrade(average) : "—")}</td><td className="border border-slate-300 px-3 py-2">{entered.length} of {classSubjects.length} subjects entered</td></tr></tfoot>
+                    <tfoot><tr className="bg-slate-50 font-bold"><td className="border border-slate-300 px-3 py-2">Total / Average</td><td className="border border-slate-300 px-3 py-2 text-center">{total} / {average === null ? "—" : average.toFixed(1)}</td><td className="border border-slate-300 px-3 py-2 text-center">100</td><td className="border border-slate-300 px-3 py-2">{average === null ? "—" : getGrade(average)}</td><td className="border border-slate-300 px-3 py-2">{entered.length} of {classSubjects.length} subjects entered</td></tr></tfoot>
                   </table>
                 </div>
                 <div className="mt-6 grid grid-cols-2 gap-6 text-xs text-slate-600"><p className="border-t border-slate-400 pt-2">Class Teacher's Signature</p><p className="border-t border-slate-400 pt-2">Head Teacher's Signature</p></div>

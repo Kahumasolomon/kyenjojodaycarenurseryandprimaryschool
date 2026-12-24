@@ -17,6 +17,14 @@ export default function GradingForm({ action }: { action: (prev: GradingState, f
     <form action={formAction} className="space-y-4 bg-white p-4 rounded border border-gray-200">
       <h2 className="text-lg font-bold text-primary">Add Grading Band</h2>
       
+      <div>
+        <label className="block text-sm font-medium">Applies to</label>
+        <select name="classGroup" defaultValue="EARLY_YEARS" className="mt-1 w-full rounded border p-2 text-sm">
+          <option value="EARLY_YEARS">Day Care–Top Class</option>
+          <option value="PRIMARY">P1–P7</option>
+        </select>
+      </div>
+
       <div className="flex gap-2">
         <div className="flex-1">
           <label className="block text-sm font-medium">Min Score</label>

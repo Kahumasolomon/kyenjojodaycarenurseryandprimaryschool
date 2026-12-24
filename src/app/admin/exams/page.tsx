@@ -9,7 +9,7 @@ export default async function ExamsAdminPage() {
   await requireAdmin();
   const [subjects, exams, classSubjects, terms] = await Promise.all([
     prisma.subject.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, code: true } }),
-    prisma.exam.findMany({ orderBy: [{ year: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, term: true, year: true, academicTermId: true, classLevel: true, subjectId: true, stream: true, createdAt: true } }),
+    prisma.exam.findMany({ where: { classLevel: { not: null }, subjectId: { not: null }, academicTermId: { not: null } }, orderBy: [{ year: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, term: true, year: true, academicTermId: true, classLevel: true, subjectId: true, stream: true, createdAt: true } }),
     prisma.classSubject.findMany({ include: { subject: { select: { name: true } } }, orderBy: [{ classLevel: "asc" }, { subject: { name: "asc" } }] }),
     prisma.academicTerm.findMany({ include: { academicYear: { select: { name: true } } }, orderBy: [{ academicYear: { name: "desc" } }, { termNumber: "asc" }] }),
   ]);

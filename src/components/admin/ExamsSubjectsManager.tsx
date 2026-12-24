@@ -3,7 +3,7 @@
 import { FormEvent, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  createSubjectAction, createExamAction, updateSubjectAction, deleteSubjectAction,
+  createSubjectAction, createClassAssessmentAction, updateSubjectAction, deleteSubjectAction,
   updateExamAction, deleteExamAction, type ExamState,
 } from "@/app/admin/exams/actions";
 
@@ -60,7 +60,7 @@ export default function ExamsSubjectsManager({ subjects, exams, classSubjects, t
     const fd = new FormData(form);
     setError(null); setFeedback(null);
     startTransition(async () => {
-      const result = await createExamAction(empty, fd);
+      const result = await createClassAssessmentAction(empty, fd);
       if (result.success) { form.reset(); setFeedback("Exam created successfully."); router.refresh(); }
       else setError(result.error);
     });
@@ -127,14 +127,12 @@ export default function ExamsSubjectsManager({ subjects, exams, classSubjects, t
       ) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
           <section className="h-fit rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <h2 className="text-lg font-bold text-slate-900">Create an exam</h2><p className="mt-1 text-sm text-slate-500">Set up an assessment for a term and year.</p>
+            <h2 className="text-lg font-bold text-slate-900">Set up a class assessment</h2><p className="mt-1 text-sm text-slate-500">Create Beginning-of-Term, Mid-Term or End-of-Term assessments for every subject allocated to the selected class. Subject teachers will then see their assigned subjects automatically.</p>
             <form onSubmit={createExam} className="mt-4 space-y-3">
               <label className="block text-sm font-medium text-slate-700">Class<select name="classLevel" required defaultValue="" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base"><option value="" disabled>Select class</option>{Array.from(new Set(classSubjects.map(x=>x.classLevel))).map(c=><option key={c} value={c}>{c}</option>)}</select></label>
-              <label className="block text-sm font-medium text-slate-700">Subject<select name="subjectId" required defaultValue="" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base"><option value="" disabled>Select subject</option>{classSubjects.map(x=><option key={x.classLevel+":"+x.subjectId} value={x.subjectId}>{x.classLevel} · {x.subject.name}</option>)}</select></label>
-              <label className="block text-sm font-medium text-slate-700">Stream <span className="font-normal text-slate-400">(optional)</span><input name="stream" placeholder="e.g. East" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base"/></label>
               <label className="block text-sm font-medium text-slate-700">Exam type<select name="name" required defaultValue="End of Term" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base"><option>Beginning of Term</option><option>Mid-Term</option><option>End of Term</option></select></label>
               <label className="block text-sm font-medium text-slate-700">Academic term<select name="academicTermId" required defaultValue="" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base"><option value="" disabled>Select academic year and term</option>{terms.map(term=><option key={term.id} value={term.id}>{term.academicYear.name} · {term.name}</option>)}</select></label>
-              <button disabled={pending} className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">{pending ? "Saving..." : "Create exam"}</button>
+              <button disabled={pending} className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">{pending ? "Creating..." : "Create assessments for class"}</button>
             </form>
           </section>
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">

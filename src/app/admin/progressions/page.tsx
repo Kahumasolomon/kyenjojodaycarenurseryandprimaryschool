@@ -6,10 +6,13 @@ import PrintProgressionsButton from "./PrintProgressionsButton";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminProgressionsPage({ searchParams }: { searchParams: { status?: string; year?: string; class?: string; q?: string } }) {
+export default async function AdminProgressionsPage({ searchParams }: { searchParams: { status?: string; year?: string; class?: string; stream?: string; response?: string; sort?: string; q?: string } }) {
   await requireAdmin();
   const progressionFilter: any = {};
   if (searchParams.class) progressionFilter.sourceClassLevel = searchParams.class;
+  if (searchParams.stream) progressionFilter.sourceStream = searchParams.stream;
+  if (searchParams.response === "DISAGREE") progressionFilter.parentResponses = { some: { response: "DISAGREE" } };
+  const sortOrder: any = searchParams.sort === "learner" ? [{ learner: { firstName: "asc" } }, { learner: { lastName: "asc" } }] : searchParams.sort === "oldest" ? [{ createdAt: "asc" }] : [{ createdAt: "desc" }];
   const learnerFilter: any = {};
   if (searchParams.q) learnerFilter.OR = [
     { firstName: { contains: searchParams.q, mode: "insensitive" } },
@@ -20,8 +23,9 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
   if (searchParams.year) progressionFilter.targetAcademicYearId = searchParams.year;
   if (Object.keys(learnerFilter).length) progressionFilter.learner = learnerFilter;
 
-  const [years, progressions] = await Promise.all([
+  const [years, streams, progressions] = await Promise.all([
     prisma.academicYear.findMany({ orderBy: { name: "desc" } }),
+    prisma.learnerProgression.findMany({ distinct: ["sourceStream"], select: { sourceStream: true }, orderBy: { sourceStream: "asc" } }),
     prisma.learnerProgression.findMany({
       where: progressionFilter,
       include: {
@@ -32,7 +36,7 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
         parentResponses: { include: { guardian: { include: { user: { select: { name: true } } } } }, orderBy: { createdAt: "asc" } },
         events: { orderBy: { createdAt: "desc" }, take: 5 },
       },
-      orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+      orderBy: sortOrder,
     }),
   ]);
   const pendingCount = progressions.filter((item) => ["PENDING_REVIEW", "PENDING_PARENT_RESPONSE", "PARENT_RESPONDED"].includes(item.status)).length;
@@ -58,7 +62,10 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
       <input name="q" defaultValue={searchParams.q || ""} placeholder="Search learner or admission no." className="rounded-lg border px-3 py-2 text-sm sm:col-span-2" />
       <select name="year" defaultValue={searchParams.year || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All target years</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select>
       <select name="status" defaultValue={searchParams.status || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All statuses</option>{["PENDING_REVIEW", "PENDING_PARENT_RESPONSE", "PARENT_RESPONDED", "RETURNED", "APPROVED", "REJECTED"].map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}</select>
+      <select name="response" defaultValue={searchParams.response || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All parent responses</option><option value="DISAGREE">Parent disagreement</option></select>
       <select name="class" defaultValue={searchParams.class || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All classes</option>{["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"].map((value) => <option key={value} value={value}>{value}</option>)}</select>
+      <select name="stream" defaultValue={searchParams.stream || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All streams</option>{streams.filter((item) => item.sourceStream).map((item) => <option key={item.sourceStream} value={item.sourceStream!}>{item.sourceStream}</option>)}</select>
+      <select name="sort" defaultValue={searchParams.sort || "newest"} className="rounded-lg border px-3 py-2 text-sm"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="learner">Learner name</option></select>
       <div className="flex gap-2"><button className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Apply filters</button><Link href="/admin/progressions" className="rounded-lg border px-4 py-2 text-sm font-semibold">Clear</Link></div>
     </form>
 

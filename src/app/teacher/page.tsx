@@ -29,6 +29,8 @@ export default async function TeacherDashboard() {
     return <p className="rounded-2xl border border-rose-200 bg-white p-5 text-sm text-rose-700">Teacher profile not found. Please contact the Admin.</p>;
   }
 
+  const currentAcademicYear = await prisma.academicYear.findFirst({ where: { isCurrent: true }, include: { terms: { where: { status: "ACTIVE" }, take: 1 } } });
+  const activeTerm = currentAcademicYear?.terms[0] || null;
   const classLevel = teacher.classTeacherAssignment?.classLevel || null;
   const classStream = teacher.classTeacherAssignment?.stream || null;
 
@@ -169,6 +171,8 @@ export default async function TeacherDashboard() {
           </Link>
         </div>
       </section>
+
+      <section className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-sm text-indigo-950"><span className="font-semibold">Current academic period:</span> {currentAcademicYear ? currentAcademicYear.name + (activeTerm ? " · " + activeTerm.name : " · No active term set") : "No current academic year set"}</section>
 
       <section aria-label="Teacher quick access" className="space-y-3">
         <div>

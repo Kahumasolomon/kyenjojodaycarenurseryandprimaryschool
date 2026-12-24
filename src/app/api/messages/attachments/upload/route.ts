@@ -2,7 +2,7 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { head } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { canPostToConversation } from "@/lib/conversations";
+import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
 import { getCurrentUser } from "@/lib/session";
 import { sendNotification } from "@/lib/notifications";
 
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
         const user = await getCurrentUser();
         if (!user || user.role === "LEARNER") throw new Error("Sign in with an eligible school account.");
         const payload = parsePayload(clientPayload);
-        if (!payload || !(await canPostToConversation(user.id, payload.conversationId))) {
+        if (!payload || !(await canAccessConversation(user.id, payload.conversationId)) || !(await canPostToConversation(user.id, payload.conversationId))) {
           throw new Error("You cannot attach files in this conversation.");
         }
         if (payload.learnerId) {
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
           select: { id: true, role: true, status: true },
         });
         if (!sender || sender.status !== "ACTIVE" || sender.role === "LEARNER" ||
-            !(await canPostToConversation(payload.userId, payload.conversationId))) {
+            !(await canAccessConversation(payload.userId, payload.conversationId)) || !(await canPostToConversation(payload.userId, payload.conversationId))) {
           throw new Error("Conversation access changed before upload completed.");
         }
         const existing = await prisma.conversationAttachment.findUnique({

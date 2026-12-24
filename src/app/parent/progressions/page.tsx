@@ -1,0 +1,26 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/session";
+import { prisma } from "@/lib/db";
+import { submitProgressionParentResponseAction } from "@/app/progressions/actions";
+
+export const dynamic = "force-dynamic";
+
+export default async function ParentProgressionsPage() {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "PARENT") redirect("/login");
+  const guardian = await prisma.guardianProfile.findUnique({
+    where: { userId: user.id },
+    include: { learners: { include: { learner: { include: { progressions: { include: { sourceAcademicYear: true, targetAcademicYear: true, parentResponses: { where: { userId: user.id }, orderBy: { createdAt: "asc" } } } } } } } },
+  });
+  if (!guardian) return <p className="p-6 text-sm text-rose-700">Parent profile not found. Please contact the school office.</p>;
+  const cases = guardian.learners.flatMap((link) => link.learner.progressions.map((item) => ({ ...item, learner: link.learner }))).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime());
+  return <main className="mx-auto max-w-3xl space-y-5 px-4 py-6"><header><h1 className="text-2xl font-bold text-slate-900">Promotion and repeating proposals</h1><p className="mt-1 text-sm text-slate-600">Review each proposal, ask to discuss it, or record your response. Your response remains in the learner’s history.</p></header>
+    {cases.length===0&&<p className="rounded-xl border bg-white p-5 text-sm text-slate-600">There are no progression proposals for your linked learners at the moment.</p>}
+    {cases.map((item)=><article key={item.id} className="rounded-xl border bg-white p-4 shadow-sm"><div className="flex flex-wrap justify-between gap-2"><div><h2 className="font-bold text-slate-900">{item.learner.firstName} {item.learner.lastName}</h2><p className="text-xs text-slate-500">Current: {item.sourceClassLevel} · Proposed: {item.proposedClassLevel} · Academic year: {item.targetAcademicYear.name}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs">{item.status.replaceAll("_"," ")}</span></div><p className="mt-3 text-sm"><b>{item.recommendationType==="REPEAT"?"Repeating":"Promotion"} proposal:</b> {item.recommendationReason}</p>
+      {item.parentResponses.map((r)=><p key={r.id} className="mt-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-700">Your response: <b>{r.response}</b>{r.message?" · "+r.message:""} · {r.createdAt.toLocaleDateString("en-GB")}</p>)}
+      {item.status==="PENDING_PARENT_RESPONSE"&&<form action={submitProgressionParentResponseAction} className="mt-4 space-y-2 border-t pt-3"><input type="hidden" name="progressionId" value={item.id}/><label className="block text-xs font-semibold">Your response<select name="response" required className="mt-1 w-full rounded-lg border p-2 text-sm"><option value="AGREE">I agree with the proposal</option><option value="DISAGREE">I disagree with the proposal</option><option value="DISCUSS">I would like to discuss this with the school</option></select></label><label className="block text-xs font-semibold">Message (optional)<textarea name="message" maxLength={2000} className="mt-1 min-h-16 w-full rounded-lg border p-2 text-sm" placeholder="Add a note for the school."/></label><button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Submit response</button></form>}
+      {item.status==="APPROVED"&&<p className="mt-3 text-sm font-semibold text-emerald-700">Final decision: {item.finalDecision?.replaceAll("_"," ")} · Class: {item.finalClassLevel}</p>}
+      {item.status==="REJECTED"&&<p className="mt-3 text-sm font-semibold text-rose-700">The school did not approve this proposal.</p>}
+    </article>)}
+  </main>;
+}

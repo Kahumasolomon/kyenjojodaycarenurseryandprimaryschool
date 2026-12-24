@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 
 export async function markNotificationReadAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!user) return;
+  if (!user || user.role === "OTHER_STAFF") redirect("/messages");
 
   const notificationId = String(formData.get("notificationId") || "");
   if (!notificationId) return;

@@ -181,7 +181,7 @@ export default async function TeacherLearnersPage({
     : null;
   const progressionUnlocked = !!classTermState?.eligible;
   const canSubmitTermThreeResults = !!classTermState?.term &&
-    classTermState.term.status === "ACTIVE" && !classTermState.submitted;
+    classTermState.term.status === "ACTIVE";
 
   const title = selectedCard
     ? selectedCard.kind === "subject"
@@ -192,6 +192,8 @@ export default async function TeacherLearnersPage({
   return (
     <main className="mx-auto max-w-6xl space-y-5 px-3 py-5 sm:px-5 sm:py-8">
       {searchParams.error === "results-incomplete" && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Some Term 3 end-of-term marks are missing, awaiting approval, or have pending changes. Complete and approve all class subject results before submitting.</p>}
+      {searchParams.error === "results-submit-failed" && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">The class results could not be submitted. Refresh and try again.</p>}
+      {searchParams.error === "no-current-year" && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">The Admin must set a current academic year before results can be submitted.</p>}
       {searchParams.error === "term-three-not-active" && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Class results can only be submitted while Term 3 is active.</p>}
       {searchParams.saved === "results-submitted" && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Your class Term 3 results have been submitted for completion review.</p>}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -306,13 +308,14 @@ export default async function TeacherLearnersPage({
                   <p className="text-xs text-slate-600">
                     {progressionUnlocked ? "Term 3 and your submitted class results are complete. Learner progression is now available." :
                       classTermState?.term?.status === "ACTIVE" && classTermState.submitted ? "Class results submitted. Waiting for Admin or the Head Teacher to complete Term 3." :
+                      classTermState?.term?.status === "ACTIVE" && classTermState.submitted ? "Your class results have been submitted. Resubmit if you correct any marks before Term 3 is completed." :
                       classTermState?.term?.status === "ACTIVE" ? "Term 3 is active. Submit results after all allocated subject marks are approved." :
                       "Available only after Term 3 is completed and your class results are submitted."}
                   </p>
                 </div>
                 {canSubmitTermThreeResults && (
                   <form action={submitClassTermResultsAction}>
-                    <button className="min-h-11 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white">Submit Term 3 class results</button>
+                    <button className="min-h-11 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white">{classTermState.submitted ? "Resubmit corrected Term 3 results" : "Submit Term 3 class results"}</button>
                   </form>
                 )}
               </div>

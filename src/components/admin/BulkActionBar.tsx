@@ -13,7 +13,6 @@ export default function BulkActionBar({ selectedIds, allLearners, clearSelection
   const [error, setError] = useState("");
 
   if (selectedIds.length === 0) return null;
-  const selectedLearners = allLearners.filter(l => selectedIds.includes(l.id));
 
   const runAction = async (action: () => Promise<unknown>, close: () => void) => {
     if (pending) return;

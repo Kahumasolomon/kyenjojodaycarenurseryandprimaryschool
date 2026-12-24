@@ -385,7 +385,7 @@ export async function approveEarlyLearnerProgressionAction(formData: FormData) {
   const progressionId = String(formData.get("progressionId") || "");
   const account = await prisma.user.findUnique({ where: { id: user.id }, select: { passwordHash: true, role: true, status: true } });
   const teacher = user.role === "TEACHER"
-    ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true } })
+    ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { id: true, isHeadTeacher: true } })
     : null;
   const approvalRole = user.role === "ADMIN" ? "ADMIN" : teacher?.isHeadTeacher ? "HEAD_TEACHER" : null;
   if (!approvalRole || !password || !account || account.status !== "ACTIVE" || !(await verifyPassword(password, account.passwordHash))) {

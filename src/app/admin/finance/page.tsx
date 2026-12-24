@@ -2,6 +2,7 @@ import { requireFinanceAccess } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { getPublicSettings } from "@/lib/settings";
 import FinanceClient from "./FinanceClient";
+import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,8 @@ export default async function AdminFinancePage() {
   const learners = await prisma.learnerProfile.findMany({ orderBy: { firstName: "asc" } });
   const years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
   const terms = await prisma.academicTerm.findMany({ orderBy: [{ academicYearId: "desc" }, { termNumber: "asc" }] });
+  const currentYear = years.find((year) => year.isCurrent);
+  const currentTerm = currentYear ? await getCurrentAcademicTerm(currentYear.id) : null;
   const feeStructures = await prisma.feeStructure.findMany();
 
   const allInvoicesRaw = await prisma.feeInvoice.findMany({ 
@@ -62,6 +65,7 @@ export default async function AdminFinancePage() {
       learners={learners}
       years={years}
       terms={terms}
+      currentTermId={currentTerm?.id || null}
       feeStructures={feeStructures}
       allInvoices={allInvoices}
       allPayments={allPayments}

@@ -6,6 +6,8 @@ import { getPublicSettings } from "@/lib/settings";
 import ReportCardPdfDownloadButton from "../ReportCardPdfDownloadButton";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 import { isPrimaryClass } from "@/lib/ple-grading";
+import QRCode from "qrcode";
+import { issueEarlyYearsReportVerificationAction, revokeEarlyYearsReportVerificationAction, saveEarlyYearsReportCommentAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -57,13 +59,17 @@ export default async function ReportCardPage({ params, searchParams }: { params:
   const reportClassLevel = selectedEnrollment?.classLevel || (yearProgression?.targetAcademicYearId === selectedTerm?.academicYearId && yearProgression?.status === "APPROVED" ? yearProgression?.finalClassLevel : yearProgression?.sourceClassLevel) || learner.classLevel;
   const reportStream = selectedEnrollment?.stream || (yearProgression?.targetAcademicYearId === selectedTerm?.academicYearId && yearProgression?.status === "APPROVED" ? yearProgression?.finalStream : yearProgression?.sourceStream) || learner.stream;
 
+  const currentTeacher = user.role === "TEACHER"
+    ? await prisma.teacherProfile.findUnique({
+        where: { userId: user.id },
+        select: { isHeadTeacher: true, classTeacherAssignment: { select: { classLevel: true, stream: true } } },
+      })
+    : null;
+
   if (user.role === "TEACHER") {
-    const teacher = await prisma.teacherProfile.findUnique({
-      where: { userId: user.id }, include: { classTeacherAssignment: true },
-    });
-    const assignment = teacher?.classTeacherAssignment;
-    const allowed = !!assignment && assignment.classLevel === reportClassLevel &&
-      (!assignment.stream || assignment.stream === reportStream);
+    const assignment = currentTeacher?.classTeacherAssignment;
+    const allowed = currentTeacher?.isHeadTeacher || (!!assignment && assignment.classLevel === reportClassLevel &&
+      (!assignment.stream || assignment.stream === reportStream));
     if (!allowed) notFound();
   } else if (user.role !== "ADMIN" && user.role !== "PARENT") {
     notFound();
@@ -94,6 +100,24 @@ export default async function ReportCardPage({ params, searchParams }: { params:
     ? "Recorded average: " + averageScore + "% (" + averageBand.grade + "). " + averageBand.comment.trim()
     : "Recorded average: " + averageScore + "% (grade " + (averageBand?.grade || "not configured") + ").";
   const generatedHeadComment = "Overall recorded performance for " + assessment.toLowerCase() + ": " + averageScore + "% — grade " + (averageBand?.grade || "not configured") + ".";
+  const reportRecord = !primaryReport && assessment === "End of Term" && selectedTerm
+    ? await prisma.reportCardRecord.findUnique({
+        where: { learnerId_academicTermId: { learnerId: learner.id, academicTermId: selectedTerm.id } },
+      })
+    : null;
+  const displayedClassComment = reportRecord?.classTeacherComment || generatedClassComment;
+  const displayedHeadComment = reportRecord?.headTeacherComment || generatedHeadComment;
+  const canEditClassComment = user.role === "ADMIN" || (user.role === "TEACHER" && !!currentTeacher?.classTeacherAssignment
+    && currentTeacher.classTeacherAssignment.classLevel === reportClassLevel
+    && (!currentTeacher.classTeacherAssignment.stream || currentTeacher.classTeacherAssignment.stream === reportStream));
+  const canEditHeadComment = user.role === "ADMIN" || (user.role === "TEACHER" && !!currentTeacher?.isHeadTeacher);
+  const canIssueVerification = user.role === "ADMIN" || (user.role === "TEACHER" && !!currentTeacher?.isHeadTeacher);
+  const verificationUrl = reportRecord?.verificationToken
+    ? new URL("/reports/verify/" + reportRecord.verificationToken, process.env.NEXT_PUBLIC_SITE_URL || "https://www.kyenjojodaycarenurseryandprimaryschool.online").toString()
+    : null;
+  const qrDataUrl = verificationUrl && reportRecord?.verificationStatus === "ISSUED" && !reportRecord.revokedAt
+    ? await QRCode.toDataURL(verificationUrl, { width: 180, margin: 1, errorCorrectionLevel: "M" }).catch(() => null)
+    : null;
   const referenceDate = selectedTerm?.endDate || new Date();
   const learnerAge = formatLearnerAge(learner.dateOfBirth, referenceDate);
   const feesAmount = learner.invoices.reduce((sum, invoice) => sum + invoice.amount, 0);
@@ -210,8 +234,8 @@ export default async function ReportCardPage({ params, searchParams }: { params:
           ) : (
             <>
               <section className="grid grid-cols-2 gap-4">
-                <div><h4 className="section-title">Class teacher’s comment</h4><p className="text-[9px] leading-relaxed">{generatedClassComment}</p></div>
-                <div><h4 className="section-title">Head teacher’s comment</h4><p className="text-[9px] leading-relaxed">{generatedHeadComment}</p></div>
+                <div><h4 className="section-title">Class teacher’s comment</h4><p className="text-[9px] leading-relaxed">{displayedClassComment}</p></div>
+                <div><h4 className="section-title">Head teacher’s comment</h4><p className="text-[9px] leading-relaxed">{displayedHeadComment}</p></div>
               </section>
               <section className="grid grid-cols-2 gap-3 rounded border border-slate-200 p-2">
                 <div><p className="text-[8px] uppercase text-slate-500">Promoted to</p><p className="font-bold">{promotedTo}</p></div>
@@ -219,6 +243,13 @@ export default async function ReportCardPage({ params, searchParams }: { params:
                 <div><p className="text-[8px] uppercase text-slate-500">Next term begins</p><p className="font-semibold">{nextTerm?.startDate?.toLocaleDateString("en-GB") || "Not configured"}</p></div>
                 <div><p className="text-[8px] uppercase text-slate-500">Next term ends</p><p className="font-semibold">{nextTerm?.endDate?.toLocaleDateString("en-GB") || "Not configured"}</p></div>
               </section>
+              {qrDataUrl && (
+                <section className="flex items-center justify-between gap-3 rounded border border-slate-200 p-2">
+                  <div><p className="text-[9px] font-bold text-[#243b68]">Official report verification</p><p className="mt-1 text-[8px] text-slate-600">Scan to confirm the school record. This QR does not replace physical signatures or the school stamp.</p></div>
+                  <img src={qrDataUrl} alt="Report verification QR code" className="h-[76px] w-[76px] shrink-0" />
+                </section>
+              )}
+              {reportRecord?.verificationStatus === "REVOKED" && <p className="text-[8px] font-bold text-rose-700">Previous verification revoked — this report requires re-issue.</p>}
             </>
           )}
 
@@ -228,6 +259,56 @@ export default async function ReportCardPage({ params, searchParams }: { params:
           </footer>
         </div>
       </section>
+
+      {!primaryReport && assessment === "End of Term" && selectedTerm && (
+        <section className="mx-auto mt-5 max-w-[900px] space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 print:hidden">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">Early-years report review</h2>
+            <p className="mt-1 text-xs leading-5 text-slate-500">Comments are generated from recorded results and the configured grading bands. Authorised staff can review and save them before downloading the report.</p>
+          </div>
+          {canEditClassComment && (
+            <form action={saveEarlyYearsReportCommentAction} className="space-y-2 rounded-xl border border-slate-200 p-3">
+              <input type="hidden" name="learnerId" value={learner.id} />
+              <input type="hidden" name="academicTermId" value={selectedTerm.id} />
+              <input type="hidden" name="commentType" value="classTeacher" />
+              <label className="block text-xs font-bold text-slate-700">Class Teacher comment
+                <textarea name="comment" defaultValue={displayedClassComment} maxLength={700} rows={3} className="mt-1.5 w-full rounded-lg border border-slate-300 p-3 text-sm font-normal leading-5" />
+              </label>
+              <button className="min-h-10 rounded-lg bg-indigo-700 px-4 text-xs font-semibold text-white">Save Class Teacher comment</button>
+            </form>
+          )}
+          {canEditHeadComment && (
+            <form action={saveEarlyYearsReportCommentAction} className="space-y-2 rounded-xl border border-slate-200 p-3">
+              <input type="hidden" name="learnerId" value={learner.id} />
+              <input type="hidden" name="academicTermId" value={selectedTerm.id} />
+              <input type="hidden" name="commentType" value="headTeacher" />
+              <label className="block text-xs font-bold text-slate-700">Head Teacher comment
+                <textarea name="comment" defaultValue={displayedHeadComment} maxLength={700} rows={3} className="mt-1.5 w-full rounded-lg border border-slate-300 p-3 text-sm font-normal leading-5" />
+              </label>
+              <button className="min-h-10 rounded-lg bg-indigo-700 px-4 text-xs font-semibold text-white">Save Head Teacher comment</button>
+            </form>
+          )}
+          {canIssueVerification && selectedTerm.status === "COMPLETED" && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+              <div><p className="text-sm font-semibold text-slate-800">Official QR verification</p><p className="text-xs text-slate-500">{reportRecord?.verificationStatus === "ISSUED" ? "This report has an active verification QR." : reportRecord?.verificationStatus === "REVOKED" ? "The previous QR is revoked. You can issue a new one." : "Issue a QR after all End-of-Term marks are approved."}</p></div>
+              {reportRecord?.verificationStatus === "ISSUED" ? (
+                <form action={revokeEarlyYearsReportVerificationAction}>
+                  <input type="hidden" name="learnerId" value={learner.id} />
+                  <input type="hidden" name="academicTermId" value={selectedTerm.id} />
+                  <button className="min-h-10 rounded-lg border border-rose-200 px-4 text-xs font-semibold text-rose-700">Revoke QR</button>
+                </form>
+              ) : (
+                <form action={issueEarlyYearsReportVerificationAction}>
+                  <input type="hidden" name="learnerId" value={learner.id} />
+                  <input type="hidden" name="academicTermId" value={selectedTerm.id} />
+                  <button className="min-h-10 rounded-lg bg-emerald-700 px-4 text-xs font-semibold text-white">Issue / regenerate QR</button>
+                </form>
+              )}
+            </div>
+          )}
+          {!canEditClassComment && !canEditHeadComment && !canIssueVerification && <p className="text-xs text-slate-500">Comments and QR verification are managed by the Class Teacher, Head Teacher and Admin.</p>}
+        </section>
+      )}
     </main>
   );
 }

@@ -11,9 +11,9 @@ import InvoiceModal from "@/components/admin/InvoiceModal";
 import PrintListModal from "@/components/admin/PrintListModal";
 
 export default function BursarClient({ 
-  user, learners, years, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap, notificationBell
+  user, learners, years, terms, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap, notificationBell
 }: { 
-  user: any, learners: any[], years: any[], currentYear: string, currentClass: string, currentSex: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }>, learnerHistoryMap: Record<string, any>, notificationBell: ReactNode 
+  user: any, learners: any[], years: any[], terms: any[], currentYear: string, currentClass: string, currentSex: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }>, learnerHistoryMap: Record<string, any>, notificationBell: ReactNode 
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -36,9 +36,15 @@ export default function BursarClient({
   const [preSelectedInvoiceId, setPreSelectedInvoiceId] = useState("");
 
   const [invState, invAction] = useFormState(createInvoiceAction, { error: null, success: false });
+  const defaultInvoiceYearId = years.find((year) => year.name === currentYear)?.id || years.find((year) => year.isCurrent)?.id || "";
+  const defaultInvoiceTerms = terms.filter((term) => term.academicYearId === defaultInvoiceYearId).sort((a, b) => a.termNumber - b.termNumber);
+  const defaultInvoiceTerm = defaultInvoiceTerms.find((term) => term.status === "ACTIVE") ?? defaultInvoiceTerms[0];
   const [invoiceLearnerId, setInvoiceLearnerId] = useState("");
+  const [invoiceYearId, setInvoiceYearId] = useState(defaultInvoiceYearId);
+  const [invoiceTerm, setInvoiceTerm] = useState(defaultInvoiceTerm?.name || "");
   const [suggestedAmount, setSuggestedAmount] = useState("");
   const [invSearch, setInvSearch] = useState("");
+  const availableInvoiceTerms = terms.filter((term) => term.academicYearId === invoiceYearId).sort((a, b) => a.termNumber - b.termNumber);
 
   const handleFilter = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -63,7 +69,8 @@ export default function BursarClient({
       setInvSearch(learner.name);
       const learnerBoarding = learner.boardingStatus || "DAY";
       const fee = feeStructures.find(f => 
-        f.classLevel === learner.classLevel && 
+        f.classLevel === learner.classLevel && f.term.trim().toLowerCase() === invoiceTerm.trim().toLowerCase() &&
+        (f.academicYearId === invoiceYearId || f.academicYearId === null) &&
         (f.boardingStatus === learnerBoarding || f.boardingStatus === "ALL")
       );
       setSuggestedAmount(fee ? fee.amount.toString() : "");
@@ -154,7 +161,8 @@ export default function BursarClient({
       setInvSearch(learner.name);
       const learnerBoarding = learner.boardingStatus || "DAY";
       const fee = feeStructures.find(f => 
-        f.classLevel === learner.classLevel && 
+        f.classLevel === learner.classLevel && f.term.trim().toLowerCase() === invoiceTerm.trim().toLowerCase() &&
+        (f.academicYearId === invoiceYearId || f.academicYearId === null) &&
         (f.boardingStatus === learnerBoarding || f.boardingStatus === "ALL")
       );
       if (fee) setSuggestedAmount(fee.amount.toString());
@@ -165,7 +173,7 @@ export default function BursarClient({
   const handleCloseModals = () => {
     setShowPayModal(false);
     setShowInvoiceModal(false);
-    setPaySearch(""); setInvSearch(""); setSelectedLearnerId(""); setInvoiceLearnerId(""); setLearnerInvoices([]); setPreSelectedInvoiceId("");
+    setPaySearch(""); setInvSearch(""); setSelectedLearnerId(""); setInvoiceLearnerId(""); setInvoiceYearId(defaultInvoiceYearId); setInvoiceTerm(defaultInvoiceTerm?.name || ""); setLearnerInvoices([]); setPreSelectedInvoiceId("");
   };
 
   const navItems = [
@@ -673,7 +681,10 @@ export default function BursarClient({
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-gray-600 mb-1">Term</label>
-                        <input name="term" placeholder="e.g. Term 1" required className="w-full rounded border p-3 text-sm" />
+                        <select name="term" value={invoiceTerm} onChange={(e) => { const nextTerm = e.target.value; setInvoiceTerm(nextTerm); const learner = learners.find(l => l.id === invoiceLearnerId); const boarding = learner?.boardingStatus || "DAY"; const fee = feeStructures.find(f => f.classLevel === learner?.classLevel && f.term.trim().toLowerCase() === nextTerm.trim().toLowerCase() && (f.academicYearId === invoiceYearId || f.academicYearId === null) && (f.boardingStatus === boarding || f.boardingStatus === "ALL")); setSuggestedAmount(fee ? fee.amount.toString() : ""); }} required className="w-full rounded border p-3 text-sm">
+                          <option value="">-- Select Term --</option>
+                          {availableInvoiceTerms.map((term) => <option key={term.id} value={term.name}>{term.name}</option>)}
+                        </select>
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-gray-600 mb-1">Amount (UGX)</label>
@@ -681,9 +692,9 @@ export default function BursarClient({
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-gray-600 mb-1">Year</label>
-                      <select name="yearId" className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
-                        <option value="">-- Current Year --</option>
+                      <label className="block text-xs font-bold text-gray-600 mb-1">Academic Year</label>
+                      <select name="yearId" required value={invoiceYearId} onChange={(e) => { const nextYearId = e.target.value; const nextTerms = terms.filter((term) => term.academicYearId === nextYearId).sort((a, b) => a.termNumber - b.termNumber); const nextTerm = nextTerms.find((term) => term.status === "ACTIVE") ?? nextTerms[0]; setInvoiceYearId(nextYearId); setInvoiceTerm(nextTerm?.name || ""); const learner = learners.find(l => l.id === invoiceLearnerId); const boarding = learner?.boardingStatus || "DAY"; const fee = feeStructures.find(f => f.classLevel === learner?.classLevel && f.term.trim().toLowerCase() === (nextTerm?.name || "").trim().toLowerCase() && (f.academicYearId === nextYearId || f.academicYearId === null) && (f.boardingStatus === boarding || f.boardingStatus === "ALL")); setSuggestedAmount(fee ? fee.amount.toString() : ""); }} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
+                        <option value="">-- Select Academic Year --</option>
                         {years.map(y => <option key={y.id} value={y.id}>{y.name}</option>)}
                       </select>
                     </div>

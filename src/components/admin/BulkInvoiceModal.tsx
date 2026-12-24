@@ -10,7 +10,7 @@ import {
 
 const initialState: FinanceState = { error: null, success: false };
 
-export default function BulkInvoiceModal({ years, terms, classes }: { years: any[], terms: any[], classes: string[] }) {
+export default function BulkInvoiceModal({ terms, classes }: { terms: any[], classes: string[] }) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>

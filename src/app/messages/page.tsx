@@ -61,12 +61,10 @@ export default async function MessagesInboxPage({
     orderBy: { conversation: { updatedAt: "desc" } },
   });
 
-  const visibleMemberships = user.role === "OTHER_STAFF"
-    ? (await Promise.all(memberships.map(async (membership) => ({
-        membership,
-        allowed: await canAccessConversation(user.id, membership.conversationId),
-      })))).filter((item) => item.allowed).map((item) => item.membership)
-    : memberships;
+  const visibleMemberships = (await Promise.all(memberships.map(async (membership) => ({
+    membership,
+    allowed: await canAccessConversation(user.id, membership.conversationId),
+  })))).filter((item) => item.allowed).map((item) => item.membership);
 
   const allConversations = await Promise.all(
     visibleMemberships.map(async (membership) => {

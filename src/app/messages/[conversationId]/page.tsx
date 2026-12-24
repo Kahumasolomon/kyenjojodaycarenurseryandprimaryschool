@@ -27,6 +27,14 @@ function conversationLabel(type: string) {
   return "Private chat";
 }
 
+function renderMessageContent(content: string) {
+  return content.split(/(https?:\\/\\/[^\\s]+)/g).map((part, index) =>
+    /^https?:\\/\\//i.test(part)
+      ? <a key={index} href={part} target="_blank" rel="noreferrer" className="break-all font-semibold text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-900">{part}</a>
+      : part
+  );
+}
+
 export default async function ConversationPage({ params, searchParams }: { params: { conversationId: string }; searchParams?: { replyTo?: string; sent?: string; sendError?: string } }) {
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") redirect("/login");
@@ -331,7 +339,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                     )}
                     {message.deletedAt ? <p className="text-sm italic text-slate-500">This message was deleted</p> : (
                       <>
-                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.content}</p>
+                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{renderMessageContent(message.content)}</p>
                         {message.attachments.map((attachment) => {
                           const expired = Boolean(attachment.deletedAt) || attachment.expiresAt <= new Date();
                           const href = "/api/messages/attachments/" + attachment.id;

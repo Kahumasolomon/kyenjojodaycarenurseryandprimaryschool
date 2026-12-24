@@ -51,8 +51,9 @@ export default async function LearnerDashboard() {
       <div className="grid gap-3 sm:gap-5 md:grid-cols-2">
         
         {/* GRADES */}
-        <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
-          <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">My Grades</h2>
+        <details className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden"><span><span className="block text-base font-semibold text-gray-900">My Grades</span><span className="mt-0.5 block text-xs text-gray-500">{learner.marks.length} recorded results</span></span><span aria-hidden="true" className="text-slate-400">⌄</span></summary>
+          <div className="mt-3 border-t pt-3">
           {learner.marks.length === 0 ? <p className="text-sm text-gray-500">No grades published yet.</p> : (
             <div className="space-y-2">
               {learner.marks.map(mark => (
@@ -66,11 +67,13 @@ export default async function LearnerDashboard() {
               ))}
             </div>
           )}
-        </div>
+          </div>
+        </details>
 
         {/* TIMETABLE */}
-        <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
-          <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">My Timetable</h2>
+        <details className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden"><span><span className="block text-base font-semibold text-gray-900">My Timetable</span><span className="mt-0.5 block text-xs text-gray-500">{timetable.length} scheduled lessons</span></span><span aria-hidden="true" className="text-slate-400">⌄</span></summary>
+          <div className="mt-3 border-t pt-3">
           {timetable.length === 0 ? <p className="text-sm text-gray-500">No timetable published.</p> : (
             <div className="space-y-2">
               {timetable.map(slot => (
@@ -82,11 +85,13 @@ export default async function LearnerDashboard() {
               ))}
             </div>
           )}
-        </div>
+          </div>
+        </details>
 
         {/* HOMEWORK */}
-        <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 md:col-span-2">
-          <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Latest Homework</h2>
+        <details className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 md:col-span-2">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden"><span><span className="block text-base font-semibold text-gray-900">Latest Homework</span><span className="mt-0.5 block text-xs text-gray-500">{homeworks.length} assignments</span></span><span aria-hidden="true" className="text-slate-400">⌄</span></summary>
+          <div className="mt-3 border-t pt-3">
           {homeworks.length === 0 ? <p className="text-sm text-gray-500">No homework assigned.</p> : (
             <div className="grid sm:grid-cols-2 gap-3">
               {homeworks.map(hw => (
@@ -101,7 +106,8 @@ export default async function LearnerDashboard() {
               ))}
             </div>
           )}
-        </div>
+          </div>
+        </details>
 
         {/* LEARNING MATERIALS */}
         <div className="md:col-span-2">

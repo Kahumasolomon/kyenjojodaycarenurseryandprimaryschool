@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 
 const menuGroups = [
   { title: "Overview", items: [
@@ -15,6 +16,7 @@ const menuGroups = [
     { name: "Class subjects", href: "/admin/subjects" },
     { name: "Exams & grades", href: "/admin/exams" },
     { name: "Learner progression", href: "/admin/progressions" },
+    { name: "Promotion records", href: "/admin/promotions" },
     { name: "Timetable", href: "/admin/timetable" },
     { name: "Attendance reports", href: "/admin/attendance-reports" },
     { name: "Grading scales", href: "/admin/grading" },
@@ -22,7 +24,10 @@ const menuGroups = [
   ]},
   { title: "People & finance", items: [
     { name: "Parents", href: "/admin/parents" },
+    { name: "Other staff", href: "/admin/staff" },
     { name: "Finance", href: "/admin/finance" },
+    { name: "Fee schedules", href: "/admin/finance/schedules" },
+    { name: "Finance settings", href: "/admin/finance/settings" },
     { name: "Collectors", href: "/admin/collectors" },
     { name: "Users & security", href: "/admin/users" },
   ]},
@@ -31,6 +36,7 @@ const menuGroups = [
     { name: "Documents", href: "/admin/documents" },
     { name: "PTA & prefects", href: "/admin/community" },
     { name: "Website content", href: "/admin/news" },
+    { name: "Photo gallery", href: "/admin/gallery" },
     { name: "Audit log", href: "/admin/audit" },
     { name: "School settings", href: "/admin/settings" },
   ]},
@@ -38,6 +44,21 @@ const menuGroups = [
 
 export default function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean; setIsOpen: (value: boolean) => void }) {
   const pathname = usePathname();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, setIsOpen]);
+
   const isGroupActive = (items: { href: string }[]) => items.some((item) =>
     pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href + "/"))
   );
@@ -61,7 +82,7 @@ export default function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean; s
             const active = isGroupActive(group.items);
             return (
               <details key={group.title} open={active || group.title === "Overview"} className="group rounded-xl">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 [&::-webkit-details-marker]:hidden">
                   {group.title}
                   <span aria-hidden="true" className="text-base transition-transform group-open:rotate-180">⌄</span>
                 </summary>

@@ -5,6 +5,8 @@ on:
     branches:
       - feature/teacher-responsibilities-and-attendance
       - feature/learner-progression-workflow
+      - feature/learner-progression-workflow
+      - feature/academic-calendar-and-progression-safeguards
   pull_request:
     branches:
       - main
@@ -36,4 +38,4 @@ jobs:
         run: pnpm build
 
 # Build verification only; never creates Preview or Production deployments.
-# Includes the current progression workflow review branch.
+# Includes the academic calendar and progression safeguards branch.

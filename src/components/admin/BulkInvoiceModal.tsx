@@ -22,7 +22,7 @@ export default function BulkInvoiceModal({ terms, classes }: { terms: any[], cla
   );
 }
 
-function BulkInvoiceDialog({ years, terms, classes, onClose }: { years: any[]; terms: any[]; classes: string[]; onClose: () => void }) {
+function BulkInvoiceDialog({ terms, classes, onClose }: { terms: any[]; classes: string[]; onClose: () => void }) {
   const [previewState, previewAction] = useFormState(previewBulkInvoiceAction, initialState);
   const [resultState, generateAction] = useFormState(bulkInvoiceAction, initialState);
   const [selection, setSelection] = useState({ academicTermId: "", classLevel: "" });

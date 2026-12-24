@@ -342,7 +342,7 @@ export default async function MessagesInboxPage({
                       <span className="mt-1 block text-[10px] uppercase tracking-wide text-slate-400">{item.memberCount} members</span>
                     </span>
                     {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-700 px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}
-                  {user.role === "ADMIN" ? <AdminGroupActions conversationId={item.id} title={item.title} /> : <Link href={`/messages/${item.id}`} className="min-h-9 rounded-lg px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">Open</Link>}
+                  {user.role === "ADMIN" ? <AdminGroupActions conversationId={item.id} title={item.title} availableUsers={groupContacts.filter((contact) => !item.members.some((member) => member.userId === contact.id))} /> : <Link href={`/messages/${item.id}`} className="min-h-9 rounded-lg px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">Open</Link>}
                   </div>
                 ))}
               </div>

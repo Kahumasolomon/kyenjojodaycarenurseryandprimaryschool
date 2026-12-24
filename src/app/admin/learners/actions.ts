@@ -174,9 +174,18 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
 
   const admDateRaw = String(formData.get("admissionDate") || "");
   const admissionDate = admDateRaw ? new Date(admDateRaw) : new Date();
+  const admissionCalendarYear = await prisma.academicYear.findFirst({
+    where: { startDate: { lte: admissionDate }, endDate: { gte: admissionDate } },
+    include: { terms: true },
+  });
+  const admissionCalendarTerm = admissionCalendarYear?.terms.find((term) =>
+    term.startDate && term.endDate && term.startDate <= admissionDate && term.endDate >= admissionDate
+  );
 
   const data = {
     firstName, lastName, photoUrl, dateOfBirth, admissionDate, applicationDate,
+    admissionAcademicYearId: admissionCalendarYear?.id || null,
+    admissionTermId: admissionCalendarTerm?.id || null,
     boardingStatus: String(formData.get("boardingStatus") || "DAY"),
     canGoHomeAlone: formData.get("canGoHomeAlone") === "on",
     status: String(formData.get("status") || "ACTIVE"),

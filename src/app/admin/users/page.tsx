@@ -6,7 +6,7 @@ import UserAccountActions from "@/components/admin/UserAccountActions";
 export const dynamic = "force-dynamic";
 
 function roleLabel(role: string) {
-  return role === "BURSAR" ? "Bursar" : role === "GATEKEEPER" ? "Gatekeeper" : role === "ADMIN" ? "Administrator" : role === "TEACHER" ? "Teacher" : role === "PARENT" ? "Parent" : role === "LEARNER" ? "Learner" : role;
+  return role === "BURSAR" ? "Bursar" : role === "GATEKEEPER" ? "Gatekeeper" : role === "ADMIN" ? "Administrator" : role === "TEACHER" ? "Teacher" : role === "PARENT" ? "Parent" : role === "LEARNER" ? "Learner" : role === "OTHER_STAFF" ? "Other Staff" : role;
 }
 
 function roleStyle(role: string) {
@@ -40,7 +40,7 @@ export default async function UsersAdminPage() {
 
   const activeCount = users.filter((u) => u.status === "ACTIVE").length;
   const disabledCount = users.length - activeCount;
-  const staffCount = users.filter((u) => ["ADMIN", "TEACHER", "BURSAR", "GATEKEEPER"].includes(u.role)).length;
+  const staffCount = users.filter((u) => ["ADMIN", "TEACHER", "BURSAR", "GATEKEEPER", "OTHER_STAFF"].includes(u.role)).length;
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-3 py-5 sm:px-5 sm:py-7">

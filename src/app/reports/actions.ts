@@ -117,7 +117,7 @@ export async function issueEarlyYearsReportVerificationAction(formData: FormData
   if (!user || !["ADMIN", "TEACHER"].includes(user.role)) redirect("/login");
 
   const context = await getEarlyYearsReportContext(formData);
-  if (!context || context.term.name !== "Term 3" || context.term.status !== "COMPLETED") return;
+  if (!context || context.term.status !== "COMPLETED") return;
   if (user.role === "TEACHER") {
     const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true } });
     if (!teacher?.isHeadTeacher) return;

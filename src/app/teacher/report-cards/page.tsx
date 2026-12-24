@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import PrintReportCardsButton from "@/components/teacher/PrintReportCardsButton";
+import { shareClassReportLinksWithParentsAction } from "@/app/reports/actions";
 import { getPublicSettings } from "@/lib/settings";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 import { getGradingClassGroup, isPrimaryClass } from "@/lib/ple-grading";
@@ -24,7 +25,7 @@ function formatLearnerAge(dateOfBirth: Date | null, referenceDate: Date): string
 export default async function TeacherReportCardsPage({
   searchParams,
 }: {
-  searchParams: { academicTermId?: string; term?: string; year?: string; examName?: string; classLevel?: string };
+  searchParams: { academicTermId?: string; term?: string; year?: string; examName?: string; classLevel?: string; shared?: string };
 }) {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") redirect("/login");
@@ -144,7 +145,15 @@ export default async function TeacherReportCardsPage({
           <h1 className="mt-1 text-2xl font-bold text-slate-900">Class report cards</h1>
           <p className="mt-1 text-sm text-slate-500">Only approved subject marks are included in official report cards.</p>
         </div>
-        <PrintReportCardsButton disabled={learners.length === 0} filename={`${selectedClass}-${term}-${year}-${examName.replaceAll(" ", "-")}-reports.pdf`} />
+        <div className="flex flex-wrap gap-2">
+          <PrintReportCardsButton disabled={learners.length === 0} filename={`${selectedClass}-${term}-${year}-${examName.replaceAll(" ", "-")}-reports.pdf`} />
+          <form action={shareClassReportLinksWithParentsAction}>
+            <input type="hidden" name="classLevel" value={selectedClass} />
+            <input type="hidden" name="academicTermId" value={selectedTerm?.id || ""} />
+            <input type="hidden" name="assessment" value={examName} />
+            <button type="submit" disabled={learners.length === 0} className="min-h-11 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Send report links to parents</button>
+          </form>
+        </div>
       </header>
 
       <form method="GET" className="print-hide grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3">\n        {teacher.isHeadTeacher && <label className="text-xs font-semibold text-slate-700">Class<select name="classLevel" defaultValue={selectedClass} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">{availableClasses.map((item) => <option key={item.classLevel} value={item.classLevel}>{item.classLevel}</option>)}</select></label>}
@@ -161,6 +170,7 @@ export default async function TeacherReportCardsPage({
         <div className="sm:col-span-3"><button className="min-h-11 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white">Load report cards</button></div>
       </form>
 
+      {searchParams.shared !== undefined && <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">Report links sent to {searchParams.shared} parent account(s). Parents can open them from Messages after signing in.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-bold text-slate-900">{selectedClass} · {examName} · {term} {year}</h2>
         <p className="text-xs text-slate-500">{learners.length} learners · {classSubjects.length} subjects · {marks.length} approved marks</p>

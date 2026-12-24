@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { requestProgressionParentResponseAction, decideLearnerProgressionAction, returnProgressionForRevisionAction } from "@/app/progressions/actions";
+import { requestProgressionParentResponseAction, decideLearnerProgressionAction, returnProgressionForRevisionAction, approveEarlyLearnerProgressionAction, approveLearnerPlacementCorrectionAction } from "@/app/progressions/actions";
 import Link from "next/link";
 import PrintProgressionsButton from "./PrintProgressionsButton";
 
@@ -23,7 +23,7 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
   if (searchParams.year) progressionFilter.targetAcademicYearId = searchParams.year;
   if (Object.keys(learnerFilter).length) progressionFilter.learner = learnerFilter;
 
-  const [years, streams, progressions] = await Promise.all([
+  const [years, streams, progressions, corrections] = await Promise.all([
     prisma.academicYear.findMany({ orderBy: { name: "desc" } }),
     prisma.learnerProgression.findMany({ distinct: ["sourceStream"], select: { sourceStream: true }, orderBy: { sourceStream: "asc" } }),
     prisma.learnerProgression.findMany({
@@ -34,9 +34,20 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
         targetAcademicYear: true,
         recommendedByTeacher: { include: { user: { select: { name: true } } } },
         parentResponses: { include: { guardian: { include: { user: { select: { name: true } } } } }, orderBy: { createdAt: "asc" } },
+        approvals: true,
         events: { orderBy: { createdAt: "desc" }, take: 5 },
       },
       orderBy: sortOrder,
+    }),
+    prisma.learnerPlacementCorrection.findMany({
+      where: { status: "PENDING_APPROVAL" },
+      include: {
+        learner: { select: { id: true, firstName: true, lastName: true, admissionNo: true } },
+        academicYear: { select: { name: true } },
+        requestedByTeacher: { include: { user: { select: { name: true } } } },
+        approvals: true,
+      },
+      orderBy: { createdAt: "asc" },
     }),
   ]);
   const pendingCount = progressions.filter((item) => ["PENDING_REVIEW", "PENDING_PARENT_RESPONSE", "PARENT_RESPONDED"].includes(item.status)).length;
@@ -63,6 +74,14 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
       <div className="rounded-lg border bg-white p-3"><p className="text-xs text-slate-500">Completed</p><p className="text-xl font-bold">{progressions.length - pendingCount}</p></div>
     </div>
 
+    {corrections.length > 0 && <section className="space-y-3">
+      <div><h2 className="text-lg font-bold text-slate-900">Placement correction requests</h2><p className="text-xs text-slate-500">The Class Teacher requests a correction to the previous class. Admin and Head Teacher must each confirm with their own password.</p></div>
+      {corrections.map((item) => <article key={item.id} className="rounded-xl border border-amber-200 bg-white p-4">
+        <div className="flex flex-wrap justify-between gap-2"><div><Link href={"/admin/learners/" + item.learner.id} className="font-semibold text-indigo-700">{item.learner.firstName} {item.learner.lastName}</Link><p className="text-xs text-slate-500">{item.learner.admissionNo} · {item.sourceClassLevel} → {item.correctedClassLevel} · {item.academicYear.name}</p></div><span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Awaiting approvals</span></div>
+        <p className="mt-2 text-sm">{item.reason}</p><p className="mt-1 text-xs text-slate-500">Requested by {item.requestedByTeacher.user?.name || "Class Teacher"} · Admin {item.approvals.some((a) => a.approvalRole === "ADMIN") ? "approved" : "pending"} · Head Teacher {item.approvals.some((a) => a.approvalRole === "HEAD_TEACHER") ? "approved" : "pending"}</p>
+        {!item.approvals.some((a) => a.approvalRole === "ADMIN") && <form action={approveLearnerPlacementCorrectionAction} className="mt-3 flex flex-wrap gap-2"><input type="hidden" name="correctionId" value={item.id}/><input type="password" name="password" required autoComplete="current-password" placeholder="Your Admin password" className="min-w-0 flex-1 rounded border p-2 text-sm"/><button className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white">Confirm Admin approval</button></form>}
+      </article>)}
+    </section>}
     <form method="get" className="print:hidden grid gap-2 rounded-xl border bg-white p-3 sm:grid-cols-4">
       <input name="q" defaultValue={searchParams.q || ""} placeholder="Search learner or admission no." className="rounded-lg border px-3 py-2 text-sm sm:col-span-2" />
       <select name="year" defaultValue={searchParams.year || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All target years</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select>
@@ -85,6 +104,8 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
         <p className="mt-3 text-sm"><b>{item.recommendationType === "REPEAT" ? "Repeating recommendation" : "Promotion recommendation"}</b> · {item.recommendationReason}</p>
         <p className="mt-1 text-xs text-slate-500">Recommended by {item.recommendedByTeacher?.user?.name || "Staff record unavailable"} · Parent responses: {item.parentResponses.length}{item.parentResponseDeadline ? " · Response deadline: " + item.parentResponseDeadline.toLocaleDateString("en-GB") : ""}</p>
         {item.parentResponses.map((response) => <div key={response.id} className="mt-2 rounded-lg bg-slate-50 p-3 text-xs"><b>{response.guardian?.user?.name || "Parent"}: {response.response}</b>{response.message ? <p className="mt-1">{response.message}</p> : null}<p className="mt-1 text-slate-400">{response.createdAt.toLocaleString("en-GB")}</p></div>)}
+        {item.earlyPromotion && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"><b>Early promotion · approvals:</b> Class Teacher {item.approvals.some((a) => a.approvalRole === "CLASS_TEACHER") ? "confirmed" : "pending"} · Admin {item.approvals.some((a) => a.approvalRole === "ADMIN") ? "confirmed" : "pending"} · Head Teacher {item.approvals.some((a) => a.approvalRole === "HEAD_TEACHER") ? "confirmed" : "pending"}</div>}
+        {item.earlyPromotion && pending && !item.approvals.some((a) => a.approvalRole === "ADMIN") && <form action={approveEarlyLearnerProgressionAction} className="mt-3 flex flex-wrap gap-2 print:hidden"><input type="hidden" name="progressionId" value={item.id}/><input type="password" name="password" required autoComplete="current-password" placeholder="Your Admin password" className="min-w-0 flex-1 rounded border p-2 text-sm"/><button className="rounded-lg bg-amber-700 px-4 py-2 text-xs font-semibold text-white">Confirm Admin early-promotion approval</button></form>}
         {pending && <div className="mt-4 grid gap-3 border-t pt-4 print:hidden">
           {item.status === "PENDING_REVIEW" && <form action={requestProgressionParentResponseAction}><input type="hidden" name="progressionId" value={item.id} /><button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Send proposal to parent</button></form>}
           <form action={decideLearnerProgressionAction} className="grid gap-2 sm:grid-cols-2">

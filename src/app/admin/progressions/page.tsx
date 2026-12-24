@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminProgressionsPage({ searchParams }: { searchParams: { status?: string; year?: string; class?: string; q?: string } }) {
   await requireAdmin();
   const learnerFilter: any = {};
-  if (searchParams.class) learnerFilter.classLevel = searchParams.class;
+  if (searchParams.class) progressionFilter.sourceClassLevel = searchParams.class;
   if (searchParams.q) learnerFilter.OR = [
     { firstName: { contains: searchParams.q, mode: "insensitive" } },
     { lastName: { contains: searchParams.q, mode: "insensitive" } },
@@ -54,7 +54,7 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
       <div className="rounded-lg border bg-white p-3"><p className="text-xs text-slate-500">Completed</p><p className="text-xl font-bold">{progressions.length - pendingCount}</p></div>
     </div>
 
-    <form method="get" className="no-print grid gap-2 rounded-xl border bg-white p-3 sm:grid-cols-4">
+    <form method="get" className="print:hidden grid gap-2 rounded-xl border bg-white p-3 sm:grid-cols-4">
       <input name="q" defaultValue={searchParams.q || ""} placeholder="Search learner or admission no." className="rounded-lg border px-3 py-2 text-sm sm:col-span-2" />
       <select name="year" defaultValue={searchParams.year || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All target years</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select>
       <select name="status" defaultValue={searchParams.status || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All statuses</option>{["PENDING_REVIEW", "PENDING_PARENT_RESPONSE", "PARENT_RESPONDED", "RETURNED", "APPROVED", "REJECTED"].map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}</select>
@@ -80,10 +80,10 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
             <input type="hidden" name="progressionId" value={item.id} />
             <label className="text-xs font-semibold text-slate-700">Decision reason<textarea name="reason" className="mt-1 min-h-16 w-full rounded-lg border p-2 text-sm" placeholder="Required for no response, discussion request, or rejection." /></label>
             <label className="text-xs font-semibold text-slate-700">Override reason<textarea name="overrideReason" className="mt-1 min-h-16 w-full rounded-lg border p-2 text-sm" placeholder="Required if parent disagreed and school approves anyway." /></label>
-            <div className="flex flex-wrap gap-2 sm:col-span-2"><button name="decision" value="APPROVE" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Approve and enrol</button><button name="decision" value="REJECT" className="rounded-lg border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700">Reject</button></div>
+            <div className="flex flex-wrap gap-2 sm:col-span-2">{item.status !== "PENDING_REVIEW" && <button name="decision" value="APPROVE" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Approve and enrol</button>}<button name="decision" value="REJECT" className="rounded-lg border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700">Reject</button></div>
           </form>
           {item.status === "PENDING_REVIEW" && <form action={returnProgressionForRevisionAction} className="flex flex-wrap gap-2"><input type="hidden" name="progressionId" value={item.id} /><input name="reason" required placeholder="Reason for returning to teacher" className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm" /><button className="rounded-lg border px-4 py-2 text-sm font-semibold">Return for revision</button></form>}
-          {latest?.response === "DISAGREE" && <p className="text-xs font-semibold text-amber-700">Parent disagreed. An override reason is required to approve.</p>}
+          {item.parentResponses.some((response) => response.response === "DISAGREE") && <p className="text-xs font-semibold text-amber-700">A parent disagreed. An override reason is required to approve.</p>}
         </div>}
         {item.completedAt && <p className="mt-3 text-xs text-slate-500">Decision: {item.finalDecision} · {item.approvedAt?.toLocaleString("en-GB")} · {item.approvalReason || item.overrideReason || "No additional reason recorded"}</p>}
       </article>;

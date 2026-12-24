@@ -91,6 +91,8 @@ export async function updateAcademicTermAction(formData: FormData) {
 
   const term = await prisma.academicTerm.findUnique({ where: { id: termId } });
   if (!term) redirect("/admin/settings/academic-years?error=term-not-found");
+  if (term.status === "COMPLETED" && status !== "COMPLETED") redirect("/admin/settings/academic-years?error=completed-term-locked");
+  if (status === "COMPLETED" && term.status !== "ACTIVE" && term.status !== "COMPLETED") redirect("/admin/settings/academic-years?error=activate-before-completing");
   if ((status === "ACTIVE" || status === "COMPLETED") && term.termNumber > 1) {
     const earlier = await prisma.academicTerm.findMany({ where: { academicYearId: term.academicYearId, termNumber: { lt: term.termNumber } } });
     if (earlier.some((item) => item.status !== "COMPLETED")) redirect("/admin/settings/academic-years?error=complete-previous-terms");

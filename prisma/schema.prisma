@@ -58,6 +58,8 @@ model User {
   progressionEvents LearnerProgressionEvent[]
   progressionParentResponses LearnerProgressionParentResponse[]
   completedAcademicTerms AcademicTerm[] @relation("AcademicTermCompleter")
+  progressionApprovals LearnerProgressionApproval[]
+  placementCorrectionApprovals LearnerPlacementCorrectionApproval[] @relation("PlacementCorrectionApprover")
 }
 
 model Session {
@@ -231,6 +233,7 @@ model AcademicYear {
   termInvoiceSchedules TermInvoiceSchedule[]
   invoiceGenerationRuns InvoiceGenerationRun[]
   terms AcademicTerm[]
+  placementCorrections LearnerPlacementCorrection[]
 }
 
 model AcademicTerm {
@@ -300,6 +303,7 @@ model TeacherProfile {
   isHeadTeacher  Boolean @default(false)
   classTeacherAssignment ClassTeacherAssignment?
   recommendedProgressions LearnerProgression[]
+  placementCorrections LearnerPlacementCorrection[]
   subjectAssignments TeacherSubjectAssignment[]
   subjectAttendanceSessions SubjectAttendanceSession[]
   markChangeRequests MarkChangeRequest[]
@@ -370,6 +374,7 @@ model LearnerProfile {
   collectors      LearnerCollector[]
   enrollments     Enrollment[]
   progressions    LearnerProgression[]
+  placementCorrections LearnerPlacementCorrection[]
 }
 
 model GuardianProfile {
@@ -816,11 +821,63 @@ model LearnerProgression {
   approvedByUser      User? @relation("ProgressionApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
   conversation        Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
   parentResponses     LearnerProgressionParentResponse[]
+  approvals           LearnerProgressionApproval[]
   events              LearnerProgressionEvent[]
+  earlyPromotion      Boolean @default(false)
+  earlyPromotionReason String?
 
   @@unique([learnerId, targetAcademicYearId])
   @@index([status, targetAcademicYearId])
   @@index([recommendedByTeacherId, status])
+}
+
+model LearnerProgressionApproval {
+  id             String   @id @default(cuid())
+  progressionId  String
+  approverUserId String
+  approvalRole   String
+  approvedAt     DateTime @default(now())
+  progression    LearnerProgression @relation(fields: [progressionId], references: [id], onDelete: Cascade)
+  approver       User @relation(fields: [approverUserId], references: [id], onDelete: Restrict)
+
+  @@unique([progressionId, approvalRole])
+  @@index([approverUserId, approvedAt])
+}
+
+model LearnerPlacementCorrection {
+  id                    String   @id @default(cuid())
+  learnerId             String
+  academicYearId        String
+  sourceClassLevel      String
+  sourceStream           String?
+  correctedClassLevel   String
+  correctedStream       String?
+  reason                String
+  requestedByTeacherId  String
+  status                String   @default("PENDING_APPROVAL")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  approvedAt            DateTime?
+  learner               LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Restrict)
+  academicYear          AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  requestedByTeacher    TeacherProfile @relation(fields: [requestedByTeacherId], references: [id], onDelete: Restrict)
+  approvals             LearnerPlacementCorrectionApproval[]
+
+  @@index([learnerId, createdAt])
+  @@index([status, academicYearId])
+}
+
+model LearnerPlacementCorrectionApproval {
+  id                    String   @id @default(cuid())
+  correctionId          String
+  approverUserId        String
+  approvalRole          String
+  approvedAt            DateTime @default(now())
+  correction            LearnerPlacementCorrection @relation(fields: [correctionId], references: [id], onDelete: Cascade)
+  approver              User @relation("PlacementCorrectionApprover", fields: [approverUserId], references: [id], onDelete: Restrict)
+
+  @@unique([correctionId, approvalRole])
+  @@index([approverUserId, approvedAt])
 }
 
 model LearnerProgressionParentResponse {

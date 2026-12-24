@@ -10,7 +10,7 @@ import {
 } from "./actions";
 import CurrencyInput from "@/components/admin/CurrencyInput";
 
-export default function FeeStructureClient({ initialStructures, years }: { initialStructures: any[], years: any[] }) {
+export default function FeeStructureClient({ initialStructures, years, terms }: { initialStructures: any[], years: any[], terms: any[] }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   
@@ -116,8 +116,11 @@ export default function FeeStructureClient({ initialStructures, years }: { initi
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-600 mb-1">Term</label>
-                  <input name="term" required placeholder="e.g. Term 1" className="w-full rounded border p-2.5 text-sm focus:ring-2 focus:ring-primary" />
+                  <label className="block text-xs font-bold text-gray-600 mb-1">Academic year and term</label>
+                  <select name="academicTermId" required defaultValue="" className="w-full rounded border p-2.5 text-sm focus:ring-2 focus:ring-primary">
+                    <option value="">Select academic term</option>
+                    {terms.map((term) => <option key={term.id} value={term.id}>{term.academicYear.name} · {term.name}</option>)}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Boarding Status</label>
@@ -130,13 +133,6 @@ export default function FeeStructureClient({ initialStructures, years }: { initi
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Amount (UGX)</label>
                   <CurrencyInput name="amount" required />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-600 mb-1">Academic Year</label>
-                  <select name="yearId" className="w-full rounded border p-2.5 text-sm focus:ring-2 focus:ring-primary">
-                    <option value="">Current Year</option>
-                    {years.map(y => <option key={y.id} value={y.id}>{y.name}</option>)}
-                  </select>
                 </div>
                 {createState.error && <p className="text-red-600 font-bold text-sm bg-red-50 p-2 rounded">{createState.error}</p>}
                 <button type="submit" className="w-full bg-primary text-white font-bold py-3 rounded-lg hover:bg-primary-dark transition mt-2">Save Fee Structure</button>

@@ -12,25 +12,56 @@ const normalizeClass = (value: string) => value.trim().toLowerCase();
 const classIndex = (value: string) => CLASS_ORDER.findIndex((item) => normalizeClass(item) === normalizeClass(value));
 
 async function getReviewer(userId: string, role: string) {
-  if (role === "ADMIN") return { userId, teacherId: null as string | null };
+  if (role === "ADMIN") return { teacherId: null as string | null };
   if (role !== "TEACHER") return null;
   const teacher = await prisma.teacherProfile.findUnique({ where: { userId }, select: { id: true, isHeadTeacher: true } });
-  return teacher?.isHeadTeacher ? { userId, teacherId: teacher.id } : null;
+  return teacher?.isHeadTeacher ? { teacherId: teacher.id } : null;
 }
 
-async function sendLinkedMessage(senderId: string, receiverId: string, learnerId: string, content: string) {\n  if (!(await canMessageUser(senderId, receiverId))) return null;\n  const directKey = [senderId, receiverId].sort().join(":");\n  const conversation = await prisma.conversation.upsert({\n    where: { directKey }, update: {},\n    create: { type: "DIRECT", directKey, createdById: senderId, members: { create: [{ userId: senderId }, { userId: receiverId }] } },\n    select: { id: true },\n  });\n  await prisma.conversationMember.createMany({ data: [{ conversationId: conversation.id, userId: senderId }, { conversationId: conversation.id, userId: receiverId }], skipDuplicates: true });\n  await prisma.conversationMessage.create({ data: { conversationId: conversation.id, senderId, content, learnerId } });\n  await prisma.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });\n  await sendNotification(receiverId, "Learner progression update", content, "/messages/" + conversation.id);\n  return conversation.id;\n}\n\nasync function notifyParents(learnerId: string, title: string, message: string, link: string) {
+async function sendLinkedMessage(senderId: string, receiverId: string, learnerId: string, content: string) {
+  if (!(await canMessageUser(senderId, receiverId))) return null;
+  const directKey = [senderId, receiverId].sort().join(":");
+  const conversation = await prisma.conversation.upsert({
+    where: { directKey },
+    update: {},
+    create: {
+      type: "DIRECT",
+      directKey,
+      createdById: senderId,
+      members: { create: [{ userId: senderId }, { userId: receiverId }] },
+    },
+    select: { id: true },
+  });
+  await prisma.conversationMember.createMany({
+    data: [{ conversationId: conversation.id, userId: senderId }, { conversationId: conversation.id, userId: receiverId }],
+    skipDuplicates: true,
+  });
+  await prisma.conversationMessage.create({ data: { conversationId: conversation.id, senderId, content, learnerId } });
+  await prisma.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
+  return conversation.id;
+}
+
+async function notifyParents(learnerId: string, title: string, message: string, link: string) {
   const guardians = await prisma.learnerGuardian.findMany({
     where: { learnerId, guardian: { userId: { not: null } } },
     select: { guardian: { select: { userId: true } } },
   });
   const ids = [...new Set(guardians.map((item) => item.guardian.userId).filter((id): id is string => Boolean(id)))];
   await Promise.all(ids.map((id) => sendNotification(id, title, message, link)));
+  return ids;
+}
+
+async function notifyReviewers(message: string) {
+  const reviewers = await prisma.user.findMany({
+    where: { status: "ACTIVE", OR: [{ role: "ADMIN" }, { role: "TEACHER", teacherProfile: { is: { isHeadTeacher: true } } }] },
+    select: { id: true },
+  });
+  await Promise.all(reviewers.map(({ id }) => sendNotification(id, "Parent progression response", message, "/admin/progressions")));
 }
 
 export async function submitLearnerProgressionRecommendationAction(formData: FormData) {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") redirect("/login");
-
   const learnerId = String(formData.get("learnerId") || "");
   const targetYearId = String(formData.get("targetYearId") || "");
   const type = String(formData.get("recommendationType") || "");
@@ -41,12 +72,8 @@ export async function submitLearnerProgressionRecommendationAction(formData: For
     redirect("/teacher/progressions?error=invalid");
   }
 
-  const teacher = await prisma.teacherProfile.findUnique({
-    where: { userId: user.id },
-    include: { classTeacherAssignment: true },
-  });
+  const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, include: { classTeacherAssignment: true } });
   if (!teacher?.classTeacherAssignment) redirect("/teacher/progressions?error=no-class-assignment");
-
   const learner = await prisma.learnerProfile.findFirst({
     where: {
       id: learnerId,
@@ -54,7 +81,7 @@ export async function submitLearnerProgressionRecommendationAction(formData: For
       classLevel: teacher.classTeacherAssignment.classLevel,
       ...(teacher.classTeacherAssignment.stream ? { stream: teacher.classTeacherAssignment.stream } : {}),
     },
-    select: { id: true, classLevel: true, stream: true, firstName: true, lastName: true },
+    select: { id: true, classLevel: true, stream: true },
   });
   if (!learner) redirect("/teacher/progressions?error=out-of-scope");
 
@@ -64,17 +91,14 @@ export async function submitLearnerProgressionRecommendationAction(formData: For
   ]);
   if (!sourceYear || !targetYear || targetYear.name <= sourceYear.name) redirect("/teacher/progressions?error=invalid-year");
 
-  const nextClassIndex = classIndex(learner.classLevel);
+  const sourceIndex = classIndex(learner.classLevel);
   const proposedIndex = classIndex(proposedClass);
-  if (type === "REPEAT" && normalizeClass(proposedClass) !== normalizeClass(learner.classLevel)) {
-    redirect("/teacher/progressions?error=repeat-class-mismatch");
-  }
-  if (type === "PROMOTE" && (nextClassIndex < 0 || proposedIndex <= nextClassIndex)) {
+  if (type === "PROMOTE" && (sourceIndex < 0 || proposedIndex <= sourceIndex)) {
     redirect("/teacher/progressions?error=backward-class");
   }
 
   try {
-    const progression = await prisma.learnerProgression.create({
+    await prisma.learnerProgression.create({
       data: {
         learnerId,
         sourceAcademicYearId: sourceYear.id,
@@ -90,13 +114,12 @@ export async function submitLearnerProgressionRecommendationAction(formData: For
         events: { create: { actorUserId: user.id, eventType: "RECOMMENDATION_SUBMITTED", toStatus: "PENDING_REVIEW", reason } },
       },
     });
-    revalidatePath("/teacher/progressions");
-    revalidatePath("/admin/progressions");
-    return progression.id;
   } catch (error) {
     console.error("Could not submit progression recommendation", error);
     redirect("/teacher/progressions?error=duplicate-or-failed");
   }
+  revalidatePath("/teacher/progressions");
+  revalidatePath("/admin/progressions");
 }
 
 export async function requestProgressionParentResponseAction(formData: FormData) {
@@ -107,7 +130,7 @@ export async function requestProgressionParentResponseAction(formData: FormData)
   const progressionId = String(formData.get("progressionId") || "");
   const progression = await prisma.learnerProgression.findUnique({
     where: { id: progressionId },
-    include: { learner: { select: { firstName: true, lastName: true, classLevel: true } }, targetAcademicYear: true, parentResponses: true },
+    include: { learner: { select: { firstName: true, lastName: true } }, targetAcademicYear: true },
   });
   if (!progression || progression.status !== "PENDING_REVIEW" || progression.recommendedByTeacherId === reviewer.teacherId) return;
   const message = `The school is reviewing the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Current class: ${progression.sourceClassLevel}. Proposed class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. Reason: ${progression.recommendationReason}. Please respond in the Parent Portal.`;
@@ -115,7 +138,10 @@ export async function requestProgressionParentResponseAction(formData: FormData)
     where: { id: progressionId },
     data: { status: "PENDING_PARENT_RESPONSE", events: { create: { actorUserId: user.id, eventType: "PARENT_RESPONSE_REQUESTED", fromStatus: "PENDING_REVIEW", toStatus: "PENDING_PARENT_RESPONSE" } } },
   });
-  const guardians = await prisma.learnerGuardian.findMany({ where: { learnerId: progression.learnerId, guardian: { userId: { not: null } } }, select: { guardian: { select: { userId: true } } } });\n  const parentIds = [...new Set(guardians.map((g) => g.guardian.userId).filter((id): id is string => Boolean(id)))];\n  const chats = await Promise.all(parentIds.map((id) => sendLinkedMessage(user.id, id, progression.learnerId, message)));\n  const chatId = chats.find((id): id is string => Boolean(id));\n  if (chatId) await prisma.learnerProgression.update({ where: { id: progressionId }, data: { conversationId: chatId } });\n  await notifyParents(progression.learnerId, "Learner progression proposal", message, "/parent/progressions");
+  const parents = await notifyParents(progression.learnerId, "Learner progression proposal", message, "/parent/progressions");
+  const chats = await Promise.all(parents.map((id) => sendLinkedMessage(user.id, id, progression.learnerId, message)));
+  const chatId = chats.find((id): id is string => Boolean(id));
+  if (chatId) await prisma.learnerProgression.update({ where: { id: progressionId }, data: { conversationId: chatId } });
   revalidatePath("/admin/progressions");
   revalidatePath("/teacher/progressions");
   revalidatePath("/parent/progressions");
@@ -128,7 +154,6 @@ export async function submitProgressionParentResponseAction(formData: FormData) 
   const response = String(formData.get("response") || "");
   const message = String(formData.get("message") || "").trim();
   if (!["AGREE", "DISAGREE", "DISCUSS"].includes(response) || message.length > 2000) return;
-
   const guardian = await prisma.guardianProfile.findUnique({ where: { userId: user.id }, select: { id: true } });
   if (!guardian) redirect("/parent/progressions");
   const progression = await prisma.learnerProgression.findFirst({
@@ -138,15 +163,13 @@ export async function submitProgressionParentResponseAction(formData: FormData) 
   if (!progression) redirect("/parent/progressions?error=not-available");
 
   await prisma.$transaction(async (tx) => {
-    await tx.learnerProgressionParentResponse.create({
-      data: { progressionId, guardianId: guardian.id, userId: user.id, response, message: message || null },
-    });
-    await tx.learnerProgressionEvent.create({
-      data: { progressionId, actorUserId: user.id, eventType: "PARENT_RESPONSE_RECEIVED", fromStatus: "PENDING_PARENT_RESPONSE", toStatus: "PARENT_RESPONDED", reason: response },
-    });
+    await tx.learnerProgressionParentResponse.create({ data: { progressionId, guardianId: guardian.id, userId: user.id, response, message: message || null } });
+    await tx.learnerProgressionEvent.create({ data: { progressionId, actorUserId: user.id, eventType: "PARENT_RESPONSE_RECEIVED", fromStatus: "PENDING_PARENT_RESPONSE", toStatus: "PARENT_RESPONDED", reason: response } });
     await tx.learnerProgression.update({ where: { id: progressionId }, data: { status: "PARENT_RESPONDED" } });
   });
-  await notifyReviewers(progression.learnerId, `A parent response has been recorded for ${progression.learner.firstName} ${progression.learner.lastName}.`);\n  const admin = await prisma.user.findFirst({ where: { role: "ADMIN", status: "ACTIVE" }, select: { id: true } });\n  if (admin) await sendLinkedMessage(user.id, admin.id, progression.learnerId, `Parent response: ${response}. ${message}`);
+  await notifyReviewers(`A parent response has been recorded for ${progression.learner.firstName} ${progression.learner.lastName}: ${response}.`);
+  const admin = await prisma.user.findFirst({ where: { role: "ADMIN", status: "ACTIVE" }, select: { id: true } });
+  if (admin) await sendLinkedMessage(user.id, admin.id, progression.learnerId, `Parent response: ${response}. ${message}`);
   revalidatePath("/parent/progressions");
   revalidatePath("/admin/progressions");
   revalidatePath("/teacher/progressions");
@@ -157,13 +180,11 @@ export async function decideLearnerProgressionAction(formData: FormData) {
   if (!user) redirect("/login");
   const reviewer = await getReviewer(user.id, user.role);
   if (!reviewer) redirect("/login");
-
   const progressionId = String(formData.get("progressionId") || "");
   const decision = String(formData.get("decision") || "");
   const reason = String(formData.get("reason") || "").trim();
   const overrideReason = String(formData.get("overrideReason") || "").trim();
   if (!["APPROVE", "REJECT"].includes(decision)) return;
-
   const progression = await prisma.learnerProgression.findUnique({
     where: { id: progressionId },
     include: { parentResponses: { orderBy: { createdAt: "asc" } }, learner: true, targetAcademicYear: true },
@@ -177,9 +198,7 @@ export async function decideLearnerProgressionAction(formData: FormData) {
 
   const now = new Date();
   const nextStatus = decision === "APPROVE" ? "APPROVED" : "REJECTED";
-  const finalClass = decision === "APPROVE" ? progression.proposedClassLevel : null;
-  const finalStream = decision === "APPROVE" ? progression.proposedStream : null;
-
+  const decisionReason = decision === "APPROVE" ? (overrideReason || reason || "Parent agreed") : reason;
   await prisma.$transaction(async (tx) => {
     if (decision === "APPROVE") {
       await tx.enrollment.upsert({
@@ -196,21 +215,23 @@ export async function decideLearnerProgressionAction(formData: FormData) {
       data: {
         status: nextStatus,
         finalDecision: decision === "APPROVE" ? (progression.recommendationType === "REPEAT" ? "APPROVED_REPEAT" : "APPROVED_PROMOTION") : "REJECTED",
-        finalClassLevel: finalClass,
-        finalStream,
+        finalClassLevel: decision === "APPROVE" ? progression.proposedClassLevel : null,
+        finalStream: decision === "APPROVE" ? progression.proposedStream : null,
         approvedByUserId: user.id,
         approvedAt: now,
         approvalReason: reason || null,
         overrideReason: overrideReason || null,
         completedAt: now,
-        events: { create: { actorUserId: user.id, eventType: decision === "APPROVE" ? "PROGRESSION_APPROVED" : "PROGRESSION_REJECTED", fromStatus: progression.status, toStatus: nextStatus, reason: decision === "APPROVE" ? (overrideReason || reason || "Parent agreed") : reason } },
+        events: { create: { actorUserId: user.id, eventType: decision === "APPROVE" ? "PROGRESSION_APPROVED" : "PROGRESSION_REJECTED", fromStatus: progression.status, toStatus: nextStatus, reason: decisionReason } },
       },
     });
   });
 
   const decisionMessage = decision === "APPROVE"
-    ? `The school approved the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Final class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. ${reason}`
-    : `The school did not approve the progression proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Reason: ${reason}`;\n  await notifyParents(progression.learnerId, "Learner progression decision", decisionMessage, "/parent/progressions");\n  const parentLinks = await prisma.learnerGuardian.findMany({ where: { learnerId: progression.learnerId, guardian: { userId: { not: null } } }, select: { guardian: { select: { userId: true } } } });\n  await Promise.all([...new Set(parentLinks.map((g) => g.guardian.userId).filter((id): id is string => Boolean(id)))].map((id) => sendLinkedMessage(user.id, id, progression.learnerId, decisionMessage)));
+    ? `The school approved the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Final class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. ${decisionReason}`
+    : `The school did not approve the progression proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Reason: ${reason}`;
+  const parents = await notifyParents(progression.learnerId, "Learner progression decision", decisionMessage, "/parent/progressions");
+  await Promise.all(parents.map((id) => sendLinkedMessage(user.id, id, progression.learnerId, decisionMessage)));
   revalidatePath("/admin/progressions");
   revalidatePath("/teacher/progressions");
   revalidatePath("/parent/progressions");
@@ -245,10 +266,10 @@ export async function reviseReturnedProgressionAction(formData: FormData) {
   const proposedStream = String(formData.get("proposedStream") || "").trim() || null;
   const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, include: { classTeacherAssignment: true } });
   const progression = await prisma.learnerProgression.findUnique({ where: { id: progressionId }, include: { learner: true } });
-  if (!teacher?.classTeacherAssignment || !progression || progression.recommendedByTeacherId !== teacher.id || progression.status !== "RETURNED" || !reason || !["PROMOTE","REPEAT"].includes(type)) return;
+  if (!teacher?.classTeacherAssignment || !progression || progression.recommendedByTeacherId !== teacher.id || progression.status !== "RETURNED" || !reason || !["PROMOTE", "REPEAT"].includes(type)) return;
   if (progression.learner.classLevel !== teacher.classTeacherAssignment.classLevel || (teacher.classTeacherAssignment.stream && progression.learner.stream !== teacher.classTeacherAssignment.stream)) return;
-  const proposedIndex = classIndex(proposedClass);
   const sourceIndex = classIndex(progression.sourceClassLevel);
+  const proposedIndex = classIndex(proposedClass);
   if (type === "PROMOTE" && (sourceIndex < 0 || proposedIndex <= sourceIndex)) return;
   await prisma.learnerProgression.update({
     where: { id: progressionId },

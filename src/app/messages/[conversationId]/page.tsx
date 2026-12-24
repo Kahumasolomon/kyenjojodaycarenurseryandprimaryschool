@@ -40,22 +40,19 @@ export default async function ConversationPage({ params, searchParams }: { param
   if (!user || user.role === "LEARNER") redirect("/login");
   const conversationId = params.conversationId;
   if (!(await canAccessConversation(user.id, conversationId))) notFound();
-  const isAdminTicketConversation = user.role === "ADMIN"
-    ? !!(await prisma.complaint.findFirst({ where: { conversationId }, select: { id: true } }))
-    : false;
 
   const currentMembership = await prisma.conversationMember.findUnique({
     where: { conversationId_userId: { conversationId, userId: user.id } },
     select: { clearedAt: true },
   });
-  if (!currentMembership && !isAdminTicketConversation) notFound();
+  if (!currentMembership) notFound();
 
   const [conversation, rawMemberships] = await Promise.all([
     prisma.conversation.findFirst({
-      where: isAdminTicketConversation ? { id: conversationId } : { id: conversationId, members: { some: { userId: user.id } } },
+      where: { id: conversationId, members: { some: { userId: user.id } } },
       include: {
         members: { include: { user: { select: { id: true, name: true, role: true } } } },
-        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership?.clearedAt ? { gt: currentMembership.clearedAt } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } } } },
+        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } } } },
       },
     }),
     prisma.conversationMember.findMany({
@@ -107,11 +104,9 @@ export default async function ConversationPage({ params, searchParams }: { param
   ))).filter((contact): contact is NonNullable<typeof contact> => Boolean(contact));
 
   const otherMembers = conversation.members.filter((member) => member.userId !== user.id);
-  const title = isAdminTicketConversation
-    ? "Ticket conversation"
-    : conversation.type === "DIRECT"
-      ? (otherMembers[0]?.user.name ?? "Private conversation")
-      : (conversation.title ?? "School group");
+  const title = conversation.type === "DIRECT"
+    ? (otherMembers[0]?.user.name ?? "Private conversation")
+    : (conversation.title ?? "School group");
   let parentLearnerContext: { parentName: string; parentId: string; phone: string | null; learners: { id: string; name: string; className: string }[] } | null = null;
   if (conversation.type === "DIRECT" && otherMembers.length === 1) {
     const otherMember = otherMembers[0];
@@ -225,7 +220,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   return (
     <main className="mx-auto flex h-[calc(100dvh-72px)] min-h-[520px] w-full max-w-[1600px] flex-col px-0 py-0 sm:px-3 sm:py-3 lg:px-5 lg:py-5">
       <RefreshWhileVisible intervalMs={5000} />
-      {currentMembership && <MarkConversationRead conversationId={conversationId} />}
+      <MarkConversationRead conversationId={conversationId} />
 
       <section className="flex min-h-0 flex-1 overflow-hidden border-y border-slate-200 bg-white shadow-sm sm:rounded-2xl sm:border">
         {/* Desktop chat list: only the signed-in user's own memberships are queried. */}
@@ -308,7 +303,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                 </div>
               )}
             </div>
-            {currentMembership && <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} currentTitle={title} />}
+            <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} currentTitle={title} />
           </header>
 
           <div className="flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_1px_1px,#dfe7e2_1px,transparent_0)] bg-[size:22px_22px] px-3 py-4 sm:px-5 sm:py-6">

@@ -29,7 +29,7 @@ export default async function FeeSettingsPage() {
         </Link>
       </div>
 
-      <FeeStructureClient initialStructures={structures} years={years} terms={terms} />
+      <FeeStructureClient initialStructures={structures} terms={terms} />
     </div>
   );
 }

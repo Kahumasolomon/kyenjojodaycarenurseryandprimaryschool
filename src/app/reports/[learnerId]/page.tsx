@@ -162,24 +162,34 @@ export default async function ReportCardPage({ params, searchParams }: { params:
 
           <section className="flex items-center gap-3 rounded border border-slate-200 p-2">
             <div className="h-[82px] w-[72px] shrink-0 overflow-hidden rounded border border-slate-300 bg-slate-50">
-              {learner.photoUrl ? <img src={learner.photoUrl} alt={`${learner.firstName} ${learner.lastName}`} crossOrigin="anonymous" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center px-1 text-center text-[8px] text-slate-400">Learner photo</div>}
+              {learner.photoUrl ? <img src={learner.photoUrl} alt={learner.firstName + " " + learner.lastName} crossOrigin="anonymous" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center px-1 text-center text-[8px] text-slate-400">Learner photo</div>}
             </div>
             <div className="grid flex-1 grid-cols-2 gap-x-3 gap-y-2">
               <p><span className="text-slate-500">Learner name</span><br/><strong className="text-[12px]">{learner.firstName} {learner.middleName || ""} {learner.lastName}</strong></p>
               <p><span className="text-slate-500">Admission number</span><br/><strong>{learner.admissionNo}</strong></p>
-              <p><span className="text-slate-500">Class / Stream</span><br/><strong>{reportClassLevel}{reportStream ? ` / ${reportStream}` : ""}</strong></p>
-              <p><span className="text-slate-500">Date of birth</span><br/><strong>{learner.dateOfBirth ? learner.dateOfBirth.toLocaleDateString("en-GB") : "—"}</strong></p>
+              <p><span className="text-slate-500">Class / Stream</span><br/><strong>{reportClassLevel}{reportStream ? " / " + reportStream : ""}</strong></p>
+              <p><span className="text-slate-500">{primaryReport ? "Date of birth" : "Age"}</span><br/><strong>{primaryReport ? (learner.dateOfBirth ? learner.dateOfBirth.toLocaleDateString("en-GB") : "—") : learnerAge}</strong></p>
+              {!primaryReport && <p><span className="text-slate-500">Sex</span><br/><strong>{learner.sex || "—"}</strong></p>}
+              {!primaryReport && <p><span className="text-slate-500">Overall grade</span><br/><strong>{getGrade(Number(averageScore))}</strong></p>}
             </div>
           </section>
 
           <section>
             <h4 className="section-title">Academic performance</h4>
-            {learner.marks.length === 0 ? <p className="py-2 text-slate-500">No marks have been entered for this learner.</p> : (
+            {learner.marks.length === 0 ? <p className="py-2 text-slate-500">No marks have been entered for this learner.</p> : primaryReport ? (
               <table>
-                <thead><tr><th style={{width:"24%"}}>{primaryReport ? "Subjects" : "Learning Area"}</th><th>Assessment / Exam</th><th style={{width:"10%",textAlign:"center"}}>Score</th><th style={{width:"9%",textAlign:"center"}}>Out of</th><th style={{width:"10%"}}>Grade</th><th style={{width:"20%"}}>Subject Teacher</th></tr></thead>
+                <thead><tr><th style={{width:"24%"}}>Subjects</th><th>Assessment / Exam</th><th style={{width:"10%",textAlign:"center"}}>Score</th><th style={{width:"9%",textAlign:"center"}}>Out of</th><th style={{width:"10%"}}>Grade</th><th style={{width:"20%"}}>Subject Teacher</th></tr></thead>
                 <tbody>
                   {learner.marks.map((mark) => <tr key={mark.id}><td className="font-semibold">{mark.subject.name}</td><td>{mark.exam.name}</td><td style={{textAlign:"center"}}>{mark.score}</td><td style={{textAlign:"center"}}>100</td><td className="font-bold">{getGrade(mark.score)}</td><td>{mark.teacher.user?.name || "—"}</td></tr>)}
                   <tr className="font-bold"><td colSpan={2} style={{textAlign:"right"}}>Average score</td><td style={{textAlign:"center"}}>{averageScore}</td><td style={{textAlign:"center"}}>100</td><td>{getGrade(Number(averageScore))}</td><td>—</td></tr>
+                </tbody>
+              </table>
+            ) : (
+              <table>
+                <thead><tr><th style={{width:"23%"}}>Learning Area</th><th style={{width:"9%",textAlign:"center"}}>Score</th><th style={{width:"9%",textAlign:"center"}}>Out of</th><th style={{width:"25%"}}>Comment</th><th style={{width:"10%"}}>Grade</th><th style={{width:"24%"}}>Teacher</th></tr></thead>
+                <tbody>
+                  {learner.marks.map((mark) => <tr key={mark.id}><td className="font-semibold">{mark.subject.name}</td><td style={{textAlign:"center"}}>{mark.score}</td><td style={{textAlign:"center"}}>100</td><td>{getGradeComment(mark.score)}</td><td className="font-bold">{getGrade(mark.score)}</td><td>{mark.teacher.user?.name || "—"}</td></tr>)}
+                  <tr className="font-bold"><td>Total / Average</td><td style={{textAlign:"center"}}>{totalScore} / {averageScore}</td><td style={{textAlign:"center"}}>{learner.marks.length * 100}</td><td>Overall performance</td><td>{getGrade(Number(averageScore))}</td><td>—</td></tr>
                 </tbody>
               </table>
             )}
@@ -192,14 +202,29 @@ export default async function ReportCardPage({ params, searchParams }: { params:
             </div>
           </section>
 
-          <section className="grid grid-cols-2 gap-4">
-            <div><h4 className="section-title">Class teacher’s comment</h4><div className="h-8 border-b border-dashed border-slate-400"></div></div>
-            <div><h4 className="section-title">Head teacher’s comment</h4><div className="h-8 border-b border-dashed border-slate-400"></div></div>
-          </section>
+          {primaryReport ? (
+            <section className="grid grid-cols-2 gap-4">
+              <div><h4 className="section-title">Class teacher’s comment</h4><div className="h-8 border-b border-dashed border-slate-400"></div></div>
+              <div><h4 className="section-title">Head teacher’s comment</h4><div className="h-8 border-b border-dashed border-slate-400"></div></div>
+            </section>
+          ) : (
+            <>
+              <section className="grid grid-cols-2 gap-4">
+                <div><h4 className="section-title">Class teacher’s comment</h4><p className="text-[9px] leading-relaxed">{generatedClassComment}</p></div>
+                <div><h4 className="section-title">Head teacher’s comment</h4><p className="text-[9px] leading-relaxed">{generatedHeadComment}</p></div>
+              </section>
+              <section className="grid grid-cols-2 gap-3 rounded border border-slate-200 p-2">
+                <div><p className="text-[8px] uppercase text-slate-500">Promoted to</p><p className="font-bold">{promotedTo}</p></div>
+                <div><p className="text-[8px] uppercase text-slate-500">School fees · {selectedTerm?.name || "Selected term"}</p><p className="font-bold">Amount: {feesAmount.toLocaleString()} UGX · Paid: {feesPaid.toLocaleString()} UGX · Balance: {feesBalance.toLocaleString()} UGX</p></div>
+                <div><p className="text-[8px] uppercase text-slate-500">Next term begins</p><p className="font-semibold">{nextTerm?.startDate?.toLocaleDateString("en-GB") || "Not configured"}</p></div>
+                <div><p className="text-[8px] uppercase text-slate-500">Next term ends</p><p className="font-semibold">{nextTerm?.endDate?.toLocaleDateString("en-GB") || "Not configured"}</p></div>
+              </section>
+            </>
+          )}
 
           <footer className="mt-auto grid grid-cols-2 gap-8 pt-3 text-[9px]">
             <div className="border-t border-slate-500 pt-1 text-center">Class teacher’s signature</div>
-            <div className="border-t border-slate-500 pt-1 text-center">Head teacher’s signature / stamp</div>
+            <div className="border-t border-slate-500 pt-1 text-center">Head teacher’s signature / school stamp</div>
           </footer>
         </div>
       </section>

@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import PrintReportCardsButton from "@/components/teacher/PrintReportCardsButton";
 import { getPublicSettings } from "@/lib/settings";
+import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 
 export const dynamic = "force-dynamic";
 
@@ -32,8 +33,9 @@ export default async function TeacherReportCardsPage({
   }
 
   const terms = await prisma.academicTerm.findMany({ include: { academicYear: { select: { name: true, isCurrent: true, startDate: true } } }, orderBy: [{ academicYear: { name: "desc" } }, { termNumber: "asc" }] });
+  const currentTerm = await getCurrentAcademicTerm();
   const selectedTerm = terms.find((item) => item.id === searchParams.academicTermId)
-    || terms.find((item) => item.academicYear.isCurrent && item.status === "ACTIVE")
+    || terms.find((item) => item.id === currentTerm?.id)
     || terms[0];
   const term = selectedTerm?.name || (searchParams.term && searchParams.term.startsWith("Term ") ? searchParams.term : "Term 1");
   const year = selectedTerm?.academicYear.startDate?.getUTCFullYear() ?? Number(selectedTerm?.academicYear.name.split("/")[0]) ?? Number(searchParams.year) ?? new Date().getFullYear();

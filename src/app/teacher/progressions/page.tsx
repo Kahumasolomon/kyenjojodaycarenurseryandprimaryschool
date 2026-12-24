@@ -7,7 +7,7 @@ import Link from "next/link";
 export const dynamic = "force-dynamic";
 const classes = ["Daycare","Baby Class","Middle Class","Top Class","P1","P2","P3","P4","P5","P6","P7"];
 
-export default async function TeacherProgressionsPage() {
+export default async function TeacherProgressionsPage({ searchParams }: { searchParams?: { error?: string } }) {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") redirect("/login");
   const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, include: { classTeacherAssignment: true } });
@@ -28,6 +28,8 @@ export default async function TeacherProgressionsPage() {
   });
   return <div className="mx-auto max-w-5xl space-y-5">
     <header><h1 className="text-2xl font-bold text-slate-900">Learner progression</h1><p className="mt-1 text-sm text-slate-600">{teacher.isHeadTeacher ? "School-wide review and approval." : "Recommend promotion or repeating for learners in your assigned class. Final approval is handled by Admin or the Head Teacher."}</p></header>
+    {searchParams?.error === "no-parent-account" && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">No linked parent app account was found. The proposal was not sent and remains awaiting review. Ask Admin to link the parent account before retrying.</p>}
+    {searchParams?.error === "decision-conflict" && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">The decision could not be completed. Check the learner’s target-year enrolment and progression history before retrying.</p>}
     {canRecommend && <section className="rounded-xl border bg-white p-4 sm:p-5"><h2 className="font-bold text-slate-900">Submit a recommendation</h2>{!currentYear || !years.length ? <p className="mt-2 text-sm text-amber-700">Set up a future academic year before submitting recommendations.</p> : <div className="mt-3 space-y-4">{learners.map((learner) => <form key={learner.id} action={submitLearnerProgressionRecommendationAction} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2">
       <input type="hidden" name="learnerId" value={learner.id}/>
       <div className="sm:col-span-2"><Link href={"/teacher/learners/" + learner.id} className="font-semibold text-indigo-700">{learner.firstName} {learner.lastName}</Link><p className="text-xs text-slate-500">{learner.admissionNo} · {learner.classLevel} {learner.stream || ""}</p></div>

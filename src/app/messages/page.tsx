@@ -192,7 +192,7 @@ export default async function MessagesInboxPage({
     contact.name.toLocaleLowerCase().includes(query) ||
     roleLabel(contact.role, contact.teacherProfile?.isHeadTeacher).toLocaleLowerCase().includes(query),
   );
-  const chatItems = filteredConversations.filter((item) => item.type !== "GROUP");
+  const chatItems = filteredConversations;
   const groupItems = user.role === "ADMIN"
     ? adminGroups.filter((item) => !query || item.title?.toLocaleLowerCase().includes(query) || (item.messages[0]?.content ?? "").toLocaleLowerCase().includes(query)).map((item) => ({
         id: item.id,
@@ -275,8 +275,8 @@ export default async function MessagesInboxPage({
             <div className="divide-y divide-slate-100">
               {chatItems.map((item) => (
                 <Link key={item.id} href={`/messages/${item.id}`} className="flex min-h-[78px] items-center gap-3 px-4 py-3 transition hover:bg-emerald-50/40 focus:bg-emerald-50/40 focus:outline-none sm:px-5">
-                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-base font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
-                    {item.type === "ANNOUNCEMENT" ? "!" : item.title.slice(0, 1).toUpperCase()}
+                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-base font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : item.type === "GROUP" ? "bg-violet-100 text-violet-800" : "bg-emerald-100 text-emerald-800"}`}>
+                    {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
@@ -286,7 +286,7 @@ export default async function MessagesInboxPage({
                     <span className="mt-1 block truncate text-xs text-slate-500">
                       {item.latest ? `${item.latest.sender.name}: ${item.latest.content}` : "No messages yet"}
                     </span>
-                    <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-slate-400">Private conversation</span>
+                    <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-slate-400">{item.type === "GROUP" ? `${item.memberCount} members · Group chat` : item.type === "ANNOUNCEMENT" ? "School announcement" : "Private chat"}</span>
                   </span>
                   {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-700 px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}
                 </Link>

@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { canMessageUser, createDirectConversationMessage } from "@/lib/messaging";
+import { canAddUserToGroup, canMessageUser, createDirectConversationMessage } from "@/lib/messaging";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
 import { sendNotification } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
@@ -109,7 +109,7 @@ export async function createGroupConversationAction(formData: FormData) {
   const memberIds = [...new Set(rawMembers.filter(Boolean).filter((id) => id !== user.id))];
   if (!title || title.length > 100 || memberIds.length < 2 || memberIds.length >= MAX_GROUP_MEMBERS) return;
 
-  const allowed = await Promise.all(memberIds.map((id) => canMessageUser(user.id, id)));
+  const allowed = await Promise.all(memberIds.map((id) => canAddUserToGroup(user.id, id)));
   if (allowed.some((value) => !value)) return;
 
   try {
@@ -148,7 +148,7 @@ export async function createSchoolAnnouncementAction(formData: FormData) {
     const recipients = await prisma.user.findMany({
       where: {
         status: "ACTIVE",
-        role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR"] },
+        role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "OTHER_STAFF"] },
       },
       select: { id: true },
     });

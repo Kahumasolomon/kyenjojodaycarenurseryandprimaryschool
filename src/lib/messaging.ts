@@ -15,15 +15,16 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
 
   if (!sender || !receiver || sender.status !== "ACTIVE" || receiver.status !== "ACTIVE" || receiver.role === "LEARNER") return false;
 
-  // Staff members can contact one another across school departments.
+  if (sender.role === "ADMIN") return true;
+
+  // Existing school staff can communicate across their staff roles.
   const staffRoles = new Set(["ADMIN", "TEACHER", "BURSAR"]);
   if (staffRoles.has(sender.role) && staffRoles.has(receiver.role)) return true;
 
-  if (sender.role === "ADMIN") return true;
   if (sender.role === "GATEKEEPER") return receiver.role === "ADMIN";
 
   if (sender.role === "PARENT") {
-    if (receiver.role === "ADMIN") return true;
+    if (receiver.role === "ADMIN" || receiver.role === "OTHER_STAFF") return true;
     if (receiver.role !== "TEACHER") return false;
 
     const [guardian, teacher] = await Promise.all([
@@ -53,19 +54,20 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
 
   if (sender.role === "TEACHER") {
     if (receiver.role === "ADMIN" || receiver.role === "TEACHER") return true;
+    const teacher = await prisma.teacherProfile.findUnique({
+      where: { userId: senderId },
+      include: { classTeacherAssignment: true, subjectAssignments: true },
+    });
+    if (!teacher) return false;
+    // Other Staff may privately contact the Head Teacher, but not other teachers.
+    if (receiver.role === "OTHER_STAFF") return teacher.isHeadTeacher;
     if (receiver.role !== "PARENT") return false;
 
-    const [teacher, guardian] = await Promise.all([
-      prisma.teacherProfile.findUnique({
-        where: { userId: senderId },
-        include: { classTeacherAssignment: true, subjectAssignments: true },
-      }),
-      prisma.guardianProfile.findUnique({
-        where: { userId: receiverId },
-        select: { learners: { select: { learner: { select: { classLevel: true, stream: true } } } } },
-      }),
-    ]);
-    if (!teacher || !guardian) return false;
+    const guardian = await prisma.guardianProfile.findUnique({
+      where: { userId: receiverId },
+      select: { learners: { select: { learner: { select: { classLevel: true, stream: true } } } } },
+    });
+    if (!guardian) return false;
     if (teacher.isHeadTeacher) return guardian.learners.length > 0;
 
     return guardian.learners.some(({ learner }) => {
@@ -80,11 +82,35 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
     });
   }
 
-  if (sender.role === "BURSAR") return receiver.role === "ADMIN";
+  if (sender.role === "BURSAR") return receiver.role === "ADMIN" || receiver.role === "OTHER_STAFF";
+
+  if (sender.role === "OTHER_STAFF") {
+    if (["ADMIN", "BURSAR", "PARENT", "OTHER_STAFF"].includes(receiver.role)) return true;
+    if (receiver.role !== "TEACHER") return false;
+    const headTeacher = await prisma.teacherProfile.findUnique({
+      where: { userId: receiverId },
+      select: { isHeadTeacher: true },
+    });
+    return headTeacher?.isHeadTeacher === true;
+  }
 
   return false;
 }
 
+/** Group membership is a separate permission from private messaging.
+ * Admins and Teachers may include Other Staff in shared groups even though
+ * Teachers cannot start private chats with them. */
+export async function canAddUserToGroup(creatorId: string, memberId: string): Promise<boolean> {
+  if (!creatorId || !memberId || creatorId === memberId) return false;
+  const [creator, member] = await Promise.all([
+    prisma.user.findUnique({ where: { id: creatorId }, select: { role: true, status: true } }),
+    prisma.user.findUnique({ where: { id: memberId }, select: { role: true, status: true } }),
+  ]);
+  if (!creator || creator.status !== "ACTIVE" || !member || member.status !== "ACTIVE" || member.role === "LEARNER") return false;
+  if (creator.role !== "ADMIN" && creator.role !== "TEACHER") return false;
+  if (member.role === "OTHER_STAFF") return true;
+  return canMessageUser(creatorId, memberId);
+}
 
 /** Create or reuse a direct conversation and store its message in the shared inbox. */
 export async function createDirectConversationMessage(

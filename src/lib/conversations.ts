@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { canMessageUser } from "@/lib/messaging";
 
 /**
  * Conversation access is membership-based. Never rely on a hidden/filtered UI
@@ -7,18 +8,31 @@ import { prisma } from "@/lib/db";
 export async function canAccessConversation(userId: string, conversationId: string): Promise<boolean> {
   if (!userId || !conversationId) return false;
 
-  const [user, membership] = await Promise.all([
+  const [user, membership, conversation] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { status: true },
+      select: { role: true, status: true },
     }),
     prisma.conversationMember.findUnique({
       where: { conversationId_userId: { conversationId, userId } },
       select: { id: true },
     }),
+    prisma.conversation.findUnique({
+      where: { id: conversationId },
+      select: { type: true, members: { select: { userId: true } } },
+    }),
   ]);
 
-  return user?.status === "ACTIVE" && Boolean(membership);
+  if (user?.status !== "ACTIVE" || !membership || !conversation) return false;
+
+  // Other Staff's private chats must always respect the restricted recipient list,
+  // including when an old or manually-created direct conversation is opened.
+  if (user.role === "OTHER_STAFF" && conversation.type === "DIRECT") {
+    const otherMember = conversation.members.find((member) => member.userId !== userId);
+    if (!otherMember || !(await canMessageUser(userId, otherMember.userId))) return false;
+  }
+
+  return true;
 }
 
 /**

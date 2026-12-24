@@ -19,7 +19,7 @@ export async function openComplaintConversationAction(formData: FormData) {
   });
   if (!complaint) return;
 
-  const title = ("School Office · " + complaint.subject).slice(0, 100);
+  const title = "School Office";
   let conversationId = complaint.conversationId;
 
   if (conversationId) {

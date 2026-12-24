@@ -48,7 +48,11 @@ async function notifyParents(learnerId: string, title: string, message: string, 
     select: { guardian: { select: { userId: true } } },
   });
   const ids = [...new Set(guardians.map((item) => item.guardian.userId).filter((id): id is string => Boolean(id)))];
-  await Promise.all(ids.map((id) => sendNotification(id, title, message, link)));
+  if (ids.length) {
+    await prisma.notification.createMany({
+      data: ids.map((userId) => ({ userId, title, message, link })),
+    });
+  }
   return ids;
 }
 

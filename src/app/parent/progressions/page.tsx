@@ -11,7 +11,26 @@ export default async function ParentProgressionsPage() {
   if (!user || user.role !== "PARENT") redirect("/login");
   const guardian = await prisma.guardianProfile.findUnique({
     where: { userId: user.id },
-    include: { learners: { include: { learner: { include: { progressions: { include: { sourceAcademicYear: true, targetAcademicYear: true, parentResponses: { where: { userId: user.id }, orderBy: { createdAt: "asc" } } } } } } } },
+    include: {
+      learners: {
+        include: {
+          learner: {
+            include: {
+              progressions: {
+                include: {
+                  sourceAcademicYear: true,
+                  targetAcademicYear: true,
+                  parentResponses: {
+                    where: { userId: user.id },
+                    orderBy: { createdAt: "asc" },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
   });
   if (!guardian) return <p className="p-6 text-sm text-rose-700">Parent profile not found. Please contact the school office.</p>;
   const cases = guardian.learners.flatMap((link) => link.learner.progressions.map((item) => ({ ...item, learner: link.learner }))).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime());

@@ -38,7 +38,7 @@ export default async function LearnersListPage({
 
     let academicYears: any[] = [];
     try {
-      academicYears = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
+      academicYears = await prisma.academicYear.findMany({ orderBy: { startDate: "desc" } });
     } catch (err) {
       console.error("Failed to fetch academicYears", err);
     }

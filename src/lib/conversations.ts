@@ -2,8 +2,7 @@ import { prisma } from "@/lib/db";
 import { canMessageUser } from "@/lib/messaging";
 
 /**
- * Conversation access is membership-based, with a narrow Admin exception for
- * conversations attached to school tickets. Never rely on hidden UI as auth.
+ * Conversation access is membership-based. Never rely on hidden UI as auth.
  */
 export async function canAccessConversation(userId: string, conversationId: string): Promise<boolean> {
   if (!userId || !conversationId) return false;
@@ -23,12 +22,7 @@ export async function canAccessConversation(userId: string, conversationId: stri
     }),
   ]);
 
-  if (user?.status !== "ACTIVE" || !conversation) return false;
-  if (!membership && user.role === "ADMIN") {
-    const ticket = await prisma.complaint.findFirst({ where: { conversationId }, select: { id: true } });
-    if (ticket) return true;
-  }
-  if (!membership) return false;
+  if (user?.status !== "ACTIVE" || !membership || !conversation) return false;
 
   // Direct chats must always respect the same sender/recipient policy in both
   // directions, including old or manually-created conversations. Group access
@@ -62,12 +56,7 @@ export async function canPostToConversation(userId: string, conversationId: stri
     }),
   ]);
 
-  if (!user || user.status !== "ACTIVE") return false;
-  if (!conversationMembership && user.role === "ADMIN") {
-    const ticket = await prisma.complaint.findFirst({ where: { conversationId }, select: { id: true } });
-    if (ticket) return true;
-  }
-  if (!conversationMembership) return false;
+  if (!user || user.status !== "ACTIVE" || !conversationMembership) return false;
   if (conversationMembership.type !== "ANNOUNCEMENT") return true;
 
   return user.role === "ADMIN" || conversationMembership.createdById === userId;

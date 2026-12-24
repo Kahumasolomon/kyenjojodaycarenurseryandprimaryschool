@@ -8,10 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function FeeSettingsPage() {
   await requireAdmin();
   
-  const [years, terms] = await Promise.all([
-    prisma.academicYear.findMany({ orderBy: { name: "desc" } }),
-    prisma.academicTerm.findMany({ include: { academicYear: { select: { name: true } } }, orderBy: [{ academicYear: { name: "desc" } }, { termNumber: "asc" }] }),
-  ]);
+  const terms = await prisma.academicTerm.findMany({ include: { academicYear: { select: { name: true } } }, orderBy: [{ academicYear: { name: "desc" } }, { termNumber: "asc" }] });
   
   const structures = await prisma.feeStructure.findMany({ 
     include: { academicYear: true }

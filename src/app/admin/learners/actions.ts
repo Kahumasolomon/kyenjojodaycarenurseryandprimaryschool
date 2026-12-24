@@ -167,6 +167,8 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
 
   const firstName = String(formData.get("firstName") || "").trim();
   const lastName = String(formData.get("lastName") || "").trim();
+  const admissionNo = String(formData.get("admissionNo") || "").trim();
+  if (!firstName || !lastName || !admissionNo) return { error: "Admission number, first name, and last name are required.", success: false };
   const existingLearner = await prisma.learnerProfile.findUnique({ where: { id }, select: { classLevel: true, stream: true } });
   if (!existingLearner) return { error: "Learner record not found.", success: false };
   const requestedClassLevel = String(formData.get("classLevel") || "").trim();
@@ -215,7 +217,7 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
     status: String(formData.get("status") || "ACTIVE"),
     medicalAlert: String(formData.get("medicalAlert") || ""),
     house: String(formData.get("house") || ""),
-    admissionNo: String(formData.get("admissionNo") || ""),
+    admissionNo,
     classLevel: existingLearner.classLevel,
     middleName: String(formData.get("middleName") || ""),
     sex: String(formData.get("sex") || ""),

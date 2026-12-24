@@ -37,6 +37,8 @@ export default async function ParentDashboard() {
   });
 
   if (!guardian) return <div className="p-10 text-center text-red-600">Parent profile not found. Please contact the school office.</div>;
+  const currentAcademicYear = await prisma.academicYear.findFirst({ where: { isCurrent: true }, include: { terms: { where: { status: "ACTIVE" }, take: 1 } } });
+  const activeTerm = currentAcademicYear?.terms[0] || null;
   const classLevels = [...new Set(guardian.learners.map((item) => item.learner.classLevel))];
   const [homework, timetable] = await Promise.all([
     prisma.homework.findMany({
@@ -65,6 +67,7 @@ export default async function ParentDashboard() {
         <div className="flex shrink-0 items-center gap-2"><Link href="/parent/progressions" className="inline-flex min-h-10 items-center rounded-xl border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-700 sm:px-4 sm:text-sm">Progression</Link><Link href="/parent/messages" className="inline-flex min-h-10 items-center rounded-xl bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 sm:px-4 sm:text-sm">Communication Centre</Link><NotificationBell /></div>
       </div>
 
+      <div className="mb-6 rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-sm text-indigo-950"><span className="font-semibold">Current academic period:</span> {currentAcademicYear ? currentAcademicYear.name + (activeTerm ? " · " + activeTerm.name : " · No active term set") : "No current academic year set"}</div>
       <div className="space-y-8">
         {guardian.learners.length === 0 && (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">

@@ -66,7 +66,7 @@ export default async function ConversationPage({ params, searchParams }: { param
     where: {
       status: "ACTIVE",
       id: { not: user.id },
-      role: { in: ["ADMIN", "TEACHER", "BURSAR", "GATEKEEPER"] },
+      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF"] },
     },
     select: { id: true, name: true, role: true, teacherProfile: { select: { isHeadTeacher: true } } },
     orderBy: [{ role: "asc" }, { name: "asc" }],
@@ -79,7 +79,7 @@ export default async function ConversationPage({ params, searchParams }: { param
     where: {
       status: "ACTIVE",
       id: { not: user.id },
-      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER"] },
+      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF"] },
     },
     select: { id: true, name: true, role: true },
     orderBy: [{ role: "asc" }, { name: "asc" }],

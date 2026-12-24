@@ -57,13 +57,15 @@ export async function saveClassTeacherAssignment(formData: FormData): Promise<As
       return { ok: false, message: "Choose a stream created by Admin for the selected class." };
     }
     const classOwner = await prisma.classTeacherAssignment.findFirst({
-      where: { classLevel, stream: stream || null },
-      select: { teacherId: true },
+      where: stream
+        ? { classLevel, OR: [{ stream }, { stream: null }] }
+        : { classLevel },
+      select: { teacherId: true, stream: true },
     });
     if (classOwner && classOwner.teacherId !== teacherId) {
       return {
         ok: false,
-        message: `${classLevel}${stream ? " " + stream : " (all streams)"} already has a class teacher. Remove or reassign that responsibility before choosing this allocation.`,
+        message: `${classLevel}${classOwner.stream ? " " + classOwner.stream : " (all streams)"} already has a class teacher. Remove or reassign that responsibility before choosing this allocation.`,
       };
     }
 

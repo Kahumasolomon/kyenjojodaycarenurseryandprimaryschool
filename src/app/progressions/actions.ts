@@ -248,7 +248,7 @@ export async function decideLearnerProgressionAction(formData: FormData) {
   try {
   await prisma.$transaction(async (tx) => {
     const claimed = await tx.learnerProgression.updateMany({
-      where: { id: progressionId, status: progression.status },
+      where: { id: progressionId, status: progression.status, updatedAt: progression.updatedAt },
       data: { status: nextStatus },
     });
     if (claimed.count !== 1) throw new Error("Progression case has already changed.");

@@ -24,7 +24,7 @@ const menuGroups = [
   ]},
   { title: "People & finance", items: [
     { name: "Parents", href: "/admin/parents" },
-    { name: "Other staff", href: "/admin/staff" },
+    { name: "Staff profiles", href: "/admin/staff" },
     { name: "Finance", href: "/admin/finance" },
     { name: "Fee schedules", href: "/admin/finance/schedules" },
     { name: "Finance settings", href: "/admin/finance/settings" },

@@ -28,6 +28,7 @@ type Props = {
   subjects: SubjectOption[];
   subjectsByClass: Record<string, string[]>;
   assignments: SubjectAssignment[];
+  streams: StreamOption[];
 };
 
 type Feedback = { kind: "success" | "error" | "info"; text: string } | null;
@@ -161,6 +162,7 @@ export default function TeacherAssignmentForms({
   subjects,
   subjectsByClass,
   assignments,
+  streams,
 }: Props) {
   const router = useRouter();
   const [classFeedback, setClassFeedback] = useState<Feedback>(null);
@@ -169,6 +171,8 @@ export default function TeacherAssignmentForms({
   const [subjectBusy, setSubjectBusy] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [selectedClass, setSelectedClass] = useState("");
+  const [classTeacherClass, setClassTeacherClass] = useState(classTeacher?.classLevel || "");
+  const [selectedSubjectStream, setSelectedSubjectStream] = useState("");
   const [classTeacherClass, setClassTeacherClass] = useState(classTeacher?.classLevel || "");
   const [selectedSubjectStream, setSelectedSubjectStream] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("");
@@ -459,6 +463,7 @@ export default function TeacherAssignmentForms({
               onChange={(event) => {
                 setSelectedClass(event.target.value);
                 setSelectedSubject("");
+                setSelectedSubjectStream("");
                 setSubjectFeedback(null);
               }}
               required

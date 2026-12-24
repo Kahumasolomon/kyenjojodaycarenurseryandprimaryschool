@@ -18,6 +18,8 @@ export default async function TeacherLearnerProfilePage({ params }: { params: { 
   const learner = await prisma.learnerProfile.findUnique({
     where: { id: params.id },
     include: {
+      admissionAcademicYear: true,
+      admissionTerm: true,
       guardians: { include: { guardian: { include: { user: { select: { name: true } } } } } },
       attendances: { orderBy: { date: "desc" }, take: 10 },
       marks: { include: { subject: true, exam: true }, orderBy: { exam: { year: "desc" } }, take: 12 },
@@ -59,6 +61,7 @@ export default async function TeacherLearnerProfilePage({ params }: { params: { 
           <h2 className="mb-3 text-sm font-bold text-slate-900">Learner information</h2>
           <dl className="grid grid-cols-2 gap-3 text-xs">
             <div><dt className="text-slate-500">Date of birth</dt><dd className="mt-1 font-semibold text-slate-800">{learner.dateOfBirth?.toLocaleDateString("en-GB") || "Not recorded"}</dd></div>
+            <div><dt className="text-slate-500">Admitted in</dt><dd className="mt-1 font-semibold text-slate-800">{learner.admissionAcademicYear ? learner.admissionAcademicYear.name + (learner.admissionTerm ? " · " + learner.admissionTerm.name : "") : "Not linked to calendar"}</dd></div>
             <div><dt className="text-slate-500">Sex</dt><dd className="mt-1 font-semibold text-slate-800">{learner.sex || "Not recorded"}</dd></div>
             <div><dt className="text-slate-500">Boarding</dt><dd className="mt-1 font-semibold text-slate-800">{learner.boardingStatus}</dd></div>
             <div><dt className="text-slate-500">Bus route</dt><dd className="mt-1 font-semibold text-slate-800">{learner.busRoute || "Not assigned"}</dd></div>

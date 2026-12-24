@@ -308,7 +308,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                 </div>
               )}
             </div>
-            <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} currentTitle={title} />
+            {currentMembership && <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} currentTitle={title} />}
           </header>
 
           <div className="flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_1px_1px,#dfe7e2_1px,transparent_0)] bg-[size:22px_22px] px-3 py-4 sm:px-5 sm:py-6">

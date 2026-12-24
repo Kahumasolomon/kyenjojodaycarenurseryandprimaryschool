@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import BursarClient from "./BursarClient";
 import NotificationBell from "@/components/NotificationBell";
+import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,9 @@ export default async function BursarDashboard({
   const sexFilter = searchParams.sex || "";
 
   const years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
-  const terms = await prisma.academicTerm.findMany({ orderBy: [{ academicYearId: "desc" }, { termNumber: "asc" }] });
+  const terms = await prisma.academicTerm.findMany({ include: { academicYear: { select: { name: true } } }, orderBy: [{ academicYearId: "desc" }, { termNumber: "asc" }] });
+  const currentYear = years.find((year) => year.isCurrent);
+  const currentTerm = currentYear ? await getCurrentAcademicTerm(currentYear.id) : null;
   const feeStructures = await prisma.feeStructure.findMany();
 
   const where: any = {};
@@ -147,6 +150,7 @@ export default async function BursarDashboard({
       learners={processedLearners} 
       years={years}
       terms={terms}
+      currentTermId={currentTerm?.id || null}
       currentYear={yearFilter} 
       currentClass={classFilter}
       currentSex={sexFilter}

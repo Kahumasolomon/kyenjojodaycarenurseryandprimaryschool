@@ -158,7 +158,7 @@ export default function FinanceClient({
           </>}
           
           {/* BULK INVOICE BUTTON */}
-          <BulkInvoiceModal years={years} terms={terms} classes={classes} />
+          <BulkInvoiceModal terms={terms} classes={classes} />
 
           <button onClick={() => setShowPayModal(true)} className="rounded-md bg-primary px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-primary-dark shadow-sm transition">
             + Payment

@@ -2,6 +2,7 @@
 
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { getSchoolStreams, saveSchoolStreams } from "@/lib/streams";
@@ -21,28 +22,28 @@ export async function createStreamAction(formData: FormData) {
   const classLevel = String(formData.get("classLevel") || "");
   const name = String(formData.get("name") || "").trim();
   if (!classes.includes(classLevel) || !name || name.length > 40) {
-    return { error: "Choose a valid class and enter a stream name of up to 40 characters." };
+    redirect("/admin/streams?error=" + encodeURIComponent("Choose a valid class and enter a stream name of up to 40 characters."));
   }
   const streams = await getSchoolStreams();
   if (streams.some((item) => item.classLevel === classLevel && item.name.toLowerCase() === name.toLowerCase())) {
-    return { error: "That stream already exists for this class." };
+    redirect("/admin/streams?error=" + encodeURIComponent("That stream already exists for this class."));
   }
   streams.push({ id: randomUUID(), classLevel, name });
   await saveSchoolStreams(streams);
   refreshStreams();
-  return { success: "Stream created. It is now available in learner and teacher allocation lists." };
+  redirect("/admin/streams?success=" + encodeURIComponent("Stream created. It is now available in learner and teacher allocation lists."));
 }
 
 export async function renameStreamAction(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") || "");
   const name = String(formData.get("name") || "").trim();
-  if (!id || !name || name.length > 40) return { error: "Enter a valid stream name of up to 40 characters." };
+  if (!id || !name || name.length > 40) redirect("/admin/streams?error=" + encodeURIComponent("Enter a valid stream name of up to 40 characters."));
   const streams = await getSchoolStreams();
   const current = streams.find((item) => item.id === id);
-  if (!current) return { error: "Stream not found. Refresh the page and try again." };
+  if (!current) redirect("/admin/streams?error=" + encodeURIComponent("Stream not found. Refresh the page and try again."));
   if (streams.some((item) => item.id !== id && item.classLevel === current.classLevel && item.name.toLowerCase() === name.toLowerCase())) {
-    return { error: "That stream name already exists in this class." };
+    redirect("/admin/streams?error=" + encodeURIComponent("That stream name already exists in this class."));
   }
   const oldName = current.name;
   await prisma.$transaction(async (tx) => {
@@ -67,7 +68,7 @@ export async function renameStreamAction(formData: FormData) {
     });
   });
   refreshStreams();
-  return { success: oldName === name ? "No name change was needed." : "Stream renamed and linked learner, class, teacher, attendance and report records were updated." };
+  redirect("/admin/streams?success=" + encodeURIComponent(oldName === name ? "No name change was needed." : "Stream renamed and linked learner, class, teacher, attendance and report records were updated."));
 }
 
 export async function deleteStreamAction(formData: FormData) {
@@ -75,7 +76,7 @@ export async function deleteStreamAction(formData: FormData) {
   const id = String(formData.get("id") || "");
   const streams = await getSchoolStreams();
   const current = streams.find((item) => item.id === id);
-  if (!current) return { error: "Stream not found. Refresh the page and try again." };
+  if (!current) redirect("/admin/streams?error=" + encodeURIComponent("Stream not found. Refresh the page and try again."));
   const { classLevel, name } = current;
   const [learners, enrollments, classTeachers, subjectTeachers, sessions, exams, submissions, reports, progressions, corrections] = await Promise.all([
     prisma.learnerProfile.count({ where: { classLevel, stream: name } }),
@@ -90,8 +91,8 @@ export async function deleteStreamAction(formData: FormData) {
     prisma.learnerPlacementCorrection.count({ where: { OR: [{ sourceClassLevel: classLevel, sourceStream: name }, { correctedClassLevel: classLevel, correctedStream: name }] } }),
   ]);
   const used = learners + enrollments + classTeachers + subjectTeachers + sessions + exams + submissions + reports + progressions + corrections;
-  if (used > 0) return { error: "This stream is still linked to school records. Reassign those learners and responsibilities first; deletion is blocked to protect history." };
+  if (used > 0) redirect("/admin/streams?error=" + encodeURIComponent("This stream is still linked to school records. Reassign those learners and responsibilities first; deletion is blocked to protect history."));
   await saveSchoolStreams(streams.filter((item) => item.id !== id));
   refreshStreams();
-  return { success: "Stream deleted." };
+  redirect("/admin/streams?success=" + encodeURIComponent("Stream deleted."));
 }

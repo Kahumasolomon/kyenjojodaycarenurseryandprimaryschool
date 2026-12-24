@@ -8,7 +8,7 @@ import { getCurrentClassTermThreeState } from "@/lib/academic-terms";
 export const dynamic = "force-dynamic";
 const classes = ["Daycare","Baby Class","Middle Class","Top Class","P1","P2","P3","P4","P5","P6","P7"];
 
-export default async function TeacherProgressionsPage({ searchParams }: { searchParams?: { error?: string } }) {
+export default async function TeacherProgressionsPage({ searchParams }: { searchParams?: { error?: string; learnerId?: string } }) {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") redirect("/login");
   const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, include: { classTeacherAssignment: true } });
@@ -21,7 +21,7 @@ export default async function TeacherProgressionsPage({ searchParams }: { search
   const hasClassTeacherRole = !!teacher.classTeacherAssignment && !teacher.isHeadTeacher;
   const canRecommend = hasClassTeacherRole && !!progressionGate?.eligible;
   const learners = canRecommend ? await prisma.learnerProfile.findMany({
-    where: { status: "ACTIVE", classLevel: teacher.classTeacherAssignment!.classLevel, ...(teacher.classTeacherAssignment!.stream ? { stream: teacher.classTeacherAssignment!.stream } : {}) },
+    where: { status: "ACTIVE", classLevel: teacher.classTeacherAssignment!.classLevel, ...(teacher.classTeacherAssignment!.stream ? { stream: teacher.classTeacherAssignment!.stream } : {}), ...(searchParams?.learnerId ? { id: searchParams.learnerId } : {}) },
     select: { id: true, firstName: true, lastName: true, admissionNo: true, classLevel: true, stream: true },
     orderBy: { firstName: "asc" },
   }) : [];

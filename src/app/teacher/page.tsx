@@ -183,12 +183,9 @@ export default async function TeacherDashboard() {
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4">
           {[
             { href: "/teacher/learners", title: "My learners", detail: "Class list and learner records", icon: "👥" },
-            { href: "/teacher/subject-attendance", title: "Take attendance", detail: "Daily and lesson registers", icon: "✓" },
             { href: "/teacher/marks", title: "Grades", detail: "Record and review marks", icon: "📊" },
             { href: "/teacher/homework", title: "Homework", detail: "Set and review assignments", icon: "📝" },
-            { href: "/teacher/materials", title: "Learning materials", detail: "Share class resources", icon: "📚" },
             { href: "/messages", title: "Messages", detail: "Parents, staff and groups", icon: "💬" },
-            { href: "/teacher/attendance-reports", title: "Attendance reports", detail: "Review register history", icon: "📅" },
           ].map((item) => (
             <Link key={item.href} href={item.href} className="group rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-indigo-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:rounded-2xl sm:p-4">
               <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-lg text-indigo-700">{item.icon}</span>

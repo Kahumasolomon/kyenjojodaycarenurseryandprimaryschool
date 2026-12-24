@@ -9,6 +9,15 @@ import { isPrimaryClass } from "@/lib/ple-grading";
 
 export const dynamic = "force-dynamic";
 
+function formatLearnerAge(dateOfBirth: Date | null, referenceDate: Date): string {
+  if (!dateOfBirth || dateOfBirth > referenceDate) return "—";
+  let years = referenceDate.getFullYear() - dateOfBirth.getFullYear();
+  let months = referenceDate.getMonth() - dateOfBirth.getMonth();
+  if (referenceDate.getDate() < dateOfBirth.getDate()) months -= 1;
+  if (months < 0) { years -= 1; months += 12; }
+  return years > 0 ? years + " years " + months + " months" : months + " months";
+}
+
 export default async function ReportCardPage({ params, searchParams }: { params: { learnerId: string }; searchParams?: { termId?: string; assessment?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -38,6 +47,7 @@ export default async function ReportCardPage({ params, searchParams }: { params:
       },
       enrollments: { where: { academicYearId: selectedTerm?.academicYearId || "__no_selected_year__" } },
       progressions: selectedTerm ? { where: { OR: [{ sourceAcademicYearId: selectedTerm.academicYearId }, { targetAcademicYearId: selectedTerm.academicYearId }] }, select: { sourceAcademicYearId: true, targetAcademicYearId: true, sourceClassLevel: true, sourceStream: true, finalClassLevel: true, finalStream: true, status: true } } : { where: { id: "__no_selected_term__" }, select: { sourceAcademicYearId: true, targetAcademicYearId: true, sourceClassLevel: true, sourceStream: true, finalClassLevel: true, finalStream: true, status: true } },
+      invoices: selectedTerm ? { where: { academicYearId: selectedTerm.academicYearId, term: selectedTerm.name }, include: { payments: true } } : { where: { id: "__no_selected_term__" }, include: { payments: true } },
     },
   });
   if (!learner) notFound();
@@ -76,10 +86,25 @@ export default async function ReportCardPage({ params, searchParams }: { params:
   const lateDays = learner.attendances.filter((a) => a.status === "LATE").length;
   const totalScore = learner.marks.reduce((sum, mark) => sum + mark.score, 0);
   const averageScore = learner.marks.length ? (totalScore / learner.marks.length).toFixed(1) : "0.0";
-  const getGrade = (score: number) => {
-    const band = gradingScales.find((item) => score >= item.minScore && score <= item.maxScore);
-    return band?.grade || "—";
-  };
+  const getBand = (score: number) => gradingScales.find((item) => score >= item.minScore && score <= item.maxScore);
+  const getGrade = (score: number) => getBand(score)?.grade || "—";
+  const getGradeComment = (score: number) => getBand(score)?.comment?.trim() || "No grade comment configured.";
+  const averageBand = getBand(Number(averageScore));
+  const generatedClassComment = averageBand?.comment?.trim()
+    ? "Recorded average: " + averageScore + "% (" + averageBand.grade + "). " + averageBand.comment.trim()
+    : "Recorded average: " + averageScore + "% (grade " + (averageBand?.grade || "not configured") + ").";
+  const generatedHeadComment = "Overall recorded performance for " + assessment.toLowerCase() + ": " + averageScore + "% — grade " + (averageBand?.grade || "not configured") + ".";
+  const referenceDate = selectedTerm?.endDate || new Date();
+  const learnerAge = formatLearnerAge(learner.dateOfBirth, referenceDate);
+  const feesAmount = learner.invoices.reduce((sum, invoice) => sum + invoice.amount, 0);
+  const feesPaid = learner.invoices.reduce((sum, invoice) => sum + invoice.payments.reduce((paid, payment) => paid + payment.amount, 0), 0);
+  const feesBalance = feesAmount - feesPaid;
+  const nextTerm = selectedTerm?.endDate
+    ? allTerms.filter((term) => term.startDate && term.startDate > selectedTerm.endDate!).sort((a, b) => a.startDate!.getTime() - b.startDate!.getTime())[0] || null
+    : null;
+  const promotedTo = yearProgression?.status === "APPROVED"
+    ? yearProgression.finalClassLevel || "Approved placement recorded"
+    : "Not yet approved";
   const backHref = user.role === "TEACHER" ? "/teacher/learners" : user.role === "PARENT" ? "/parent" : "/reports";
 
   return (

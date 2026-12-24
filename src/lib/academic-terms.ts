@@ -79,6 +79,7 @@ export async function getCurrentAcademicTerm(academicYearId?: string) {
   const now = new Date();
   const dated = year.terms.find((term) => term.startDate && term.endDate && term.startDate <= now && term.endDate >= now);
   if (dated) return { ...dated, effectiveStatus: dated.status === "COMPLETED" ? "COMPLETED" as const : "ACTIVE" as const };
+  if (year.terms.some((term) => term.startDate && term.endDate)) return null;
   const explicitlyActive = year.terms.find((term) => term.status === "ACTIVE");
   return explicitlyActive ? { ...explicitlyActive, effectiveStatus: explicitlyActive.status } : null;
 }

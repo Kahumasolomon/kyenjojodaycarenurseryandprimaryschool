@@ -7,6 +7,7 @@ import { canMessageUser } from "@/lib/messaging";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isClassTermProgressionEligible } from "@/lib/academic-terms";
+import { verifyPassword } from "@/lib/auth";
 
 const CLASS_ORDER = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 const normalizeClass = (value: string) => value.trim().toLowerCase();
@@ -81,8 +82,18 @@ export async function submitLearnerProgressionRecommendationAction(formData: For
     prisma.academicYear.findFirst({ where: { isCurrent: true } }),
     prisma.academicYear.findUnique({ where: { id: targetYearId } }),
   ]);
-  if (!sourceYear || !targetYear || targetYear.name <= sourceYear.name) redirect("/teacher/progressions?error=invalid-year");
-  if (!(await isClassTermProgressionEligible(sourceYear.id, learner.classLevel, learner.stream))) redirect("/teacher/progressions?error=term-results-incomplete");
+  if (!sourceYear || !targetYear || (sourceYear.startDate && targetYear.startDate && targetYear.startDate <= sourceYear.startDate) || (!sourceYear.startDate && targetYear.name <= sourceYear.name)) redirect("/teacher/progressions?error=invalid-year");
+  const termEligible = await isClassTermProgressionEligible(sourceYear.id, learner.classLevel, learner.stream);
+  const activeTerm = await prisma.academicTerm.findFirst({ where: { academicYearId: sourceYear.id, status: "ACTIVE" }, select: { termNumber: true } });
+  const earlyPromotion = !termEligible && type === "PROMOTE" && !!activeTerm && activeTerm.termNumber < 3;
+  if (!termEligible && !earlyPromotion) redirect("/teacher/progressions?error=term-results-incomplete");
+  if (earlyPromotion) {
+    const password = String(formData.get("earlyPromotionPassword") || "");
+    const account = await prisma.user.findUnique({ where: { id: user.id }, select: { passwordHash: true, status: true } });
+    if (!password || !account || account.status !== "ACTIVE" || !(await verifyPassword(password, account.passwordHash))) {
+      redirect("/teacher/progressions?error=early-password-invalid");
+    }
+  }
 
   const sourceIndex = classIndex(learner.classLevel);
   const proposedIndex = classIndex(proposedClass);
@@ -103,8 +114,11 @@ export async function submitLearnerProgressionRecommendationAction(formData: For
         recommendationType: type,
         recommendationReason: reason,
         recommendedByTeacherId: teacher.id,
+        earlyPromotion,
+        earlyPromotionReason: earlyPromotion ? reason : null,
         status: "PENDING_REVIEW",
-        events: { create: { actorUserId: user.id, eventType: "RECOMMENDATION_SUBMITTED", toStatus: "PENDING_REVIEW", reason } },
+        ...(earlyPromotion ? { approvals: { create: { approverUserId: user.id, approvalRole: "CLASS_TEACHER" } } } : {}),
+        events: { create: { actorUserId: user.id, eventType: earlyPromotion ? "EARLY_PROMOTION_REQUESTED" : "RECOMMENDATION_SUBMITTED", toStatus: "PENDING_REVIEW", reason } },
       },
     });
   } catch (error) {
@@ -229,7 +243,14 @@ export async function decideLearnerProgressionAction(formData: FormData) {
   });
   if (!progression || !["PENDING_REVIEW", "PENDING_PARENT_RESPONSE", "PARENT_RESPONDED"].includes(progression.status)) return;
   if (decision === "APPROVE" && progression.status === "PENDING_REVIEW") return;
-  if (decision === "APPROVE" && !(await isClassTermProgressionEligible(progression.sourceAcademicYearId, progression.sourceClassLevel, progression.sourceStream))) redirect((user.role === "ADMIN" ? "/admin/progressions" : "/teacher/progressions") + "?error=term-results-incomplete");
+  if (decision === "APPROVE" && !progression.earlyPromotion && !(await isClassTermProgressionEligible(progression.sourceAcademicYearId, progression.sourceClassLevel, progression.sourceStream))) redirect((user.role === "ADMIN" ? "/admin/progressions" : "/teacher/progressions") + "?error=term-results-incomplete");
+  if (decision === "APPROVE" && progression.earlyPromotion) {
+    const approvals = await prisma.learnerProgressionApproval.findMany({ where: { progressionId }, select: { approvalRole: true } });
+    const approvedRoles = new Set(approvals.map((approval) => approval.approvalRole));
+    if (!["CLASS_TEACHER", "ADMIN", "HEAD_TEACHER"].every((role) => approvedRoles.has(role))) {
+      redirect((user.role === "ADMIN" ? "/admin/progressions" : "/teacher/progressions") + "?error=early-approvals-pending");
+    }
+  }
   if (progression.recommendedByTeacherId && progression.recommendedByTeacherId === reviewer.teacherId) return;
   const latestResponse = progression.parentResponses[progression.parentResponses.length - 1];
   const now = new Date();
@@ -354,4 +375,105 @@ export async function reviseReturnedProgressionAction(formData: FormData) {
   });
   revalidatePath("/teacher/progressions");
   revalidatePath("/admin/progressions");
+}
+
+export async function approveEarlyLearnerProgressionAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  const password = String(formData.get("password") || "");
+  const progressionId = String(formData.get("progressionId") || "");
+  const account = await prisma.user.findUnique({ where: { id: user.id }, select: { passwordHash: true, role: true, status: true } });
+  const teacher = user.role === "TEACHER"
+    ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true } })
+    : null;
+  const approvalRole = user.role === "ADMIN" ? "ADMIN" : teacher?.isHeadTeacher ? "HEAD_TEACHER" : null;
+  if (!approvalRole || !password || !account || account.status !== "ACTIVE" || !(await verifyPassword(password, account.passwordHash))) {
+    redirect((user.role === "ADMIN" ? "/admin/progressions" : "/teacher/progressions") + "?error=approval-password-invalid");
+  }
+  const progression = await prisma.learnerProgression.findUnique({ where: { id: progressionId }, select: { id: true, earlyPromotion: true, status: true, recommendedByTeacherId: true } });
+  if (!progression?.earlyPromotion || !["PENDING_REVIEW", "PENDING_PARENT_RESPONSE", "PARENT_RESPONDED"].includes(progression.status)) return;
+  if (progression.recommendedByTeacherId === teacher?.id) return;
+  try {
+    await prisma.learnerProgressionApproval.create({ data: { progressionId, approverUserId: user.id, approvalRole } });
+  } catch {
+    redirect((user.role === "ADMIN" ? "/admin/progressions" : "/teacher/progressions") + "?error=approval-already-recorded");
+  }
+  await prisma.learnerProgressionEvent.create({ data: { progressionId, actorUserId: user.id, eventType: "EARLY_PROMOTION_APPROVED_" + approvalRole, reason: "Password re-authentication completed." } });
+  revalidatePath("/admin/progressions");
+  revalidatePath("/teacher/progressions");
+}
+
+export async function requestLearnerPlacementCorrectionAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "TEACHER") redirect("/login");
+  const learnerId = String(formData.get("learnerId") || "");
+  const reason = String(formData.get("reason") || "").trim();
+  const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, include: { classTeacherAssignment: true } });
+  if (!teacher?.classTeacherAssignment || teacher.isHeadTeacher || !learnerId || !reason || reason.length > 2000) redirect("/teacher/progressions?error=correction-invalid");
+  const learner = await prisma.learnerProfile.findFirst({
+    where: { id: learnerId, status: "ACTIVE", classLevel: teacher.classTeacherAssignment.classLevel, ...(teacher.classTeacherAssignment.stream ? { stream: teacher.classTeacherAssignment.stream } : {}) },
+    select: { id: true, classLevel: true, stream: true },
+  });
+  const year = await prisma.academicYear.findFirst({ where: { isCurrent: true }, select: { id: true } });
+  if (!learner || !year) redirect("/teacher/progressions?error=correction-out-of-scope");
+  const previousClass = CLASS_ORDER[classIndex(learner.classLevel) - 1];
+  if (!previousClass) redirect("/teacher/progressions?error=correction-no-previous-class");
+  const recentPromotion = await prisma.learnerProgression.findFirst({
+    where: { learnerId, targetAcademicYearId: year.id, status: "APPROVED", recommendationType: "PROMOTE", finalClassLevel: learner.classLevel },
+    orderBy: { approvedAt: "desc" },
+    select: { id: true, sourceClassLevel: true, sourceStream: true },
+  });
+  if (!recentPromotion || recentPromotion.sourceClassLevel !== previousClass) redirect("/teacher/progressions?error=correction-not-previous-placement");
+  const open = await prisma.learnerPlacementCorrection.findFirst({ where: { learnerId, status: "PENDING_APPROVAL" }, select: { id: true } });
+  if (open) redirect("/teacher/progressions?error=correction-already-pending");
+  await prisma.learnerPlacementCorrection.create({
+    data: {
+      learnerId, academicYearId: year.id, sourceClassLevel: learner.classLevel, sourceStream: learner.stream,
+      correctedClassLevel: recentPromotion.sourceClassLevel, correctedStream: recentPromotion.sourceStream,
+      reason, requestedByTeacherId: teacher.id,
+    },
+  });
+  const reviewers = await prisma.user.findMany({ where: { status: "ACTIVE", OR: [{ role: "ADMIN" }, { role: "TEACHER", teacherProfile: { is: { isHeadTeacher: true } } }] }, select: { id: true } });
+  await Promise.all(reviewers.map(({ id }) => sendNotification(id, "Learner placement correction requested", "A Class Teacher requested a correction to a recently approved learner placement.", "/admin/progressions")));
+  revalidatePath("/admin/progressions");
+  revalidatePath("/teacher/progressions");
+}
+
+export async function approveLearnerPlacementCorrectionAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  const correctionId = String(formData.get("correctionId") || "");
+  const password = String(formData.get("password") || "");
+  const account = await prisma.user.findUnique({ where: { id: user.id }, select: { passwordHash: true, role: true, status: true } });
+  const teacher = user.role === "TEACHER" ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true } }) : null;
+  const approvalRole = user.role === "ADMIN" ? "ADMIN" : teacher?.isHeadTeacher ? "HEAD_TEACHER" : null;
+  if (!approvalRole || !password || !account || account.status !== "ACTIVE" || !(await verifyPassword(password, account.passwordHash))) {
+    redirect((user.role === "ADMIN" ? "/admin/progressions" : "/teacher/progressions") + "?error=approval-password-invalid");
+  }
+  const correction = await prisma.learnerPlacementCorrection.findUnique({ where: { id: correctionId }, include: { learner: { select: { id: true, classLevel: true, stream: true, firstName: true, lastName: true } }, academicYear: { select: { id: true, isCurrent: true } } } });
+  if (!correction || correction.status !== "PENDING_APPROVAL" || !correction.academicYear.isCurrent ||
+      correction.learner.classLevel !== correction.sourceClassLevel || correction.learner.stream !== correction.sourceStream) return;
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.learnerPlacementCorrectionApproval.create({ data: { correctionId, approverUserId: user.id, approvalRole } });
+      const approvals = await tx.learnerPlacementCorrectionApproval.findMany({ where: { correctionId }, select: { approvalRole: true } });
+      const roles = new Set(approvals.map((item) => item.approvalRole));
+      if (roles.has("ADMIN") && roles.has("HEAD_TEACHER")) {
+        const claimed = await tx.learnerPlacementCorrection.updateMany({ where: { id: correctionId, status: "PENDING_APPROVAL" }, data: { status: "APPROVED", approvedAt: new Date() } });
+        if (claimed.count !== 1) throw new Error("Correction was already completed.");
+        await tx.learnerProfile.update({ where: { id: correction.learner.id }, data: { classLevel: correction.correctedClassLevel, stream: correction.correctedStream } });
+        await tx.enrollment.updateMany({
+          where: { learnerId: correction.learner.id, academicYearId: correction.academicYear.id },
+          data: { classLevel: correction.correctedClassLevel, stream: correction.correctedStream },
+        });
+      }
+    });
+  } catch (error) {
+    redirect((user.role === "ADMIN" ? "/admin/progressions" : "/teacher/progressions") + "?error=correction-approval-conflict");
+  }
+  revalidatePath("/admin/progressions");
+  revalidatePath("/teacher/progressions");
+  revalidatePath("/admin/learners");
+  revalidatePath("/teacher/learners");
+  revalidatePath("/reports");
 }

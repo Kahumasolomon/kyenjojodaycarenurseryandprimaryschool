@@ -18,9 +18,9 @@ import {
 } from "./actions";
 
 export default function FinanceClient({ 
-  isAdmin, learners, years, terms, feeStructures, allInvoices, allPayments, stats, learnerHistoryMap, logoPath = "/logo.png"
+  isAdmin, learners, years, terms, currentTermId, feeStructures, allInvoices, allPayments, stats, learnerHistoryMap, logoPath = "/logo.png"
 }: { 
-  isAdmin: boolean, learners: any[], years: any[], terms: any[], feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>, logoPath?: string
+  isAdmin: boolean, learners: any[], years: any[], terms: any[], currentTermId: string | null, feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>, logoPath?: string
 }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -41,7 +41,7 @@ export default function FinanceClient({
   const [payState, payAction] = useFormState(recordAdminPaymentAction, { error: null, success: false });
 
   const currentAcademicYearId = years.find((year) => year.isCurrent)?.id || "";
-  const initialInvoiceTerm = terms.find((term) => term.academicYearId === currentAcademicYearId && term.status === "ACTIVE") ?? terms.filter((term) => term.academicYearId === currentAcademicYearId).sort((a, b) => a.termNumber - b.termNumber)[0];
+  const initialInvoiceTerm = terms.find((term) => term.id === currentTermId && term.academicYearId === currentAcademicYearId) ?? terms.find((term) => term.academicYearId === currentAcademicYearId && term.status === "ACTIVE") ?? terms.filter((term) => term.academicYearId === currentAcademicYearId).sort((a, b) => a.termNumber - b.termNumber)[0];
   const [invoiceLearnerId, setInvoiceLearnerId] = useState("");
   const [invoiceYearId, setInvoiceYearId] = useState(currentAcademicYearId);
   const [invoiceTerm, setInvoiceTerm] = useState(initialInvoiceTerm?.name || "");
@@ -158,7 +158,7 @@ export default function FinanceClient({
           </>}
           
           {/* BULK INVOICE BUTTON */}
-          <BulkInvoiceModal years={years} classes={classes} />
+          <BulkInvoiceModal years={years} terms={terms} classes={classes} />
 
           <button onClick={() => setShowPayModal(true)} className="rounded-md bg-primary px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-primary-dark shadow-sm transition">
             + Payment

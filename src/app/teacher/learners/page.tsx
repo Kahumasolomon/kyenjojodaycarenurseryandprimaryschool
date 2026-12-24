@@ -307,8 +307,7 @@ export default async function TeacherLearnersPage({
                   <p className="text-sm font-semibold text-slate-900">Promotion and repeating</p>
                   <p className="text-xs text-slate-600">
                     {progressionUnlocked ? "Term 3 and your submitted class results are complete. Learner progression is now available." :
-                      classTermState?.term?.status === "ACTIVE" && classTermState.submitted ? "Class results submitted. Waiting for Admin or the Head Teacher to complete Term 3." :
-                      classTermState?.term?.status === "ACTIVE" && classTermState.submitted ? "Your class results have been submitted. Resubmit if you correct any marks before Term 3 is completed." :
+                      classTermState?.term?.status === "ACTIVE" && classTermState.submitted ? "Class results submitted. You can resubmit corrected results before Admin or the Head Teacher completes Term 3." :
                       classTermState?.term?.status === "ACTIVE" ? "Term 3 is active. Submit results after all allocated subject marks are approved." :
                       "Available only after Term 3 is completed and your class results are submitted."}
                   </p>

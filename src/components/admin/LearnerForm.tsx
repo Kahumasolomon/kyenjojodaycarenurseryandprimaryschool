@@ -24,6 +24,7 @@ export default function LearnerForm({
   const [classLevel, setClassLevel] = useState(initialData?.classLevel || "");
   const [selectedStream, setSelectedStream] = useState(initialData?.stream || "");
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const confirmedSubmitRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
@@ -63,11 +64,14 @@ export default function LearnerForm({
   }
 
   useEffect(() => {
-    if (state?.success) {
+    if (!state?.success) return;
+    setSuccessMessage(isEdit ? "Learner record updated successfully." : "Learner admitted successfully.");
+    const timer = window.setTimeout(() => {
       router.push("/admin/learners");
       router.refresh();
-    }
-  }, [state?.success, router]);
+    }, 1400);
+    return () => window.clearTimeout(timer);
+  }, [state?.success, router, isEdit]);
 
   const nextStep = () => setStep((s) => Math.min(s + 1, 4));
   const prevStep = () => setStep((s) => Math.max(s - 1, 1));
@@ -388,7 +392,8 @@ export default function LearnerForm({
           </div>
         </div>
 
-        {state?.error && <p className="text-sm text-red-600 font-bold bg-red-50 p-3 text-center border-t border-red-200">{state.error}</p>}
+        {state?.error && <p role="alert" className="text-sm text-red-600 font-bold bg-red-50 p-3 text-center border-t border-red-200">{state.error}</p>}
+        {successMessage && <p role="status" aria-live="polite" className="border-t border-emerald-200 bg-emerald-50 p-3 text-center text-sm font-semibold text-emerald-800">{successMessage} Returning to learner records…</p>}
       </form>
 
       {showConfirm && (

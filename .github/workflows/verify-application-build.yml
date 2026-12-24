@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/teacher-responsibilities-and-attendance
+      - feature/learner-progression-workflow
   pull_request:
     branches:
       - main

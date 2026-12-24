@@ -10,7 +10,7 @@ import {
 } from "./actions";
 import CurrencyInput from "@/components/admin/CurrencyInput";
 
-export default function FeeStructureClient({ initialStructures, years, terms }: { initialStructures: any[], years: any[], terms: any[] }) {
+export default function FeeStructureClient({ initialStructures, terms }: { initialStructures: any[], terms: any[] }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   

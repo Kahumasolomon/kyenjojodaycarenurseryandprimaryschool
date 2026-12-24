@@ -25,7 +25,13 @@ export async function openComplaintConversationAction(formData: FormData) {
   if (conversationId) {
     const existing = await prisma.conversation.findUnique({ where: { id: conversationId }, select: { id: true } });
     if (existing) {
+      let notifyParent = false;
       await prisma.$transaction(async (tx) => {
+        const existingMembers = await tx.conversationMember.findMany({
+          where: { conversationId: existing.id },
+          select: { userId: true },
+        });
+        notifyParent = !existingMembers.some((member) => member.userId === user.id);
         const removedMembers = await tx.conversationMember.findMany({
           where: { conversationId: existing.id, userId: { notIn: [complaint.parentId, user.id] } },
           select: { userId: true },
@@ -45,6 +51,11 @@ export async function openComplaintConversationAction(formData: FormData) {
           where: { id: existing.id },
           data: { type: "GROUP", title, directKey: null, updatedAt: new Date() },
         });
+        if (notifyParent) {
+          await tx.conversationMessage.create({
+            data: { conversationId: existing.id, senderId: user.id, content: "The school administration is now handling this ticket. Please send any further updates in this conversation." },
+          });
+        }
         await tx.auditLog.create({
           data: {
             userId: user.id,
@@ -53,6 +64,9 @@ export async function openComplaintConversationAction(formData: FormData) {
           },
         });
       });
+      if (notifyParent) {
+        await sendNotification(complaint.parentId, "Admin is handling your ticket", "The school administration is now handling ticket " + complaint.ticketNo + ". Please use the Messages conversation for any updates.", "/messages/" + existing.id);
+      }
     } else {
       conversationId = null;
     }
@@ -73,7 +87,11 @@ export async function openComplaintConversationAction(formData: FormData) {
       select: { id: true },
     });
     conversationId = created.id;
+    await prisma.conversationMessage.create({
+      data: { conversationId, senderId: user.id, content: "The school administration is now handling this ticket. Please send any further updates in this conversation." },
+    });
     await prisma.complaint.update({ where: { id: complaint.id }, data: { conversationId, recipientId: null } });
+    await sendNotification(complaint.parentId, "Admin is handling your ticket", "The school administration is now handling ticket " + complaint.ticketNo + ". Please use the Messages conversation for any updates.", "/messages/" + conversationId);
     await prisma.auditLog.create({
       data: {
         userId: user.id,

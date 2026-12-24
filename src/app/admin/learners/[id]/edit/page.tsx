@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { getSchoolStreams } from "@/lib/streams";
 import { requireAdmin } from "@/lib/session";
 import { updateLearnerAction } from "../../actions";
 import LearnerForm from "@/components/admin/LearnerForm";
@@ -7,6 +8,7 @@ import LearnerForm from "@/components/admin/LearnerForm";
 export default async function EditLearnerPage({ params }: { params: { id: string } }) {
   await requireAdmin();
   
+  const streams = await getSchoolStreams();
   const learner = await prisma.learnerProfile.findUnique({ 
     where: { id: params.id } 
   });

@@ -40,14 +40,14 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
       orderBy: sortOrder,
     }),
     prisma.learnerPlacementCorrection.findMany({
-      where: { status: "PENDING_APPROVAL" },
       include: {
         learner: { select: { id: true, firstName: true, lastName: true, admissionNo: true } },
         academicYear: { select: { name: true } },
         requestedByTeacher: { include: { user: { select: { name: true } } } },
         approvals: true,
       },
-      orderBy: { createdAt: "asc" },
+      orderBy: { createdAt: "desc" },
+      take: 50,
     }),
   ]);
   const pendingCount = progressions.filter((item) => ["PENDING_REVIEW", "PENDING_PARENT_RESPONSE", "PARENT_RESPONDED"].includes(item.status)).length;
@@ -78,9 +78,9 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
     {corrections.length > 0 && <section className="space-y-3">
       <div><h2 className="text-lg font-bold text-slate-900">Placement correction requests</h2><p className="text-xs text-slate-500">The Class Teacher requests a correction to the previous class. Admin and Head Teacher must each confirm with their own password.</p></div>
       {corrections.map((item) => <article key={item.id} className="rounded-xl border border-amber-200 bg-white p-4">
-        <div className="flex flex-wrap justify-between gap-2"><div><Link href={"/admin/learners/" + item.learner.id} className="font-semibold text-indigo-700">{item.learner.firstName} {item.learner.lastName}</Link><p className="text-xs text-slate-500">{item.learner.admissionNo} · {item.sourceClassLevel} → {item.correctedClassLevel} · {item.academicYear.name}</p></div><span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Awaiting approvals</span></div>
+        <div className="flex flex-wrap justify-between gap-2"><div><Link href={"/admin/learners/" + item.learner.id} className="font-semibold text-indigo-700">{item.learner.firstName} {item.learner.lastName}</Link><p className="text-xs text-slate-500">{item.learner.admissionNo} · {item.sourceClassLevel} → {item.correctedClassLevel} · {item.academicYear.name}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{item.status.replaceAll("_", " ")}</span></div>
         <p className="mt-2 text-sm">{item.reason}</p><p className="mt-1 text-xs text-slate-500">Requested by {item.requestedByTeacher.user?.name || "Class Teacher"} · Admin {item.approvals.some((a) => a.approvalRole === "ADMIN") ? "approved" : "pending"} · Head Teacher {item.approvals.some((a) => a.approvalRole === "HEAD_TEACHER") ? "approved" : "pending"}</p>
-        {!item.approvals.some((a) => a.approvalRole === "ADMIN") && <form action={approveLearnerPlacementCorrectionAction} className="mt-3 flex flex-wrap gap-2"><input type="hidden" name="correctionId" value={item.id}/><input type="password" name="password" required autoComplete="current-password" placeholder="Your Admin password" className="min-w-0 flex-1 rounded border p-2 text-sm"/><button className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white">Confirm Admin approval</button></form>}
+        {item.status === "PENDING_APPROVAL" && !item.approvals.some((a) => a.approvalRole === "ADMIN") && <form action={approveLearnerPlacementCorrectionAction} className="mt-3 flex flex-wrap gap-2"><input type="hidden" name="correctionId" value={item.id}/><input type="password" name="password" required autoComplete="current-password" placeholder="Your Admin password" className="min-w-0 flex-1 rounded border p-2 text-sm"/><button className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white">Confirm Admin approval</button></form>}
       </article>)}
     </section>}
     <form method="get" className="print:hidden grid gap-2 rounded-xl border bg-white p-3 sm:grid-cols-4">

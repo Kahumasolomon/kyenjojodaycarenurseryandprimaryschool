@@ -18,11 +18,14 @@ export async function createInvoiceAction(_prev: FinanceState, formData: FormDat
   const amount = parseInt(String(formData.get("amount") || "0"), 10);
   const yearId = String(formData.get("yearId") || "");
 
-  if (!learnerId || !term || isNaN(amount) || amount <= 0) {
+  if (!learnerId || !term || !yearId || isNaN(amount) || amount <= 0) {
     return { error: "Please fill all fields with a valid amount.", success: false };
   }
 
   try {
+    const academicTerm = await prisma.academicTerm.findFirst({ where: { academicYearId: yearId, name: term }, select: { id: true, name: true } });
+    if (!academicTerm) return { error: "Select a valid term from the chosen academic year.", success: false };
+
     const existingInvoice = await prisma.feeInvoice.findFirst({
       where: {
         learnerId,
@@ -44,7 +47,7 @@ export async function createInvoiceAction(_prev: FinanceState, formData: FormDat
     });
     if (!learner) return { error: "Learner not found.", success: false };
     await prisma.feeInvoice.create({
-      data: { learnerId, term, amount, academicYearId: yearId || null },
+      data: { learnerId, term: academicTerm.name, amount, academicYearId: yearId },
     });
     await sendNotificationToGuardians(
       learner.id,

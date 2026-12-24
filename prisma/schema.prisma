@@ -234,6 +234,7 @@ model AcademicYear {
   invoiceGenerationRuns InvoiceGenerationRun[]
   terms AcademicTerm[]
   placementCorrections LearnerPlacementCorrection[]
+  admittedLearners LearnerProfile[] @relation("LearnerAdmissionYear")
 }
 
 model AcademicTerm {
@@ -253,6 +254,7 @@ model AcademicTerm {
   completedBy User? @relation("AcademicTermCompleter", fields: [completedByUserId], references: [id], onDelete: SetNull)
   classResultSubmissions ClassTermResultSubmission[]
   exams Exam[]
+  admittedLearners LearnerProfile[] @relation("LearnerAdmissionTerm")
 
   @@unique([academicYearId, termNumber])
   @@index([academicYearId, status])
@@ -319,6 +321,8 @@ model LearnerProfile {
   
   applicationDate DateTime @default(now())
   admissionDate   DateTime @default(now())
+  admissionAcademicYearId String?
+  admissionTermId String?
   boardingStatus  String   @default("DAY")
   canGoHomeAlone  Boolean  @default(false) 
   status          String   @default("ACTIVE") 
@@ -375,6 +379,8 @@ model LearnerProfile {
   enrollments     Enrollment[]
   progressions    LearnerProgression[]
   placementCorrections LearnerPlacementCorrection[]
+  admissionAcademicYear AcademicYear? @relation("LearnerAdmissionYear", fields: [admissionAcademicYearId], references: [id], onDelete: SetNull)
+  admissionTerm AcademicTerm? @relation("LearnerAdmissionTerm", fields: [admissionTermId], references: [id], onDelete: SetNull)
 }
 
 model GuardianProfile {

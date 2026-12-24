@@ -27,6 +27,8 @@ export default async function AdminHome() {
   ]);
 
   const totalFees = totalCollected._sum.amount || 0;
+  const currentAcademicYear = await prisma.academicYear.findFirst({ where: { isCurrent: true }, include: { terms: { where: { status: "ACTIVE" }, take: 1 } } });
+  const activeTerm = currentAcademicYear?.terms[0] || null;
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
@@ -36,6 +38,8 @@ export default async function AdminHome() {
         <h1 className="text-2xl font-bold text-gray-800">Welcome back, {admin.name}</h1>
         <p className="text-sm text-gray-500 mt-1">Here is what is happening at Kyenjojo Daycare today.</p>
       </div>
+
+      <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-sm text-indigo-950"><span className="font-semibold">Current academic period:</span> {currentAcademicYear ? currentAcademicYear.name + (activeTerm ? " · " + activeTerm.name : " · No active term set") : "No current academic year set"} <Link href="/admin/settings/academic-years" className="ml-2 font-semibold underline">Manage terms</Link></div>
 
       {/* STATS GRID */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

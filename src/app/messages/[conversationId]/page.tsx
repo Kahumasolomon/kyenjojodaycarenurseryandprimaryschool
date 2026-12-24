@@ -295,12 +295,17 @@ export default async function ConversationPage({ params, searchParams }: { param
                 {conversation.type === "DIRECT" ? "Private chat" : `${otherMembers.length + 1} members · ${conversation.type === "ANNOUNCEMENT" ? "School announcement" : "Group chat"}`}
               </p>
               {parentLearnerContext && (
-                <div className="mt-1 space-y-0.5 text-[11px] leading-snug text-slate-600">
-                  <p className="font-semibold text-slate-700">Parent: {user.role === "ADMIN" ? <Link href={`/admin/parents/${parentLearnerContext.parentId}`} className="text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{parentLearnerContext.parentName}</Link> : parentLearnerContext.parentName}{parentLearnerContext.phone ? ` · ${parentLearnerContext.phone}` : ""}</p>
-                  {parentLearnerContext.learners.map((learner) => (
-                    <p key={learner.id}>Learner: {user.role === "ADMIN" ? <Link href={`/admin/learners/${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{learner.name}</Link> : user.role === "TEACHER" ? <Link href={`/teacher/learners/${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{learner.name}</Link> : <Link href={`/parent#learner-${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2">{learner.name}</Link>} · Class: {learner.className}</p>
-                  ))}
-                </div>
+                <details className="mt-1 max-w-full">
+                  <summary className="w-fit cursor-pointer list-none text-[11px] font-semibold text-indigo-700 underline decoration-dotted underline-offset-2 [&::-webkit-details-marker]:hidden">
+                    Parent & learner details · {parentLearnerContext.learners.length}
+                  </summary>
+                  <div className="mt-2 space-y-1 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-snug text-slate-600">
+                    <p className="font-semibold text-slate-700">Parent: {user.role === "ADMIN" ? <Link href={`/admin/parents/${parentLearnerContext.parentId}`} className="text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{parentLearnerContext.parentName}</Link> : parentLearnerContext.parentName}{parentLearnerContext.phone ? ` · ${parentLearnerContext.phone}` : ""}</p>
+                    {parentLearnerContext.learners.map((learner) => (
+                      <p key={learner.id}>Learner: {user.role === "ADMIN" ? <Link href={`/admin/learners/${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{learner.name}</Link> : user.role === "TEACHER" ? <Link href={`/teacher/learners/${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{learner.name}</Link> : <Link href={`/parent#learner-${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2">{learner.name}</Link>} · Class: {learner.className}</p>
+                    ))}
+                  </div>
+                </details>
               )}
             </div>
             <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} currentTitle={title} />

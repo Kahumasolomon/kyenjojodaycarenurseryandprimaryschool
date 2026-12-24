@@ -98,18 +98,21 @@ export async function deleteSubjectAction(formData: FormData): Promise<ExamState
 export async function createExamAction(_prev: ExamState, formData: FormData): Promise<ExamState> {
   await requireAdmin();
   const name = value(formData, "name");
-  const term = value(formData, "term");
+  const academicTermId = value(formData, "academicTermId");
   const classLevel = value(formData, "classLevel");
   const subjectId = value(formData, "subjectId");
   const stream = value(formData, "stream");
-  const year = Number.parseInt(value(formData, "year"), 10);
-  if (!["Beginning of Term", "Mid-Term", "End of Term"].includes(name) || !term || !classLevel || !subjectId || !Number.isInteger(year) || year < 2000 || year > 2200) {
-    return { error: "Choose a class and subject, then enter an exam name, term and valid year.", success: false };
+  if (!["Beginning of Term", "Mid-Term", "End of Term"].includes(name) || !academicTermId || !classLevel || !subjectId) {
+    return { error: "Choose a class, subject, exam type and academic term.", success: false };
   }
+  const academicTerm = await prisma.academicTerm.findUnique({ where: { id: academicTermId }, include: { academicYear: { select: { name: true } } } });
+  const year = Number(academicTerm?.academicYear.name);
+  if (!academicTerm || !Number.isInteger(year)) return { error: "Choose a valid academic year and term.", success: false };
+  const term = academicTerm.name;
   const allocation = await prisma.classSubject.findFirst({ where: { classLevel, subjectId } });
   if (!allocation) return { error: "That subject is not allocated to the selected class.", success: false };
   try {
-    await prisma.exam.create({ data: { name, term, year, classLevel, subjectId, stream } });
+    await prisma.exam.create({ data: { name, term, year, academicTermId, classLevel, subjectId, stream } });
   } catch {
     return { error: "Could not create this exam.", success: false };
   }
@@ -121,18 +124,21 @@ export async function updateExamAction(formData: FormData): Promise<ExamState> {
   await requireAdmin();
   const id = value(formData, "id");
   const name = value(formData, "name");
-  const term = value(formData, "term");
+  const academicTermId = value(formData, "academicTermId");
   const classLevel = value(formData, "classLevel");
   const subjectId = value(formData, "subjectId");
   const stream = value(formData, "stream");
-  const year = Number.parseInt(value(formData, "year"), 10);
-  if (!id || !["Beginning of Term", "Mid-Term", "End of Term"].includes(name) || !term || !classLevel || !subjectId || !Number.isInteger(year) || year < 2000 || year > 2200) {
-    return { error: "Choose a class and subject, then enter an exam name, term and valid year.", success: false };
+  if (!id || !["Beginning of Term", "Mid-Term", "End of Term"].includes(name) || !academicTermId || !classLevel || !subjectId) {
+    return { error: "Choose a class, subject, exam type and academic term.", success: false };
   }
+  const academicTerm = await prisma.academicTerm.findUnique({ where: { id: academicTermId }, include: { academicYear: { select: { name: true } } } });
+  const year = Number(academicTerm?.academicYear.name);
+  if (!academicTerm || !Number.isInteger(year)) return { error: "Choose a valid academic year and term.", success: false };
+  const term = academicTerm.name;
   const allocation = await prisma.classSubject.findFirst({ where: { classLevel, subjectId } });
   if (!allocation) return { error: "That subject is not allocated to the selected class.", success: false };
   try {
-    await prisma.exam.update({ where: { id }, data: { name, term, year, classLevel, subjectId, stream } });
+    await prisma.exam.update({ where: { id }, data: { name, term, year, academicTermId, classLevel, subjectId, stream } });
   } catch {
     return { error: "Could not update this exam.", success: false };
   }

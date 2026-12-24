@@ -34,4 +34,4 @@ jobs:
       - name: Generate Prisma Client and build Next.js
         run: pnpm build
 
-# Build verification only; this workflow does not deploy.
+# Build verification only; never creates Preview or Production deployments.

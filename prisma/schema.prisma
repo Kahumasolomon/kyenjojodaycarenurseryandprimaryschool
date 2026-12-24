@@ -219,7 +219,9 @@ model Complaint {
 
 model AcademicYear {
   id         String   @id @default(cuid())
-  name       String   @unique 
+  name       String   @unique
+  startDate  DateTime?
+  endDate    DateTime?
   isCurrent  Boolean  @default(false)
   enrollments Enrollment[]
   invoices    FeeInvoice[]

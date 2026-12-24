@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
+import { sendNotification } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
 
 export async function resolveComplaintAction(formData: FormData) {

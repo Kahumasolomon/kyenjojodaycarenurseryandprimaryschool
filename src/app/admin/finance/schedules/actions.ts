@@ -6,12 +6,14 @@ import { revalidatePath } from "next/cache";
 
 export async function saveTermScheduleAction(formData: FormData): Promise<void> {
   await requireAdmin();
-  const academicYearId = String(formData.get("academicYearId") ?? "").trim();
-  const term = String(formData.get("term") ?? "").trim();
+  const academicTermId = String(formData.get("academicTermId") ?? "").trim();
   const invoiceDateRaw = String(formData.get("invoiceDate") ?? "").trim();
-  if (!academicYearId || !term || !/^\d{4}-\d{2}-\d{2}$/.test(invoiceDateRaw)) {
-    throw new Error("Select an academic year, term and valid invoice date.");
+  if (!academicTermId || !/^\d{4}-\d{2}-\d{2}$/.test(invoiceDateRaw)) {
+    throw new Error("Select a configured academic term and valid invoice date.");
   }
+  const academicTerm = await prisma.academicTerm.findUnique({ where: { id: academicTermId }, select: { id: true, name: true, academicYearId: true } });
+  if (!academicTerm) throw new Error("The selected academic term is no longer available.");
+  const { academicYearId, name: term } = academicTerm;
   const invoiceDate = new Date(`${invoiceDateRaw}T00:00:00.000Z`);
   if (Number.isNaN(invoiceDate.getTime())) throw new Error("Invalid invoice date.");
   await prisma.termInvoiceSchedule.upsert({

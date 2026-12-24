@@ -6,7 +6,7 @@ export default async function VerifyReportPage({ params }: { params: { token: st
   const record = await prisma.reportCardRecord.findUnique({
     where: { verificationToken: params.token },
     include: {
-      learner: { select: { firstName: true, middleName: true, lastName: true, admissionNo: true } },
+      learner: { select: { firstName: true, middleName: true, lastName: true } },
       academicTerm: { include: { academicYear: { select: { name: true } } } },
     },
   });
@@ -25,7 +25,6 @@ export default async function VerifyReportPage({ params }: { params: { token: st
         {record && (
           <dl className="mt-6 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
             <div><dt className="text-xs text-slate-500">Learner</dt><dd className="mt-1 font-semibold text-slate-900">{record.learner.firstName} {record.learner.middleName || ""} {record.learner.lastName}</dd></div>
-            <div><dt className="text-xs text-slate-500">Admission number</dt><dd className="mt-1 font-semibold text-slate-900">{record.learner.admissionNo}</dd></div>
             <div><dt className="text-xs text-slate-500">Class / stream</dt><dd className="mt-1 font-semibold text-slate-900">{record.classLevel}{record.stream ? " / " + record.stream : ""}</dd></div>
             <div><dt className="text-xs text-slate-500">Academic period</dt><dd className="mt-1 font-semibold text-slate-900">{record.academicTerm.academicYear.name} · {record.academicTerm.name}</dd></div>
             <div><dt className="text-xs text-slate-500">Verification status</dt><dd className="mt-1 font-semibold text-slate-900">{valid ? "Officially issued" : record.verificationStatus}</dd></div>

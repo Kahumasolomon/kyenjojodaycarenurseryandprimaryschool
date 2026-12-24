@@ -331,6 +331,7 @@ model GuardianProfile {
   phone        String?
   relationship String?  
   learners     LearnerGuardian[]
+  progressionResponses LearnerProgressionParentResponse[]
 }
 
 model LearnerGuardian {

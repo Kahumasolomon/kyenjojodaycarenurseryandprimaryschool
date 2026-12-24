@@ -38,6 +38,7 @@ export default function StaffUserForm({ action }: { action: (prev: StaffState, f
           <option value="ADMIN">Administrator</option>
           <option value="TEACHER">Teacher</option>
           <option value="GATEKEEPER">Gatekeeper</option>
+          <option value="OTHER_STAFF">Other Staff · Messages only</option>
         </select>
       </div>
 

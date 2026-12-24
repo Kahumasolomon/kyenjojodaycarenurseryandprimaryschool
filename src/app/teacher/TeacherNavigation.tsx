@@ -88,7 +88,7 @@ export default function TeacherNavigation({ canAccessProgressions }: { canAccess
         className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 lg:hidden">
         <span aria-hidden="true" className="text-xl">☰</span>
       </button>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 overflow-y-auto border-r border-slate-200 bg-white px-4 pb-6 pt-5 lg:block" style={{ top: "64px", height: "calc(100dvh - 64px)" }}>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 overflow-y-auto border-r border-slate-200 bg-white px-4 pb-6 pt-5 lg:block" style={{ top: "72px", height: "calc(100dvh - 72px)" }}>
         <NavigationLinks canAccessProgressions={canAccessProgressions} />
       </aside>
       {open && <div className="fixed inset-0 z-50 lg:hidden">

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 
 export const dynamic = "force-dynamic";
 
@@ -27,8 +28,8 @@ export default async function AdminHome() {
   ]);
 
   const totalFees = totalCollected._sum.amount || 0;
-  const currentAcademicYear = await prisma.academicYear.findFirst({ where: { isCurrent: true }, include: { terms: { where: { status: "ACTIVE" }, take: 1 } } });
-  const activeTerm = currentAcademicYear?.terms[0] || null;
+  const currentAcademicYear = await prisma.academicYear.findFirst({ where: { isCurrent: true }, select: { id: true, name: true } });
+  const activeTerm = currentAcademicYear ? await getCurrentAcademicTerm(currentAcademicYear.id) : null;
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">

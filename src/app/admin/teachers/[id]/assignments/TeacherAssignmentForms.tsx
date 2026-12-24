@@ -334,7 +334,7 @@ export default function TeacherAssignmentForms({
           <input type="hidden" name="teacherId" value={teacherId} />
           <label className="min-w-0 text-sm font-medium text-gray-700">
             Class
-            <select className={fieldClass} name="classLevel" value={classTeacherClass} onChange={(event) => { setClassTeacherClass(event.target.value); }} required>
+            <select className={fieldClass} name="classLevel" value={classTeacherClass} onChange={(event) => { setClassTeacherClass(event.target.value); setClassTeacherStream(""); }} required>
               <option value="" disabled>Select class</option>
               {classOptions.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>

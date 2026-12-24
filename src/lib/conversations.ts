@@ -2,8 +2,8 @@ import { prisma } from "@/lib/db";
 import { canMessageUser } from "@/lib/messaging";
 
 /**
- * Conversation access is membership-based. Never rely on a hidden/filtered UI
- * as authorization; call these checks from every server action and read route.
+ * Conversation access is membership-based, with a narrow Admin exception for
+ * conversations attached to school tickets. Never rely on hidden UI as auth.
  */
 export async function canAccessConversation(userId: string, conversationId: string): Promise<boolean> {
   if (!userId || !conversationId) return false;

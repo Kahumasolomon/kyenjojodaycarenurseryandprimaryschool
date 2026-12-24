@@ -21,7 +21,8 @@ export default async function LearnerProfilePage({ params }: { params: { id: str
       attendances: { orderBy: { date: "desc" }, take: 5 },
       gateLogs: { include: { collector: true }, orderBy: { timestamp: "desc" }, take: 5 },
       guardians: { include: { guardian: { include: { user: true } } } },
-      collectors: { include: { collector: true } }
+      collectors: { include: { collector: true } },
+      progressions: { include: { sourceAcademicYear: true, targetAcademicYear: true, parentResponses: { orderBy: { createdAt: "asc" } }, events: { orderBy: { createdAt: "desc" } }, approvedBy: { select: { name: true } } }, orderBy: { createdAt: "desc" } }
     }
   });
 
@@ -220,6 +221,24 @@ export default async function LearnerProfilePage({ params }: { params: { id: str
         </div>
 
       </div>
+
+      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+          <div><h2 className="text-lg font-bold text-primary">Promotion and repeating history</h2><p className="text-xs text-gray-500">Recommendations, parent responses and final school decisions.</p></div>
+          <Link href="/admin/progressions" className="text-xs font-semibold text-indigo-700 hover:underline">Open progression register</Link>
+        </div>
+        {learner.progressions.length === 0 ? <p className="text-sm text-gray-500">No progression history recorded.</p> : <div className="space-y-3">
+          {learner.progressions.map((item) => <article key={item.id} className="rounded-lg border border-gray-100 bg-gray-50 p-3">
+            <div className="flex flex-wrap justify-between gap-2"><b className="text-sm">{item.recommendationType === "REPEAT" ? "Repeating" : "Promotion"} · {item.targetAcademicYear.name}</b><span className="text-xs font-semibold text-gray-600">{item.status.replaceAll("_"," ")}</span></div>
+            <p className="mt-1 text-xs text-gray-600">{item.sourceClassLevel} → {item.proposedClassLevel} · {item.recommendationReason}</p>
+            {item.parentResponses.map((response) => <p key={response.id} className="mt-2 text-xs text-indigo-800">Parent response: {response.response}{response.message ? " · " + response.message : ""}</p>)}
+            {item.finalDecision && <p className="mt-2 text-xs font-semibold text-emerald-800">Final: {item.finalDecision.replaceAll("_"," ")} · {item.finalClassLevel || "No class assigned"} · Approved by {item.approvedBy?.name || "School reviewer"}</p>}
+            {item.approvalReason && <p className="mt-1 text-xs text-gray-600">Decision reason: {item.approvalReason}</p>}
+            {item.overrideReason && <p className="mt-1 text-xs text-amber-800">Parent disagreement override: {item.overrideReason}</p>}
+            {item.conversationId && <Link href={`/messages/${item.conversationId}`} className="mt-2 inline-block text-xs font-semibold text-indigo-700 underline">Related conversation</Link>}
+          </article>)}
+        </div>}
+      </section>
     </div>
   );
 }

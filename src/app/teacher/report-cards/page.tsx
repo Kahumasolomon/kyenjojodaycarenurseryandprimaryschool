@@ -109,7 +109,7 @@ export default async function TeacherReportCardsPage({
     learners.length && selectedTerm
       ? prisma.learnerProgression.findMany({ where: { learnerId: { in: learners.map((learner) => learner.id) }, OR: [{ sourceAcademicYearId: selectedTerm.academicYearId }, { targetAcademicYearId: selectedTerm.academicYearId }] }, select: { learnerId: true, sourceAcademicYearId: true, targetAcademicYearId: true, status: true, finalClassLevel: true } })
       : Promise.resolve([]),
-    learners.length && selectedTerm && !primaryReport
+    learners.length && selectedTerm && !primaryReport && examName === "End of Term"
       ? prisma.reportCardRecord.findMany({ where: { learnerId: { in: learners.map((learner) => learner.id) }, academicTermId: selectedTerm.id }, select: { learnerId: true, classTeacherComment: true, headTeacherComment: true, verificationToken: true, verificationStatus: true, revokedAt: true } })
       : Promise.resolve([]),
   ]);
@@ -182,6 +182,22 @@ export default async function TeacherReportCardsPage({
             const entered = scores.filter((mark) => !!mark);
             const total = entered.reduce((sum, mark) => sum + (mark?.score || 0), 0);
             const average = entered.length ? total / entered.length : null;
+            const attendance = attendanceByLearner.get(learner.id) || [];
+            const invoices = invoicesByLearner.get(learner.id) || [];
+            const progressions = progressionByLearner.get(learner.id) || [];
+            const reportRecord = examName === "End of Term" ? reportRecordByLearner.get(learner.id) : undefined;
+            const averageBand = average === null ? null : gradingScales.find((band) => average >= band.minScore && average <= band.maxScore);
+            const classComment = reportRecord?.classTeacherComment || (average === null ? "No approved subject results have been recorded." : averageBand?.comment ? "Recorded average: " + average.toFixed(1) + "% (" + averageBand.grade + "). " + averageBand.comment : "Recorded average: " + average.toFixed(1) + "% (grade " + (averageBand?.grade || "not configured") + ").");
+            const headComment = reportRecord?.headTeacherComment || (average === null ? "Overall performance will be reviewed after subject results are recorded." : "Overall recorded performance for " + examName.toLowerCase() + ": " + average.toFixed(1) + "% — grade " + (averageBand?.grade || "not configured") + ".");
+            const attendancePresent = attendance.filter((item) => item.status === "PRESENT").length;
+            const attendanceAbsent = attendance.filter((item) => item.status === "ABSENT").length;
+            const attendanceLate = attendance.filter((item) => item.status === "LATE").length;
+            const feesAmount = invoices.reduce((sum, invoice) => sum + invoice.amount, 0);
+            const feesPaid = invoices.reduce((sum, invoice) => sum + invoice.payments.reduce((paid, payment) => paid + payment.amount, 0), 0);
+            const progression = progressions.find((item) => item.targetAcademicYearId === selectedTerm?.academicYearId && item.status === "APPROVED") || progressions.find((item) => item.sourceAcademicYearId === selectedTerm?.academicYearId && item.status === "APPROVED");
+            const promotedTo = progression?.finalClassLevel || "Not yet approved";
+            const learnerAge = formatLearnerAge(learner.dateOfBirth, selectedTerm?.endDate || new Date());
+            const qrDataUrl = qrByLearner.get(learner.id);
             return (
               <article key={learner.id} className="report-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
                 <div className="border-b border-slate-200 pb-3 text-center">

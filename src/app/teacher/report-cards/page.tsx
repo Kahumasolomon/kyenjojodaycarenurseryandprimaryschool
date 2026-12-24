@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import PrintReportCardsButton from "@/components/teacher/PrintReportCardsButton";
@@ -143,6 +144,9 @@ export default async function TeacherReportCardsPage({
                   <p><span className="text-slate-500">Learner:</span> <strong>{learner.firstName} {learner.middleName || ""} {learner.lastName}</strong></p>
                   <p><span className="text-slate-500">Admission No:</span> <strong>{learner.admissionNo}</strong></p>
                   <p><span className="text-slate-500">Class:</span> <strong>{selectedClass}{learner.stream ? " · " + learner.stream : ""}</strong></p>
+                </div>
+                <div className="print-hide mb-3 flex justify-end">
+                  <Link href={`/reports/${learner.id}?termId=${selectedTerm?.id || ""}&assessment=${encodeURIComponent(examName)}`} className="inline-flex min-h-9 items-center rounded-lg border border-indigo-200 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Open full report and comments</Link>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[420px] border-collapse text-sm">

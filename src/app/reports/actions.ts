@@ -310,11 +310,13 @@ export async function shareClassReportLinksWithParentsAction(formData: FormData)
     where: { id: academicTermId },
     include: { academicYear: { select: { name: true, isCurrent: true } } },
   });
-  if (!term || !(await canShareReport(user.id, user.role, classLevel, null))) return;
+  if (!term) return;
 
   const teacher = user.role === "TEACHER"
     ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true, classTeacherAssignment: { select: { classLevel: true, stream: true } } } })
     : null;
+  const canShareClass = user.role === "ADMIN" || !!teacher?.isHeadTeacher || teacher?.classTeacherAssignment?.classLevel === classLevel;
+  if (!canShareClass) return;
   const streamFilter = teacher && !teacher.isHeadTeacher && teacher.classTeacherAssignment?.stream
     ? { stream: teacher.classTeacherAssignment.stream }
     : {};
@@ -353,9 +355,19 @@ export async function shareClassReportLinksWithParentsAction(formData: FormData)
       ).toString();
       return name + " (" + learner.classLevel + (learner.stream ? " / " + learner.stream : "") + "): " + url;
     });
-    const content = "The school has shared " + assessment + " report link(s) for your learner(s) in " + term.academicYear.name + " · " + term.name + ". Sign in to the Parent Portal to open each report:\n\n" + links.join("\n");
-    if (content.length > 4000) return null;
-    return createDirectConversationMessage(user.id, parentId, content).catch(() => null);
+    const prefix = "The school has shared " + assessment + " report link(s) for your learner(s) in " + term.academicYear.name + " · " + term.name + ". Sign in to the Parent Portal to open each report:\n\n";
+    const chunks: string[] = [];
+    let current = prefix;
+    for (const link of links) {
+      if (current.length + link.length + 1 > 3900 && current !== prefix) {
+        chunks.push(current);
+        current = prefix;
+      }
+      current += (current === prefix ? "" : "\n") + link;
+    }
+    if (current !== prefix) chunks.push(current);
+    const sent = await Promise.all(chunks.map((content) => createDirectConversationMessage(user.id, parentId, content).catch(() => null)));
+    return sent.some(Boolean) ? parentId : null;
   }));
   const sharedParents = results.filter(Boolean).length;
   await prisma.auditLog.create({

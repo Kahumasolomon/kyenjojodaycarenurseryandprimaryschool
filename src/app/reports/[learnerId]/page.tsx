@@ -34,12 +34,15 @@ export default async function ReportCardPage({ params, searchParams }: { params:
           : { id: "__no_selected_term__" },
       },
       enrollments: { where: { academicYearId: selectedTerm?.academicYearId || "__no_selected_year__" } },
+      progressions: selectedTerm ? { where: { OR: [{ sourceAcademicYearId: selectedTerm.academicYearId }, { targetAcademicYearId: selectedTerm.academicYearId }] }, select: { sourceAcademicYearId: true, targetAcademicYearId: true, sourceClassLevel: true, sourceStream: true, finalClassLevel: true, finalStream: true, status: true } } : { where: { id: "__no_selected_term__" }, select: { sourceAcademicYearId: true, targetAcademicYearId: true, sourceClassLevel: true, sourceStream: true, finalClassLevel: true, finalStream: true, status: true } },
     },
   });
   if (!learner) notFound();
   const selectedEnrollment = learner.enrollments[0];
-  const reportClassLevel = selectedEnrollment?.classLevel || learner.classLevel;
-  const reportStream = selectedEnrollment?.stream || learner.stream;
+  const yearProgression = learner.progressions.find((item) => item.targetAcademicYearId === selectedTerm?.academicYearId && item.status === "APPROVED")
+    || learner.progressions.find((item) => item.sourceAcademicYearId === selectedTerm?.academicYearId);
+  const reportClassLevel = selectedEnrollment?.classLevel || (yearProgression?.targetAcademicYearId === selectedTerm?.academicYearId && yearProgression.status === "APPROVED" ? yearProgression.finalClassLevel : yearProgression?.sourceClassLevel) || learner.classLevel;
+  const reportStream = selectedEnrollment?.stream || (yearProgression?.targetAcademicYearId === selectedTerm?.academicYearId && yearProgression.status === "APPROVED" ? yearProgression.finalStream : yearProgression?.sourceStream) || learner.stream;
 
   if (user.role === "TEACHER") {
     const teacher = await prisma.teacherProfile.findUnique({

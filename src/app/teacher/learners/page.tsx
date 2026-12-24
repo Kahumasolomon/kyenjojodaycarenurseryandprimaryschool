@@ -172,7 +172,7 @@ export default async function TeacherLearnersPage({
       })
     : [];
 
-  const isAssignedClassTeacher = !!selectedCard && selectedCard.kind === "class" &&
+  const isAssignedClassTeacher = !teacher.isHeadTeacher && !!selectedCard && selectedCard.kind === "class" &&
     !!teacher.classTeacherAssignment &&
     teacher.classTeacherAssignment.classLevel === selectedCard.classLevel &&
     (teacher.classTeacherAssignment.stream || "") === selectedCard.stream;

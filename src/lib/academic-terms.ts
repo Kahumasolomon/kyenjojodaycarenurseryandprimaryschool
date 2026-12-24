@@ -65,3 +65,20 @@ export async function getCurrentClassTermThreeState(classLevel: string, stream: 
   const complete = await hasCompleteTermThreeMarks(year.id, classLevel, stream);
   return { year, term, submitted: !!submission, eligible: term.status === "COMPLETED" && !!submission && complete };
 }
+
+/**
+ * Returns the term covering today's date for the selected/current academic year.
+ * Configured calendar dates take precedence over manually stored ACTIVE status.
+ * COMPLETED remains a final state and is never reopened by the calendar clock.
+ */
+export async function getCurrentAcademicTerm(academicYearId?: string) {
+  const year = academicYearId
+    ? await prisma.academicYear.findUnique({ where: { id: academicYearId }, include: { terms: { orderBy: { termNumber: "asc" } } } })
+    : await prisma.academicYear.findFirst({ where: { isCurrent: true }, include: { terms: { orderBy: { termNumber: "asc" } } } });
+  if (!year) return null;
+  const now = new Date();
+  const dated = year.terms.find((term) => term.startDate && term.endDate && term.startDate <= now && term.endDate >= now);
+  if (dated) return { ...dated, effectiveStatus: dated.status === "COMPLETED" ? "COMPLETED" as const : "ACTIVE" as const };
+  const explicitlyActive = year.terms.find((term) => term.status === "ACTIVE");
+  return explicitlyActive ? { ...explicitlyActive, effectiveStatus: explicitlyActive.status } : null;
+}

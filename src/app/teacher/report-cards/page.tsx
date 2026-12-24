@@ -63,7 +63,7 @@ export default async function TeacherReportCardsPage({
     where: {
       approvalStatus: "APPROVED",
       learnerId: { in: learners.map((learner) => learner.id) },
-      exam: { name: examName, term, year, classLevel: selectedClass },
+      exam: { name: examName, academicTermId: selectedTerm?.id, classLevel: selectedClass },
     },
     select: { learnerId: true, subjectId: true, score: true },
   }) : [];

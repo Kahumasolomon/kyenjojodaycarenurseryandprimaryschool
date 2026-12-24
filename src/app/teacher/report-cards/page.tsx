@@ -239,10 +239,38 @@ export default async function TeacherReportCardsPage({
                       const mark = scoreMap.get(learner.id + ":" + item.subjectId);
                       return <tr key={item.subjectId}><td className="border border-slate-300 px-3 py-2">{item.subject.name}</td><td className="border border-slate-300 px-3 py-2 text-center font-semibold">{mark ? mark.score : "—"}</td><td className="border border-slate-300 px-3 py-2 text-center">100</td>{!primaryReport && <td className="border border-slate-300 px-3 py-2">{mark ? gradingScales.find((band) => mark.score >= band.minScore && mark.score <= band.maxScore)?.comment || "No description configured" : "No result recorded"}</td>}<td className="border border-slate-300 px-3 py-2 font-semibold">{mark ? getGrade(mark.score) : "—"}</td><td className="border border-slate-300 px-3 py-2">{mark?.teacher.user?.name || "—"}</td></tr>;
                     })}</tbody>
-                    <tfoot><tr className="bg-slate-50 font-bold"><td className="border border-slate-300 px-3 py-2">Total / Average</td><td className="border border-slate-300 px-3 py-2 text-center">{total} / {average === null ? "—" : average.toFixed(1)}</td><td className="border border-slate-300 px-3 py-2 text-center">100</td><td className="border border-slate-300 px-3 py-2">{average === null ? "—" : getGrade(average)}</td><td className="border border-slate-300 px-3 py-2">{entered.length} of {classSubjects.length} subjects entered</td></tr></tfoot>
+                    <tfoot><tr className="bg-slate-50 font-bold"><td className="border border-slate-300 px-3 py-2">Total / Average</td><td className="border border-slate-300 px-3 py-2 text-center">{total} / {average === null ? "—" : average.toFixed(1)}</td><td className="border border-slate-300 px-3 py-2 text-center">{primaryReport ? "100" : entered.length * 100}</td>{!primaryReport && <td className="border border-slate-300 px-3 py-2">Overall performance</td>}<td className="border border-slate-300 px-3 py-2">{average === null ? "—" : getGrade(average)}</td><td className="border border-slate-300 px-3 py-2">{entered.length} of {classSubjects.length} subjects entered</td></tr></tfoot>
                   </table>
                 </div>
-                <div className="mt-6 grid grid-cols-2 gap-6 text-xs text-slate-600"><p className="border-t border-slate-400 pt-2">Class Teacher's Signature</p><p className="border-t border-slate-400 pt-2">Head Teacher's Signature</p></div>
+                {!primaryReport && (
+                  <>
+                    <section className="mt-3">
+                      <h3 className="mb-2 border-b border-slate-300 pb-1 text-[10px] font-extrabold uppercase text-[#243b68]">Grading key</h3>
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3">
+                        {[...gradingScales].sort((a, b) => b.minScore - a.minScore).map((band) => <p key={band.id} className="text-[8px]"><strong>{band.grade}</strong> · {band.minScore}–{band.maxScore} · {band.comment || "No description configured"}</p>)}
+                      </div>
+                    </section>
+                    <section className="mt-3">
+                      <h3 className="mb-2 border-b border-slate-300 pb-1 text-[10px] font-extrabold uppercase text-[#243b68]">Attendance summary</h3>
+                      <div className="grid grid-cols-4 gap-2 text-center">
+                        {[["School days", attendance.length], ["Present", attendancePresent], ["Absent", attendanceAbsent], ["Late", attendanceLate]].map(([label, value]) => <div key={label} className="rounded border border-slate-200 px-2 py-1"><p className="text-[8px] uppercase text-slate-500">{label}</p><p className="text-sm font-bold text-[#243b68]">{value}</p></div>)}
+                      </div>
+                    </section>
+                    <section className="mt-3 grid grid-cols-2 gap-3">
+                      <div><h3 className="mb-1 border-b border-slate-300 pb-1 text-[10px] font-extrabold uppercase text-[#243b68]">Class Teacher comment</h3><p className="text-[9px] leading-relaxed">{classComment}</p></div>
+                      <div><h3 className="mb-1 border-b border-slate-300 pb-1 text-[10px] font-extrabold uppercase text-[#243b68]">Head Teacher comment</h3><p className="text-[9px] leading-relaxed">{headComment}</p></div>
+                    </section>
+                    <section className="mt-3 grid grid-cols-2 gap-3 rounded border border-slate-200 p-2 text-[9px]">
+                      <div><p className="uppercase text-slate-500">Promoted to</p><p className="font-bold">{promotedTo}</p></div>
+                      <div><p className="uppercase text-slate-500">School fees · {term}</p><p className="font-bold">Amount: {feesAmount.toLocaleString()} UGX · Paid: {feesPaid.toLocaleString()} UGX · Balance: {(feesAmount - feesPaid).toLocaleString()} UGX</p></div>
+                      <div><p className="uppercase text-slate-500">Next term begins</p><p className="font-semibold">{nextTerm?.startDate?.toLocaleDateString("en-GB") || "Not configured"}</p></div>
+                      <div><p className="uppercase text-slate-500">Next term ends</p><p className="font-semibold">{nextTerm?.endDate?.toLocaleDateString("en-GB") || "Not configured"}</p></div>
+                    </section>
+                    {qrDataUrl && <section className="mt-3 flex items-center justify-between gap-3 rounded border border-slate-200 p-2"><div><p className="text-[9px] font-bold text-[#243b68]">Official report verification</p><p className="mt-1 text-[8px] text-slate-600">Scan to verify the school record. This QR does not replace physical signatures or the school stamp.</p></div><img src={qrDataUrl} alt="Report verification QR code" className="h-16 w-16 shrink-0" /></section>}
+                    {reportRecord?.verificationStatus === "REVOKED" && <p className="mt-2 text-[8px] font-bold text-rose-700">Previous report verification was revoked.</p>}
+                  </>
+                )}
+                <div className="mt-6 grid grid-cols-2 gap-6 text-xs text-slate-600"><p className="border-t border-slate-400 pt-2">Class Teacher's Signature</p><p className="border-t border-slate-400 pt-2">Head Teacher's Signature / School Stamp</p></div>
               </article>
             );
           })}

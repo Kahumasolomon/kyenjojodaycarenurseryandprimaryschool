@@ -8,14 +8,14 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminProgressionsPage({ searchParams }: { searchParams: { status?: string; year?: string; class?: string; q?: string } }) {
   await requireAdmin();
-  const learnerFilter: any = {};
+  const progressionFilter: any = {};
   if (searchParams.class) progressionFilter.sourceClassLevel = searchParams.class;
+  const learnerFilter: any = {};
   if (searchParams.q) learnerFilter.OR = [
     { firstName: { contains: searchParams.q, mode: "insensitive" } },
     { lastName: { contains: searchParams.q, mode: "insensitive" } },
     { admissionNo: { contains: searchParams.q, mode: "insensitive" } },
   ];
-  const progressionFilter: any = {};
   if (searchParams.status) progressionFilter.status = searchParams.status;
   if (searchParams.year) progressionFilter.targetAcademicYearId = searchParams.year;
   if (Object.keys(learnerFilter).length) progressionFilter.learner = learnerFilter;
@@ -64,7 +64,6 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
 
     {progressions.length === 0 && <p className="rounded-xl border bg-white p-5 text-sm text-slate-600">No progression recommendations match these filters.</p>}
     <div className="space-y-4">{progressions.map((item) => {
-      const latest = item.parentResponses[item.parentResponses.length - 1];
       const pending = ["PENDING_REVIEW", "PENDING_PARENT_RESPONSE", "PARENT_RESPONDED"].includes(item.status);
       return <article key={item.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 print:break-inside-avoid">
         <div className="flex flex-wrap items-start justify-between gap-3">

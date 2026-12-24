@@ -39,9 +39,13 @@ export async function openComplaintConversationAction(formData: FormData) {
         await tx.conversationMember.deleteMany({
           where: { conversationId: existing.id, userId: { notIn: [complaint.parentId, user.id] } },
         });
-        if (removedMembers.length) {
+        const obsoleteNotificationUserIds = removedMembers.map((member) => member.userId);
+        if (complaint.recipientId && complaint.recipientId !== complaint.parentId && complaint.recipientId !== user.id && !obsoleteNotificationUserIds.includes(complaint.recipientId)) {
+          obsoleteNotificationUserIds.push(complaint.recipientId);
+        }
+        if (obsoleteNotificationUserIds.length) {
           await tx.notification.deleteMany({
-            where: { userId: { in: removedMembers.map((member) => member.userId) }, link: "/messages/" + existing.id },
+            where: { userId: { in: obsoleteNotificationUserIds }, link: "/messages/" + existing.id },
           });
         }
         await tx.conversationMember.createMany({

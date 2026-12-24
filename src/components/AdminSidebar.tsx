@@ -12,6 +12,7 @@ const menuGroups = [
   ]},
   { title: "School & academics", items: [
     { name: "Learners", href: "/admin/learners" },
+    { name: "Class streams", href: "/admin/streams" },
     { name: "Teachers", href: "/admin/teachers" },
     { name: "Class subjects", href: "/admin/subjects" },
     { name: "Exams & grades", href: "/admin/exams" },

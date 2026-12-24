@@ -219,6 +219,17 @@ export default async function ReportCardPage({ params, searchParams }: { params:
             )}
           </section>
 
+          {!primaryReport && (
+            <section>
+              <h4 className="section-title">Grading key</h4>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3">
+                {[...gradingScales].sort((a, b) => b.minScore - a.minScore).map((band) => (
+                  <p key={band.id} className="text-[8px] leading-relaxed"><strong>{band.grade}</strong> · {band.minScore}–{band.maxScore} · {band.comment || "No description configured"}</p>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section>
             <h4 className="section-title">Attendance summary</h4>
             <div className="grid grid-cols-4 gap-2 text-center">

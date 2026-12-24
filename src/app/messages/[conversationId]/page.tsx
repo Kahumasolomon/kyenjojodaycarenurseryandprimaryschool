@@ -233,7 +233,7 @@ export default async function ConversationPage({ params, searchParams }: { param
             <Link href="/messages" className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100">＋ New chat</Link>
           </div>
           <div className="border-b border-slate-100 px-4 py-3">
-            <div className="rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-500">Your private chats, groups and announcements</div>
+            <div className="rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-500">Recent conversations</div>
           </div>
           <nav aria-label="Your conversations" className="min-h-0 flex-1 overflow-y-auto">
             {chatList.length ? chatList.map((item) => (
@@ -256,7 +256,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           <div className="border-t border-slate-100 px-3 py-2">
             <details>
               <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between rounded-lg px-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-                <span>Staff contacts</span>
+                <span>Start a new chat</span>
                 <span className="text-[10px] font-medium text-slate-400">{staffContacts.length} available</span>
               </summary>
               <div className="mt-1 max-h-52 space-y-1 overflow-y-auto">
@@ -292,7 +292,7 @@ export default async function ConversationPage({ params, searchParams }: { param
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-sm font-bold text-slate-900 sm:text-base">{title}</h2>
               <p className="truncate text-xs text-slate-500">
-                {conversation.type === "DIRECT" ? otherMembers[0]?.user.role ?? "Private chat" : `${otherMembers.length + 1} members · ${conversation.type === "ANNOUNCEMENT" ? "School announcement" : "Group chat"}`}
+                {conversation.type === "DIRECT" ? "Private chat" : `${otherMembers.length + 1} members · ${conversation.type === "ANNOUNCEMENT" ? "School announcement" : "Group chat"}`}
               </p>
               {parentLearnerContext && (
                 <div className="mt-1 space-y-0.5 text-[11px] leading-snug text-slate-600">
@@ -382,7 +382,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                       </>
                     )}
                     <time className="mt-1 block text-right text-[10px] text-slate-400">
-                      {message.createdAt.toLocaleDateString([], { day: "numeric", month: "short" })} · {message.createdAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+      {shortTime(message.createdAt)}
                     </time>
                     {!message.deletedAt && (
                       <div className="mt-2 flex items-center justify-end border-t border-slate-900/5 pt-1">

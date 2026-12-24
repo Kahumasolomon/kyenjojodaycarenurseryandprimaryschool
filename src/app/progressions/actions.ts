@@ -10,7 +10,7 @@ import { redirect } from "next/navigation";
 const CLASS_ORDER = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 const normalizeClass = (value: string) => value.trim().toLowerCase();
 const classIndex = (value: string) => CLASS_ORDER.findIndex((item) => normalizeClass(item) === normalizeClass(value));
-const PARENT_RESPONSE_WINDOW_DAYS = 14;
+const PARENT_RESPONSE_WINDOW_DAYS = 1;
 
 async function getReviewer(userId: string, role: string) {
   if (role === "ADMIN") return { teacherId: null as string | null };

@@ -401,7 +401,7 @@ export default function LearnerForm({
                 </svg>
               </div>
               <h3 className="text-lg font-bold text-gray-900 mb-2">{isEdit ? "Confirm learner update" : "Confirm admission"}</h3>
-              <p className="text-sm text-gray-500 mb-6">Are you sure you want to update this learner's details? This will overwrite the current record.</p>
+              <p className="text-sm text-gray-500 mb-6">{isEdit ? "Confirm that you want to update this learner record." : "Confirm that you want to submit this learner admission."}</p>
               
               <div className="flex gap-3 justify-center w-full">
                 <button onClick={() => setShowConfirm(false)} className="flex-1 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">

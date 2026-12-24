@@ -173,8 +173,6 @@ export default function TeacherAssignmentForms({
   const [selectedClass, setSelectedClass] = useState("");
   const [classTeacherClass, setClassTeacherClass] = useState(classTeacher?.classLevel || "");
   const [selectedSubjectStream, setSelectedSubjectStream] = useState("");
-  const [classTeacherClass, setClassTeacherClass] = useState(classTeacher?.classLevel || "");
-  const [selectedSubjectStream, setSelectedSubjectStream] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("");
   const availableSubjects = subjects.filter(subject => (subjectsByClass[selectedClass] || []).includes(subject.id));
 
@@ -256,7 +254,7 @@ export default function TeacherAssignmentForms({
         <div>
           <h2 className="text-lg font-semibold text-primary">Class teacher responsibility</h2>
           <p className="mt-1 text-sm leading-5 text-gray-600">
-            Assign this teacher to lead one class. A class can have only one class teacher, and this teacher can lead one class at a time.
+            Assign this teacher to lead one class or stream. Each stream can have its own class teacher, and this teacher can lead one class or stream at a time.
           </p>
         </div>
 

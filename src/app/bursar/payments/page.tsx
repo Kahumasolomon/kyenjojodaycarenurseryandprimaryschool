@@ -16,17 +16,18 @@ export default async function BursarPaymentsPage() {
   });
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="mx-auto w-full max-w-6xl space-y-5 px-3 py-4 sm:px-5 sm:py-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-serif text-2xl font-bold text-primary">Payment Ledger</h1>
           <p className="text-sm text-gray-500">All payments received by the school.</p>
         </div>
-        <Link href="/bursar" className="text-sm font-semibold text-primary hover:underline">&larr; Back to Dashboard</Link>
+        <Link href="/bursar" className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-primary hover:bg-slate-50">&larr; Back to Dashboard</Link>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <table className="w-full text-left text-sm">
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div className="overflow-x-auto overscroll-x-contain">
+        <table className="w-full min-w-[680px] text-left text-sm">
           <thead className="bg-gray-50 border-b">
             <tr>
               <th className="px-4 py-3">Date</th>
@@ -53,7 +54,9 @@ export default async function BursarPaymentsPage() {
             {payments.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-gray-500">No payments recorded yet.</td></tr>}
           </tbody>
         </table>
+        </div>
       </div>
+      <p className="text-xs text-gray-500 sm:hidden">Swipe the payment ledger left or right to see all columns.</p>
     </div>
   );
 }

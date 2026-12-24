@@ -26,17 +26,17 @@ export default async function HomePage() {
         {/* Abstract Background Pattern */}
         <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', backgroundSize: '32px 32px' }}></div>
         
-        <div className="relative mx-auto max-w-7xl px-4 py-20 lg:py-28 flex flex-col items-center text-center">
+        <div className="relative mx-auto flex max-w-7xl flex-col items-center px-4 py-14 text-center sm:py-20 lg:py-28">
           <span className="bg-accent/20 text-accent-light text-xs font-bold px-3 py-1 rounded-full mb-6 tracking-widest uppercase border border-accent/30">
             Welcome to Kyenjojo Day Care
           </span>
-          <h1 className="font-serif text-4xl sm:text-6xl font-bold leading-tight max-w-4xl">
+          <h1 className="max-w-4xl font-serif text-3xl font-bold leading-tight sm:text-5xl lg:text-6xl">
             Nurturing Bright Futures with <span className="text-accent">Love and Excellence</span>
           </h1>
-          <p className="mt-6 text-lg sm:text-xl text-blue-100 max-w-2xl">
+          <p className="mt-4 max-w-2xl text-base text-blue-100 sm:mt-6 sm:text-xl">
             {settings.motto} — A safe, child-centred environment for Daycare, Nursery, and Primary education in {settings.location}.
           </p>
-          <div className="mt-10 flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
+          <div className="mt-7 flex w-full flex-col gap-3 sm:mt-10 sm:w-auto sm:flex-row sm:gap-4">
             <Link href="/admissions" className="rounded-lg bg-accent px-8 py-3.5 text-base font-bold text-white shadow-lg hover:bg-accent-dark transition transform hover:-translate-y-1">
               Apply for Admission
             </Link>
@@ -49,11 +49,11 @@ export default async function HomePage() {
 
       {/* APP-STYLE QUICK ACCESS GRID */}
       <section className="relative -mt-8 z-10 mx-auto max-w-5xl px-4">
-        <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 sm:p-8">
+        <div className="rounded-2xl border border-gray-100 bg-white p-3 shadow-xl sm:p-8">
           <h2 className="text-center text-sm font-bold text-gray-400 uppercase tracking-wider mb-6">Quick Access</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+          <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4 sm:gap-4">
             
-            <Link href="/login" className="group flex flex-col items-center p-4 rounded-xl hover:bg-blue-50 transition border border-transparent hover:border-blue-100">
+            <Link href="/login" className="group flex flex-col items-center rounded-xl border border-transparent p-2 transition hover:border-blue-100 hover:bg-blue-50 sm:p-4">
               <div className="h-14 w-14 rounded-full bg-blue-100 text-primary flex items-center justify-center mb-3 group-hover:scale-110 transition">
                 <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
               </div>
@@ -90,7 +90,7 @@ export default async function HomePage() {
       </section>
 
       {/* ABOUT SUMMARY */}
-      <section className="mx-auto max-w-7xl px-4 py-20 text-center">
+      <section className="mx-auto max-w-7xl px-4 py-12 text-center sm:py-20">
         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-primary mb-4">Why Choose Kyenjojo Day Care?</h2>
         <p className="text-gray-600 max-w-3xl mx-auto text-lg mb-12">
           We provide a warm, safe, and stimulating environment where every child can thrive. Our dedicated teachers focus on both academic excellence and strong moral values.

@@ -10,6 +10,7 @@ const links = [
   { href: "/teacher/subject-attendance", label: "Subject attendance" },
   { href: "/teacher/attendance-reports", label: "Attendance reports" },
   { href: "/teacher/marks", label: "Enter grades" },
+  { href: "/teacher/progressions", label: "Learner progression" },
   { href: "/teacher/marks/approvals", label: "Mark approvals" },
   { href: "/teacher/report-cards", label: "Class report cards" },
   { href: "/teacher/homework", label: "Homework" },
@@ -17,12 +18,12 @@ const links = [
   { href: "/teacher/messages", label: "Communication Centre" },
 ];
 
-function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavigationLinks({ onNavigate, canAccessProgressions }: { onNavigate?: () => void; canAccessProgressions: boolean }) {
   const pathname = usePathname();
 
   return (
     <nav aria-label="Teacher navigation" className="flex w-full flex-col gap-1">
-      {links.map((link) => {
+      {links.filter((link) => link.href !== "/teacher/progressions" || canAccessProgressions).map((link) => {
         const active = pathname === link.href ||
           (link.href !== "/teacher" && pathname.startsWith(link.href));
         return (
@@ -45,7 +46,7 @@ function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export default function TeacherNavigation() {
+export default function TeacherNavigation({ canAccessProgressions }: { canAccessProgressions: boolean }) {
   const [open, setOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
@@ -91,7 +92,7 @@ export default function TeacherNavigation() {
 
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 overflow-x-hidden overflow-y-auto border-r border-slate-200 bg-white px-4 pb-6 pt-5 lg:block" style={{ top: "72px", height: "calc(100dvh - 72px)" }}>
         <p className="mb-4 px-4 text-xs font-bold uppercase tracking-wider text-slate-400">Workspace</p>
-        <NavigationLinks />
+        <NavigationLinks canAccessProgressions={canAccessProgressions} />
       </aside>
 
       {open && (
@@ -121,7 +122,7 @@ export default function TeacherNavigation() {
                 ×
               </button>
             </div>
-            <NavigationLinks onNavigate={closeMenu} />
+            <NavigationLinks onNavigate={closeMenu} canAccessProgressions={canAccessProgressions} />
           </aside>
         </div>
       )}

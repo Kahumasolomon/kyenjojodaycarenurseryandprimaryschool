@@ -8,12 +8,13 @@ import {
 } from "@/app/admin/exams/actions";
 
 type Subject = { id: string; name: string; code: string | null };
-type Exam = { id: string; name: string; term: string; year: number; classLevel: string | null; subjectId: string | null; stream: string; createdAt: Date };
+type Exam = { id: string; name: string; term: string; year: number; academicTermId: string | null; classLevel: string | null; subjectId: string | null; stream: string; createdAt: Date };
+type AcademicTermOption = { id: string; name: string; academicYearId: string; academicYear: { name: string } };
 type ClassSubjectOption = { classLevel: string; subjectId: string; subject: { name: string } };
 
 const empty: ExamState = { error: null, success: false };
 
-export default function ExamsSubjectsManager({ subjects, exams, classSubjects }: { subjects: Subject[]; exams: Exam[]; classSubjects: ClassSubjectOption[] }) {
+export default function ExamsSubjectsManager({ subjects, exams, classSubjects, terms }: { subjects: Subject[]; exams: Exam[]; classSubjects: ClassSubjectOption[]; terms: AcademicTermOption[] }) {
   const [tab, setTab] = useState<"subjects" | "exams">("subjects");
   const [query, setQuery] = useState("");
   const [editingSubject, setEditingSubject] = useState<string | null>(null);
@@ -132,8 +133,7 @@ export default function ExamsSubjectsManager({ subjects, exams, classSubjects }:
               <label className="block text-sm font-medium text-slate-700">Subject<select name="subjectId" required defaultValue="" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base"><option value="" disabled>Select subject</option>{classSubjects.map(x=><option key={x.classLevel+":"+x.subjectId} value={x.subjectId}>{x.classLevel} · {x.subject.name}</option>)}</select></label>
               <label className="block text-sm font-medium text-slate-700">Stream <span className="font-normal text-slate-400">(optional)</span><input name="stream" placeholder="e.g. East" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base"/></label>
               <label className="block text-sm font-medium text-slate-700">Exam type<select name="name" required defaultValue="End of Term" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base"><option>Beginning of Term</option><option>Mid-Term</option><option>End of Term</option></select></label>
-              <label className="block text-sm font-medium text-slate-700">Term<input name="term" required placeholder="e.g. Term 1" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/></label>
-              <label className="block text-sm font-medium text-slate-700">Year<input name="year" type="number" min="2000" max="2200" defaultValue={new Date().getFullYear()} required className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/></label>
+              <label className="block text-sm font-medium text-slate-700">Academic term<select name="academicTermId" required defaultValue="" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base"><option value="" disabled>Select academic year and term</option>{terms.map(term=><option key={term.id} value={term.id}>{term.academicYear.name} · {term.name}</option>)}</select></label>
               <button disabled={pending} className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">{pending ? "Saving..." : "Create exam"}</button>
             </form>
           </section>
@@ -146,7 +146,7 @@ export default function ExamsSubjectsManager({ subjects, exams, classSubjects }:
                   <select name="name" defaultValue={ex.name} required aria-label="Exam type" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"><option>Beginning of Term</option><option>Mid-Term</option><option>End of Term</option></select>
                   <div className="grid grid-cols-2 gap-2"><select name="classLevel" defaultValue={ex.classLevel || ""} required aria-label="Class" className="min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm">{Array.from(new Set(classSubjects.map(x=>x.classLevel))).map(c=><option key={c} value={c}>{c}</option>)}</select><select name="subjectId" defaultValue={ex.subjectId || ""} required aria-label="Subject" className="min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm">{classSubjects.map(x=><option key={x.subjectId} value={x.subjectId}>{x.subject.name}</option>)}</select></div>
                   <input name="stream" defaultValue={ex.stream || ""} placeholder="Stream (optional)" aria-label="Stream" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/>
-                  <div className="grid grid-cols-2 gap-2"><input name="term" defaultValue={ex.term} required aria-label="Term" className="min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/><input name="year" type="number" min="2000" max="2200" defaultValue={ex.year} required aria-label="Year" className="min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/></div>
+                  <label className="block text-xs font-semibold text-slate-600">Academic term<select name="academicTermId" defaultValue={ex.academicTermId || ""} required aria-label="Academic term" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">{terms.map(term=><option key={term.id} value={term.id}>{term.academicYear.name} · {term.name}</option>)}</select></label>
                   <div className="flex gap-2"><button disabled={pending} className="flex-1 rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white">Save</button><button type="button" onClick={()=>setEditingExam(null)} className="rounded-lg border px-3 py-2 text-sm">Cancel</button></div>
                 </form> : <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">▤</div>

@@ -16,6 +16,12 @@ enum Role {
   GATEKEEPER
 }
 
+enum AcademicTermStatus {
+  UPCOMING
+  ACTIVE
+  COMPLETED
+}
+
 enum ConversationType {
   DIRECT
   GROUP
@@ -48,6 +54,10 @@ model User {
   conversationMessages ConversationMessage[]
   hiddenMessages ConversationMessageVisibility[]
   conversationAttachments ConversationAttachment[] @relation("ConversationAttachmentSender")
+  approvedProgressions LearnerProgression[] @relation("ProgressionApprover")
+  progressionEvents LearnerProgressionEvent[]
+  progressionParentResponses LearnerProgressionParentResponse[]
+  completedAcademicTerms AcademicTerm[] @relation("AcademicTermCompleter")
 }
 
 model Session {
@@ -104,6 +114,7 @@ model Conversation {
   createdBy User                  @relation("ConversationCreator", fields: [createdById], references: [id], onDelete: Cascade)
   members   ConversationMember[]
   messages  ConversationMessage[]
+  progressions LearnerProgression[]
   complaints Complaint[]
 
   @@index([type, updatedAt])
@@ -212,9 +223,49 @@ model AcademicYear {
   isCurrent  Boolean  @default(false)
   enrollments Enrollment[]
   invoices    FeeInvoice[]
+  sourceProgressions LearnerProgression[] @relation("ProgressionSourceYear")
+  targetProgressions LearnerProgression[] @relation("ProgressionTargetYear")
   feeStructures FeeStructure[]
   termInvoiceSchedules TermInvoiceSchedule[]
   invoiceGenerationRuns InvoiceGenerationRun[]
+  terms AcademicTerm[]
+}
+
+model AcademicTerm {
+  id                 String @id @default(cuid())
+  academicYearId     String
+  termNumber         Int
+  name               String
+  startDate          DateTime?
+  endDate            DateTime?
+  status             AcademicTermStatus @default(UPCOMING)
+  completedAt        DateTime?
+  completedByUserId  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  completedBy User? @relation("AcademicTermCompleter", fields: [completedByUserId], references: [id], onDelete: SetNull)
+  classResultSubmissions ClassTermResultSubmission[]
+  exams Exam[]
+
+  @@unique([academicYearId, termNumber])
+  @@index([academicYearId, status])
+}
+
+model ClassTermResultSubmission {
+  id                    String @id @default(cuid())
+  academicTermId        String
+  classLevel            String
+  stream                String @default("")
+  submittedByTeacherId  String
+  submittedAt           DateTime @default(now())
+
+  academicTerm AcademicTerm @relation(fields: [academicTermId], references: [id], onDelete: Cascade)
+  submittedBy TeacherProfile @relation(fields: [submittedByTeacherId], references: [id], onDelete: Restrict)
+
+  @@unique([academicTermId, classLevel, stream])
+  @@index([submittedByTeacherId, submittedAt])
 }
 
 model Enrollment {
@@ -246,9 +297,11 @@ model TeacherProfile {
   materials      LearningMaterial[]
   isHeadTeacher  Boolean @default(false)
   classTeacherAssignment ClassTeacherAssignment?
+  recommendedProgressions LearnerProgression[]
   subjectAssignments TeacherSubjectAssignment[]
   subjectAttendanceSessions SubjectAttendanceSession[]
   markChangeRequests MarkChangeRequest[]
+  submittedClassTermResults ClassTermResultSubmission[]
 }
 
 model LearnerProfile {
@@ -313,7 +366,8 @@ model LearnerProfile {
   marks           Mark[]
   gateLogs        GateLog[]
   collectors      LearnerCollector[]
-  enrollments     Enrollment[] 
+  enrollments     Enrollment[]
+  progressions    LearnerProgression[]
 }
 
 model GuardianProfile {
@@ -323,6 +377,7 @@ model GuardianProfile {
   phone        String?
   relationship String?  
   learners     LearnerGuardian[]
+  progressionResponses LearnerProgressionParentResponse[]
 }
 
 model LearnerGuardian {
@@ -503,6 +558,8 @@ model Exam {
   name      String
   term      String
   year      Int
+  academicTermId String?
+  academicTerm AcademicTerm? @relation(fields: [academicTermId], references: [id], onDelete: SetNull)
   classLevel String?
   subjectId String?
   stream    String   @default("")
@@ -511,6 +568,7 @@ model Exam {
   marks     Mark[]
 
   @@index([classLevel, subjectId, term, year])
+  @@index([academicTermId])
 }
 
 model Mark {
@@ -720,4 +778,80 @@ model PasswordResetToken {
 
   @@index([userId, createdAt])
   @@index([expiresAt])
+}
+
+
+model LearnerProgression {
+  id                    String   @id @default(cuid())
+  learnerId             String
+  sourceAcademicYearId  String
+  targetAcademicYearId  String
+  sourceClassLevel      String
+  sourceStream          String?
+  proposedClassLevel    String
+  proposedStream        String?
+  recommendationType    String
+  recommendationReason  String
+  recommendedByTeacherId String?
+  status                String   @default("PENDING_REVIEW")
+  parentResponseDeadline DateTime?
+  finalDecision         String?
+  finalClassLevel       String?
+  finalStream           String?
+  approvedByUserId      String?
+  approvedAt            DateTime?
+  approvalReason         String?
+  overrideReason         String?
+  conversationId         String?
+  completedAt            DateTime?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  learner              LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Restrict)
+  sourceAcademicYear   AcademicYear @relation("ProgressionSourceYear", fields: [sourceAcademicYearId], references: [id], onDelete: Restrict)
+  targetAcademicYear   AcademicYear @relation("ProgressionTargetYear", fields: [targetAcademicYearId], references: [id], onDelete: Restrict)
+  recommendedByTeacher TeacherProfile? @relation(fields: [recommendedByTeacherId], references: [id], onDelete: SetNull)
+  approvedByUser      User? @relation("ProgressionApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  conversation        Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  parentResponses     LearnerProgressionParentResponse[]
+  events              LearnerProgressionEvent[]
+
+  @@unique([learnerId, targetAcademicYearId])
+  @@index([status, targetAcademicYearId])
+  @@index([recommendedByTeacherId, status])
+}
+
+model LearnerProgressionParentResponse {
+  id             String   @id @default(cuid())
+  progressionId  String
+  guardianId     String?
+  userId         String?
+  response       String
+  message        String?
+  createdAt      DateTime @default(now())
+
+  progression LearnerProgression @relation(fields: [progressionId], references: [id], onDelete: Restrict)
+  guardian    GuardianProfile? @relation(fields: [guardianId], references: [id], onDelete: SetNull)
+  user        User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([progressionId, userId])
+  @@index([progressionId, createdAt])
+}
+
+model LearnerProgressionEvent {
+  id            String   @id @default(cuid())
+  progressionId String
+  actorUserId   String?
+  eventType     String
+  fromStatus    String?
+  toStatus      String?
+  reason        String?
+  metadata      String?
+  createdAt     DateTime @default(now())
+
+  progression LearnerProgression @relation(fields: [progressionId], references: [id], onDelete: Restrict)
+  actor       User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([progressionId, createdAt])
+  @@index([actorUserId, createdAt])
 }

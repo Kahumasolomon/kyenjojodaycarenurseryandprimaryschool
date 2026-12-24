@@ -139,6 +139,13 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
 
   const firstName = String(formData.get("firstName") || "").trim();
   const lastName = String(formData.get("lastName") || "").trim();
+  const existingLearner = await prisma.learnerProfile.findUnique({ where: { id }, select: { classLevel: true, stream: true } });
+  if (!existingLearner) return { error: "Learner record not found.", success: false };
+  const requestedClassLevel = String(formData.get("classLevel") || "").trim();
+  const requestedStream = String(formData.get("stream") || "").trim() || null;
+  if ((requestedClassLevel && requestedClassLevel !== existingLearner.classLevel) || requestedStream !== (existingLearner.stream || null)) {
+    return { error: "Class and stream changes must go through the Learner Progression workflow so parent response and approval history are preserved.", success: false };
+  }
   
   const photoUrlInput = String(formData.get("photoUrl") || "").trim();
   const existingPhoto = String(formData.get("existingPhoto") || "").trim();
@@ -167,12 +174,12 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
     medicalAlert: String(formData.get("medicalAlert") || ""),
     house: String(formData.get("house") || ""),
     admissionNo: String(formData.get("admissionNo") || ""),
-    classLevel: String(formData.get("classLevel") || ""),
+    classLevel: existingLearner.classLevel,
     middleName: String(formData.get("middleName") || ""),
     sex: String(formData.get("sex") || ""),
     religion: String(formData.get("religion") || ""),
     nationality: String(formData.get("nationality") || ""),
-    stream: String(formData.get("stream") || ""),
+    stream: existingLearner.stream || "",
     busRoute: String(formData.get("busRoute") || ""),
     country: String(formData.get("country") || ""),
     district: String(formData.get("district") || ""),

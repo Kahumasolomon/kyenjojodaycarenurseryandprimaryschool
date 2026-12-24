@@ -7,11 +7,12 @@ export const dynamic = "force-dynamic";
 
 export default async function ExamsAdminPage() {
   await requireAdmin();
-  const [subjects, exams, classSubjects] = await Promise.all([
+  const [subjects, exams, classSubjects, terms] = await Promise.all([
     prisma.subject.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, code: true } }),
-    prisma.exam.findMany({ orderBy: [{ year: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, term: true, year: true, classLevel: true, subjectId: true, stream: true, createdAt: true } }),
+    prisma.exam.findMany({ orderBy: [{ year: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, term: true, year: true, academicTermId: true, classLevel: true, subjectId: true, stream: true, createdAt: true } }),
     prisma.classSubject.findMany({ include: { subject: { select: { name: true } } }, orderBy: [{ classLevel: "asc" }, { subject: { name: "asc" } }] }),
+    prisma.academicTerm.findMany({ include: { academicYear: { select: { name: true } } }, orderBy: [{ academicYear: { name: "desc" } }, { termNumber: "asc" }] }),
   ]);
 
-  return <main className="px-3 py-4 sm:px-6 sm:py-6"><div className="mx-auto mb-4 flex max-w-6xl justify-end"><Link href="/admin/exams/marks" className="rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white">Manage learner marks</Link></div><ExamsSubjectsManager subjects={subjects} exams={exams} classSubjects={classSubjects} /></main>;
+  return <main className="px-3 py-4 sm:px-6 sm:py-6"><div className="mx-auto mb-4 flex max-w-6xl justify-end"><Link href="/admin/exams/marks" className="rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white">Manage learner marks</Link></div><ExamsSubjectsManager subjects={subjects} exams={exams} classSubjects={classSubjects} terms={terms} /></main>;
 }

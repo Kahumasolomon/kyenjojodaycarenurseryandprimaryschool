@@ -16,6 +16,8 @@ export default async function LearnerProfilePage({ params }: { params: { id: str
     where: { id: params.id },
     include: {
       user: true,
+      admissionAcademicYear: true,
+      admissionTerm: true,
       invoices: { include: { payments: true } },
       marks: { include: { subject: true, exam: true } },
       attendances: { orderBy: { date: "desc" }, take: 5 },
@@ -130,6 +132,7 @@ export default async function LearnerProfilePage({ params }: { params: { id: str
           <div className="space-y-3 text-sm">
             <div className="flex justify-between"><span className="text-gray-500">Application Date:</span> <span className="font-semibold text-gray-800">{new Date(learner.applicationDate).toLocaleDateString()}</span></div>
             <div className="flex justify-between"><span className="text-gray-500">Admission Date:</span> <span className="font-semibold text-gray-800">{new Date(learner.admissionDate).toLocaleDateString()}</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">Admission Academic Period:</span> <span className="font-semibold text-gray-800">{learner.admissionAcademicYear ? learner.admissionAcademicYear.name + (learner.admissionTerm ? " · " + learner.admissionTerm.name : "") : "Not linked to a configured calendar"}</span></div>
             <div className="flex justify-between"><span className="text-gray-500">Date of Birth:</span> <span className="font-semibold text-gray-800">{learner.dateOfBirth ? new Date(learner.dateOfBirth).toLocaleDateString() : "N/A"}</span></div>
             <div className="flex justify-between"><span className="text-gray-500">Sex:</span> <span className="font-semibold text-gray-800">{learner.sex || "N/A"}</span></div>
             <div className="flex justify-between"><span className="text-gray-500">Nationality:</span> <span className="font-semibold text-gray-800">{learner.nationality || "N/A"}</span></div>

@@ -6,7 +6,7 @@ import PrintProgressionsButton from "./PrintProgressionsButton";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminProgressionsPage({ searchParams }: { searchParams: { status?: string; year?: string; class?: string; stream?: string; response?: string; sort?: string; q?: string } }) {
+export default async function AdminProgressionsPage({ searchParams }: { searchParams: { status?: string; year?: string; class?: string; stream?: string; response?: string; sort?: string; error?: string; q?: string } }) {
   await requireAdmin();
   const progressionFilter: any = {};
   if (searchParams.class) progressionFilter.sourceClassLevel = searchParams.class;
@@ -52,6 +52,8 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
       <PrintProgressionsButton />
     </header>
 
+    {searchParams.error === "no-parent-account" && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">No linked parent app account was found for this learner. The proposal was not sent and the case remains awaiting review. Link the parent account before trying again.</p>}
+    {searchParams.error === "decision-conflict" && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">The decision could not be completed. The learner may already have an enrolment for that academic year, or the case changed while you were reviewing it. Check the learner’s enrolment and progression history before retrying.</p>}
     <div className="grid grid-cols-3 gap-2 text-center">
       <div className="rounded-lg border bg-white p-3"><p className="text-xs text-slate-500">Matching cases</p><p className="text-xl font-bold">{progressions.length}</p></div>
       <div className="rounded-lg border bg-white p-3"><p className="text-xs text-slate-500">Awaiting action</p><p className="text-xl font-bold">{pendingCount}</p></div>

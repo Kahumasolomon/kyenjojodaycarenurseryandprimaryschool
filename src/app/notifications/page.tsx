@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function NotificationsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (user.role === "OTHER_STAFF") redirect("/messages");
 
   // Remove attendance updates as soon as this user next opens notifications after their 24-hour lifetime.
   await prisma.notification.deleteMany({

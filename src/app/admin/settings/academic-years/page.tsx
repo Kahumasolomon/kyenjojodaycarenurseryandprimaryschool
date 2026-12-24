@@ -1,11 +1,12 @@
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { redirect } from "next/navigation";
+import { Fragment } from "react";
 import { createYearAction, setCurrentYearAction, updateAcademicTermAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function AcademicYearsPage() {
+export default async function AcademicYearsPage({ searchParams }: { searchParams?: { error?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const teacher = user.role === "TEACHER" ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true } }) : null;
@@ -13,7 +14,7 @@ export default async function AcademicYearsPage() {
   const years = await prisma.academicYear.findMany({ include: { terms: { orderBy: { termNumber: "asc" } } }, orderBy: { name: "desc" } });
 
   return (
-    <div className="max-w-4xl mx-auto grid gap-6 md:grid-cols-3">
+    <div className="max-w-5xl mx-auto grid gap-6 md:grid-cols-3">
       <div className="md:col-span-1">
         <form action={createYearAction} className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 space-y-3">
           <h2 className="font-bold text-primary">Add Academic Year</h2>
@@ -30,6 +31,7 @@ export default async function AcademicYearsPage() {
       <div className="md:col-span-2 space-y-4">
         <h1 className="font-serif text-2xl font-bold text-primary">Academic Years & Terms</h1>
         <p className="text-sm text-gray-600">Each academic year has three shared terms. Admin and the Head Teacher manage dates and status. Term 3 can only be completed after all active classes with a Class Teacher have submitted their results.</p>
+        {searchParams?.error && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{searchParams.error === "class-results-pending" ? "Term 3 cannot be completed until every active class with a Class Teacher submits complete results." : searchParams.error === "complete-previous-terms" ? "Complete the previous term before activating or completing this term." : searchParams.error === "dates-required" ? "Enter both start and end dates before activating or completing a term." : "The term update could not be saved. Check the dates and status, then try again."}</p>}
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <table className="w-full text-left text-sm">
             <thead className="bg-gray-50 border-b text-xs uppercase text-gray-600">

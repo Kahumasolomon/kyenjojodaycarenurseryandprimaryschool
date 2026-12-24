@@ -47,8 +47,46 @@ export default function CollectorList({
           <h2 className="font-semibold">Registered Authorised Collectors</h2>
           <span className="text-xs text-gray-500">{collectors.length} registered</span>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+
+        <div className="space-y-2 p-3 sm:hidden">
+          {collectors.map(collector => (
+            <article key={collector.id} className="rounded-xl border border-gray-200 p-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="break-words text-sm font-semibold text-gray-900">{collector.name}</h3>
+                  <p className="mt-0.5 break-all text-xs text-gray-500">{collector.phone || "No phone number"}</p>
+                </div>
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] text-slate-600">{collector.relationship || "Relationship not set"}</span>
+              </div>
+              <div className="mt-3 border-t border-gray-100 pt-2">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500">Authorised for</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {collector.learners.map(link => (
+                    <span key={link.learnerId} className="rounded-md bg-gray-100 px-2 py-1 text-xs text-gray-700">
+                      {link.learner.firstName} {link.learner.lastName}
+                    </span>
+                  ))}
+                  {collector.learners.length === 0 && <span className="text-xs text-gray-400">No learners linked</span>}
+                </div>
+              </div>
+              <div className="mt-3 flex items-center justify-end gap-4 border-t border-gray-100 pt-2">
+                <button type="button" onClick={() => setEditingId(collector.id)} className="min-h-9 px-2 text-xs font-semibold text-primary underline underline-offset-2">Edit</button>
+                <ConfirmSubmitButton
+                  action={deleteCollectorAction}
+                  fields={{ id: collector.id }}
+                  title={`Delete ${collector.name}?`}
+                  message="This permanently removes this authorised collector and their learner links. It affects every learner listed for this collector. Historical gate records are kept, but this collector will no longer be attached to them. This cannot be automatically undone."
+                  confirmLabel="Delete collector"
+                  buttonLabel="Delete"
+                />
+              </div>
+            </article>
+          ))}
+          {collectors.length === 0 && <p className="rounded-lg border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500">No collectors registered yet.</p>}
+        </div>
+
+        <div className="hidden overflow-x-auto sm:block">
+          <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="border-b bg-gray-50 text-xs uppercase text-gray-600">
               <tr>
                 <th className="px-4 py-3">Name and Contact</th>
@@ -77,13 +115,7 @@ export default function CollectorList({
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-3 whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => setEditingId(collector.id)}
-                        className="text-xs font-semibold text-primary underline underline-offset-2"
-                      >
-                        Edit
-                      </button>
+                      <button type="button" onClick={() => setEditingId(collector.id)} className="text-xs font-semibold text-primary underline underline-offset-2">Edit</button>
                       <ConfirmSubmitButton
                         action={deleteCollectorAction}
                         fields={{ id: collector.id }}
@@ -96,9 +128,7 @@ export default function CollectorList({
                   </td>
                 </tr>
               ))}
-              {collectors.length === 0 && (
-                <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-500">No collectors registered yet.</td></tr>
-              )}
+              {collectors.length === 0 && <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-500">No collectors registered yet.</td></tr>}
             </tbody>
           </table>
         </div>

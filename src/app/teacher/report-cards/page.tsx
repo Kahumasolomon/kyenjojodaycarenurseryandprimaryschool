@@ -99,6 +99,37 @@ export default async function TeacherReportCardsPage({
     ...markedSubjects.filter((item) => !currentSubjectIds.has(item.id)).map((item) => ({ subjectId: item.id, subject: item })),
   ].sort((a, b) => a.subject.name.localeCompare(b.subject.name));
   const scoreMap = new Map(marks.map((mark) => [mark.learnerId + ":" + mark.subjectId, mark]));
+  const [attendanceRecords, feeInvoices, progressionRecords, reportRecords] = await Promise.all([
+    learners.length && selectedTerm?.startDate && selectedTerm?.endDate
+      ? prisma.attendance.findMany({ where: { learnerId: { in: learners.map((learner) => learner.id) }, date: { gte: selectedTerm.startDate, lte: selectedTerm.endDate } }, select: { learnerId: true, status: true } })
+      : Promise.resolve([]),
+    learners.length && selectedTerm
+      ? prisma.feeInvoice.findMany({ where: { learnerId: { in: learners.map((learner) => learner.id) }, academicYearId: selectedTerm.academicYearId, term: selectedTerm.name }, include: { payments: { select: { amount: true } } } })
+      : Promise.resolve([]),
+    learners.length && selectedTerm
+      ? prisma.learnerProgression.findMany({ where: { learnerId: { in: learners.map((learner) => learner.id) }, OR: [{ sourceAcademicYearId: selectedTerm.academicYearId }, { targetAcademicYearId: selectedTerm.academicYearId }] }, select: { learnerId: true, sourceAcademicYearId: true, targetAcademicYearId: true, status: true, finalClassLevel: true } })
+      : Promise.resolve([]),
+    learners.length && selectedTerm && !primaryReport
+      ? prisma.reportCardRecord.findMany({ where: { learnerId: { in: learners.map((learner) => learner.id) }, academicTermId: selectedTerm.id }, select: { learnerId: true, classTeacherComment: true, headTeacherComment: true, verificationToken: true, verificationStatus: true, revokedAt: true } })
+      : Promise.resolve([]),
+  ]);
+  const attendanceByLearner = new Map<string, typeof attendanceRecords>();
+  for (const record of attendanceRecords) attendanceByLearner.set(record.learnerId, [...(attendanceByLearner.get(record.learnerId) || []), record]);
+  const invoicesByLearner = new Map<string, typeof feeInvoices>();
+  for (const invoice of feeInvoices) invoicesByLearner.set(invoice.learnerId, [...(invoicesByLearner.get(invoice.learnerId) || []), invoice]);
+  const progressionByLearner = new Map<string, typeof progressionRecords>();
+  for (const record of progressionRecords) progressionByLearner.set(record.learnerId, [...(progressionByLearner.get(record.learnerId) || []), record]);
+  const reportRecordByLearner = new Map(reportRecords.map((record) => [record.learnerId, record]));
+  const qrEntries = await Promise.all(reportRecords.map(async (record) => {
+    if (!record.verificationToken || record.verificationStatus !== "ISSUED" || record.revokedAt) return [record.learnerId, null] as const;
+    const url = new URL("/reports/verify/" + record.verificationToken, process.env.NEXT_PUBLIC_SITE_URL || "https://www.kyenjojodaycarenurseryandprimaryschool.online").toString();
+    const dataUrl = await QRCode.toDataURL(url, { width: 160, margin: 1, errorCorrectionLevel: "M" }).catch(() => null);
+    return [record.learnerId, dataUrl] as const;
+  }));
+  const qrByLearner = new Map(qrEntries);
+  const nextTerm = selectedTerm?.endDate
+    ? terms.filter((item) => item.startDate && item.startDate > selectedTerm.endDate!).sort((a, b) => a.startDate!.getTime() - b.startDate!.getTime())[0] || null
+    : null;
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-3 py-5 sm:px-6 sm:py-8">

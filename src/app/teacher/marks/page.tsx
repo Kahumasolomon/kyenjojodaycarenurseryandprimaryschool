@@ -196,14 +196,14 @@ export default async function TeacherMarksPage({
           {learners.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-7 text-center text-sm text-slate-500">No active learners are currently linked to this class and stream.</div>
           ) : (
-            <div className="space-y-2">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               {learners.map((learner, index) => {
                 const mark = marksByLearner.get(learner.id);
                 const learnerName = `${learner.firstName} ${learner.lastName}`;
                 return (
-                  <article key={learner.id} className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600">{index + 1}</span>
+                  <article key={learner.id} className="border-b border-slate-100 px-3 py-3 last:border-b-0 sm:px-4">
+                    <div className="grid grid-cols-[2rem_minmax(0,1fr)_5.5rem] items-center gap-2 sm:grid-cols-[2rem_minmax(0,1fr)_6rem] sm:gap-3">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50 text-xs font-semibold text-slate-500">{index + 1}</span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-slate-900">{learnerName}</p>
                         <p className="text-xs text-slate-500">{learner.admissionNo}</p>
@@ -211,10 +211,10 @@ export default async function TeacherMarksPage({
                       <div className="w-24 shrink-0">
                         <label className="sr-only" htmlFor={`score-${learner.id}`}>Score for {learnerName}</label>
                         <input type="hidden" name="learnerIds" value={learner.id} />
-                        <input id={`score-${learner.id}`} type="number" name={`score_${learner.id}`} defaultValue={mark?.score ?? ""} min="0" max="100" step="1" inputMode="numeric" placeholder="0–100" className="min-h-12 w-full rounded-xl border border-slate-300 px-2 text-center text-base font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" />
+                        <input id={`score-${learner.id}`} type="number" name={`score_${learner.id}`} defaultValue={mark?.score ?? ""} min="0" max="100" step="1" inputMode="numeric" placeholder="0–100" className="min-h-11 w-full rounded-lg border border-slate-300 px-1 text-center text-base font-semibold tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" />
                       </div>
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 pl-10">
                       <p className="text-xs text-slate-500">{mark ? <><span className="font-semibold text-emerald-700">{mark.approvalStatus === "APPROVED" ? (mark.changeRequests.length ? "Change pending approval" : "Approved") : mark.approvalStatus === "PENDING" ? "Pending approval" : "Declined"}: {mark.score}/100</span> · Changes to approved marks require class-teacher approval.</> : "No score saved yet."}</p>
                       {mark && <MarkDeleteButton markId={mark.id} learnerName={learnerName} />}
                     </div>

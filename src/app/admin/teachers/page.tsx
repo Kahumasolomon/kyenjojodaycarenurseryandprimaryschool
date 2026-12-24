@@ -20,7 +20,32 @@ export default async function TeachersListPage() {
         </Link>
       </div>
 
-      <div className="mt-4 w-full min-w-0 rounded border border-gray-200 bg-white">
+      <div className="mt-4 grid gap-3 md:hidden">
+        {teachers.map((t) => (
+          <article key={t.id} className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <Link href={`/admin/teachers/${t.id}`} className="break-words text-sm font-semibold text-primary underline">{t.name}</Link>
+                <p className="break-all text-xs text-gray-600">{t.email}</p>
+              </div>
+              {t.teacherProfile?.isHeadTeacher && <span className="rounded-full bg-indigo-50 px-2 py-1 text-[10px] font-semibold text-indigo-700">Head Teacher</span>}
+            </div>
+            <p className="mt-3 text-xs leading-5 text-gray-600">
+              {t.teacherProfile?.classTeacherAssignment
+                ? `Class teacher · ${t.teacherProfile.classTeacherAssignment.classLevel}${t.teacherProfile.classTeacherAssignment.stream ? " · " + t.teacherProfile.classTeacherAssignment.stream : " · All streams"}`
+                : "No class-teacher stream assigned"}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-gray-100 pt-3 text-xs font-semibold">
+              <Link href={`/admin/teachers/${t.id}/assignments`} className="text-primary underline">Manage assignments</Link>
+              <Link href={`/admin/teachers/${t.id}/edit`} className="text-primary underline">Edit</Link>
+              <DeleteTeacherButton teacherId={t.id} teacherName={t.name} />
+            </div>
+          </article>
+        ))}
+        {teachers.length === 0 && <div className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">No teacher accounts found.</div>}
+      </div>
+
+      <div className="mt-4 hidden w-full min-w-0 rounded border border-gray-200 bg-white md:block">
         <div className="w-full overflow-x-auto overscroll-x-contain">
           <table className="w-full min-w-[620px] text-left text-sm">
             <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-600">
@@ -58,7 +83,7 @@ export default async function TeachersListPage() {
           </table>
         </div>
       </div>
-      <p className="mt-2 text-xs text-gray-500 sm:hidden">Swipe the table left or right to see all columns.</p>
+
     </div>
   );
 }

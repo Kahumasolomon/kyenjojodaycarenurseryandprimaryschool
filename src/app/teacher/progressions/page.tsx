@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { submitLearnerProgressionRecommendationAction, requestProgressionParentResponseAction, decideLearnerProgressionAction, returnProgressionForRevisionAction, reviseReturnedProgressionAction } from "@/app/progressions/actions";
+import { submitLearnerProgressionRecommendationAction, requestProgressionParentResponseAction, decideLearnerProgressionAction, reviseReturnedProgressionAction } from "@/app/progressions/actions";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";

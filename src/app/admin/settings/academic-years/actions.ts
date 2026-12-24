@@ -6,17 +6,71 @@ import { redirect } from "next/navigation";
 import { hasCompleteTermThreeMarks } from "@/lib/academic-terms";
 import { revalidatePath } from "next/cache";
 
+function parseCalendarDate(value: string, endOfDay = false) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return null;
+  const date = new Date(value + (endOfDay ? "T23:59:59.999Z" : "T00:00:00.000Z"));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function academicYearLabel(start: Date, end: Date) {
+  const first = start.getUTCFullYear();
+  const last = end.getUTCFullYear();
+  return first === last ? String(first) : `${first}/${last}`;
+}
+
 export async function createYearAction(formData: FormData) {
   await requireAdmin();
-  const name = String(formData.get("name") || "").trim();
-  if (!name) return;
-
+  const startRaw = String(formData.get("startDate") || "");
+  const endRaw = String(formData.get("endDate") || "");
+  const startDate = parseCalendarDate(startRaw);
+  const endDate = parseCalendarDate(endRaw, true);
+  if (!startDate || !endDate || startDate >= endDate) redirect("/admin/settings/academic-years?error=invalid-year-dates");
+  const name = academicYearLabel(startDate, endDate);
+  const overlap = await prisma.academicYear.findFirst({
+    where: { startDate: { lte: endDate }, endDate: { gte: startDate } },
+    select: { id: true },
+  });
+  if (overlap) redirect("/admin/settings/academic-years?error=academic-year-overlap");
   try {
-    await prisma.academicYear.create({ data: { name, isCurrent: false, terms: { create: [1, 2, 3].map((termNumber) => ({ termNumber, name: `Term ${termNumber}` })) } } });
+    await prisma.academicYear.create({
+      data: { name, startDate, endDate, isCurrent: false, terms: { create: [1, 2, 3].map((termNumber) => ({ termNumber, name: `Term ${termNumber}` })) } },
+    });
   } catch (error) {
     console.error("Failed to create year", error);
+    redirect("/admin/settings/academic-years?error=academic-year-exists");
   }
   revalidatePath("/admin/settings/academic-years");
+}
+
+export async function updateAcademicYearDatesAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("yearId") || "");
+  const startRaw = String(formData.get("startDate") || "");
+  const endRaw = String(formData.get("endDate") || "");
+  const startDate = parseCalendarDate(startRaw);
+  const endDate = parseCalendarDate(endRaw, true);
+  if (!id || !startDate || !endDate || startDate >= endDate) redirect("/admin/settings/academic-years?error=invalid-year-dates");
+  const year = await prisma.academicYear.findUnique({ where: { id }, include: { terms: true } });
+  if (!year) redirect("/admin/settings/academic-years?error=year-not-found");
+  if (year.terms.some((term) => (term.startDate && term.startDate < startDate) || (term.endDate && term.endDate > endDate))) {
+    redirect("/admin/settings/academic-years?error=term-outside-year");
+  }
+  const overlap = await prisma.academicYear.findFirst({
+    where: { id: { not: id }, startDate: { lte: endDate }, endDate: { gte: startDate } },
+    select: { id: true },
+  });
+  if (overlap) redirect("/admin/settings/academic-years?error=academic-year-overlap");
+  const name = academicYearLabel(startDate, endDate);
+  try {
+    await prisma.academicYear.update({ where: { id }, data: { name, startDate, endDate } });
+  } catch (error) {
+    console.error("Failed to update academic year dates", error);
+    redirect("/admin/settings/academic-years?error=academic-year-exists");
+  }
+  revalidatePath("/admin/settings/academic-years");
+  revalidatePath("/admin/progressions");
+  revalidatePath("/teacher/progressions");
+  revalidatePath("/reports");
 }
 
 export async function setCurrentYearAction(formData: FormData) {
@@ -90,8 +144,25 @@ export async function updateAcademicTermAction(formData: FormData) {
   if ((startDate && Number.isNaN(startDate.getTime())) || (endDate && Number.isNaN(endDate.getTime())) || (startDate && endDate && startDate > endDate)) redirect("/admin/settings/academic-years?error=invalid-dates");
   if ((status === "ACTIVE" || status === "COMPLETED") && (!startDate || !endDate)) redirect("/admin/settings/academic-years?error=dates-required");
 
-  const term = await prisma.academicTerm.findUnique({ where: { id: termId } });
+  const term = await prisma.academicTerm.findUnique({ where: { id: termId }, include: { academicYear: true } });
   if (!term) redirect("/admin/settings/academic-years?error=term-not-found");
+  if (term.academicYear.startDate && startDate && startDate < term.academicYear.startDate) redirect("/admin/settings/academic-years?error=term-outside-year");
+  if (term.academicYear.endDate && endDate && endDate > term.academicYear.endDate) redirect("/admin/settings/academic-years?error=term-outside-year");
+  const siblingTerms = await prisma.academicTerm.findMany({
+    where: { academicYearId: term.academicYearId, id: { not: term.id } },
+    select: { termNumber: true, startDate: true, endDate: true },
+  });
+  for (const sibling of siblingTerms) {
+    if (startDate && endDate && sibling.startDate && sibling.endDate && startDate <= sibling.endDate && endDate >= sibling.startDate) {
+      redirect("/admin/settings/academic-years?error=term-overlap");
+    }
+    if (sibling.termNumber < term.termNumber && sibling.endDate && startDate && sibling.endDate >= startDate) {
+      redirect("/admin/settings/academic-years?error=term-order");
+    }
+    if (sibling.termNumber > term.termNumber && sibling.startDate && endDate && endDate >= sibling.startDate) {
+      redirect("/admin/settings/academic-years?error=term-order");
+    }
+  }
   if (term.status === "COMPLETED" && status !== "COMPLETED") redirect("/admin/settings/academic-years?error=completed-term-locked");
   if (status === "COMPLETED" && term.status !== "ACTIVE" && term.status !== "COMPLETED") redirect("/admin/settings/academic-years?error=activate-before-completing");
   if ((status === "ACTIVE" || status === "COMPLETED") && term.termNumber > 1) {

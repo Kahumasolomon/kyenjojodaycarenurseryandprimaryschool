@@ -172,6 +172,7 @@ export default function TeacherAssignmentForms({
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [selectedClass, setSelectedClass] = useState("");
   const [classTeacherClass, setClassTeacherClass] = useState(classTeacher?.classLevel || "");
+  const [classTeacherStream, setClassTeacherStream] = useState(classTeacher?.stream || "");
   const [selectedSubjectStream, setSelectedSubjectStream] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("");
   const availableSubjects = subjects.filter(subject => (subjectsByClass[selectedClass] || []).includes(subject.id));
@@ -340,7 +341,7 @@ export default function TeacherAssignmentForms({
           </label>
           <label className="min-w-0 text-sm font-medium text-gray-700">
             Stream
-            <select className={fieldClass} name="stream" defaultValue={classTeacher?.stream || ""}>
+            <select className={fieldClass} name="stream" value={classTeacherStream} onChange={(event) => setClassTeacherStream(event.target.value)}>
               <option value="">All streams</option>
               {streams.filter((stream) => stream.classLevel === classTeacherClass).map((stream) => <option key={stream.id} value={stream.name}>{stream.name}</option>)}
               {classTeacher?.stream && !streams.some((stream) => stream.classLevel === classTeacherClass && stream.name === classTeacher.stream) && <option value={classTeacher.stream}>{classTeacher.stream} (current)</option>}

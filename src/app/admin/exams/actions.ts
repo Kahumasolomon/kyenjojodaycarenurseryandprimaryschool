@@ -105,8 +105,8 @@ export async function createExamAction(_prev: ExamState, formData: FormData): Pr
   if (!["Beginning of Term", "Mid-Term", "End of Term"].includes(name) || !academicTermId || !classLevel || !subjectId) {
     return { error: "Choose a class, subject, exam type and academic term.", success: false };
   }
-  const academicTerm = await prisma.academicTerm.findUnique({ where: { id: academicTermId }, include: { academicYear: { select: { name: true } } } });
-  const year = Number(academicTerm?.academicYear.name);
+  const academicTerm = await prisma.academicTerm.findUnique({ where: { id: academicTermId }, include: { academicYear: { select: { name: true, startDate: true } } } });
+  const year = academicTerm?.academicYear.startDate?.getUTCFullYear() ?? Number(academicTerm?.academicYear.name.split("/")[0]);
   if (!academicTerm || !Number.isInteger(year)) return { error: "Choose a valid academic year and term.", success: false };
   const term = academicTerm.name;
   const allocation = await prisma.classSubject.findFirst({ where: { classLevel, subjectId } });

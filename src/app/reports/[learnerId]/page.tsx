@@ -41,8 +41,8 @@ export default async function ReportCardPage({ params, searchParams }: { params:
   const selectedEnrollment = learner.enrollments[0];
   const yearProgression = learner.progressions.find((item) => item.targetAcademicYearId === selectedTerm?.academicYearId && item.status === "APPROVED")
     || learner.progressions.find((item) => item.sourceAcademicYearId === selectedTerm?.academicYearId);
-  const reportClassLevel = selectedEnrollment?.classLevel || (yearProgression?.targetAcademicYearId === selectedTerm?.academicYearId && yearProgression.status === "APPROVED" ? yearProgression.finalClassLevel : yearProgression?.sourceClassLevel) || learner.classLevel;
-  const reportStream = selectedEnrollment?.stream || (yearProgression?.targetAcademicYearId === selectedTerm?.academicYearId && yearProgression.status === "APPROVED" ? yearProgression.finalStream : yearProgression?.sourceStream) || learner.stream;
+  const reportClassLevel = selectedEnrollment?.classLevel || (yearProgression?.targetAcademicYearId === selectedTerm?.academicYearId && yearProgression?.status === "APPROVED" ? yearProgression?.finalClassLevel : yearProgression?.sourceClassLevel) || learner.classLevel;
+  const reportStream = selectedEnrollment?.stream || (yearProgression?.targetAcademicYearId === selectedTerm?.academicYearId && yearProgression?.status === "APPROVED" ? yearProgression?.finalStream : yearProgression?.sourceStream) || learner.stream;
 
   if (user.role === "TEACHER") {
     const teacher = await prisma.teacherProfile.findUnique({

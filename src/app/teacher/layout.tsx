@@ -3,15 +3,18 @@ import Link from "next/link";
 import TeacherNavigation from "./TeacherNavigation";
 import NotificationBell from "@/components/NotificationBell";
 import TeacherBackButton from "@/components/teacher/TeacherBackButton";
+import { prisma } from "@/lib/db";
 
 export default async function TeacherLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
+  const teacher = user?.role === "TEACHER" ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true, classTeacherAssignment: { select: { id: true } } } }) : null;
+  const canAccessProgressions = !!teacher?.isHeadTeacher || !!teacher?.classTeacherAssignment;
 
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="teacher-shell-header sticky top-0 z-40 border-b border-slate-200 bg-white shadow-sm">
         <div className="mx-auto flex min-h-[72px] max-w-7xl items-center gap-3 px-3 py-3 sm:px-5 lg:px-8">
-          <TeacherNavigation />
+          <TeacherNavigation canAccessProgressions={canAccessProgressions} />
           <Link href="/teacher" className="flex min-w-0 flex-1 items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white sm:h-10 sm:w-10">T</span>
             <span className="min-w-0">

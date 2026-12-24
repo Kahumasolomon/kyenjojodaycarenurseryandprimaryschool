@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import TeacherAttendanceClient from "./TeacherAttendanceClient";
+import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +30,8 @@ export default async function TeacherDashboard() {
     return <p className="rounded-2xl border border-rose-200 bg-white p-5 text-sm text-rose-700">Teacher profile not found. Please contact the Admin.</p>;
   }
 
-  const currentAcademicYear = await prisma.academicYear.findFirst({ where: { isCurrent: true }, include: { terms: { where: { status: "ACTIVE" }, take: 1 } } });
-  const activeTerm = currentAcademicYear?.terms[0] || null;
+  const currentAcademicYear = await prisma.academicYear.findFirst({ where: { isCurrent: true }, select: { id: true, name: true } });
+  const activeTerm = currentAcademicYear ? await getCurrentAcademicTerm(currentAcademicYear.id) : null;
   const classLevel = teacher.classTeacherAssignment?.classLevel || null;
   const classStream = teacher.classTeacherAssignment?.stream || null;
 

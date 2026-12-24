@@ -31,14 +31,15 @@ export async function createAdminInvoiceAction(_prev: FinanceState, formData: Fo
   }
 
   try {
-    const [learner, year] = await Promise.all([
+    const [learner, year, academicTerm] = await Promise.all([
       prisma.learnerProfile.findUnique({ where: { id: learnerId }, select: { id: true, status: true, firstName: true, lastName: true } }),
       prisma.academicYear.findUnique({ where: { id: academicYearId }, select: { id: true } }),
+      prisma.academicTerm.findFirst({ where: { academicYearId, name: term }, select: { id: true, name: true } }),
     ]);
-    if (!learner || learner.status !== "ACTIVE" || !year) {
-      return { error: "The selected learner or academic year is not available.", success: false };
+    if (!learner || learner.status !== "ACTIVE" || !year || !academicTerm) {
+      return { error: "The selected learner, academic year or term is not available.", success: false };
     }
-    await prisma.feeInvoice.create({ data: { learnerId, term, amount, academicYearId } });
+    await prisma.feeInvoice.create({ data: { learnerId, term: academicTerm.name, amount, academicYearId } });
     await Promise.all([
       sendNotificationToGuardians(learner.id, "New school invoice", `A ${term} invoice of UGX ${amount.toLocaleString()} has been issued for ${learner.firstName} ${learner.lastName}.`),
       sendNotificationToAdmins("New school invoice", `A ${term} invoice has been created for ${learner.firstName} ${learner.lastName}.`, "/admin/finance"),

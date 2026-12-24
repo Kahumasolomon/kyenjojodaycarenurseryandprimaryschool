@@ -1,4 +1,5 @@
 import { getCurrentUser } from "@/lib/session";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import TeacherNavigation from "./TeacherNavigation";
 import NotificationBell from "@/components/NotificationBell";
@@ -7,7 +8,9 @@ import { prisma } from "@/lib/db";
 
 export default async function TeacherLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
-  const teacher = user?.role === "TEACHER" ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true, classTeacherAssignment: { select: { id: true } } } }) : null;
+  if (!user) redirect("/login");
+  if (user.role !== "TEACHER") redirect("/messages");
+  const teacher = user.role === "TEACHER" ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true, classTeacherAssignment: { select: { id: true } } } }) : null;
   const canAccessProgressions = !!teacher?.isHeadTeacher || !!teacher?.classTeacherAssignment;
 
   return (

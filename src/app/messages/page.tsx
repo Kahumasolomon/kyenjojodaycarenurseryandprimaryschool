@@ -211,7 +211,7 @@ export default async function MessagesInboxPage({
       <header className="mb-5 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">School communication</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{user.role === "GATEKEEPER" ? "Gatekeeper Communication Centre" : user.role === "PARENT" ? "Parent Communication Centre" : user.role === "TEACHER" ? "Teacher Communication Centre" : user.role === "ADMIN" ? "School Communication Centre" : user.role === "OTHER_STAFF" ? "Staff Messages" : "Messages"}</h1>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{user.role === "ADMIN" ? "School Messages" : "Messages"}</h1>
           <p className="mt-1 text-sm text-slate-500">{user.role === "GATEKEEPER" ? "Receive and respond to messages from the school Admin." : "Keep school conversations, contacts and groups together in one place."}</p>
         </div>
         <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-lg font-bold text-emerald-800 sm:flex">
@@ -250,14 +250,14 @@ export default async function MessagesInboxPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold text-slate-900">
-                {activeView === "chats" ? "Recent chats" : activeView === "contacts" ? "Your contacts" : activeView === "groups" ? "Your groups" : "Complaints and concerns"}
+                {activeView === "chats" ? "Recent chats" : activeView === "contacts" ? "Your contacts" : activeView === "groups" ? "Your groups" : "School tickets"}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
                 {activeView === "chats"
                   ? "Open a conversation to continue where you left off."
                   : activeView === "contacts"
                     ? "Choose a school contact to start a private conversation."
-                    : activeView === "groups" ? "Shared conversations with the people in your school community." : user.role === "PARENT" ? "Send a concern and follow the replies in its conversation." : user.role === "TEACHER" ? "Follow up on parent concerns assigned to you in the same message threads." : "Review school concerns and continue each case in its conversation."}
+                    : activeView === "groups" ? "Shared conversations with the people in your school community." : "Admin manages school tickets here and can open the related conversation."}
               </p>
             </div>
             <form action="/messages" method="GET" className="flex w-full gap-2 sm:w-auto">
@@ -266,7 +266,7 @@ export default async function MessagesInboxPage({
                 type="search"
                 name="q"
                 defaultValue={searchParams?.q ?? ""}
-                placeholder={activeView === "contacts" ? "Search contacts" : activeView === "groups" ? "Search groups" : activeView === "concerns" ? "Search concerns" : "Search chats"}
+                placeholder={activeView === "contacts" ? "Search contacts" : activeView === "groups" ? "Search groups" : activeView === "concerns" ? "Search tickets" : "Search chats"}
                 aria-label="Search messages"
                 className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100 sm:w-64"
               />

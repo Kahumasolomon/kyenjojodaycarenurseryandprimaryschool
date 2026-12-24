@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { revalidatePath } from "next/cache";
+import { isConfiguredStream } from "@/lib/streams";
 
 export type AssignmentActionResult =
   | { ok: true; message: string }
@@ -52,8 +53,11 @@ export async function saveClassTeacherAssignment(formData: FormData): Promise<As
     });
     if (!profile?.userId) return { ok: false, message: "Teacher account not found. Refresh the page and try again." };
 
-    const classOwner = await prisma.classTeacherAssignment.findUnique({
-      where: { classLevel },
+    if (stream && !(await isConfiguredStream(classLevel, stream))) {
+      return { ok: false, message: "Choose a stream created by Admin for the selected class." };
+    }
+    const classOwner = await prisma.classTeacherAssignment.findFirst({
+      where: { classLevel, stream: stream || null },
       select: { teacherId: true },
     });
     if (classOwner && classOwner.teacherId !== teacherId) {
@@ -119,6 +123,10 @@ export async function addTeacherSubjectAssignment(formData: FormData): Promise<A
       select: { userId: true },
     });
     if (!profile?.userId) return { ok: false, message: "Teacher account not found. Refresh the page and try again." };
+
+    if (stream && !(await isConfiguredStream(classLevel, stream))) {
+      return { ok: false, message: "Choose a stream created by Admin for the selected class." };
+    }
 
     const allocatedSubject = await prisma.classSubject.findUnique({
       where: { classLevel_subjectId: { classLevel, subjectId } },

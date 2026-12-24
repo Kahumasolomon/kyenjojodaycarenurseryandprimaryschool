@@ -15,7 +15,7 @@ const links = [
   { href: "/teacher/report-cards", label: "Class report cards" },
   { href: "/teacher/homework", label: "Homework" },
   { href: "/teacher/materials", label: "Learning materials" },
-  { href: "/teacher/messages", label: "Communication Centre" },
+  { href: "/messages", label: "Messages" },
 ];
 
 function NavigationLinks({ onNavigate, canAccessProgressions }: { onNavigate?: () => void; canAccessProgressions: boolean }) {

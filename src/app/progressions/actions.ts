@@ -159,10 +159,12 @@ export async function submitProgressionParentResponseAction(formData: FormData) 
   const guardian = await prisma.guardianProfile.findUnique({ where: { userId: user.id }, select: { id: true } });
   if (!guardian) redirect("/parent/progressions");
   const progression = await prisma.learnerProgression.findFirst({
-    where: { id: progressionId, status: "PENDING_PARENT_RESPONSE", learner: { guardians: { some: { guardianId: guardian.id } } } },
+    where: { id: progressionId, status: { in: ["PENDING_PARENT_RESPONSE", "PARENT_RESPONDED"] }, learner: { guardians: { some: { guardianId: guardian.id } } } },
     include: { learner: { select: { firstName: true, lastName: true } } },
   });
   if (!progression) redirect("/parent/progressions?error=not-available");
+  const previousResponse = await prisma.learnerProgressionParentResponse.findFirst({ where: { progressionId, userId: user.id }, select: { id: true } });
+  if (previousResponse) redirect("/parent/progressions?error=already-responded");
 
   await prisma.$transaction(async (tx) => {
     await tx.learnerProgressionParentResponse.create({ data: { progressionId, guardianId: guardian.id, userId: user.id, response, message: message || null } });

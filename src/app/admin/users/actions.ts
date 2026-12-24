@@ -127,7 +127,7 @@ export async function createStaffAction(_prev: StaffState, formData: FormData): 
 
   if (!name || !email || !password || !role) return { error: "All fields are required.", success: false };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a valid email address.", success: false };
-  if (!["ADMIN", "TEACHER", "BURSAR", "GATEKEEPER"].includes(role)) return { error: "Choose a valid staff role.", success: false };
+  if (!["ADMIN", "TEACHER", "BURSAR", "GATEKEEPER", "OTHER_STAFF"].includes(role)) return { error: "Choose a valid staff role.", success: false };
   if (password.length < 8) return { error: "Password must be at least 8 characters.", success: false };
 
   try {

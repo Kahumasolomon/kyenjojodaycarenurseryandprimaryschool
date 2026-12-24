@@ -62,7 +62,7 @@ export async function saveClassTeacherAssignment(formData: FormData): Promise<As
     const classOwner = await prisma.classTeacherAssignment.findFirst({
       where: stream
         ? { classLevel, OR: [{ stream }, { stream: "" }] }
-        : { classLevel, stream: "" },
+        : { classLevel },
       select: { teacherId: true, stream: true },
     });
     if (classOwner && classOwner.teacherId !== teacherId) {

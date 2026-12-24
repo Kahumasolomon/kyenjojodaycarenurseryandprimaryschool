@@ -7,7 +7,7 @@ import { school, navItems } from "@/lib/content";
 
 type SessionUser = {
   name: string;
-  role: "ADMIN" | "TEACHER" | "PARENT" | "LEARNER" | "BURSAR" | "GATEKEEPER";
+  role: "ADMIN" | "TEACHER" | "PARENT" | "LEARNER" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF";
   portalPath: string;
 };
 
@@ -16,6 +16,15 @@ export default function Header() {
   const pathname = usePathname();
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open]);
 
   useEffect(() => {
     let active = true;
@@ -39,6 +48,7 @@ export default function Header() {
     sessionUser?.role === "ADMIN" ? "Admin Portal" :
     sessionUser?.role === "BURSAR" ? "Bursar Portal" :
     sessionUser?.role === "GATEKEEPER" ? "Gatekeeper Messages" :
+    sessionUser?.role === "OTHER_STAFF" ? "Messages" :
     sessionUser?.role === "LEARNER" ? "Learner Portal" : "Parent Portal";
 
   return (
@@ -74,7 +84,7 @@ export default function Header() {
             </Link>
           )}
 
-          <button type="button" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen((value) => !value)} className="rounded-lg p-2 text-primary hover:bg-gray-100 lg:hidden">
+          <button type="button" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="public-mobile-navigation" onClick={() => setOpen((value) => !value)} className="rounded-lg p-2 text-primary hover:bg-gray-100 lg:hidden">
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               {open ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /> : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />}
             </svg>
@@ -84,9 +94,9 @@ export default function Header() {
 
       {open && (
         <div className="absolute w-full border-t border-gray-100 bg-white shadow-lg lg:hidden">
-          <nav aria-label="Mobile primary" className="space-y-1 px-3 py-3">
+          <nav id="public-mobile-navigation" aria-label="Mobile primary" className="space-y-1 px-3 py-3">
             {navItems.map((item) => (
-              <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className="block rounded-lg px-4 py-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 hover:text-accent">{item.label}</Link>
+              <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className="block min-h-11 rounded-lg px-4 py-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 hover:text-accent">{item.label}</Link>
             ))}
             {sessionUser && (
               <Link href={sessionUser.portalPath} onClick={() => setOpen(false)} className="block rounded-lg px-4 py-3 text-sm font-semibold text-primary hover:bg-blue-50">{portalLabel}</Link>

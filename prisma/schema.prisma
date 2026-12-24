@@ -557,6 +557,8 @@ model Exam {
   name      String
   term      String
   year      Int
+  academicTermId String?
+  academicTerm AcademicTerm? @relation(fields: [academicTermId], references: [id], onDelete: SetNull)
   classLevel String?
   subjectId String?
   stream    String   @default("")

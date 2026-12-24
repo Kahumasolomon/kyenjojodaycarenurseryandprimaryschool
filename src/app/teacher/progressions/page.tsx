@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { submitLearnerProgressionRecommendationAction, requestProgressionParentResponseAction, decideLearnerProgressionAction, reviseReturnedProgressionAction } from "@/app/progressions/actions";
 import Link from "next/link";
+import { getCurrentClassTermThreeState } from "@/lib/academic-terms";
 
 export const dynamic = "force-dynamic";
 const classes = ["Daycare","Baby Class","Middle Class","Top Class","P1","P2","P3","P4","P5","P6","P7"];
@@ -11,10 +12,14 @@ export default async function TeacherProgressionsPage({ searchParams }: { search
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") redirect("/login");
   const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, include: { classTeacherAssignment: true } });
-  if (!teacher) redirect("/login");
+  if (!teacher || (!teacher.isHeadTeacher && !teacher.classTeacherAssignment)) redirect("/teacher/learners");
   const currentYear = await prisma.academicYear.findFirst({ where: { isCurrent: true } });
   const years = currentYear ? await prisma.academicYear.findMany({ where: { name: { gt: currentYear.name } }, orderBy: { name: "asc" } }) : [];
-  const canRecommend = !!teacher.classTeacherAssignment;
+  const progressionGate = teacher.classTeacherAssignment && !teacher.isHeadTeacher
+    ? await getCurrentClassTermThreeState(teacher.classTeacherAssignment.classLevel, teacher.classTeacherAssignment.stream)
+    : null;
+  const hasClassTeacherRole = !!teacher.classTeacherAssignment && !teacher.isHeadTeacher;
+  const canRecommend = hasClassTeacherRole && !!progressionGate?.eligible;
   const learners = canRecommend ? await prisma.learnerProfile.findMany({
     where: { status: "ACTIVE", classLevel: teacher.classTeacherAssignment!.classLevel, ...(teacher.classTeacherAssignment!.stream ? { stream: teacher.classTeacherAssignment!.stream } : {}) },
     select: { id: true, firstName: true, lastName: true, admissionNo: true, classLevel: true, stream: true },
@@ -28,13 +33,14 @@ export default async function TeacherProgressionsPage({ searchParams }: { search
   });
   return <div className="mx-auto max-w-5xl space-y-5">
     <header><h1 className="text-2xl font-bold text-slate-900">Learner progression</h1><p className="mt-1 text-sm text-slate-600">{teacher.isHeadTeacher ? "School-wide review and approval." : "Recommend promotion or repeating for learners in your assigned class. Final approval is handled by Admin or the Head Teacher."}</p></header>
+    {searchParams?.error === "term-results-incomplete" && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Progression is locked until Term 3 is completed and your class results have been submitted and verified.</p>}
     {searchParams?.error === "next-class-only" && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Promotion must be to the immediately next class only. Skipping classes is not allowed. If the learner is not ready to advance, choose Repeat current class.</p>}
     {searchParams?.error === "no-parent-account" && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">No linked parent app account was found. The proposal was not sent and remains awaiting review. Ask Admin to link the parent account before retrying.</p>}
     {searchParams?.error === "decision-conflict" && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">The decision could not be completed. Check the learner’s target-year enrolment and progression history before retrying.</p>}
     {searchParams?.error === "response-window-open" && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">The 24-hour parent response period is still open. Wait for it to end unless the latest parent response is agreement.</p>}
     {searchParams?.error === "decision-reason-required" && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Enter a reason before approving without parent agreement or rejecting the recommendation.</p>}
     {searchParams?.error === "override-reason-required" && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">A parent disagreed. Enter an override reason to explain the school's decision.</p>}
-    {canRecommend && <section className="rounded-xl border bg-white p-4 sm:p-5"><h2 className="font-bold text-slate-900">Submit a recommendation</h2>{!currentYear || !years.length ? <p className="mt-2 text-sm text-amber-700">Set up a future academic year before submitting recommendations.</p> : <div className="mt-3 space-y-4">{learners.map((learner) => <form key={learner.id} action={submitLearnerProgressionRecommendationAction} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2">
+    {hasClassTeacherRole && <section className="rounded-xl border bg-white p-4 sm:p-5"><h2 className="font-bold text-slate-900">Submit a recommendation</h2>{!canRecommend ? <p className="mt-2 text-sm text-amber-700">Promotion and repeating are disabled. Term 3 must be completed and your class results must be submitted and verified first.</p> : !currentYear || !years.length ? <p className="mt-2 text-sm text-amber-700">Set up a future academic year before submitting recommendations.</p> : <div className="mt-3 space-y-4">{learners.map((learner) => <form key={learner.id} action={submitLearnerProgressionRecommendationAction} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2">
       <input type="hidden" name="learnerId" value={learner.id}/>
       <div className="sm:col-span-2"><Link href={"/teacher/learners/" + learner.id} className="font-semibold text-indigo-700">{learner.firstName} {learner.lastName}</Link><p className="text-xs text-slate-500">{learner.admissionNo} · {learner.classLevel} {learner.stream || ""}</p></div>
       <label className="text-xs font-semibold">Target academic year<select name="targetYearId" required className="mt-1 w-full rounded-lg border p-2 text-sm">{years.map((year)=><option key={year.id} value={year.id}>{year.name}</option>)}</select></label>

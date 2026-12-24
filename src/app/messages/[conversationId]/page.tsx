@@ -306,7 +306,7 @@ export default async function ConversationPage({ params, searchParams }: { param
             <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} currentTitle={title} />
           </header>
 
-          <div className="flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_1px_1px,#dfe7e2_1px,transparent_0)] bg-[size:22px_22px] px-3 py-4 sm:px-5 sm:py-6">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50 px-3 py-4 sm:px-5 sm:py-6">
             {searchParams?.sent === "1" && (
               <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">Message sent.</div>
             )}
@@ -403,7 +403,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           </div>
 
           {canPost ? (
-            <form id="composer" action={sendConversationMessageAction} className="border-t border-slate-200 bg-white p-3 sm:p-4">
+            <form id="composer" action={sendConversationMessageAction} className="shrink-0 border-t border-slate-200 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
               <input type="hidden" name="conversationId" value={conversationId} />
               {replyTarget && <>
                 <input type="hidden" name="replyToId" value={replyTarget.id} />
@@ -412,15 +412,6 @@ export default async function ConversationPage({ params, searchParams }: { param
                   <Link href={`/messages/${conversationId}#composer`} className="shrink-0 text-xs font-semibold text-slate-500 hover:text-slate-800">Cancel</Link>
                 </div>
               </>}
-              {user.role === "PARENT" && parentLearnerContext?.learners.length ? (
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <label htmlFor="message-learner" className="text-xs font-semibold text-slate-600">About learner</label>
-                  <select id="message-learner" name="learnerId" defaultValue="" className="min-h-9 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700">
-                    <option value="">General message (not about one child)</option>
-                    {parentLearnerContext.learners.map((learner) => <option key={learner.id} value={learner.id}>{learner.name} · {learner.className}</option>)}
-                  </select>
-                </div>
-              ) : null}
               {user.role === "PARENT" && parentLearnerContext?.learners.length ? <div className="mb-2 flex flex-wrap items-center gap-2"><label htmlFor="message-learner" className="text-xs font-semibold text-slate-600">About learner</label><select id="message-learner" name="learnerId" defaultValue="" className="min-h-9 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700"><option value="">General message (not about one child)</option>{parentLearnerContext.learners.map((learner) => <option key={learner.id} value={learner.id}>{learner.name} · {learner.className}</option>)}</select></div> : null}
               <MessageAttachmentComposer conversationId={conversationId} replyToId={replyTarget?.id ?? null} />
               <div className="flex items-end gap-2">

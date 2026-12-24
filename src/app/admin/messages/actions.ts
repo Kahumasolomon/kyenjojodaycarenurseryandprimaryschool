@@ -31,7 +31,7 @@ export async function openComplaintConversationAction(formData: FormData) {
           where: { conversationId: existing.id },
           select: { userId: true },
         });
-        notifyParent = !existingMembers.some((member) => member.userId === user.id);
+        notifyParent = !existingMembers.some((member) => member.userId === user.id) || !existingMembers.some((member) => member.userId === complaint.parentId);
         const removedMembers = await tx.conversationMember.findMany({
           where: { conversationId: existing.id, userId: { notIn: [complaint.parentId, user.id] } },
           select: { userId: true },

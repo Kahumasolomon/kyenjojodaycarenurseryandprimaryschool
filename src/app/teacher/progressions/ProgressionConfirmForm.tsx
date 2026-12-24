@@ -21,12 +21,12 @@ export default function ProgressionConfirmForm({
 }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
+  const confirmedRef = useRef(false);
   const [proposedClass, setProposedClass] = useState("");
   const [targetYear, setTargetYear] = useState("");
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    if (!early || confirmed) return;
+    if (!early || confirmedRef.current) return;
     const values = new FormData(event.currentTarget);
     if (values.get("recommendationType") !== "PROMOTE") return;
     event.preventDefault();
@@ -36,7 +36,7 @@ export default function ProgressionConfirmForm({
   }
 
   function confirmRequest() {
-    setConfirmed(true);
+    confirmedRef.current = true;
     setDialogOpen(false);
     formRef.current?.requestSubmit();
   }

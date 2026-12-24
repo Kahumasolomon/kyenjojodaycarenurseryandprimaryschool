@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import SubjectAttendanceClient from "./SubjectAttendanceClient";
+import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,9 @@ export default async function SubjectAttendancePage({ searchParams }: { searchPa
     include: { subjectAssignments: { include: { subject: true } } },
   });
   if (!teacher) redirect("/login");
+
+  const currentAcademicYear = await prisma.academicYear.findFirst({ where: { isCurrent: true }, select: { id: true, name: true } });
+  const activeTerm = currentAcademicYear ? await getCurrentAcademicTerm(currentAcademicYear.id) : null;
 
   const assignments = teacher.isHeadTeacher
     ? (await prisma.classSubject.findMany({ include: { subject: true }, orderBy: [{ classLevel: "asc" }, { subject: { name: "asc" } }] }))
@@ -49,6 +53,7 @@ export default async function SubjectAttendancePage({ searchParams }: { searchPa
         <div>
           <h1 className="font-serif text-2xl font-bold text-primary">Subject Class Attendance</h1>
           <p className="text-sm text-gray-600">Welcome, {user.name}</p>
+          <p className="mt-1 text-xs font-medium text-indigo-700">Current academic period: {currentAcademicYear ? `${currentAcademicYear.name} · ${activeTerm?.name || "No active term set"}` : "No current academic year set"}</p>
         </div>
         <a href="/teacher" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold">Teacher Portal</a>
       </div>

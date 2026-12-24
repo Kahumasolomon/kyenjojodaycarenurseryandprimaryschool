@@ -330,7 +330,7 @@ export async function resendConversationMessageAction(formData: FormData) {
     },
     select: { id: true, content: true, conversationId: true },
   });
-  if (!original || !(await canPostToConversation(user.id, original.conversationId))) return;
+  if (!original || !(await canAccessConversation(user.id, original.conversationId)) || !(await canPostToConversation(user.id, original.conversationId))) return;
 
   try {
     await prisma.conversationMessage.create({
@@ -414,7 +414,7 @@ export async function requestAttachmentReshareAction(formData: FormData) {
       message: { select: { conversationId: true } },
     },
   });
-  if (!attachment || attachment.senderId === user.id) return;
+  if (!attachment || attachment.senderId === user.id || !(await canAccessConversation(user.id, attachment.message.conversationId))) return;
 
   await sendNotification(
     attachment.senderId,
@@ -435,7 +435,7 @@ export async function hideConversationMessageAction(formData: FormData) {
     where: { id: messageId, conversation: { members: { some: { userId: user.id } } } },
     select: { id: true, conversationId: true },
   });
-  if (!message) return;
+  if (!message || !(await canAccessConversation(user.id, message.conversationId))) return;
   await prisma.conversationMessageVisibility.createMany({
     data: [{ messageId: message.id, userId: user.id }],
     skipDuplicates: true,
@@ -554,7 +554,7 @@ export async function forwardConversationMessageAction(formData: FormData) {
     }),
     canMessageUser(user.id, receiverId),
   ]);
-  if (!original || !allowed) return;
+  if (!original || !allowed || !(await canAccessConversation(user.id, original.conversationId))) return;
   const directKey = [user.id, receiverId].sort().join(":");
   const forwardedContent = "Forwarded message:\n" + (original.content || "[Attachment message — please ask the sender to share the attachment again]").slice(0, MAX_MESSAGE_LENGTH - 20);
   const conversation = await prisma.conversation.upsert({

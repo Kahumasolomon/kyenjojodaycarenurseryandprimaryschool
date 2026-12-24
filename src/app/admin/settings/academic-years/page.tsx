@@ -1,12 +1,16 @@
 import { prisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/session";
-import { createYearAction, setCurrentYearAction } from "./actions";
+import { getCurrentUser } from "@/lib/session";
+import { redirect } from "next/navigation";
+import { createYearAction, setCurrentYearAction, updateAcademicTermAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function AcademicYearsPage() {
-  await requireAdmin();
-  const years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  const teacher = user.role === "TEACHER" ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true } }) : null;
+  if (user.role !== "ADMIN" && !teacher?.isHeadTeacher) redirect("/login");
+  const years = await prisma.academicYear.findMany({ include: { terms: { orderBy: { termNumber: "asc" } } }, orderBy: { name: "desc" } });
 
   return (
     <div className="max-w-4xl mx-auto grid gap-6 md:grid-cols-3">
@@ -24,7 +28,8 @@ export default async function AcademicYearsPage() {
       </div>
 
       <div className="md:col-span-2 space-y-4">
-        <h1 className="font-serif text-2xl font-bold text-primary">Academic Years</h1>
+        <h1 className="font-serif text-2xl font-bold text-primary">Academic Years & Terms</h1>
+        <p className="text-sm text-gray-600">Each academic year has three shared terms. Admin and the Head Teacher manage dates and status. Term 3 can only be completed after all active classes with a Class Teacher have submitted their results.</p>
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <table className="w-full text-left text-sm">
             <thead className="bg-gray-50 border-b text-xs uppercase text-gray-600">
@@ -54,6 +59,25 @@ export default async function AcademicYearsPage() {
                     )}
                   </td>
                 </tr>
+                {y.terms.map((term) => (
+                  <tr key={term.id}>
+                    <td colSpan={3} className="px-4 py-3">
+                      <form action={updateAcademicTermAction} className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-4">
+                        <input type="hidden" name="termId" value={term.id} />
+                        <div className="self-center text-sm font-semibold text-slate-800">{term.name}</div>
+                        <label className="text-xs text-slate-600">Start date<input type="date" name="startDate" defaultValue={term.startDate ? term.startDate.toISOString().slice(0, 10) : ""} className="mt-1 min-h-10 w-full rounded border px-2 text-sm" /></label>
+                        <label className="text-xs text-slate-600">End date<input type="date" name="endDate" defaultValue={term.endDate ? term.endDate.toISOString().slice(0, 10) : ""} className="mt-1 min-h-10 w-full rounded border px-2 text-sm" /></label>
+                        <div className="flex gap-2">
+                          <select name="status" defaultValue={term.status} className="min-h-10 min-w-0 flex-1 rounded border px-2 text-xs">
+                            <option value="UPCOMING">Upcoming</option><option value="ACTIVE">Active</option><option value="COMPLETED">Completed</option>
+                          </select>
+                          <button className="rounded bg-slate-900 px-3 text-xs font-semibold text-white">Save</button>
+                        </div>
+                        <p className="text-xs text-slate-500 sm:col-span-4">Status: {term.status.replaceAll("_", " ")}{term.completedAt ? " · Completed " + term.completedAt.toLocaleDateString("en-GB") : ""}</p>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
               ))}
               {years.length === 0 && (
                 <tr><td colSpan={3} className="px-4 py-8 text-center text-gray-500">No academic years created yet.</td></tr>

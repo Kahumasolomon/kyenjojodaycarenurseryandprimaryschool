@@ -20,7 +20,19 @@ export default async function ReportsIndexPage() {
           </Link>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div className="space-y-2 sm:hidden">
+          {learners.map((l) => (
+            <details key={l.id} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm">
+              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-900">{l.firstName} {l.lastName}</span><span className="mt-0.5 block text-xs text-slate-500">{l.admissionNo} · {l.classLevel}</span></span><span aria-hidden="true" className="text-slate-400">⌄</span>
+              </summary>
+              <Link href={`/reports/${l.id}`} className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-white hover:bg-primary-dark">View Report Card</Link>
+            </details>
+          ))}
+          {learners.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-5 text-center text-sm text-slate-500">No learner records are available.</p>}
+        </div>
+
+        <div className="hidden overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm sm:block">
           <div className="overflow-x-auto overscroll-x-contain">
           <table className="w-full min-w-[620px] text-left text-sm">
             <thead className="bg-gray-50 border-b border-gray-200 text-xs uppercase text-gray-600">

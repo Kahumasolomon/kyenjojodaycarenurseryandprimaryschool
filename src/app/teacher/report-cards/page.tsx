@@ -125,7 +125,7 @@ export default async function TeacherReportCardsPage({
       ) : classSubjects.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No subjects are allocated to this class yet.</div>
       ) : (
-        <div className="grid gap-4">
+        <div id="class-report-cards-document" className="grid gap-4">
           {learners.map((learner) => {
             const scores = classSubjects.map((item) => scoreMap.get(learner.id + ":" + item.subjectId));
             const entered = scores.filter((mark) => !!mark);

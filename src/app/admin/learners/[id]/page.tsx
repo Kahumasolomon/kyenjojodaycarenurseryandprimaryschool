@@ -22,7 +22,7 @@ export default async function LearnerProfilePage({ params }: { params: { id: str
       gateLogs: { include: { collector: true }, orderBy: { timestamp: "desc" }, take: 5 },
       guardians: { include: { guardian: { include: { user: true } } } },
       collectors: { include: { collector: true } },
-      progressions: { include: { sourceAcademicYear: true, targetAcademicYear: true, parentResponses: { orderBy: { createdAt: "asc" } }, events: { orderBy: { createdAt: "desc" } }, approvedBy: { select: { name: true } } }, orderBy: { createdAt: "desc" } }
+      progressions: { include: { sourceAcademicYear: true, targetAcademicYear: true, parentResponses: { orderBy: { createdAt: "asc" } }, events: { orderBy: { createdAt: "desc" } }, approvedByUser: { select: { name: true } } }, orderBy: { createdAt: "desc" } }
     }
   });
 
@@ -232,7 +232,7 @@ export default async function LearnerProfilePage({ params }: { params: { id: str
             <div className="flex flex-wrap justify-between gap-2"><b className="text-sm">{item.recommendationType === "REPEAT" ? "Repeating" : "Promotion"} · {item.targetAcademicYear.name}</b><span className="text-xs font-semibold text-gray-600">{item.status.replaceAll("_"," ")}</span></div>
             <p className="mt-1 text-xs text-gray-600">{item.sourceClassLevel} → {item.proposedClassLevel} · {item.recommendationReason}</p>
             {item.parentResponses.map((response) => <p key={response.id} className="mt-2 text-xs text-indigo-800">Parent response: {response.response}{response.message ? " · " + response.message : ""}</p>)}
-            {item.finalDecision && <p className="mt-2 text-xs font-semibold text-emerald-800">Final: {item.finalDecision.replaceAll("_"," ")} · {item.finalClassLevel || "No class assigned"} · Approved by {item.approvedBy?.name || "School reviewer"}</p>}
+            {item.finalDecision && <p className="mt-2 text-xs font-semibold text-emerald-800">Final: {item.finalDecision.replaceAll("_"," ")} · {item.finalClassLevel || "No class assigned"} · Approved by {item.approvedByUser?.name || "School reviewer"}</p>}
             {item.approvalReason && <p className="mt-1 text-xs text-gray-600">Decision reason: {item.approvalReason}</p>}
             {item.overrideReason && <p className="mt-1 text-xs text-amber-800">Parent disagreement override: {item.overrideReason}</p>}
             {item.conversationId && <Link href={`/messages/${item.conversationId}`} className="mt-2 inline-block text-xs font-semibold text-indigo-700 underline">Related conversation</Link>}

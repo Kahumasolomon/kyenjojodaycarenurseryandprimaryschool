@@ -203,15 +203,32 @@ export default async function TeacherReportCardsPage({
                 <div className="border-b border-slate-200 pb-3 text-center">
                   <img src={settings.logo_path || "/logo.png"} alt="School logo" className="mx-auto mb-2 h-16 w-16 object-contain" crossOrigin="anonymous" />
                   <h2 className="text-lg font-extrabold uppercase tracking-wide text-slate-900">{settings.school_name}</h2>
+                  {settings.motto && <p className="mt-1 text-[10px] italic text-slate-600">“{settings.motto}”</p>}
                   <p className="mt-1 text-[10px] text-slate-500">{[settings.location, settings.phone, settings.email].filter(Boolean).join(" · ")}</p>
                   <p className="mt-1 text-sm font-semibold text-slate-700">{examName === "End of Term" ? "Official End-of-Term Report" : "Provisional Performance Report"}</p>
                   <p className="mt-1 text-xs text-slate-500">{examName} · {term} {year}</p>
                 </div>
-                <div className="my-4 grid grid-cols-2 gap-2 text-sm">
-                  <p><span className="text-slate-500">Learner:</span> <strong>{learner.firstName} {learner.middleName || ""} {learner.lastName}</strong></p>
-                  <p><span className="text-slate-500">Admission No:</span> <strong>{learner.admissionNo}</strong></p>
-                  <p><span className="text-slate-500">Class:</span> <strong>{selectedClass}{learner.stream ? " · " + learner.stream : ""}</strong></p>
-                </div>
+                {primaryReport ? (
+                  <div className="my-4 grid grid-cols-2 gap-2 text-sm">
+                    <p><span className="text-slate-500">Learner:</span> <strong>{learner.firstName} {learner.middleName || ""} {learner.lastName}</strong></p>
+                    <p><span className="text-slate-500">Admission No:</span> <strong>{learner.admissionNo}</strong></p>
+                    <p><span className="text-slate-500">Class:</span> <strong>{selectedClass}{learner.stream ? " · " + learner.stream : ""}</strong></p>
+                  </div>
+                ) : (
+                  <section className="flex items-center gap-3 rounded border border-slate-200 p-2">
+                    <div className="h-20 w-[70px] shrink-0 overflow-hidden rounded border border-slate-300 bg-slate-50">
+                      {learner.photoUrl ? <img src={learner.photoUrl} alt={learner.firstName + " " + learner.lastName} crossOrigin="anonymous" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center px-1 text-center text-[8px] text-slate-400">Learner photo</div>}
+                    </div>
+                    <div className="grid flex-1 grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                      <p><span className="text-slate-500">Learner name</span><br/><strong>{learner.firstName} {learner.middleName || ""} {learner.lastName}</strong></p>
+                      <p><span className="text-slate-500">Admission number</span><br/><strong>{learner.admissionNo}</strong></p>
+                      <p><span className="text-slate-500">Class / stream</span><br/><strong>{selectedClass}{learner.stream ? " / " + learner.stream : ""}</strong></p>
+                      <p><span className="text-slate-500">Age</span><br/><strong>{learnerAge}</strong></p>
+                      <p><span className="text-slate-500">Sex</span><br/><strong>{learner.sex || "—"}</strong></p>
+                      <p><span className="text-slate-500">Overall grade</span><br/><strong>{average === null ? "—" : getGrade(average)}</strong></p>
+                    </div>
+                  </section>
+                )}
                 <div className="print-hide mb-3 flex justify-end">
                   <Link href={`/reports/${learner.id}?termId=${selectedTerm?.id || ""}&assessment=${encodeURIComponent(examName)}`} className="inline-flex min-h-9 items-center rounded-lg border border-indigo-200 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Open full report and comments</Link>
                 </div>

@@ -19,8 +19,6 @@ export async function createFeeStructureAction(_prev: FeeActionState, formData: 
   const academicTermId = String(formData.get("academicTermId") || "").trim();
   const amount = parseInt(String(formData.get("amount") || "0"), 10);
   const boardingStatus = String(formData.get("boardingStatus") || "DAY");
-  const yearId = String(formData.get("yearId") || "");
-
   if (!classLevel || !academicTermId || isNaN(amount) || amount <= 0) {
     return { error: "Choose a class and configured academic term, then enter a valid amount.", success: false };
   }

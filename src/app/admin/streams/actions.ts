@@ -13,7 +13,11 @@ function refreshStreams() {
   revalidatePath("/admin/streams");
   revalidatePath("/admin/learners");
   revalidatePath("/admin/teachers");
+  revalidatePath("/admin/teachers/[id]/assignments");
+  revalidatePath("/teacher");
   revalidatePath("/teacher/learners");
+  revalidatePath("/teacher/progressions");
+  revalidatePath("/admin/progressions");
   revalidatePath("/reports");
 }
 

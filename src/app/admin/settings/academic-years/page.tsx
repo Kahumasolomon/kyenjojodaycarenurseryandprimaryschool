@@ -121,6 +121,7 @@ export default async function AcademicYearsPage({ searchParams }: { searchParams
           </div>
         </div>
       </div>
+      </div>
     </div>
   );
 }

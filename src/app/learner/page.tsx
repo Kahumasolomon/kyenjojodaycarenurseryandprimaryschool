@@ -32,26 +32,26 @@ export default async function LearnerDashboard() {
   });
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10">
-      <div className="flex justify-between items-center mb-8 bg-primary text-white p-4 rounded-lg shadow-md">
-        <div>
-          <h1 className="font-serif text-2xl font-bold">Welcome, {learner.firstName}</h1>
+    <main className="mx-auto max-w-4xl px-3 py-5 sm:px-4 sm:py-8">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary p-3 text-white shadow-md sm:mb-7 sm:p-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-serif text-xl font-bold sm:text-2xl">Welcome, {learner.firstName}</h1>
           <p className="text-xs text-white/80">Adm No: {learner.admissionNo} | Class: {learner.classLevel} {learner.stream}</p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           <div className="bg-white rounded-full p-1">
             <NotificationBell />
           </div>
           <form action="/api/logout" method="post">
-             <button type="submit" className="rounded bg-white/20 px-3 py-1 text-sm font-semibold hover:bg-white/30">Sign out</button>
+             <button type="submit" className="inline-flex min-h-10 items-center rounded-xl bg-white/20 px-3 py-2 text-xs font-semibold hover:bg-white/30 sm:text-sm">Sign out</button>
           </form>
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-3 sm:gap-5 md:grid-cols-2">
         
         {/* GRADES */}
-        <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
+        <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
           <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">My Grades</h2>
           {learner.marks.length === 0 ? <p className="text-sm text-gray-500">No grades published yet.</p> : (
             <div className="space-y-2">
@@ -85,7 +85,7 @@ export default async function LearnerDashboard() {
         </div>
 
         {/* HOMEWORK */}
-        <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm md:col-span-2">
+        <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 md:col-span-2">
           <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Latest Homework</h2>
           {homeworks.length === 0 ? <p className="text-sm text-gray-500">No homework assigned.</p> : (
             <div className="grid sm:grid-cols-2 gap-3">

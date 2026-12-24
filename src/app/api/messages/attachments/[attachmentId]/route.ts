@@ -2,6 +2,7 @@ import { get } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
+import { canAccessConversation } from "@/lib/conversations";
 
 export const runtime = "nodejs";
 
@@ -17,9 +18,9 @@ export async function GET(_request: Request, { params }: { params: { attachmentI
         conversation: { members: { some: { userId: user.id } } },
       },
     },
-    select: { blobPathname: true, originalName: true, mimeType: true, expiresAt: true, deletedAt: true },
+    select: { blobPathname: true, originalName: true, mimeType: true, expiresAt: true, deletedAt: true, message: { select: { conversationId: true } } },
   });
-  if (!attachment) return NextResponse.json({ error: "Attachment not found." }, { status: 404 });
+  if (!attachment || !(await canAccessConversation(user.id, attachment.message.conversationId))) return NextResponse.json({ error: "Attachment not found." }, { status: 404 });
   if (attachment.deletedAt || attachment.expiresAt <= new Date()) {
     return NextResponse.json({ error: "This attachment has expired. Ask the sender to share it again." }, { status: 410 });
   }

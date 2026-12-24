@@ -71,9 +71,11 @@ export default async function AcademicYearsPage({ searchParams }: { searchParams
                         <label className="text-xs text-slate-600">Start date<input type="date" name="startDate" defaultValue={term.startDate ? term.startDate.toISOString().slice(0, 10) : ""} className="mt-1 min-h-10 w-full rounded border px-2 text-sm" /></label>
                         <label className="text-xs text-slate-600">End date<input type="date" name="endDate" defaultValue={term.endDate ? term.endDate.toISOString().slice(0, 10) : ""} className="mt-1 min-h-10 w-full rounded border px-2 text-sm" /></label>
                         <div className="flex gap-2">
-                          <select name="status" defaultValue={term.status} className="min-h-10 min-w-0 flex-1 rounded border px-2 text-xs">
-                            <option value="UPCOMING">Upcoming</option><option value="ACTIVE">Active</option><option value="COMPLETED">Completed</option>
-                          </select>
+                          {term.status === "COMPLETED" ? <><input type="hidden" name="status" value="COMPLETED" /><span className="flex min-h-10 flex-1 items-center rounded border bg-slate-100 px-2 text-xs font-semibold text-slate-600">Completed · locked</span></> : (
+                            <select name="status" defaultValue={term.status} className="min-h-10 min-w-0 flex-1 rounded border px-2 text-xs">
+                              <option value="UPCOMING">Upcoming</option><option value="ACTIVE">Active</option><option value="COMPLETED">Completed</option>
+                            </select>
+                          )}
                           <button className="rounded bg-slate-900 px-3 text-xs font-semibold text-white">Save</button>
                         </div>
                         <p className="text-xs text-slate-500 sm:col-span-4">Status: {term.status.replaceAll("_", " ")}{term.completedAt ? " · Completed " + term.completedAt.toLocaleDateString("en-GB") : ""}</p>

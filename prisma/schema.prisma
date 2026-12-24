@@ -256,6 +256,7 @@ model AcademicTerm {
   classResultSubmissions ClassTermResultSubmission[]
   exams Exam[]
   admittedLearners LearnerProfile[] @relation("LearnerAdmissionTerm")
+  reportCardRecords ReportCardRecord[]
 
   @@unique([academicYearId, termNumber])
   @@index([academicYearId, status])
@@ -382,6 +383,7 @@ model LearnerProfile {
   placementCorrections LearnerPlacementCorrection[]
   admissionAcademicYear AcademicYear? @relation("LearnerAdmissionYear", fields: [admissionAcademicYearId], references: [id], onDelete: SetNull)
   admissionTerm AcademicTerm? @relation("LearnerAdmissionTerm", fields: [admissionTermId], references: [id], onDelete: SetNull)
+  reportCardRecords ReportCardRecord[]
 }
 
 model GuardianProfile {
@@ -739,6 +741,30 @@ model GradingScale {
   createdAt  DateTime @default(now())
 
   @@index([classGroup, maxScore])
+}
+
+model ReportCardRecord {
+  id                  String   @id @default(cuid())
+  learnerId           String
+  academicTermId      String
+  classLevel          String
+  stream              String?
+  classTeacherComment String?
+  headTeacherComment  String?
+  verificationToken   String?  @unique
+  verificationStatus  String   @default("DRAFT")
+  issuedAt            DateTime?
+  revokedAt           DateTime?
+  issuedByUserId      String?
+  updatedByUserId     String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  learner      LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  academicTerm AcademicTerm   @relation(fields: [academicTermId], references: [id], onDelete: Cascade)
+
+  @@unique([learnerId, academicTermId])
+  @@index([academicTermId, verificationStatus])
 }
 
 model AuditLog {

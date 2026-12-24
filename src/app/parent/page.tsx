@@ -105,7 +105,7 @@ export default async function ParentDashboard() {
 
               <details className="mx-3 mb-3 rounded-xl border border-slate-200 bg-white sm:mx-4">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
-                  <span>More learner details</span><span className="text-xs font-medium text-slate-500">Attendance · grades · fees · timetable</span>
+                  <span>More learner details</span><span className="hidden text-xs font-medium text-slate-500 sm:inline">Attendance · grades · fees · timetable</span>
                   <span aria-hidden="true" className="text-slate-400">⌄</span>
                 </summary>
                 <div className="space-y-4 border-t border-slate-100 py-4">

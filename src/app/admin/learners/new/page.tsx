@@ -2,9 +2,12 @@ import { requireAdmin } from "@/lib/session";
 import { createLearnerAction } from "../actions";
 import LearnerForm from "@/components/admin/LearnerForm";
 import { prisma } from "@/lib/db";
+import { getSchoolStreams } from "@/lib/streams";
 
 export default async function NewLearnerPage() {
   await requireAdmin();
+
+  const streams = await getSchoolStreams();
 
   // Find the most recently admitted learner to determine the next number
   const lastLearner = await prisma.learnerProfile.findFirst({

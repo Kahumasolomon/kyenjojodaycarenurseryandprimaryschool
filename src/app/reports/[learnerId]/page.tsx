@@ -147,7 +147,7 @@ export default async function ReportCardPage({ params, searchParams }: { params:
               </select>
             </label>
             <label className="text-xs font-semibold text-slate-600">Assessment
-              <select name="assessment" defaultValue={assessment} className="ml-2 min-h-10 max-w-[220px] rounded-lg border bg-white px-2 text-sm">
+              <select name="assessment" defaultValue={assessment} className="mt-1 min-h-11 w-full max-w-full rounded-lg border border-slate-300 bg-white px-2 text-sm sm:ml-2 sm:mt-0 sm:w-auto sm:max-w-[220px]">
                 {assessmentTypes.map((type) => <option key={type} value={type}>{type}</option>)}
               </select>
             </label>

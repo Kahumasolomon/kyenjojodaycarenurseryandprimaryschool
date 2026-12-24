@@ -38,7 +38,7 @@ export default async function TeacherReportCardsPage({
     || terms.find((item) => item.id === currentTerm?.id)
     || terms[0];
   const term = selectedTerm?.name || (searchParams.term && searchParams.term.startsWith("Term ") ? searchParams.term : "Term 1");
-  const year = selectedTerm?.academicYear.startDate?.getUTCFullYear() ?? Number(selectedTerm?.academicYear.name.split("/")[0]) ?? Number(searchParams.year) ?? new Date().getFullYear();
+  const year = selectedTerm?.academicYear.startDate?.getUTCFullYear() ?? (Number(selectedTerm?.academicYear.name.split("/")[0]) || Number(searchParams.year) || new Date().getFullYear());
   const examName = examTypes.includes(searchParams.examName || "") ? searchParams.examName! : "End of Term";
   const settings = await getPublicSettings();
 

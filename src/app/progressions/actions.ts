@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { sendNotification } from "@/lib/notifications";
+import { canMessageUser } from "@/lib/messaging";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -17,7 +18,7 @@ async function getReviewer(userId: string, role: string) {
   return teacher?.isHeadTeacher ? { userId, teacherId: teacher.id } : null;
 }
 
-async function notifyParents(learnerId: string, title: string, message: string, link: string) {
+async function sendLinkedMessage(senderId: string, receiverId: string, learnerId: string, content: string) {\n  if (!(await canMessageUser(senderId, receiverId))) return null;\n  const directKey = [senderId, receiverId].sort().join(":");\n  const conversation = await prisma.conversation.upsert({\n    where: { directKey }, update: {},\n    create: { type: "DIRECT", directKey, createdById: senderId, members: { create: [{ userId: senderId }, { userId: receiverId }] } },\n    select: { id: true },\n  });\n  await prisma.conversationMember.createMany({ data: [{ conversationId: conversation.id, userId: senderId }, { conversationId: conversation.id, userId: receiverId }], skipDuplicates: true });\n  await prisma.conversationMessage.create({ data: { conversationId: conversation.id, senderId, content, learnerId } });\n  await prisma.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });\n  await sendNotification(receiverId, "Learner progression update", content, "/messages/" + conversation.id);\n  return conversation.id;\n}\n\nasync function notifyParents(learnerId: string, title: string, message: string, link: string) {
   const guardians = await prisma.learnerGuardian.findMany({
     where: { learnerId, guardian: { userId: { not: null } } },
     select: { guardian: { select: { userId: true } } },
@@ -110,7 +111,7 @@ export async function requestProgressionParentResponseAction(formData: FormData)
   });
   if (!progression || progression.status !== "PENDING_REVIEW" || progression.recommendedByTeacherId === reviewer.teacherId) return;
   const message = `The school is reviewing the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Current class: ${progression.sourceClassLevel}. Proposed class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. Reason: ${progression.recommendationReason}. Please respond in the Parent Portal.`;
-  const updated = await prisma.learnerProgression.update({
+  await prisma.learnerProgression.update({
     where: { id: progressionId },
     data: { status: "PENDING_PARENT_RESPONSE", events: { create: { actorUserId: user.id, eventType: "PARENT_RESPONSE_REQUESTED", fromStatus: "PENDING_REVIEW", toStatus: "PENDING_PARENT_RESPONSE" } } },
   });
@@ -145,7 +146,7 @@ export async function submitProgressionParentResponseAction(formData: FormData) 
     });
     await tx.learnerProgression.update({ where: { id: progressionId }, data: { status: "PARENT_RESPONDED" } });
   });
-  await notifyParents(progression.learnerId, "Parent response recorded", `A parent response has been recorded for ${progression.learner.firstName} ${progression.learner.lastName}.`, "/admin/progressions");
+  await notifyReviewers(progression.learnerId, `A parent response has been recorded for ${progression.learner.firstName} ${progression.learner.lastName}.`);\n  const admin = await prisma.user.findFirst({ where: { role: "ADMIN", status: "ACTIVE" }, select: { id: true } });\n  if (admin) await sendLinkedMessage(user.id, admin.id, progression.learnerId, `Parent response: ${response}. ${message}`);
   revalidatePath("/parent/progressions");
   revalidatePath("/admin/progressions");
   revalidatePath("/teacher/progressions");
@@ -165,7 +166,7 @@ export async function decideLearnerProgressionAction(formData: FormData) {
 
   const progression = await prisma.learnerProgression.findUnique({
     where: { id: progressionId },
-    include: { parentResponses: true, learner: true, targetAcademicYear: true },
+    include: { parentResponses: { orderBy: { createdAt: "asc" } }, learner: true, targetAcademicYear: true },
   });
   if (!progression || !["PENDING_REVIEW", "PENDING_PARENT_RESPONSE", "PARENT_RESPONDED"].includes(progression.status)) return;
   if (progression.recommendedByTeacherId && progression.recommendedByTeacherId === reviewer.teacherId) return;
@@ -232,4 +233,34 @@ export async function returnProgressionForRevisionAction(formData: FormData) {
   });
   revalidatePath("/admin/progressions");
   revalidatePath("/teacher/progressions");
+}
+
+export async function reviseReturnedProgressionAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "TEACHER") redirect("/login");
+  const progressionId = String(formData.get("progressionId") || "");
+  const type = String(formData.get("recommendationType") || "");
+  const reason = String(formData.get("reason") || "").trim();
+  const proposedClass = String(formData.get("proposedClassLevel") || "").trim();
+  const proposedStream = String(formData.get("proposedStream") || "").trim() || null;
+  const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, include: { classTeacherAssignment: true } });
+  const progression = await prisma.learnerProgression.findUnique({ where: { id: progressionId }, include: { learner: true } });
+  if (!teacher?.classTeacherAssignment || !progression || progression.recommendedByTeacherId !== teacher.id || progression.status !== "RETURNED" || !reason || !["PROMOTE","REPEAT"].includes(type)) return;
+  if (progression.learner.classLevel !== teacher.classTeacherAssignment.classLevel || (teacher.classTeacherAssignment.stream && progression.learner.stream !== teacher.classTeacherAssignment.stream)) return;
+  const proposedIndex = classIndex(proposedClass);
+  const sourceIndex = classIndex(progression.sourceClassLevel);
+  if (type === "PROMOTE" && (sourceIndex < 0 || proposedIndex <= sourceIndex)) return;
+  await prisma.learnerProgression.update({
+    where: { id: progressionId },
+    data: {
+      recommendationType: type,
+      proposedClassLevel: type === "REPEAT" ? progression.sourceClassLevel : proposedClass,
+      proposedStream: type === "REPEAT" ? progression.sourceStream : proposedStream,
+      recommendationReason: reason,
+      status: "PENDING_REVIEW",
+      events: { create: { actorUserId: user.id, eventType: "RECOMMENDATION_REVISED", fromStatus: "RETURNED", toStatus: "PENDING_REVIEW", reason } },
+    },
+  });
+  revalidatePath("/teacher/progressions");
+  revalidatePath("/admin/progressions");
 }

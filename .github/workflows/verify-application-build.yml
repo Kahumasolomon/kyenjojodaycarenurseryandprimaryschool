@@ -6,11 +6,13 @@ on:
       - feature/teacher-responsibilities-and-attendance
       - feature/learner-progression-workflow
       - feature/academic-calendar-and-progression-safeguards
+      - feature/school-wide-ux-redesign
   pull_request:
     branches:
       - main
       - feature/teacher-responsibilities-and-attendance
       - feature/learner-progression-workflow
+      - feature/academic-calendar-and-progression-safeguards
 
 permissions:
   contents: read

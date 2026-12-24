@@ -200,11 +200,12 @@ export async function decideLearnerProgressionAction(formData: FormData) {
   if (progression.recommendedByTeacherId && progression.recommendedByTeacherId === reviewer.teacherId) return;
   const latestResponse = progression.parentResponses[progression.parentResponses.length - 1];
   const now = new Date();
-  if (decision === "APPROVE" && latestResponse?.response !== "AGREE" && (!progression.parentResponseDeadline || progression.parentResponseDeadline > now)) return;
-  if (decision === "APPROVE" && latestResponse?.response !== "AGREE" && !reason) return;
+  const reviewerPath = user.role === "ADMIN" ? "/admin/progressions" : "/teacher/progressions";
+  if (decision === "APPROVE" && latestResponse?.response !== "AGREE" && (!progression.parentResponseDeadline || progression.parentResponseDeadline > now)) redirect(reviewerPath + "?error=response-window-open");
+  if (decision === "APPROVE" && latestResponse?.response !== "AGREE" && !reason) redirect(reviewerPath + "?error=decision-reason-required");
   const hasDisagreement = progression.parentResponses.some((response) => response.response === "DISAGREE");
-  if (decision === "APPROVE" && hasDisagreement && !overrideReason) return;
-  if (decision === "REJECT" && !reason) return;
+  if (decision === "APPROVE" && hasDisagreement && !overrideReason) redirect(reviewerPath + "?error=override-reason-required");
+  if (decision === "REJECT" && !reason) redirect(reviewerPath + "?error=decision-reason-required");
 
   const guardianLinks = await prisma.learnerGuardian.findMany({
     where: { learnerId: progression.learnerId, guardian: { userId: { not: null } } },

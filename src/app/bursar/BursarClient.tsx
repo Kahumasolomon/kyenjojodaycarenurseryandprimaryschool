@@ -11,9 +11,9 @@ import InvoiceModal from "@/components/admin/InvoiceModal";
 import PrintListModal from "@/components/admin/PrintListModal";
 
 export default function BursarClient({ 
-  user, learners, years, terms, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap, notificationBell
+  user, learners, years, terms, currentTermId, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap, notificationBell
 }: { 
-  user: any, learners: any[], years: any[], terms: any[], currentYear: string, currentClass: string, currentSex: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }>, learnerHistoryMap: Record<string, any>, notificationBell: ReactNode 
+  user: any, learners: any[], years: any[], terms: any[], currentTermId: string | null, currentYear: string, currentClass: string, currentSex: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }>, learnerHistoryMap: Record<string, any>, notificationBell: ReactNode 
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -38,7 +38,7 @@ export default function BursarClient({
   const [invState, invAction] = useFormState(createInvoiceAction, { error: null, success: false });
   const defaultInvoiceYearId = years.find((year) => year.name === currentYear)?.id || years.find((year) => year.isCurrent)?.id || "";
   const defaultInvoiceTerms = terms.filter((term) => term.academicYearId === defaultInvoiceYearId).sort((a, b) => a.termNumber - b.termNumber);
-  const defaultInvoiceTerm = defaultInvoiceTerms.find((term) => term.status === "ACTIVE") ?? defaultInvoiceTerms[0];
+  const defaultInvoiceTerm = defaultInvoiceTerms.find((term) => term.id === currentTermId) ?? defaultInvoiceTerms.find((term) => term.status === "ACTIVE") ?? defaultInvoiceTerms[0];
   const [invoiceLearnerId, setInvoiceLearnerId] = useState("");
   const [invoiceYearId, setInvoiceYearId] = useState(defaultInvoiceYearId);
   const [invoiceTerm, setInvoiceTerm] = useState(defaultInvoiceTerm?.name || "");

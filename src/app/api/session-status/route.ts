@@ -12,7 +12,8 @@ export async function GET() {
   const portalPath = user.role === "ADMIN" ? "/admin" :
     user.role === "BURSAR" ? "/bursar" :
     user.role === "TEACHER" ? "/teacher" :
-    user.role === "GATEKEEPER" ? "/messages" :
+    user.role === "GATEKEEPER" ? "/gatekeeper" :
+    user.role === "OTHER_STAFF" ? "/messages" :
     user.role === "LEARNER" ? "/learner" : "/parent";
 
   return NextResponse.json(

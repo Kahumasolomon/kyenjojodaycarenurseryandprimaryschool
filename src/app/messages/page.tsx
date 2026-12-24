@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { canAddUserToGroup, canMessageUser } from "@/lib/messaging";
+import { canAccessConversation } from "@/lib/conversations";
 import Link from "next/link";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import AdminGroupActions from "./AdminGroupActions";
@@ -60,8 +61,15 @@ export default async function MessagesInboxPage({
     orderBy: { conversation: { updatedAt: "desc" } },
   });
 
+  const visibleMemberships = user.role === "OTHER_STAFF"
+    ? (await Promise.all(memberships.map(async (membership) => ({
+        membership,
+        allowed: await canAccessConversation(user.id, membership.conversationId),
+      })))).filter((item) => item.allowed).map((item) => item.membership)
+    : memberships;
+
   const allConversations = await Promise.all(
-    memberships.map(async (membership) => {
+    visibleMemberships.map(async (membership) => {
       const conversation = membership.conversation;
       const latest = conversation.messages[0];
       const unread = await prisma.conversationMessage.count({

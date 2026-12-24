@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { Fragment } from "react";
 import { createYearAction, setCurrentYearAction, updateAcademicTermAction, updateAcademicYearDatesAction } from "./actions";
+import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,8 @@ export default async function AcademicYearsPage({ searchParams }: { searchParams
   if (!user) redirect("/login");
   const teacher = user.role === "TEACHER" ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true } }) : null;
   if (user.role !== "ADMIN" && !teacher?.isHeadTeacher) redirect("/login");
-  const years = await prisma.academicYear.findMany({ include: { terms: { orderBy: { termNumber: "asc" } } }, orderBy: { name: "desc" } });
+  const years = await prisma.academicYear.findMany({ include: { terms: { orderBy: { termNumber: "asc" } } }, orderBy: { startDate: "desc" } });
+  const currentTerm = await getCurrentAcademicTerm();
 
   return (
     <div className="max-w-5xl mx-auto grid gap-6 md:grid-cols-3">
@@ -98,7 +100,7 @@ export default async function AcademicYearsPage({ searchParams }: { searchParams
                           )}
                           <button className="rounded bg-slate-900 px-3 text-xs font-semibold text-white">Save</button>
                         </div>
-                        <p className="text-xs text-slate-500 sm:col-span-4">Status: {term.status.replaceAll("_", " ")}{term.completedAt ? " · Completed " + term.completedAt.toLocaleDateString("en-GB") : ""}</p>
+                        <p className="text-xs text-slate-500 sm:col-span-4">Status: {term.status === "COMPLETED" ? "COMPLETED" : term.id === currentTerm?.id ? "ACTIVE · determined by calendar dates" : term.status.replaceAll("_", " ")}{term.completedAt ? " · Completed " + term.completedAt.toLocaleDateString("en-GB") : ""}</p>
                       </form>
                     </td>
                   </tr>

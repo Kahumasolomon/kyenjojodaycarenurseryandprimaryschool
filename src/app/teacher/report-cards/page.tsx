@@ -98,7 +98,7 @@ export default async function TeacherReportCardsPage({
           <h1 className="mt-1 text-2xl font-bold text-slate-900">Class report cards</h1>
           <p className="mt-1 text-sm text-slate-500">Only approved subject marks are included in official report cards.</p>
         </div>
-        <PrintReportCardsButton disabled={learners.length === 0} />
+        <PrintReportCardsButton disabled={learners.length === 0} filename={`${selectedClass}-${term}-${year}-${examName.replaceAll(" ", "-")}-reports.pdf`} />
       </header>
 
       <form method="GET" className="print-hide grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3">\n        {teacher.isHeadTeacher && <label className="text-xs font-semibold text-slate-700">Class<select name="classLevel" defaultValue={selectedClass} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">{availableClasses.map((item) => <option key={item.classLevel} value={item.classLevel}>{item.classLevel}</option>)}</select></label>}

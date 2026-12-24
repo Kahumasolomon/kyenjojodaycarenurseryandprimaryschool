@@ -15,7 +15,7 @@ export async function openComplaintConversationAction(formData: FormData) {
   if (!id) return;
   const complaint = await prisma.complaint.findUnique({
     where: { id },
-    select: { id: true, parentId: true, conversationId: true, ticketNo: true, subject: true },
+    select: { id: true, parentId: true, recipientId: true, conversationId: true, ticketNo: true, subject: true },
   });
   if (!complaint) return;
 
@@ -49,13 +49,17 @@ export async function openComplaintConversationAction(formData: FormData) {
           data: {
             userId: user.id,
             action: "ADMIN_TICKET_CONVERSATION_TAKEOVER",
-            details: JSON.stringify({ complaintId: complaint.id, ticketNo: complaint.ticketNo, conversationId: existing.id, removedMemberIds: removedMembers.map((member) => member.userId) }),
+            details: JSON.stringify({ complaintId: complaint.id, ticketNo: complaint.ticketNo, conversationId: existing.id, removedMemberIds: removedMembers.map((member) => member.userId), formerRecipientId: complaint.recipientId }),
           },
         });
       });
     } else {
       conversationId = null;
     }
+  }
+
+  if (conversationId && complaint.recipientId) {
+    await prisma.complaint.update({ where: { id: complaint.id }, data: { recipientId: null } });
   }
 
   if (!conversationId) {
@@ -69,7 +73,7 @@ export async function openComplaintConversationAction(formData: FormData) {
       select: { id: true },
     });
     conversationId = created.id;
-    await prisma.complaint.update({ where: { id: complaint.id }, data: { conversationId } });
+    await prisma.complaint.update({ where: { id: complaint.id }, data: { conversationId, recipientId: null } });
     await prisma.auditLog.create({
       data: {
         userId: user.id,

@@ -13,15 +13,16 @@ export default async function ReportsIndexPage() {
     <main id="main">
       <PageHeader title="Report Cards" description="Generate and print report cards for learners." />
       <div className="mx-auto max-w-4xl px-4 py-10">
-        <div className="mb-6 flex justify-between items-center">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-primary">Select a Learner</h2>
-          <Link href="/reports/blank" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-300">
+          <Link href="/reports/blank" className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
             View Blank Template
           </Link>
         </div>
 
-        <div className="overflow-hidden rounded border border-gray-200 bg-white">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+          <div className="overflow-x-auto overscroll-x-contain">
+          <table className="w-full min-w-[620px] text-left text-sm">
             <thead className="bg-gray-50 border-b border-gray-200 text-xs uppercase text-gray-600">
               <tr>
                 <th className="px-4 py-3">Adm No</th>
@@ -45,6 +46,8 @@ export default async function ReportsIndexPage() {
               ))}
             </tbody>
           </table>
+          </div>
+          {learners.length === 0 && <p className="p-6 text-center text-sm text-gray-500">No learner records are available.</p>}
         </div>
       </div>
     </main>

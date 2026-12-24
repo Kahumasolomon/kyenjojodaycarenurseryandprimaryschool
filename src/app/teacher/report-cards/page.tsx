@@ -187,8 +187,7 @@ export default async function TeacherReportCardsPage({
             const entered = scores.filter((mark) => !!mark);
             const total = entered.reduce((sum, mark) => sum + (mark?.score || 0), 0);
             const average = entered.length ? total / entered.length : null;
-            return (
-              const record = learner.reportCardRecords[0];
+            const record = learner.reportCardRecords[0];
               const averageBand = average === null ? null : gradingScales.find((band) => average >= band.minScore && average <= band.maxScore);
               const gradeComment = (score: number) => gradingScales.find((band) => score >= band.minScore && score <= band.maxScore)?.comment?.trim() || "No grade comment configured.";
               const classComment = record?.classTeacherComment || (average === null

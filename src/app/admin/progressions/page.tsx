@@ -71,7 +71,7 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{item.status.replaceAll("_", " ")}</span>
         </div>
         <p className="mt-3 text-sm"><b>{item.recommendationType === "REPEAT" ? "Repeating recommendation" : "Promotion recommendation"}</b> · {item.recommendationReason}</p>
-        <p className="mt-1 text-xs text-slate-500">Recommended by {item.recommendedByTeacher?.user?.name || "Staff record unavailable"} · Parent responses: {item.parentResponses.length}</p>
+        <p className="mt-1 text-xs text-slate-500">Recommended by {item.recommendedByTeacher?.user?.name || "Staff record unavailable"} · Parent responses: {item.parentResponses.length}{item.parentResponseDeadline ? " · Response deadline: " + item.parentResponseDeadline.toLocaleDateString("en-GB") : ""}</p>
         {item.parentResponses.map((response) => <div key={response.id} className="mt-2 rounded-lg bg-slate-50 p-3 text-xs"><b>{response.guardian?.user?.name || "Parent"}: {response.response}</b>{response.message ? <p className="mt-1">{response.message}</p> : null}<p className="mt-1 text-slate-400">{response.createdAt.toLocaleString("en-GB")}</p></div>)}
         {pending && <div className="mt-4 grid gap-3 border-t pt-4 print:hidden">
           {item.status === "PENDING_REVIEW" && <form action={requestProgressionParentResponseAction}><input type="hidden" name="progressionId" value={item.id} /><button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Send proposal to parent</button></form>}

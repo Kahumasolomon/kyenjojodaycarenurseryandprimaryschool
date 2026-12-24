@@ -25,9 +25,10 @@ export async function canAccessConversation(userId: string, conversationId: stri
 
   if (user?.status !== "ACTIVE" || !membership || !conversation) return false;
 
-  // Other Staff's private chats must always respect the restricted recipient list,
-  // including when an old or manually-created direct conversation is opened.
-  if (user.role === "OTHER_STAFF" && conversation.type === "DIRECT") {
+  // Direct chats must always respect the same sender/recipient policy in both
+  // directions, including old or manually-created conversations. Group access
+  // is governed by membership and is intentionally separate.
+  if (conversation.type === "DIRECT") {
     const otherMember = conversation.members.find((member) => member.userId !== userId);
     if (!otherMember || !(await canMessageUser(userId, otherMember.userId))) return false;
   }

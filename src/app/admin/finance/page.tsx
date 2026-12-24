@@ -11,6 +11,7 @@ export default async function AdminFinancePage() {
 
   const learners = await prisma.learnerProfile.findMany({ orderBy: { firstName: "asc" } });
   const years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
+  const terms = await prisma.academicTerm.findMany({ orderBy: [{ academicYearId: "desc" }, { termNumber: "asc" }] });
   const feeStructures = await prisma.feeStructure.findMany();
 
   const allInvoicesRaw = await prisma.feeInvoice.findMany({ 
@@ -60,6 +61,7 @@ export default async function AdminFinancePage() {
       logoPath={settings.logo_path}
       learners={learners}
       years={years}
+      terms={terms}
       feeStructures={feeStructures}
       allInvoices={allInvoices}
       allPayments={allPayments}

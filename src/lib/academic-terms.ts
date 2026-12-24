@@ -11,7 +11,7 @@ export async function hasCompleteTermThreeMarks(academicYearId: string, classLev
     }),
     prisma.classSubject.findMany({ where: { classLevel }, select: { subjectId: true } }),
     prisma.exam.findMany({
-      where: { name: "End of Term", term: "Term 3", year: yearNumber, classLevel, ...(stream ? { stream } : {}) },
+      where: { name: "End of Term", term: "Term 3", year: yearNumber, classLevel, stream: stream || "" },
       orderBy: { createdAt: "desc" },
       select: { id: true, subjectId: true },
     }),

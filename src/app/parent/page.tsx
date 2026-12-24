@@ -58,7 +58,7 @@ export default async function ParentDashboard() {
 
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
+    <main className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7">
       <div className="mb-8 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="truncate font-serif text-2xl font-bold text-primary">Welcome, {user.name}</h1>
@@ -69,7 +69,7 @@ export default async function ParentDashboard() {
       </div>
 
       <div className="mb-6 rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-sm text-indigo-950"><span className="font-semibold">Current academic period:</span> {currentAcademicYear ? currentAcademicYear.name + (activeTerm ? " · " + activeTerm.name : " · No active term set") : "No current academic year set"}</div>
-      <div className="space-y-8">
+      <div className="space-y-5">
         {guardian.learners.length === 0 && (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             No learner has been linked to this parent account yet. Please contact the school office.
@@ -103,6 +103,12 @@ export default async function ParentDashboard() {
                 ))}
               </div>
 
+              <details className="mx-3 mb-3 rounded-xl border border-slate-200 bg-white sm:mx-4">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
+                  <span>More learner details</span><span className="text-xs font-medium text-slate-500">Attendance · grades · fees · timetable</span>
+                  <span aria-hidden="true" className="text-slate-400">⌄</span>
+                </summary>
+                <div className="space-y-4 border-t border-slate-100 py-4">
               <section className="mx-3 rounded-xl border border-slate-200 p-4 sm:mx-4">
                 <h3 className="mb-3 text-sm font-bold text-slate-900">Recent attendance</h3>
                 {learner.attendances.length ? (
@@ -215,6 +221,8 @@ export default async function ParentDashboard() {
                   <LearningMaterials classLevel={learner.classLevel} />
                 </div>
               </div>
+                </div>
+              </details>
             </div>
           );
         })}

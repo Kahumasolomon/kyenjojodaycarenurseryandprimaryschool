@@ -30,8 +30,8 @@ export default function PrintReportCardsButton({
     setError("");
     try {
       await waitForImages();
-      const module = await import("html2pdf.js");
-      const html2pdf = (module as any).default || module;
+      const html2pdfImport = await import("html2pdf.js");
+      const html2pdf = (html2pdfImport as any).default || html2pdfImport;
       await html2pdf().set({
         margin: [8, 8, 8, 8],
         filename,

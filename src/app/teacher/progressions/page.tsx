@@ -1,0 +1,46 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/session";
+import { prisma } from "@/lib/db";
+import { submitLearnerProgressionRecommendationAction, requestProgressionParentResponseAction, decideLearnerProgressionAction, returnProgressionForRevisionAction } from "@/app/progressions/actions";
+import Link from "next/link";
+
+export const dynamic = "force-dynamic";
+const classes = ["Daycare","Baby Class","Middle Class","Top Class","P1","P2","P3","P4","P5","P6","P7"];
+
+export default async function TeacherProgressionsPage() {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "TEACHER") redirect("/login");
+  const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, include: { classTeacherAssignment: true } });
+  if (!teacher) redirect("/login");
+  const currentYear = await prisma.academicYear.findFirst({ where: { isCurrent: true } });
+  const years = currentYear ? await prisma.academicYear.findMany({ where: { name: { gt: currentYear.name } }, orderBy: { name: "asc" } }) : [];
+  const canRecommend = !!teacher.classTeacherAssignment;
+  const learners = canRecommend ? await prisma.learnerProfile.findMany({
+    where: { status: "ACTIVE", classLevel: teacher.classTeacherAssignment!.classLevel, ...(teacher.classTeacherAssignment!.stream ? { stream: teacher.classTeacherAssignment!.stream } : {}) },
+    select: { id: true, firstName: true, lastName: true, admissionNo: true, classLevel: true, stream: true },
+    orderBy: { firstName: "asc" },
+  }) : [];
+  const where = teacher.isHeadTeacher ? {} : { recommendedByTeacherId: teacher.id };
+  const cases = await prisma.learnerProgression.findMany({
+    where,
+    include: { learner: { select: { id: true, firstName: true, lastName: true, admissionNo: true } }, targetAcademicYear: true, parentResponses: { orderBy: { createdAt: "asc" } } },
+    orderBy: { createdAt: "desc" },
+  });
+  return <div className="mx-auto max-w-5xl space-y-5">
+    <header><h1 className="text-2xl font-bold text-slate-900">Learner progression</h1><p className="mt-1 text-sm text-slate-600">{teacher.isHeadTeacher ? "School-wide review and approval." : "Recommend promotion or repeating for learners in your assigned class. Final approval is handled by Admin or the Head Teacher."}</p></header>
+    {canRecommend && <section className="rounded-xl border bg-white p-4 sm:p-5"><h2 className="font-bold text-slate-900">Submit a recommendation</h2>{!currentYear || !years.length ? <p className="mt-2 text-sm text-amber-700">Set up a future academic year before submitting recommendations.</p> : <div className="mt-3 space-y-4">{learners.map((learner) => <form key={learner.id} action={submitLearnerProgressionRecommendationAction} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2">
+      <input type="hidden" name="learnerId" value={learner.id}/>
+      <div className="sm:col-span-2"><Link href={`/teacher/learners`} className="font-semibold text-indigo-700">{learner.firstName} {learner.lastName}</Link><p className="text-xs text-slate-500">{learner.admissionNo} · {learner.classLevel} {learner.stream || ""}</p></div>
+      <label className="text-xs font-semibold">Target academic year<select name="targetYearId" required className="mt-1 w-full rounded-lg border p-2 text-sm">{years.map((year)=><option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
+      <label className="text-xs font-semibold">Recommendation<select name="recommendationType" className="mt-1 w-full rounded-lg border p-2 text-sm"><option value="PROMOTE">Promote</option><option value="REPEAT">Repeat current class</option></select></label>
+      <label className="text-xs font-semibold">Proposed class<select name="proposedClassLevel" required defaultValue={classes[Math.min(classes.indexOf(learner.classLevel)+1,classes.length-1)]} className="mt-1 w-full rounded-lg border p-2 text-sm">{classes.map((c)=><option key={c} value={c}>{c}</option>)}</select></label>
+      <label className="text-xs font-semibold">Proposed stream<input name="proposedStream" defaultValue={learner.stream || ""} className="mt-1 w-full rounded-lg border p-2 text-sm"/></label>
+      <label className="text-xs font-semibold sm:col-span-2">Reason<textarea name="reason" required maxLength={2000} className="mt-1 min-h-16 w-full rounded-lg border p-2 text-sm" placeholder="Explain the recommendation for this learner."/></label>
+      <button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white sm:col-span-2">Submit recommendation</button>
+    </form>)}</div>}</section>}
+    <section className="space-y-3"><h2 className="font-bold text-slate-900">{teacher.isHeadTeacher ? "School-wide cases" : "Your submitted recommendations"}</h2>{cases.length === 0 && <p className="rounded-xl border bg-white p-4 text-sm text-slate-600">No progression cases to show.</p>}
+    {cases.map((item)=>{const latest=item.parentResponses[item.parentResponses.length-1];const pending=["PENDING_REVIEW","PENDING_PARENT_RESPONSE","PARENT_RESPONDED"].includes(item.status);return <article key={item.id} className="rounded-xl border bg-white p-4"><div className="flex flex-wrap justify-between gap-2"><div><b>{item.learner.firstName} {item.learner.lastName}</b><p className="text-xs text-slate-500">{item.learner.admissionNo} · {item.sourceClassLevel} → {item.proposedClassLevel} · {item.targetAcademicYear.name}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs">{item.status.replaceAll("_"," ")}</span></div><p className="mt-2 text-sm">{item.recommendationReason}</p>{item.parentResponses.map((r)=><p key={r.id} className="mt-2 text-xs text-slate-600">Parent: {r.response}{r.message ? " · "+r.message : ""}</p>)}
+    {teacher.isHeadTeacher && pending && <div className="mt-3 space-y-2"><form action={requestProgressionParentResponseAction}><input type="hidden" name="progressionId" value={item.id}/><button className="rounded-lg border px-3 py-2 text-xs font-semibold">Request parent response</button></form><form action={decideLearnerProgressionAction} className="grid gap-2 sm:grid-cols-2"><input type="hidden" name="progressionId" value={item.id}/><textarea name="reason" placeholder="Decision reason (required if no parent agreement)" className="rounded-lg border p-2 text-sm"/><textarea name="overrideReason" placeholder="Override reason if parent disagrees" className="rounded-lg border p-2 text-sm"/><button name="decision" value="APPROVE" className="rounded-lg bg-emerald-700 px-3 py-2 text-sm text-white">Approve and enrol</button><button name="decision" value="REJECT" className="rounded-lg border border-rose-300 px-3 py-2 text-sm text-rose-700">Reject</button></form>{latest?.response==="DISAGREE"&&<p className="text-xs font-semibold text-amber-700">Parent disagreed; an override reason is mandatory.</p>}</div>}
+    </article>})}</section>
+  </div>;
+}

@@ -92,7 +92,7 @@ export default function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean; s
                     return (
                       <li key={item.href}>
                         <Link href={item.href} onClick={() => setIsOpen(false)} aria-current={selected ? "page" : undefined}
-                          className={`flex min-h-10 items-center rounded-lg border-l-[3px] px-3 py-2 text-sm font-medium transition-colors ${selected ? "border-indigo-600 bg-indigo-50 text-indigo-800" : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-950"}`}>
+                          className={`flex min-h-11 items-center rounded-lg border-l-[3px] px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 ${selected ? "border-indigo-600 bg-indigo-50 text-indigo-800" : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-950"}`}>
                           {item.name}
                         </Link>
                       </li>

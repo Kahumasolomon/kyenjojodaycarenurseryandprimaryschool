@@ -19,7 +19,7 @@ export async function openComplaintConversationAction(formData: FormData) {
   });
   if (!complaint) return;
 
-  const title = ("Ticket " + complaint.ticketNo + " · " + complaint.subject).slice(0, 100);
+  const title = ("School Office · " + complaint.subject).slice(0, 100);
   let conversationId = complaint.conversationId;
 
   if (conversationId) {
@@ -53,7 +53,7 @@ export async function openComplaintConversationAction(formData: FormData) {
         });
         if (notifyParent) {
           await tx.conversationMessage.create({
-            data: { conversationId: existing.id, senderId: user.id, content: "The school administration is now handling this ticket. Please send any further updates in this conversation." },
+            data: { conversationId: existing.id, senderId: user.id, content: "The School Office is now handling this concern. Please send any further updates in this conversation." },
           });
         }
         await tx.auditLog.create({
@@ -65,7 +65,7 @@ export async function openComplaintConversationAction(formData: FormData) {
         });
       });
       if (notifyParent) {
-        await sendNotification(complaint.parentId, "Admin is handling your ticket", "The school administration is now handling ticket " + complaint.ticketNo + ". Please use the Messages conversation for any updates.", "/messages/" + existing.id);
+        await sendNotification(complaint.parentId, "School Office update", "The School Office is now handling your concern. Please use the Messages conversation for any updates.", "/messages/" + existing.id);
       }
     } else {
       conversationId = null;

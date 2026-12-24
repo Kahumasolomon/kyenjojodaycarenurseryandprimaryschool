@@ -135,6 +135,59 @@ export async function createGroupConversationAction(formData: FormData) {
   }
 }
 
+/** Admin can add active accounts, including Other Staff, to an existing group. */
+export async function addGroupMembersAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "ADMIN") return;
+
+  const conversationId = String(formData.get("conversationId") || "");
+  const memberIds = [...new Set(formData.getAll("memberIds").map((value) => String(value)).filter(Boolean))]
+    .filter((id) => id !== user.id);
+  if (!conversationId || !memberIds.length || memberIds.length > MAX_GROUP_MEMBERS) return;
+
+  const group = await prisma.conversation.findFirst({
+    where: { id: conversationId, type: "GROUP" },
+    include: { members: { select: { userId: true } } },
+  });
+  if (!group) return;
+
+  const existingIds = new Set(group.members.map((member) => member.userId));
+  const newIds = memberIds.filter((id) => !existingIds.has(id));
+  if (!newIds.length || group.members.length + newIds.length > MAX_GROUP_MEMBERS) return;
+
+  const activeUsers = await prisma.user.findMany({
+    where: { id: { in: newIds }, status: "ACTIVE", role: { not: "LEARNER" } },
+    select: { id: true, name: true, role: true },
+  });
+  if (activeUsers.length !== newIds.length) return;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.conversationMember.createMany({
+      data: activeUsers.map(({ id }) => ({ conversationId, userId: id })),
+      skipDuplicates: true,
+    });
+    await tx.auditLog.create({
+      data: {
+        userId: user.id,
+        action: "ADD_GROUP_MEMBERS",
+        details: JSON.stringify({
+          conversationId,
+          groupTitle: group.title,
+          members: activeUsers.map(({ id, name, role }) => ({ id, name, role })),
+        }),
+      },
+    });
+    await tx.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
+  });
+
+  await Promise.all(activeUsers.map(({ id }) =>
+    sendNotification(id, "Added to a school group", group.title ?? "School group", "/messages/" + conversationId)
+  ));
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + conversationId);
+  redirect("/messages?view=groups&groupUpdated=1");
+}
+
 /** Admin or Head Teacher can publish a school-wide announcement. */
 export async function createSchoolAnnouncementAction(formData: FormData) {
   const user = await getCurrentUser();

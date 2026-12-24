@@ -115,7 +115,7 @@ export async function requestProgressionParentResponseAction(formData: FormData)
     where: { id: progressionId },
     data: { status: "PENDING_PARENT_RESPONSE", events: { create: { actorUserId: user.id, eventType: "PARENT_RESPONSE_REQUESTED", fromStatus: "PENDING_REVIEW", toStatus: "PENDING_PARENT_RESPONSE" } } },
   });
-  await notifyParents(progression.learnerId, "Learner progression proposal", message, "/parent/progressions");
+  const guardians = await prisma.learnerGuardian.findMany({ where: { learnerId: progression.learnerId, guardian: { userId: { not: null } } }, select: { guardian: { select: { userId: true } } } });\n  const parentIds = [...new Set(guardians.map((g) => g.guardian.userId).filter((id): id is string => Boolean(id)))];\n  const chats = await Promise.all(parentIds.map((id) => sendLinkedMessage(user.id, id, progression.learnerId, message)));\n  const chatId = chats.find((id): id is string => Boolean(id));\n  if (chatId) await prisma.learnerProgression.update({ where: { id: progressionId }, data: { conversationId: chatId } });\n  await notifyParents(progression.learnerId, "Learner progression proposal", message, "/parent/progressions");
   revalidatePath("/admin/progressions");
   revalidatePath("/teacher/progressions");
   revalidatePath("/parent/progressions");
@@ -208,9 +208,9 @@ export async function decideLearnerProgressionAction(formData: FormData) {
     });
   });
 
-  await notifyParents(progression.learnerId, "Learner progression decision", decision === "APPROVE"
+  const decisionMessage = decision === "APPROVE"
     ? `The school approved the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Final class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. ${reason}`
-    : `The school did not approve the progression proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Reason: ${reason}`, "/parent/progressions");
+    : `The school did not approve the progression proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Reason: ${reason}`;\n  await notifyParents(progression.learnerId, "Learner progression decision", decisionMessage, "/parent/progressions");\n  const parentLinks = await prisma.learnerGuardian.findMany({ where: { learnerId: progression.learnerId, guardian: { userId: { not: null } } }, select: { guardian: { select: { userId: true } } } });\n  await Promise.all([...new Set(parentLinks.map((g) => g.guardian.userId).filter((id): id is string => Boolean(id)))].map((id) => sendLinkedMessage(user.id, id, progression.learnerId, decisionMessage)));
   revalidatePath("/admin/progressions");
   revalidatePath("/teacher/progressions");
   revalidatePath("/parent/progressions");

@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { hasCompleteTermThreeMarks } from "@/lib/academic-terms";
+import { hasCompleteTermThreeMarks, getCurrentAcademicTerm } from "@/lib/academic-terms";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -19,10 +19,13 @@ export async function submitClassTermResultsAction(formData: FormData) {
   const registerUrl = "/teacher/learners?classLevel=" + encodeURIComponent(classLevel) + "&stream=" + encodeURIComponent(stream || "") + "&scope=class";
   const year = await prisma.academicYear.findFirst({ where: { isCurrent: true } });
   if (!year) redirect(registerUrl + "&error=no-current-year");
+  const currentTerm = await getCurrentAcademicTerm(year.id);
   const term = await prisma.academicTerm.findUnique({
     where: { academicYearId_termNumber: { academicYearId: year.id, termNumber: 3 } },
   });
-  if (!term || term.status !== "ACTIVE") redirect(registerUrl + "&error=term-three-not-active");
+  if (!term || !currentTerm || currentTerm.termNumber !== 3 || currentTerm.effectiveStatus !== "ACTIVE" || term.status === "COMPLETED") {
+    redirect(registerUrl + "&error=term-three-not-active");
+  }
   const complete = await hasCompleteTermThreeMarks(year.id, classLevel, stream);
   if (!complete) redirect(registerUrl + "&error=results-incomplete");
 

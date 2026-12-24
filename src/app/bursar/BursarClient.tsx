@@ -192,7 +192,7 @@ export default function BursarClient({
           <img src="/logo.png" alt="School Logo" className="h-8 w-auto object-contain" />
           <span className="font-bold text-sm">Finance Portal</span>
         </div>
-        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700">
+        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close finance menu" : "Open finance menu"} aria-expanded={isMobileMenuOpen} className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700">
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
       </div>
@@ -315,32 +315,32 @@ export default function BursarClient({
 
         {activeTab === "overview" && (
           <div className="space-y-6 animate-in fade-in">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div onClick={() => { setActiveTab("invoices"); setViewMode("billed"); }} className="cursor-pointer bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-primary hover:shadow-md transition">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <button type="button" onClick={() => { setActiveTab("invoices"); setViewMode("billed"); }} className="w-full cursor-pointer rounded-xl border border-l-4 border-l-primary bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
                 <p className="text-xs font-bold text-gray-500 uppercase">Total Billed</p>
                 <p className="text-2xl font-bold mt-1 text-primary">{stats.totalBilled.toLocaleString()} UGX</p>
                 <p className="text-[10px] text-gray-400 mt-2">Click to view all bills</p>
-              </div>
-              <div onClick={() => { setActiveTab("invoices"); setViewMode("paid"); }} className="cursor-pointer bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-green-500 hover:shadow-md transition">
+              </button>
+              <button type="button" onClick={() => { setActiveTab("invoices"); setViewMode("paid"); }} className="w-full cursor-pointer rounded-xl border border-l-4 border-l-green-500 bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
                 <p className="text-xs font-bold text-gray-500 uppercase">Collected</p>
                 <p className="text-2xl font-bold text-green-600 mt-1">{stats.totalPaid.toLocaleString()} UGX</p>
                 <p className="text-[10px] text-gray-400 mt-2">Click to view cleared learners</p>
-              </div>
-              <div onClick={() => { setActiveTab("debtors"); setViewMode("all"); }} className="cursor-pointer bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-red-500 hover:shadow-md transition">
+              </button>
+              <button type="button" onClick={() => { setActiveTab("debtors"); setViewMode("all"); }} className="w-full cursor-pointer rounded-xl border border-l-4 border-l-red-500 bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
                 <p className="text-xs font-bold text-gray-500 uppercase">Outstanding</p>
                 <p className="text-2xl font-bold text-red-600 mt-1">{stats.totalBalance.toLocaleString()} UGX</p>
                 <p className="text-[10px] text-gray-400 mt-2">Click to view debtors</p>
-              </div>
-              <div onClick={() => { setActiveTab("debtors"); setViewMode("all"); }} className="cursor-pointer bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-orange-500 hover:shadow-md transition">
+              </button>
+              <button type="button" onClick={() => { setActiveTab("debtors"); setViewMode("all"); }} className="w-full cursor-pointer rounded-xl border border-l-4 border-l-orange-500 bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
                 <p className="text-xs font-bold text-gray-500 uppercase">Debtors</p>
                 <p className="text-2xl font-bold text-orange-500 mt-1">{stats.defaultersCount} Learners</p>
                 <p className="text-[10px] text-gray-400 mt-2">Click to view list</p>
-              </div>
+              </button>
             </div>
 
-            <div className="bg-white p-6 rounded-xl border shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
               <h2 className="text-lg font-bold text-gray-800 mb-4">Fee Collection by Class</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
                 {Object.entries(classPerformance).map(([className, data]) => {
                   const typedData = data as { billed: number, paid: number, balance: number };
                   const percent = typedData.billed > 0 ? Math.min(100, Math.round((typedData.paid / typedData.billed) * 100)) : 0;

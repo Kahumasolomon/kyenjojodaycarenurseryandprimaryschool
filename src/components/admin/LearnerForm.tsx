@@ -105,20 +105,20 @@ export default function LearnerForm({
         action={formAction} 
         onSubmit={handleFormSubmit}
         onKeyDown={handleKeyDown} 
-        className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
+        className="w-full min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm [&_input:not([type=hidden]):not([type=checkbox]):not([type=file])]:min-h-11 [&_input:not([type=hidden]):not([type=checkbox]):not([type=file])]:min-w-0 [&_input:not([type=hidden]):not([type=checkbox]):not([type=file])]:w-full [&_select]:min-h-11 [&_select]:w-full [&_textarea]:min-h-24"
       >
         {initialData?.id && <input type="hidden" name="id" value={initialData.id} />}
         {initialData?.photoUrl && <input type="hidden" name="existingPhoto" value={initialData.photoUrl} />}
         <input type="hidden" name="photoUrl" value={photoUrl} />
 
-        <div className="bg-gray-50 px-4 py-3 border-b border-gray-200 flex justify-between items-center text-xs font-semibold text-gray-500">
+        <div className="grid grid-cols-4 gap-1 border-b border-gray-200 bg-gray-50 px-2 py-3 text-center text-[10px] font-semibold text-gray-500 sm:px-4 sm:text-xs">
           <span className={step >= 1 ? "text-primary" : ""}>1. Bio</span>
           <span className={step >= 2 ? "text-primary" : ""}>2. Class</span>
           <span className={step >= 3 ? "text-primary" : ""}>3. Health</span>
           <span className={step >= 4 ? "text-primary" : ""}>4. Parents</span>
         </div>
 
-        <div className="p-4 sm:p-6 space-y-6">
+        <div className="min-w-0 space-y-6 p-3 sm:p-6">
           
           {/* STEP 1: BIO */}
           <div className={step === 1 ? "block" : "hidden"}>

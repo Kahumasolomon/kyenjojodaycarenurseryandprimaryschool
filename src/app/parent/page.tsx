@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import Link from "next/link";
 import LearningMaterials from "@/components/parent/LearningMaterials";
 import NotificationBell from "@/components/NotificationBell";
+import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 
 export const dynamic = "force-dynamic";
 
@@ -37,8 +38,8 @@ export default async function ParentDashboard() {
   });
 
   if (!guardian) return <div className="p-10 text-center text-red-600">Parent profile not found. Please contact the school office.</div>;
-  const currentAcademicYear = await prisma.academicYear.findFirst({ where: { isCurrent: true }, include: { terms: { where: { status: "ACTIVE" }, take: 1 } } });
-  const activeTerm = currentAcademicYear?.terms[0] || null;
+  const currentAcademicYear = await prisma.academicYear.findFirst({ where: { isCurrent: true }, select: { id: true, name: true } });
+  const activeTerm = currentAcademicYear ? await getCurrentAcademicTerm(currentAcademicYear.id) : null;
   const classLevels = [...new Set(guardian.learners.map((item) => item.learner.classLevel))];
   const [homework, timetable] = await Promise.all([
     prisma.homework.findMany({

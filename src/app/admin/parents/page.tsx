@@ -81,21 +81,26 @@ export default async function AdminParentsPage() {
                 </Link>
               </div>
 
-              <div className="mt-3 border-t border-gray-100 pt-3">
-                <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-500">Linked learners ({guardian.learners.length})</h3>
-                {guardian.learners.length ? (
-                  <ul className="space-y-2">
-                    {guardian.learners.map(({ learner }) => (
-                      <li key={learner.id} className="rounded-lg bg-gray-50 px-3 py-2 text-sm">
-                        <p className="font-medium text-gray-800"><Link href={`/admin/learners/${learner.id}`} className="hover:text-primary hover:underline">{learner.firstName} {learner.lastName}</Link></p>
-                        <p className="text-xs text-gray-500">Adm: {learner.admissionNo} · {learner.classLevel}{learner.stream ? ` · ${learner.stream}` : ""}</p>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-amber-700">No learner linked yet.</p>
-                )}
-              </div>
+              <details className="mt-3 border-t border-gray-100 pt-3">
+                <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-xs font-bold uppercase tracking-wide text-gray-500 [&::-webkit-details-marker]:hidden">
+                  <span>Linked learners · {guardian.learners.length}</span>
+                  <span className="text-[11px] font-semibold normal-case tracking-normal text-primary">View learners</span>
+                </summary>
+                <div className="mt-2">
+                  {guardian.learners.length ? (
+                    <ul className="grid gap-2 sm:grid-cols-2">
+                      {guardian.learners.map(({ learner }) => (
+                        <li key={learner.id} className="min-w-0 rounded-lg bg-gray-50 px-3 py-2 text-sm">
+                          <p className="truncate font-medium text-gray-800"><Link href={`/admin/learners/${learner.id}`} className="hover:text-primary hover:underline">{learner.firstName} {learner.lastName}</Link></p>
+                          <p className="text-xs text-gray-500">Adm: {learner.admissionNo} · {learner.classLevel}{learner.stream ? ` · ${learner.stream}` : ""}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-amber-700">No learner linked yet.</p>
+                  )}
+                </div>
+              </details>
             </article>
           ))}
         </div>

@@ -344,7 +344,7 @@ export default function TeacherAssignmentForms({
             <select className={fieldClass} name="stream" value={classTeacherStream} onChange={(event) => setClassTeacherStream(event.target.value)} required={streams.some((stream) => stream.classLevel === classTeacherClass)}>
               <option value="">{streams.some((stream) => stream.classLevel === classTeacherClass) ? "Select stream" : "All streams"}</option>
               {streams.filter((stream) => stream.classLevel === classTeacherClass).map((stream) => <option key={stream.id} value={stream.name}>{stream.name}</option>)}
-              {classTeacher?.stream && !streams.some((stream) => stream.classLevel === classTeacherClass && stream.name === classTeacher.stream) && <option value={classTeacher.stream}>{classTeacher.stream} (current)</option>}
+              {classTeacher?.stream && classTeacher.classLevel === classTeacherClass && !streams.some((stream) => stream.classLevel === classTeacherClass && stream.name === classTeacher.stream) && <option value={classTeacher.stream}>{classTeacher.stream} (current)</option>}
             </select>
             <span className="mt-1 block text-xs font-normal text-gray-500">Choose the stream this teacher leads, or leave as All streams.</span>
           </label>

@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { revalidatePath } from "next/cache";
-import { isConfiguredStream } from "@/lib/streams";
+import { getSchoolStreams, isConfiguredStream } from "@/lib/streams";
 
 export type AssignmentActionResult =
   | { ok: true; message: string }
@@ -41,6 +41,8 @@ export async function saveClassTeacherAssignment(formData: FormData): Promise<As
   const teacherId = String(formData.get("teacherId") || "");
   const classLevel = String(formData.get("classLevel") || "");
   const stream = String(formData.get("stream") || "").trim();
+  const configuredStreams = await getSchoolStreams();
+  const classHasStreams = configuredStreams.some((item) => item.classLevel === classLevel);
 
   if (!teacherId || !classes.has(classLevel)) {
     return { ok: false, message: "Choose a valid teacher and class." };
@@ -53,6 +55,7 @@ export async function saveClassTeacherAssignment(formData: FormData): Promise<As
     });
     if (!profile?.userId) return { ok: false, message: "Teacher account not found. Refresh the page and try again." };
 
+    if (classHasStreams && !stream) return { ok: false, message: `Choose a stream for ${classLevel}. This class has configured streams.` };
     if (stream && !(await isConfiguredStream(classLevel, stream))) {
       return { ok: false, message: "Choose a stream created by Admin for the selected class." };
     }

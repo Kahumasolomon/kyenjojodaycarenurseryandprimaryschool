@@ -4,7 +4,7 @@ import { useState } from "react";
 import { bulkTransferAction, bulkDeleteAction, bulkStatusAction } from "@/app/admin/learners/bulkActions";
 import ConfirmationModal from "@/components/admin/ConfirmationModal";
 
-export default function BulkActionBar({ selectedIds, allLearners, clearSelection }: { selectedIds: string[], allLearners: any[], clearSelection: () => void }) {
+export default function BulkActionBar({ selectedIds, allLearners: _allLearners, clearSelection }: { selectedIds: string[], allLearners: any[], clearSelection: () => void }) {
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [showTransfer, setShowTransfer] = useState(false);
   const [showStatus, setShowStatus] = useState(false);

@@ -12,7 +12,7 @@ export default async function AdminFinancePage() {
 
   const learners = await prisma.learnerProfile.findMany({ orderBy: { firstName: "asc" } });
   const years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
-  const terms = await prisma.academicTerm.findMany({ orderBy: [{ academicYearId: "desc" }, { termNumber: "asc" }] });
+  const terms = await prisma.academicTerm.findMany({ include: { academicYear: { select: { name: true } } }, orderBy: [{ academicYear: { name: "desc" } }, { termNumber: "asc" }] });
   const currentYear = years.find((year) => year.isCurrent);
   const currentTerm = currentYear ? await getCurrentAcademicTerm(currentYear.id) : null;
   const feeStructures = await prisma.feeStructure.findMany();

@@ -144,6 +144,24 @@ export async function deleteGradeAction(_prev: GradingState, formData: FormData)
   const existing = await prisma.gradingScale.findUnique({ where: { id } });
   if (!existing) return { error: "This grading band no longer exists. Refresh the page.", success: false };
 
+  const primaryClasses = ["P1", "P2", "P3", "P4", "P5", "P6", "P7"];
+  const affectedMarks = await prisma.mark.count({
+    where: {
+      score: { gte: existing.minScore, lte: existing.maxScore },
+      exam: {
+        classLevel: existing.classGroup === "PRIMARY"
+          ? { in: primaryClasses }
+          : { notIn: primaryClasses, not: null },
+      },
+    },
+  });
+  if (affectedMarks > 0) {
+    return {
+      error: `This band is used by ${affectedMarks} stored mark(s). It cannot be deleted because regenerated historical reports could lose their grade. You may edit it instead; edits are recorded in the audit log.`,
+      success: false,
+    };
+  }
+
   try {
     await prisma.$transaction(async (tx) => {
       await tx.gradingScale.delete({ where: { id } });

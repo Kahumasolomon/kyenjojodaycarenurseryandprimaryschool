@@ -785,6 +785,7 @@ model LearnerProgressionParentResponse {
   guardian    GuardianProfile? @relation(fields: [guardianId], references: [id], onDelete: SetNull)
   user        User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
+  @@unique([progressionId, userId])
   @@index([progressionId, createdAt])
 }
 

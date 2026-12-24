@@ -141,7 +141,7 @@ export async function requestProgressionParentResponseAction(formData: FormData)
   if (!progression || progression.status !== "PENDING_REVIEW" || progression.recommendedByTeacherId === reviewer.teacherId) return;
   const message = `The school is reviewing the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Current class: ${progression.sourceClassLevel}. Proposed class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. Reason: ${progression.recommendationReason}. Please respond in the Parent Portal.`;
   const parents = await notifyParents(progression.learnerId, "Learner progression proposal", message, "/parent/progressions");
-  if (parents.length === 0) return;
+  if (parents.length === 0) redirect("/admin/progressions?error=no-parent-account");
   const deadline = new Date(Date.now() + PARENT_RESPONSE_WINDOW_DAYS * 24 * 60 * 60 * 1000);
   const changed = await prisma.learnerProgression.updateMany({
     where: { id: progressionId, status: "PENDING_REVIEW" },
@@ -215,6 +215,7 @@ export async function decideLearnerProgressionAction(formData: FormData) {
 
   const nextStatus = decision === "APPROVE" ? "APPROVED" : "REJECTED";
   const decisionReason = decision === "APPROVE" ? (overrideReason || reason || "Parent agreed") : reason;
+  let decisionFailed = false;
   try {
   await prisma.$transaction(async (tx) => {
     const claimed = await tx.learnerProgression.updateMany({
@@ -252,8 +253,9 @@ export async function decideLearnerProgressionAction(formData: FormData) {
   });
   } catch (error) {
     console.error("Could not complete progression decision", error);
-    return;
+    decisionFailed = true;
   }
+  if (decisionFailed) redirect("/admin/progressions?error=decision-conflict");
 
   const decisionMessage = decision === "APPROVE"
     ? `The school approved the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Final class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. ${decisionReason}`

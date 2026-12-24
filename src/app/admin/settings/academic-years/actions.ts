@@ -7,7 +7,7 @@ import { hasCompleteTermThreeMarks } from "@/lib/academic-terms";
 import { revalidatePath } from "next/cache";
 
 function parseCalendarDate(value: string, endOfDay = false) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const date = new Date(value + (endOfDay ? "T23:59:59.999Z" : "T00:00:00.000Z"));
   return Number.isNaN(date.getTime()) ? null : date;
 }

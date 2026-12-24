@@ -65,7 +65,7 @@ export default async function ParentDashboard() {
           <p className="text-sm text-gray-600">Parent Portal</p>
           <Link href="/parent/change-password" className="mt-2 inline-flex min-h-9 items-center rounded-md border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/5">Change Password</Link>
         </div>
-        <div className="flex shrink-0 items-center gap-2"><Link href="/parent/progressions" className="inline-flex min-h-10 items-center rounded-xl border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-700 sm:px-4 sm:text-sm">Progression</Link><Link href="/parent/messages" className="inline-flex min-h-10 items-center rounded-xl bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 sm:px-4 sm:text-sm">Communication Centre</Link><NotificationBell /></div>
+        <div className="flex shrink-0 items-center gap-2"><Link href="/parent/progressions" className="inline-flex min-h-10 items-center rounded-xl border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-700 sm:px-4 sm:text-sm">Progression</Link><Link href="/messages" className="inline-flex min-h-10 items-center rounded-xl bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 sm:px-4 sm:text-sm">Communication Centre</Link><NotificationBell /></div>
       </div>
 
       <div className="mb-6 rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-sm text-indigo-950"><span className="font-semibold">Current academic period:</span> {currentAcademicYear ? currentAcademicYear.name + (activeTerm ? " · " + activeTerm.name : " · No active term set") : "No current academic year set"}</div>

@@ -116,8 +116,8 @@ export async function updateAcademicTermAction(formData: FormData) {
     if (status === "ACTIVE") await tx.academicTerm.updateMany({ where: { academicYearId: term.academicYearId, status: "ACTIVE", id: { not: term.id } }, data: { status: "UPCOMING" } });
     await tx.academicTerm.update({ where: { id: term.id }, data: {
       startDate, endDate, status: status as "UPCOMING" | "ACTIVE" | "COMPLETED",
-      completedAt: status === "COMPLETED" ? new Date() : null,
-      completedByUserId: status === "COMPLETED" ? user.id : null,
+      completedAt: status === "COMPLETED" ? (term.completedAt || new Date()) : null,
+      completedByUserId: status === "COMPLETED" ? (term.completedByUserId || user.id) : null,
     } });
   });
   revalidatePath("/admin/settings/academic-years");

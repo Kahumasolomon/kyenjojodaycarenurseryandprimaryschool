@@ -25,7 +25,20 @@ export default async function BursarPaymentsPage() {
         <Link href="/bursar" className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-primary hover:bg-slate-50">&larr; Back to Dashboard</Link>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+      <div className="space-y-2 sm:hidden">
+        {payments.map((p) => (
+          <details key={p.id} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-900">{p.invoice.learner.firstName} {p.invoice.learner.lastName}</span><span className="mt-0.5 block text-xs text-slate-500">{new Date(p.createdAt).toLocaleDateString()} · {p.invoice.term}</span></span>
+              <span className="shrink-0 text-right"><span className="block text-sm font-bold tabular-nums text-emerald-700">{p.amount.toLocaleString()} UGX</span><span className="text-[11px] text-slate-500">{p.method}</span></span>
+            </summary>
+            <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-xs text-slate-600"><span>Receipt</span><ReceiptModal paymentId={p.id} buttonStyle="icon" /></div>
+          </details>
+        ))}
+        {payments.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-gray-500">No payments recorded yet.</p>}
+      </div>
+
+      <div className="hidden overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm sm:block">
         <div className="overflow-x-auto overscroll-x-contain">
         <table className="w-full min-w-[680px] text-left text-sm">
           <thead className="bg-gray-50 border-b">

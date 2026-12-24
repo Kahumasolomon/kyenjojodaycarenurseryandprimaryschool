@@ -76,8 +76,9 @@ export async function getCurrentAcademicTerm(academicYearId?: string) {
     ? await prisma.academicYear.findUnique({ where: { id: academicYearId }, include: { terms: { orderBy: { termNumber: "asc" } } } })
     : await prisma.academicYear.findFirst({ where: { isCurrent: true }, include: { terms: { orderBy: { termNumber: "asc" } } } });
   if (!year) return null;
-  const now = new Date();
-  const dated = year.terms.find((term) => term.startDate && term.endDate && term.startDate <= now && term.endDate >= now);
+  const kampalaDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const calendarDate = new Date(`${kampalaDate}T12:00:00.000Z`);
+  const dated = year.terms.find((term) => term.startDate && term.endDate && term.startDate <= calendarDate && term.endDate >= calendarDate);
   if (dated) return { ...dated, effectiveStatus: dated.status === "COMPLETED" ? "COMPLETED" as const : "ACTIVE" as const };
   if (year.terms.some((term) => term.startDate && term.endDate)) return null;
   const explicitlyActive = year.terms.find((term) => term.status === "ACTIVE");

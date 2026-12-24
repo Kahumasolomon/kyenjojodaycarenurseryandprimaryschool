@@ -10,6 +10,7 @@ const links = [
   { href: "/teacher/subject-attendance", label: "Subject attendance" },
   { href: "/teacher/attendance-reports", label: "Attendance reports" },
   { href: "/teacher/marks", label: "Enter grades" },
+  { href: "/teacher/progressions", label: "Learner progression" },
   { href: "/teacher/marks/approvals", label: "Mark approvals" },
   { href: "/teacher/report-cards", label: "Class report cards" },
   { href: "/teacher/homework", label: "Homework" },

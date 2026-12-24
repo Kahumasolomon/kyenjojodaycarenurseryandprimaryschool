@@ -187,66 +187,66 @@ export default function BursarClient({
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row relative">
-      <div className="md:hidden bg-gray-900 text-white flex justify-between items-center p-4 sticky top-0 z-40 shadow-md">
+      <div className="md:hidden flex justify-between items-center border-b border-slate-200 bg-white p-3 text-slate-900 sticky top-0 z-40">
         <div className="flex items-center gap-3">
-          <img src="/logo.png" alt="School Logo" className="h-8 w-auto bg-white rounded p-0.5" />
+          <img src="/logo.png" alt="School Logo" className="h-8 w-auto object-contain" />
           <span className="font-bold text-sm">Finance Portal</span>
         </div>
-        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 bg-gray-800 rounded-md">
+        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700">
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
       </div>
 
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)}>
-          <div className="w-64 h-full bg-gray-900 text-white p-4 flex flex-col" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-800">
+        <div className="md:hidden fixed inset-0 z-50 bg-slate-950/40" onClick={() => setIsMobileMenuOpen(false)}>
+          <div className="flex h-full w-[min(18rem,86vw)] flex-col border-r border-slate-200 bg-white p-4 text-slate-900 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
               <span className="font-bold text-sm">Menu</span>
-              <button onClick={() => setIsMobileMenuOpen(false)} className="text-gray-400 hover:text-white text-xl">&times;</button>
+              <button onClick={() => setIsMobileMenuOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100">&times;</button>
             </div>
-            <div className="space-y-2 flex-1">
+            <div className="flex-1 space-y-2">
               {navItems.map(item => (
-                <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); setGlobalSearch(""); setViewMode("all"); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>
+                <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); setGlobalSearch(""); setViewMode("all"); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-indigo-50 text-indigo-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'}`}>
                   {item.label}
                 </button>
               ))}
             </div>
-            <div className="pt-4 border-t border-gray-800">
-              <div className="text-xs text-gray-400 mb-2">Logged in as:</div>
+            <div className="border-t border-slate-100 pt-4">
+              <div className="mb-2 text-xs text-slate-500">Logged in as:</div>
               <div className="text-sm font-bold mb-3">{user.name}</div>
               <form action="/api/logout" method="post">
-                <button type="submit" className="w-full rounded bg-red-600/20 text-red-500 px-3 py-2 text-xs font-bold hover:bg-red-600/30 transition">Sign Out</button>
+                <button type="submit" className="min-h-10 w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50">Sign Out</button>
               </form>
             </div>
           </div>
         </div>
       )}
 
-      <aside className="hidden md:flex w-64 bg-gray-900 text-white flex-col shrink-0 h-screen sticky top-0">
-        <div className="p-6 border-b border-gray-800 flex items-center gap-3">
-          <img src="/logo.png" alt="School Logo" className="h-10 w-auto bg-white rounded p-1" />
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white text-slate-900 md:flex">
+        <div className="flex items-center gap-3 border-b border-slate-100 p-5">
+          <img src="/logo.png" alt="School Logo" className="h-10 w-auto object-contain" />
           <div>
             <h1 className="font-bold text-sm">Finance Portal</h1>
-            <p className="text-[10px] text-gray-400">Bursar</p>
+            <p className="text-[10px] text-slate-500">Bursar</p>
           </div>
         </div>
-        <div className="p-4 space-y-2 flex-1">
+        <div className="flex-1 space-y-2 p-4">
           {navItems.map(item => (
-            <button key={item.id} onClick={() => { setActiveTab(item.id); setGlobalSearch(""); setViewMode("all"); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>
+            <button key={item.id} onClick={() => { setActiveTab(item.id); setGlobalSearch(""); setViewMode("all"); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-indigo-50 text-indigo-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'}`}>
               {item.label}
             </button>
           ))}
         </div>
-        <div className="p-4 border-t border-gray-800">
-          <div className="text-xs text-gray-400 mb-2">Logged in as:</div>
+        <div className="border-t border-slate-100 p-4">
+          <div className="mb-2 text-xs text-slate-500">Logged in as:</div>
           <div className="text-sm font-bold mb-3">{user.name}</div>
           <form action="/api/logout" method="post">
-            <button type="submit" className="w-full rounded bg-red-600/20 text-red-500 px-3 py-2 text-xs font-bold hover:bg-red-600/30 transition">Sign Out</button>
+            <button type="submit" className="min-h-10 w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50">Sign Out</button>
           </form>
         </div>
       </aside>
 
-      <main className="flex-1 p-4 sm:p-8 h-screen overflow-y-auto">
+      <main className="min-w-0 flex-1 p-3 sm:p-6 lg:p-8">
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
           <div className="flex items-center gap-4">
             {activeTab !== "overview" && (

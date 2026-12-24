@@ -44,7 +44,8 @@ export default async function AcademicYearsPage({ searchParams }: { searchParams
           "term-outside-year":"Term dates must fall within the academic-year boundaries.",
           "term-overlap":"Term dates cannot overlap another term in the same academic year.",
           "term-order":"Term dates must follow Term 1, Term 2 and Term 3 in order.",
-          "year-not-found":"The academic year could not be found."
+          "year-not-found":"The academic year could not be found.",
+          "year-dates-required":"Set the academic-year start and end dates before activating a term or switching the current year."
         } as Record<string,string>)[searchParams.error] || "The calendar update could not be saved. Check the dates and try again."}</p>}
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <table className="w-full text-left text-sm">

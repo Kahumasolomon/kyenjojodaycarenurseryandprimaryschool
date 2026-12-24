@@ -16,6 +16,12 @@ enum Role {
   GATEKEEPER
 }
 
+enum AcademicTermStatus {
+  UPCOMING
+  ACTIVE
+  COMPLETED
+}
+
 enum ConversationType {
   DIRECT
   GROUP
@@ -51,6 +57,7 @@ model User {
   approvedProgressions LearnerProgression[] @relation("ProgressionApprover")
   progressionEvents LearnerProgressionEvent[]
   progressionParentResponses LearnerProgressionParentResponse[]
+  completedAcademicTerms AcademicTerm[] @relation("AcademicTermCompleter")
 }
 
 model Session {
@@ -221,6 +228,43 @@ model AcademicYear {
   feeStructures FeeStructure[]
   termInvoiceSchedules TermInvoiceSchedule[]
   invoiceGenerationRuns InvoiceGenerationRun[]
+  terms AcademicTerm[]
+}
+
+model AcademicTerm {
+  id                 String @id @default(cuid())
+  academicYearId     String
+  termNumber         Int
+  name               String
+  startDate          DateTime?
+  endDate            DateTime?
+  status             AcademicTermStatus @default(UPCOMING)
+  completedAt        DateTime?
+  completedByUserId  String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  completedBy User? @relation("AcademicTermCompleter", fields: [completedByUserId], references: [id], onDelete: SetNull)
+  classResultSubmissions ClassTermResultSubmission[]
+
+  @@unique([academicYearId, termNumber])
+  @@index([academicYearId, status])
+}
+
+model ClassTermResultSubmission {
+  id                    String @id @default(cuid())
+  academicTermId        String
+  classLevel            String
+  stream                String @default("")
+  submittedByTeacherId  String
+  submittedAt           DateTime @default(now())
+
+  academicTerm AcademicTerm @relation(fields: [academicTermId], references: [id], onDelete: Cascade)
+  submittedBy TeacherProfile @relation(fields: [submittedByTeacherId], references: [id], onDelete: Restrict)
+
+  @@unique([academicTermId, classLevel, stream])
+  @@index([submittedByTeacherId, submittedAt])
 }
 
 model Enrollment {
@@ -256,6 +300,7 @@ model TeacherProfile {
   subjectAssignments TeacherSubjectAssignment[]
   subjectAttendanceSessions SubjectAttendanceSession[]
   markChangeRequests MarkChangeRequest[]
+  submittedClassTermResults ClassTermResultSubmission[]
 }
 
 model LearnerProfile {

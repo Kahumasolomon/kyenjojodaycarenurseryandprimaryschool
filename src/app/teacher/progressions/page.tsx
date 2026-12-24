@@ -14,7 +14,7 @@ export default async function TeacherProgressionsPage({ searchParams }: { search
   const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, include: { classTeacherAssignment: true } });
   if (!teacher || (!teacher.isHeadTeacher && !teacher.classTeacherAssignment)) redirect("/teacher/learners");
   const currentYear = await prisma.academicYear.findFirst({ where: { isCurrent: true } });
-  const years = currentYear ? await prisma.academicYear.findMany({ where: { name: { gt: currentYear.name } }, orderBy: { name: "asc" } }) : [];
+  const years = currentYear ? await prisma.academicYear.findMany({ where: currentYear.startDate ? { startDate: { gt: currentYear.startDate } } : { name: { gt: currentYear.name } }, orderBy: { startDate: "asc" } }) : [];
   const progressionGate = teacher.classTeacherAssignment && !teacher.isHeadTeacher
     ? await getCurrentClassTermThreeState(teacher.classTeacherAssignment.classLevel, teacher.classTeacherAssignment.stream)
     : null;

@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { revalidatePath } from "next/cache";
+import { isConfiguredStream } from "@/lib/streams";
 
 export type AssignmentState = { error: string | null; success: boolean };
 
@@ -13,12 +14,15 @@ export async function saveClassTeacherAssignmentAction(_prev: AssignmentState, f
   const classLevel = String(formData.get("classLevel") || "");
   const stream = String(formData.get("stream") || "").trim();
   if (!teacherId || !classLevel) return { error: "Choose a class.", success: false };
+  if (stream && !(await isConfiguredStream(classLevel, stream))) return { error: "Choose a stream created by Admin for the selected class.", success: false };
+  const owner = await prisma.classTeacherAssignment.findFirst({ where: stream ? { classLevel, OR: [{ stream }, { stream: "" }] } : { classLevel }, select: { teacherId: true, stream: true } });
+  if (owner && owner.teacherId !== teacherId) return { error: "That class or stream already has a Class Teacher.", success: false };
 
   try {
     await prisma.classTeacherAssignment.upsert({
       where: { teacherId },
-      update: { classLevel, stream: stream || null },
-      create: { teacherId, classLevel, stream: stream || null },
+      update: { classLevel, stream },
+      create: { teacherId, classLevel, stream },
     });
   } catch (error: any) {
     if (error.code === "P2002") return { error: "That class already has a Class Teacher, or this teacher already has another class assignment.", success: false };

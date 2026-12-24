@@ -30,7 +30,8 @@ export default async function EditLearnerPage({ params }: { params: { id: string
       <LearnerForm 
         action={updateLearnerAction} 
         initialData={learner} 
-        isEdit={true} 
+        isEdit={true}
+        streams={streams}
       />
     </div>
   );

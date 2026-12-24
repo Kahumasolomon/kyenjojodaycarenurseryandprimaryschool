@@ -62,11 +62,11 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
                   {l.user ? (
                     <span className="text-green-600 font-bold truncate">{l.user.email}</span>
                   ) : (
-                    <form action={createLearnerLoginAction} className="flex gap-1 mt-1">
+                    <form action={createLearnerLoginAction} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
                       <input type="hidden" name="id" value={l.id} />
-                      <input name="email" type="email" placeholder="Email" required className="w-full rounded border px-2 py-1.5 text-[10px]" />
-                      <input name="password" type="text" placeholder="Pass" required className="w-16 rounded border px-2 py-1.5 text-[10px]" />
-                      <button type="submit" className="bg-gray-800 text-white text-[10px] px-2 rounded hover:bg-gray-700">Create</button>
+                      <input name="email" type="email" aria-label={`Login email for ${l.firstName} ${l.lastName}`} placeholder="Login email" required className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-xs" />
+                      <input name="password" type="password" aria-label={`Temporary password for ${l.firstName} ${l.lastName}`} placeholder="Temporary password" required className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-xs" />
+                      <button type="submit" className="min-h-10 rounded-lg bg-gray-800 px-3 text-xs font-semibold text-white hover:bg-gray-700">Create login</button>
                     </form>
                   )}
                 </div>
@@ -141,9 +141,9 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
                   ) : (
                     <form action={createLearnerLoginAction} className="flex gap-1">
                       <input type="hidden" name="id" value={l.id} />
-                      <input name="email" type="email" placeholder="Email" required className="w-32 rounded border px-2 py-1 text-xs" />
-                      <input name="password" type="text" placeholder="Pass" required className="w-20 rounded border px-2 py-1 text-xs" />
-                      <button type="submit" className="bg-gray-800 text-white text-xs px-2 py-1 rounded hover:bg-gray-700">Create</button>
+                      <input name="email" type="email" aria-label={`Login email for ${l.firstName} ${l.lastName}`} placeholder="Email" required className="min-h-10 w-32 rounded-lg border border-gray-300 px-2 py-1 text-xs" />
+                      <input name="password" type="password" aria-label={`Temporary password for ${l.firstName} ${l.lastName}`} placeholder="Temporary password" required className="min-h-10 w-36 rounded-lg border border-gray-300 px-2 py-1 text-xs" />
+                      <button type="submit" className="min-h-10 rounded-lg bg-gray-800 px-3 text-xs font-semibold text-white hover:bg-gray-700">Create</button>
                     </form>
                   )}
                 </td>

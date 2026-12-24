@@ -212,17 +212,16 @@ export default async function MessagesInboxPage({
   ];
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-3 py-4 sm:px-6 sm:py-7">
+    <main className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
       <RefreshWhileVisible intervalMs={8000} />
-      <header className="mb-5 flex items-center justify-between gap-3">
+      <header className="mb-4 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">School communication</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{user.role === "ADMIN" ? "School Messages" : "Messages"}</h1>
-          <p className="mt-1 text-sm text-slate-500">{user.role === "GATEKEEPER" ? "Receive and respond to messages from the school Admin." : "Keep school conversations, contacts and groups together in one place."}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Chats</h1>
+          <p className="mt-1 text-sm text-slate-500">Your school conversations in one place.</p>
         </div>
-        <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-lg font-bold text-emerald-800 sm:flex">
-          {user.name.slice(0, 1).toUpperCase()}
-        </div>
+        <Link href="/messages?view=contacts" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-emerald-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800">
+          <span aria-hidden="true" className="text-lg leading-none">＋</span> New chat
+        </Link>
       </header>
 
       {searchParams?.startError && (
@@ -235,20 +234,10 @@ export default async function MessagesInboxPage({
         </div>
       )}
 
-      <nav aria-label="Messaging sections" className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm sm:flex sm:overflow-x-auto">
-        {tabs.map((tab) => (
-          <Link
-            key={tab.key}
-            href={`/messages?view=${tab.key}`}
-            aria-current={activeView === tab.key ? "page" : undefined}
-            className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition sm:flex-1 sm:gap-2 sm:px-3 sm:text-sm ${activeView === tab.key ? "bg-emerald-700 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
-          >
-            {tab.label}
-            <span className={`rounded-full px-1.5 py-0.5 text-[10px] sm:px-2 sm:text-[11px] ${activeView === tab.key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"}`}>
-              {tab.count}
-            </span>
-          </Link>
-        ))}
+      <nav aria-label="Chat options" className="mb-3 flex flex-wrap items-center gap-2">
+        <Link href="/messages" aria-current={activeView === "chats" ? "page" : undefined} className={`min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "chats" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>All chats</Link>
+        <Link href="/messages?view=groups" aria-current={activeView === "groups" ? "page" : undefined} className={`min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "groups" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>Groups</Link>
+        {user.role === "ADMIN" && <Link href="/messages?view=concerns" aria-current={activeView === "concerns" ? "page" : undefined} className={`min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "concerns" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>School tickets</Link>}
       </nav>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -256,13 +245,13 @@ export default async function MessagesInboxPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold text-slate-900">
-                {activeView === "chats" ? "Recent chats" : activeView === "contacts" ? "Your contacts" : activeView === "groups" ? "Your groups" : "School tickets"}
+                {activeView === "chats" ? "Chats" : activeView === "contacts" ? "Your contacts" : activeView === "groups" ? "Your groups" : "School tickets"}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
                 {activeView === "chats"
-                  ? "Open a conversation to continue where you left off."
+                  ? "Tap a conversation to open it."
                   : activeView === "contacts"
-                    ? "Choose a school contact to start a private conversation."
+                    ? "Choose someone from the school to start a private chat."
                     : activeView === "groups" ? "Shared conversations with the people in your school community." : "Admin manages school tickets here and can open the related conversation."}
               </p>
             </div>

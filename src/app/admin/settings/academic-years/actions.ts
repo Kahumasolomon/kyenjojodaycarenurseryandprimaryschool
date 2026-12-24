@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { requireAdmin, getCurrentUser } from "@/lib/session";
 import { redirect } from "next/navigation";
+import { hasCompleteTermThreeMarks } from "@/lib/academic-terms";
 import { revalidatePath } from "next/cache";
 
 export async function createYearAction(formData: FormData) {
@@ -108,7 +109,7 @@ export async function updateAcademicTermAction(formData: FormData) {
         where: { academicTermId_classLevel_stream: { academicTermId: term.id, classLevel: assignment.classLevel, stream: assignment.stream || "" } },
         select: { id: true },
       });
-      if (!submitted) redirect("/admin/settings/academic-years?error=class-results-pending");
+      if (!submitted || !(await hasCompleteTermThreeMarks(term.academicYearId, assignment.classLevel, assignment.stream))) redirect("/admin/settings/academic-years?error=class-results-pending");
     }
   }
   await prisma.$transaction(async (tx) => {

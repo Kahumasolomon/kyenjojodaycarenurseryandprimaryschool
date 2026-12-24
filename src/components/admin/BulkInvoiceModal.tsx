@@ -10,22 +10,23 @@ import {
 
 const initialState: FinanceState = { error: null, success: false };
 
-export default function BulkInvoiceModal({ years, classes }: { years: any[], classes: string[] }) {
+export default function BulkInvoiceModal({ years, terms, classes }: { years: any[], terms: any[], classes: string[] }) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
       <button onClick={() => setIsOpen(true)} className="rounded-md bg-indigo-600 px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-indigo-700 shadow-sm transition">
         Bulk Invoice
       </button>
-      {isOpen && <BulkInvoiceDialog years={years} classes={classes} onClose={() => setIsOpen(false)} />}
+      {isOpen && <BulkInvoiceDialog years={years} terms={terms} classes={classes} onClose={() => setIsOpen(false)} />}
     </>
   );
 }
 
-function BulkInvoiceDialog({ years, classes, onClose }: { years: any[]; classes: string[]; onClose: () => void }) {
+function BulkInvoiceDialog({ years, terms, classes, onClose }: { years: any[]; terms: any[]; classes: string[]; onClose: () => void }) {
   const [previewState, previewAction] = useFormState(previewBulkInvoiceAction, initialState);
   const [resultState, generateAction] = useFormState(bulkInvoiceAction, initialState);
-  const [selection, setSelection] = useState({ yearId: "", term: "", classLevel: "" });
+  const [selection, setSelection] = useState({ academicTermId: "", classLevel: "" });
+  const selectedTerm = terms.find((term) => term.id === selection.academicTermId);
   const preview = previewState.preview;
 
   return (
@@ -45,15 +46,11 @@ function BulkInvoiceDialog({ years, classes, onClose }: { years: any[]; classes:
           ) : !previewState.success || !preview ? (
             <form action={previewAction} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-gray-600 mb-1">Academic Year</label>
-                <select name="yearId" required value={selection.yearId} onChange={(e) => setSelection((s) => ({ ...s, yearId: e.target.value }))} className="w-full rounded border p-2.5 text-sm focus:ring-2 focus:ring-primary">
-                  <option value="">-- Select Academic Year --</option>
-                  {years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}
+                <label className="block text-xs font-bold text-gray-600 mb-1">Academic year and term</label>
+                <select name="academicTermId" required value={selection.academicTermId} onChange={(e) => setSelection((s) => ({ ...s, academicTermId: e.target.value }))} className="w-full rounded border p-2.5 text-sm focus:ring-2 focus:ring-primary">
+                  <option value="">-- Select configured term --</option>
+                  {terms.map((term) => <option key={term.id} value={term.id}>{term.academicYear.name} · {term.name}</option>)}
                 </select>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-gray-600 mb-1">Term</label>
-                <input name="term" required value={selection.term} onChange={(e) => setSelection((s) => ({ ...s, term: e.target.value }))} placeholder="e.g. Term 1" className="w-full rounded border p-2.5 text-sm" />
               </div>
               <div>
                 <label className="block text-xs font-bold text-gray-600 mb-1">Class (Optional)</label>
@@ -68,7 +65,7 @@ function BulkInvoiceDialog({ years, classes, onClose }: { years: any[]; classes:
           ) : (
             <div className="space-y-4">
               <h4 className="font-bold text-gray-900">Review before generating</h4>
-              <p className="text-sm text-gray-600">{selection.term} · {years.find((year) => year.id === selection.yearId)?.name || "Selected year"} · {selection.classLevel || "All classes"}</p>
+              <p className="text-sm text-gray-600">{selectedTerm ? `${selectedTerm.academicYear.name} · ${selectedTerm.name}` : "No term selected"} · {selection.classLevel || "All classes"}</p>
               <div className="rounded-lg border divide-y text-sm">
                 <div className="flex justify-between p-3"><span>Active enrolled learners</span><strong>{preview.eligibleCount}</strong></div>
                 <div className="flex justify-between p-3"><span>Invoices to create</span><strong>{preview.invoiceCount}</strong></div>
@@ -77,8 +74,7 @@ function BulkInvoiceDialog({ years, classes, onClose }: { years: any[]; classes:
                 <div className="flex justify-between p-3 font-bold"><span>Total to bill</span><strong>{preview.totalAmount.toLocaleString()} UGX</strong></div>
               </div>
               <form action={generateAction}>
-                <input type="hidden" name="yearId" value={selection.yearId} />
-                <input type="hidden" name="term" value={selection.term} />
+                <input type="hidden" name="academicTermId" value={selection.academicTermId} />
                 <input type="hidden" name="classLevel" value={selection.classLevel} />
                 {resultState.error && <p className="mb-3 rounded bg-red-50 p-2 text-sm font-bold text-red-600">{resultState.error}</p>}
                 <button type="submit" disabled={preview.invoiceCount === 0} className="w-full rounded-lg bg-indigo-600 py-3 font-bold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-gray-300">Confirm and generate invoices</button>

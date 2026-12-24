@@ -41,6 +41,7 @@ export default async function AcademicYearsPage() {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {years.map((y) => (
+                <>
                 <tr key={y.id}>
                   <td className="px-4 py-3 font-bold text-gray-800">{y.name}</td>
                   <td className="px-4 py-3">
@@ -78,6 +79,7 @@ export default async function AcademicYearsPage() {
                     </td>
                   </tr>
                 ))}
+                </>
               ))}
               {years.length === 0 && (
                 <tr><td colSpan={3} className="px-4 py-8 text-center text-gray-500">No academic years created yet.</td></tr>

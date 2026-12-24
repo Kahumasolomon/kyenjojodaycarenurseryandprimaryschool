@@ -11,7 +11,7 @@ const examTypes = ["Beginning of Term", "Mid-Term", "End of Term"];
 export default async function TeacherReportCardsPage({
   searchParams,
 }: {
-  searchParams: { term?: string; year?: string; examName?: string; classLevel?: string };
+  searchParams: { academicTermId?: string; term?: string; year?: string; examName?: string; classLevel?: string };
 }) {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") redirect("/login");
@@ -31,8 +31,12 @@ export default async function TeacherReportCardsPage({
     return <main className="mx-auto max-w-3xl p-6"><h1 className="text-2xl font-bold">Class report cards</h1><p className="mt-2 text-sm text-slate-600">A class-teacher assignment is required to prepare report cards.</p></main>;
   }
 
-  const term = searchParams.term && searchParams.term.startsWith("Term ") ? searchParams.term : "Term 1";
-  const year = Number(searchParams.year) || new Date().getFullYear();
+  const terms = await prisma.academicTerm.findMany({ include: { academicYear: { select: { name: true, isCurrent: true } } }, orderBy: [{ academicYear: { name: "desc" } }, { termNumber: "asc" }] });
+  const selectedTerm = terms.find((item) => item.id === searchParams.academicTermId)
+    || terms.find((item) => item.academicYear.isCurrent && item.status === "ACTIVE")
+    || terms[0];
+  const term = selectedTerm?.name || (searchParams.term && searchParams.term.startsWith("Term ") ? searchParams.term : "Term 1");
+  const year = Number(selectedTerm?.academicYear.name) || Number(searchParams.year) || new Date().getFullYear();
   const examName = examTypes.includes(searchParams.examName || "") ? searchParams.examName! : "End of Term";
   const settings = await getPublicSettings();
 
@@ -78,13 +82,10 @@ export default async function TeacherReportCardsPage({
       </header>
 
       <form method="GET" className="print-hide grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3">\n        {teacher.isHeadTeacher && <label className="text-xs font-semibold text-slate-700">Class<select name="classLevel" defaultValue={selectedClass} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">{availableClasses.map((item) => <option key={item.classLevel} value={item.classLevel}>{item.classLevel}</option>)}</select></label>}
-        <label className="text-xs font-semibold text-slate-700">Term
-          <select name="term" defaultValue={term} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">
-            <option>Term 1</option><option>Term 2</option><option>Term 3</option>
+        <label className="text-xs font-semibold text-slate-700">Academic year & term
+          <select name="academicTermId" defaultValue={selectedTerm?.id || ""} required className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">
+            {terms.map((item) => <option key={item.id} value={item.id}>{item.academicYear.name} · {item.name}{item.status === "ACTIVE" ? " · Active" : item.status === "COMPLETED" ? " · Completed" : ""}</option>)}
           </select>
-        </label>
-        <label className="text-xs font-semibold text-slate-700">Year
-          <input name="year" type="number" min="2000" max="2200" defaultValue={year} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" />
         </label>
         <label className="text-xs font-semibold text-slate-700">Assessment
           <select name="examName" defaultValue={examName} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">

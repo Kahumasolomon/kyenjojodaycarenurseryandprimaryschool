@@ -136,11 +136,15 @@ export async function requestProgressionParentResponseAction(formData: FormData)
   });
   if (!progression || progression.status !== "PENDING_REVIEW" || progression.recommendedByTeacherId === reviewer.teacherId) return;
   const message = `The school is reviewing the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Current class: ${progression.sourceClassLevel}. Proposed class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. Reason: ${progression.recommendationReason}. Please respond in the Parent Portal.`;
-  await prisma.learnerProgression.update({
-    where: { id: progressionId },
-    data: { status: "PENDING_PARENT_RESPONSE", parentResponseDeadline: new Date(Date.now() + PARENT_RESPONSE_WINDOW_DAYS * 24 * 60 * 60 * 1000), events: { create: { actorUserId: user.id, eventType: "PARENT_RESPONSE_REQUESTED", fromStatus: "PENDING_REVIEW", toStatus: "PENDING_PARENT_RESPONSE" } } },
-  });
   const parents = await notifyParents(progression.learnerId, "Learner progression proposal", message, "/parent/progressions");
+  if (parents.length === 0) return;
+  const deadline = new Date(Date.now() + PARENT_RESPONSE_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  const changed = await prisma.learnerProgression.updateMany({
+    where: { id: progressionId, status: "PENDING_REVIEW" },
+    data: { status: "PENDING_PARENT_RESPONSE", parentResponseDeadline: deadline },
+  });
+  if (changed.count !== 1) return;
+  await prisma.learnerProgressionEvent.create({ data: { progressionId, actorUserId: user.id, eventType: "PARENT_RESPONSE_REQUESTED", fromStatus: "PENDING_REVIEW", toStatus: "PENDING_PARENT_RESPONSE" } });
   const chats = await Promise.all(parents.map((id) => sendLinkedMessage(user.id, id, progression.learnerId, message).catch(() => null)));
   const chatId = chats.find((id): id is string => Boolean(id));
   if (chatId) await prisma.learnerProgression.update({ where: { id: progressionId }, data: { conversationId: chatId } });
@@ -158,8 +162,9 @@ export async function submitProgressionParentResponseAction(formData: FormData) 
   if (!["AGREE", "DISAGREE", "DISCUSS"].includes(response) || message.length > 2000) return;
   const guardian = await prisma.guardianProfile.findUnique({ where: { userId: user.id }, select: { id: true } });
   if (!guardian) redirect("/parent/progressions");
+  const now = new Date();
   const progression = await prisma.learnerProgression.findFirst({
-    where: { id: progressionId, status: { in: ["PENDING_PARENT_RESPONSE", "PARENT_RESPONDED"] }, learner: { guardians: { some: { guardianId: guardian.id } } } },
+    where: { id: progressionId, status: { in: ["PENDING_PARENT_RESPONSE", "PARENT_RESPONDED"] }, parentResponseDeadline: { gt: now }, learner: { guardians: { some: { guardianId: guardian.id } } } },
     include: { learner: { select: { firstName: true, lastName: true } } },
   });
   if (!progression) redirect("/parent/progressions?error=not-available");
@@ -197,21 +202,30 @@ export async function decideLearnerProgressionAction(formData: FormData) {
   if (decision === "APPROVE" && progression.status === "PENDING_REVIEW") return;
   if (progression.recommendedByTeacherId && progression.recommendedByTeacherId === reviewer.teacherId) return;
   const latestResponse = progression.parentResponses[progression.parentResponses.length - 1];
-  if (decision === "APPROVE" && (!latestResponse || latestResponse.response !== "AGREE") && !reason) return;
-  if (decision === "APPROVE" && !latestResponse && (!progression.parentResponseDeadline || progression.parentResponseDeadline > new Date())) return;
+  const now = new Date();
+  if (decision === "APPROVE" && latestResponse?.response !== "AGREE" && (!progression.parentResponseDeadline || progression.parentResponseDeadline > now)) return;
+  if (decision === "APPROVE" && latestResponse?.response !== "AGREE" && !reason) return;
   const hasDisagreement = progression.parentResponses.some((response) => response.response === "DISAGREE");
   if (decision === "APPROVE" && hasDisagreement && !overrideReason) return;
   if (decision === "REJECT" && !reason) return;
 
-  const now = new Date();
   const nextStatus = decision === "APPROVE" ? "APPROVED" : "REJECTED";
   const decisionReason = decision === "APPROVE" ? (overrideReason || reason || "Parent agreed") : reason;
+  try {
   await prisma.$transaction(async (tx) => {
+    const claimed = await tx.learnerProgression.updateMany({
+      where: { id: progressionId, status: progression.status },
+      data: { status: nextStatus },
+    });
+    if (claimed.count !== 1) throw new Error("Progression case has already changed.");
     if (decision === "APPROVE") {
-      await tx.enrollment.upsert({
+      const existingEnrollment = await tx.enrollment.findUnique({
         where: { learnerId_academicYearId: { learnerId: progression.learnerId, academicYearId: progression.targetAcademicYearId } },
-        update: { classLevel: progression.proposedClassLevel, stream: progression.proposedStream, status: "ACTIVE" },
-        create: { learnerId: progression.learnerId, academicYearId: progression.targetAcademicYearId, classLevel: progression.proposedClassLevel, stream: progression.proposedStream, status: "ACTIVE" },
+        select: { id: true, classLevel: true, stream: true },
+      });
+      if (existingEnrollment) throw new Error("A target-year enrolment already exists; it must be reviewed before this progression can be approved.");
+      await tx.enrollment.create({
+        data: { learnerId: progression.learnerId, academicYearId: progression.targetAcademicYearId, classLevel: progression.proposedClassLevel, stream: progression.proposedStream, status: "ACTIVE" },
       });
       if (progression.targetAcademicYear.isCurrent) {
         await tx.learnerProfile.update({ where: { id: progression.learnerId }, data: { classLevel: progression.proposedClassLevel, stream: progression.proposedStream, status: "ACTIVE" } });
@@ -220,7 +234,6 @@ export async function decideLearnerProgressionAction(formData: FormData) {
     await tx.learnerProgression.update({
       where: { id: progressionId },
       data: {
-        status: nextStatus,
         finalDecision: decision === "APPROVE" ? (progression.recommendationType === "REPEAT" ? "APPROVED_REPEAT" : "APPROVED_PROMOTION") : "REJECTED",
         finalClassLevel: decision === "APPROVE" ? progression.proposedClassLevel : null,
         finalStream: decision === "APPROVE" ? progression.proposedStream : null,
@@ -233,6 +246,10 @@ export async function decideLearnerProgressionAction(formData: FormData) {
       },
     });
   });
+  } catch (error) {
+    console.error("Could not complete progression decision", error);
+    return;
+  }
 
   const decisionMessage = decision === "APPROVE"
     ? `The school approved the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Final class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. ${decisionReason}`

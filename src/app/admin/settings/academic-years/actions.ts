@@ -77,6 +77,8 @@ export async function setCurrentYearAction(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") || "");
   if (!id) return;
+  const selectedYear = await prisma.academicYear.findUnique({ where: { id }, select: { startDate: true, endDate: true } });
+  if (!selectedYear?.startDate || !selectedYear.endDate) redirect("/admin/settings/academic-years?error=year-dates-required");
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -146,6 +148,7 @@ export async function updateAcademicTermAction(formData: FormData) {
 
   const term = await prisma.academicTerm.findUnique({ where: { id: termId }, include: { academicYear: true } });
   if (!term) redirect("/admin/settings/academic-years?error=term-not-found");
+  if (!term.academicYear.startDate || !term.academicYear.endDate) redirect("/admin/settings/academic-years?error=year-dates-required");
   if (term.academicYear.startDate && startDate && startDate < term.academicYear.startDate) redirect("/admin/settings/academic-years?error=term-outside-year");
   if (term.academicYear.endDate && endDate && endDate > term.academicYear.endDate) redirect("/admin/settings/academic-years?error=term-outside-year");
   const siblingTerms = await prisma.academicTerm.findMany({

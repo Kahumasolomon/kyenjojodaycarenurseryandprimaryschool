@@ -4,18 +4,42 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { getPublicSettings } from "@/lib/settings";
 import ReportCardPdfDownloadButton from "../ReportCardPdfDownloadButton";
+import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 
 export const dynamic = "force-dynamic";
 
-export default async function ReportCardPage({ params }: { params: { learnerId: string } }) {
+export default async function ReportCardPage({ params, searchParams }: { params: { learnerId: string }; searchParams?: { termId?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
+  const academicYears = await prisma.academicYear.findMany({
+    include: { terms: { orderBy: { termNumber: "asc" } } },
+    orderBy: { startDate: "desc" },
+  });
+  const allTerms = academicYears.flatMap((year) => year.terms.map((term) => ({ ...term, academicYearName: year.name })));
+  const currentTerm = await getCurrentAcademicTerm();
+  const selectedTerm = (searchParams?.termId ? allTerms.find((term) => term.id === searchParams.termId) : null)
+    || allTerms.find((term) => term.id === currentTerm?.id)
+    || null;
   const learner = await prisma.learnerProfile.findUnique({
     where: { id: params.learnerId },
-    include: { marks: { include: { subject: true, exam: true } }, attendances: true },
+    include: {
+      marks: {
+        where: selectedTerm ? { exam: { academicTermId: selectedTerm.id }, approvalStatus: "APPROVED" } : { id: "__no_selected_term__" },
+        include: { subject: true, exam: true },
+      },
+      attendances: {
+        where: selectedTerm?.startDate && selectedTerm?.endDate
+          ? { date: { gte: selectedTerm.startDate, lte: selectedTerm.endDate } }
+          : { id: "__no_selected_term__" },
+      },
+      enrollments: { where: { academicYearId: selectedTerm?.academicYearId || "__no_selected_year__" } },
+    },
   });
   if (!learner) notFound();
+  const selectedEnrollment = learner.enrollments[0];
+  const reportClassLevel = selectedEnrollment?.classLevel || learner.classLevel;
+  const reportStream = selectedEnrollment?.stream || learner.stream;
 
   if (user.role === "TEACHER") {
     const teacher = await prisma.teacherProfile.findUnique({
@@ -63,9 +87,19 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
         <div>
           <Link href={backHref} className="text-sm font-semibold text-indigo-700 hover:underline">← Back</Link>
           <h1 className="mt-1 text-lg font-bold text-slate-900">Report card preview</h1>
-          <p className="text-xs text-slate-600">One-page A4 document · PDF download</p>
+          <p className="text-xs text-slate-600">One-page A4 document · Generated from current database records</p>
         </div>
-        <ReportCardPdfDownloadButton filename={`report-card-${learner.admissionNo}.pdf`} />
+        <div className="flex flex-wrap items-center gap-2">
+          <form method="get" className="flex flex-wrap items-center gap-2">
+            <label className="text-xs font-semibold text-slate-600">Academic term
+              <select name="termId" defaultValue={selectedTerm?.id || ""} className="ml-2 min-h-10 max-w-[220px] rounded-lg border bg-white px-2 text-sm">
+                {allTerms.map((term) => <option key={term.id} value={term.id}>{term.academicYearName} · {term.name}</option>)}
+              </select>
+            </label>
+            <button className="min-h-10 rounded-lg border bg-white px-3 text-xs font-semibold">View</button>
+          </form>
+          <ReportCardPdfDownloadButton filename={`report-card-${learner.admissionNo}.pdf`} />
+        </div>
       </div>
 
       <style>{`
@@ -92,7 +126,7 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
           </header>
 
           <div className="text-center">
-            <h3 className="inline-block rounded bg-[#243b68] px-5 py-1.5 text-[12px] font-bold uppercase tracking-wider text-white">Termly learner report card</h3>
+            <h3 className="inline-block rounded bg-[#243b68] px-5 py-1.5 text-[12px] font-bold uppercase tracking-wider text-white">Termly learner report card</h3><p className="mt-1 text-[10px] font-semibold text-slate-600">{selectedTerm ? selectedTerm.academicYearName + " · " + selectedTerm.name : "No academic term selected"}</p>
           </div>
 
           <section className="flex items-center gap-3 rounded border border-slate-200 p-2">
@@ -102,7 +136,7 @@ export default async function ReportCardPage({ params }: { params: { learnerId: 
             <div className="grid flex-1 grid-cols-2 gap-x-3 gap-y-2">
               <p><span className="text-slate-500">Learner name</span><br/><strong className="text-[12px]">{learner.firstName} {learner.middleName || ""} {learner.lastName}</strong></p>
               <p><span className="text-slate-500">Admission number</span><br/><strong>{learner.admissionNo}</strong></p>
-              <p><span className="text-slate-500">Class / Stream</span><br/><strong>{learner.classLevel}{learner.stream ? ` / ${learner.stream}` : ""}</strong></p>
+              <p><span className="text-slate-500">Class / Stream</span><br/><strong>{reportClassLevel}{reportStream ? ` / ${reportStream}` : ""}</strong></p>
               <p><span className="text-slate-500">Date of birth</span><br/><strong>{learner.dateOfBirth ? learner.dateOfBirth.toLocaleDateString("en-GB") : "—"}</strong></p>
             </div>
           </section>

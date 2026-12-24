@@ -134,19 +134,19 @@ export default async function TeacherReportCardsPage({
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-3 py-5 sm:px-6 sm:py-8">
       <style>{`@media print { .print-hide { display: none !important; } .report-card { break-after: page; box-shadow: none !important; border: 1px solid #94a3b8 !important; } body { background: white !important; } }`}</style>
-      <header className="print-hide flex flex-wrap items-end justify-between gap-3">
+      <header className="print-hide flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">Class teacher workspace</p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">Class report cards</h1>
           <p className="mt-1 text-sm text-slate-500">Only approved subject marks are included in official report cards.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
           <PrintReportCardsButton disabled={learners.length === 0} filename={`${selectedClass}-${term}-${year}-${examName.replaceAll(" ", "-")}-reports.pdf`} />
-          <form action={shareClassReportLinksWithParentsAction}>
+          <form action={shareClassReportLinksWithParentsAction} className="w-full sm:w-auto">
             <input type="hidden" name="classLevel" value={selectedClass} />
             <input type="hidden" name="academicTermId" value={selectedTerm?.id || ""} />
             <input type="hidden" name="assessment" value={examName} />
-            <button type="submit" disabled={learners.length === 0} className="min-h-11 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Send report links to parents</button>
+            <button type="submit" disabled={learners.length === 0} className="min-h-11 w-full rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">Send report links to parents</button>
           </form>
         </div>
       </header>

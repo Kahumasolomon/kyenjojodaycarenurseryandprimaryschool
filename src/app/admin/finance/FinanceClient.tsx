@@ -18,9 +18,9 @@ import {
 } from "./actions";
 
 export default function FinanceClient({ 
-  isAdmin, learners, years, feeStructures, allInvoices, allPayments, stats, learnerHistoryMap, logoPath = "/logo.png"
+  isAdmin, learners, years, terms, feeStructures, allInvoices, allPayments, stats, learnerHistoryMap, logoPath = "/logo.png"
 }: { 
-  isAdmin: boolean, learners: any[], years: any[], feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>, logoPath?: string
+  isAdmin: boolean, learners: any[], years: any[], terms: any[], feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>, logoPath?: string
 }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -41,14 +41,16 @@ export default function FinanceClient({
   const [payState, payAction] = useFormState(recordAdminPaymentAction, { error: null, success: false });
 
   const currentAcademicYearId = years.find((year) => year.isCurrent)?.id || "";
+  const initialInvoiceTerm = terms.find((term) => term.academicYearId === currentAcademicYearId && term.status === "ACTIVE") ?? terms.filter((term) => term.academicYearId === currentAcademicYearId).sort((a, b) => a.termNumber - b.termNumber)[0];
   const [invoiceLearnerId, setInvoiceLearnerId] = useState("");
-  const [invoiceTerm, setInvoiceTerm] = useState("");
   const [invoiceYearId, setInvoiceYearId] = useState(currentAcademicYearId);
+  const [invoiceTerm, setInvoiceTerm] = useState(initialInvoiceTerm?.name || "");
   const [suggestedAmount, setSuggestedAmount] = useState("");
   const [selectedLearnerId, setSelectedLearnerId] = useState("");
   const [learnerInvoices, setLearnerInvoices] = useState<any[]>([]);
   const [preSelectedInvoiceId, setPreSelectedInvoiceId] = useState("");
 
+  const availableInvoiceTerms = terms.filter((term) => term.academicYearId === invoiceYearId).sort((a, b) => a.termNumber - b.termNumber);
   const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 
   const refreshSuggestedAmount = (learnerId: string, term: string, yearId: string) => {
@@ -92,7 +94,7 @@ export default function FinanceClient({
   const closeModals = () => {
     setShowInvoiceModal(false);
     setShowPayModal(false);
-    setInvoiceLearnerId(""); setInvoiceTerm(""); setInvoiceYearId(currentAcademicYearId); setSelectedLearnerId(""); setSuggestedAmount(""); setLearnerInvoices([]); setPreSelectedInvoiceId("");
+    setInvoiceLearnerId(""); setInvoiceYearId(currentAcademicYearId); setInvoiceTerm(initialInvoiceTerm?.name || ""); setSelectedLearnerId(""); setSuggestedAmount(""); setLearnerInvoices([]); setPreSelectedInvoiceId("");
   };
 
   const filteredInvoices = useMemo(() => {
@@ -396,7 +398,10 @@ export default function FinanceClient({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-gray-600 mb-1">Term</label>
-                    <input name="term" value={invoiceTerm} onChange={(event) => { const nextTerm = event.target.value; setInvoiceTerm(nextTerm); refreshSuggestedAmount(invoiceLearnerId, nextTerm, invoiceYearId); }} placeholder="e.g. Term 1" required className="w-full rounded border p-3 text-sm" />
+                    <select name="term" value={invoiceTerm} onChange={(event) => { const nextTerm = event.target.value; setInvoiceTerm(nextTerm); refreshSuggestedAmount(invoiceLearnerId, nextTerm, invoiceYearId); }} required className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
+                      <option value="">-- Select Term --</option>
+                      {availableInvoiceTerms.map((term) => <option key={term.id} value={term.name}>{term.name}</option>)}
+                    </select>
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-gray-600 mb-1">Amount (UGX)</label>
@@ -405,7 +410,7 @@ export default function FinanceClient({
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Year</label>
-                  <select name="yearId" required value={invoiceYearId} onChange={(event) => { const nextYearId = event.target.value; setInvoiceYearId(nextYearId); refreshSuggestedAmount(invoiceLearnerId, invoiceTerm, nextYearId); }} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
+                  <select name="yearId" required value={invoiceYearId} onChange={(event) => { const nextYearId = event.target.value; const nextTerms = terms.filter((term) => term.academicYearId === nextYearId).sort((a, b) => a.termNumber - b.termNumber); const nextTerm = nextTerms.find((term) => term.status === "ACTIVE") ?? nextTerms[0]; setInvoiceYearId(nextYearId); setInvoiceTerm(nextTerm?.name || ""); refreshSuggestedAmount(invoiceLearnerId, nextTerm?.name || "", nextYearId); }} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
                     <option value="">-- Select Academic Year --</option>
                     {years.map(y => <option key={y.id} value={y.id}>{y.name}</option>)}
                   </select>

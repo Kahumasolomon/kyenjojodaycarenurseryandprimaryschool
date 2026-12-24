@@ -407,7 +407,7 @@ export default async function MessagesInboxPage({
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <form action={openComplaintConversationAction}>
                       <input type="hidden" name="id" value={complaint.id} />
-                      <button className="inline-flex min-h-9 items-center rounded-lg bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Open & take over</button>
+                      <button className="inline-flex min-h-9 items-center rounded-lg bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">{complaint.recipient ? "Open & take over" : "Open School Office chat"}</button>
                     </form>
                     {user.role !== "PARENT" && complaint.status === "OPEN" && (
                       <form action={resolveComplaintAction}>

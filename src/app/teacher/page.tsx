@@ -159,8 +159,8 @@ export default async function TeacherDashboard() {
   const assignedClassCount = new Set(subjectScopes.map((item) => item.classLevel)).size;
 
   return (
-    <div className="space-y-7">
-      <section className="overflow-hidden rounded-3xl bg-gradient-to-r from-slate-950 via-indigo-950 to-indigo-800 px-5 py-6 text-white shadow-sm sm:px-7 sm:py-8">
+    <div className="space-y-5 sm:space-y-7">
+      <section className="overflow-hidden rounded-2xl bg-gradient-to-r from-slate-950 via-indigo-950 to-indigo-800 px-4 py-5 text-white shadow-sm sm:rounded-3xl sm:px-7 sm:py-8">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-200">Teacher workspace</p>
         <div className="mt-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
@@ -180,7 +180,7 @@ export default async function TeacherDashboard() {
           <h2 className="text-lg font-bold text-slate-900">Quick access</h2>
           <p className="mt-1 text-sm text-slate-500">Open the tools you use most during the school day.</p>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4">
           {[
             { href: "/teacher/learners", title: "My learners", detail: "Class list and learner records", icon: "👥" },
             { href: "/teacher/subject-attendance", title: "Take attendance", detail: "Daily and lesson registers", icon: "✓" },
@@ -190,7 +190,7 @@ export default async function TeacherDashboard() {
             { href: "/messages", title: "Messages", detail: "Parents, staff and groups", icon: "💬" },
             { href: "/teacher/attendance-reports", title: "Attendance reports", detail: "Review register history", icon: "📅" },
           ].map((item) => (
-            <Link key={item.href} href={item.href} className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <Link key={item.href} href={item.href} className="group rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-indigo-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:rounded-2xl sm:p-4">
               <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-lg text-indigo-700">{item.icon}</span>
               <span className="mt-3 block text-sm font-bold text-slate-900 group-hover:text-indigo-700">{item.title}</span>
               <span className="mt-1 block text-xs leading-relaxed text-slate-500">{item.detail}</span>
@@ -206,7 +206,7 @@ export default async function TeacherDashboard() {
           { label: "Classes", value: assignedClassCount, hint: teacher.isHeadTeacher ? "Across the school" : "Your teaching allocation" },
           { label: "Homework posted", value: homeworkCount, hint: `${materialCount} learning materials uploaded` },
         ].map((item) => (
-          <div key={item.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div key={item.label} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:rounded-2xl sm:p-5">
             <p className="text-xs font-medium text-slate-500 sm:text-sm">{item.label}</p>
             <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{item.value}</p>
             <p className="mt-1 text-xs text-slate-500">{item.hint}</p>

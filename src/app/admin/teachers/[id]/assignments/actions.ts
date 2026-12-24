@@ -61,8 +61,8 @@ export async function saveClassTeacherAssignment(formData: FormData): Promise<As
     }
     const classOwner = await prisma.classTeacherAssignment.findFirst({
       where: stream
-        ? { classLevel, OR: [{ stream }, { stream: null }] }
-        : { classLevel },
+        ? { classLevel, OR: [{ stream }, { stream: "" }] }
+        : { classLevel, stream: "" },
       select: { teacherId: true, stream: true },
     });
     if (classOwner && classOwner.teacherId !== teacherId) {
@@ -74,8 +74,8 @@ export async function saveClassTeacherAssignment(formData: FormData): Promise<As
 
     await prisma.classTeacherAssignment.upsert({
       where: { teacherId },
-      create: { teacherId, classLevel, stream: stream || null },
-      update: { classLevel, stream: stream || null },
+      create: { teacherId, classLevel, stream },
+      update: { classLevel, stream },
     });
 
     revalidatePath("/admin/teachers");

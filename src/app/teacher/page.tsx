@@ -211,7 +211,11 @@ export default async function TeacherDashboard() {
         ))}
       </section>
 
-      <section className="space-y-3">
+      <details className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+          <span><span className="block text-base font-bold text-slate-900">Subject performance</span><span className="mt-0.5 block text-xs text-slate-500">{performance.length} subject summaries · latest recorded exam</span></span><span aria-hidden="true" className="text-slate-400">⌄</span>
+        </summary>
+        <div className="mt-4 space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="text-lg font-bold text-slate-900 sm:text-xl">Subject performance</h2>
@@ -260,9 +264,14 @@ export default async function TeacherDashboard() {
             })}
           </div>
         )}
-      </section>
+        </div>
+      </details>
 
-      <section className="space-y-3">
+      <details className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+          <span><span className="block text-base font-bold text-slate-900">My teaching timetable</span><span className="mt-0.5 block text-xs text-slate-500">{timetable.length} scheduled lessons</span></span><span aria-hidden="true" className="text-slate-400">⌄</span>
+        </summary>
+        <div className="mt-4 space-y-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900 sm:text-xl">My teaching timetable</h2>
           <p className="mt-1 text-sm text-slate-500">Lessons assigned to your teacher name in the school timetable.</p>
@@ -287,7 +296,8 @@ export default async function TeacherDashboard() {
             </div>
           </div>
         )}
-      </section>
+        </div>
+      </details>
 
       {(teacher.isHeadTeacher || classLevel) ? (
         <section className="space-y-3">

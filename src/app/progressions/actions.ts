@@ -6,6 +6,7 @@ import { sendNotification } from "@/lib/notifications";
 import { canMessageUser } from "@/lib/messaging";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isClassTermProgressionEligible } from "@/lib/academic-terms";
 
 const CLASS_ORDER = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 const normalizeClass = (value: string) => value.trim().toLowerCase();
@@ -64,7 +65,7 @@ export async function submitLearnerProgressionRecommendationAction(formData: For
   }
 
   const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, include: { classTeacherAssignment: true } });
-  if (!teacher?.classTeacherAssignment) redirect("/teacher/progressions?error=no-class-assignment");
+  if (!teacher?.classTeacherAssignment || teacher.isHeadTeacher) redirect("/login");
   const learner = await prisma.learnerProfile.findFirst({
     where: {
       id: learnerId,
@@ -81,6 +82,7 @@ export async function submitLearnerProgressionRecommendationAction(formData: For
     prisma.academicYear.findUnique({ where: { id: targetYearId } }),
   ]);
   if (!sourceYear || !targetYear || targetYear.name <= sourceYear.name) redirect("/teacher/progressions?error=invalid-year");
+  if (!(await isClassTermProgressionEligible(sourceYear.id, learner.classLevel, learner.stream))) redirect("/teacher/progressions?error=term-results-incomplete");
 
   const sourceIndex = classIndex(learner.classLevel);
   const proposedIndex = classIndex(proposedClass);
@@ -227,6 +229,7 @@ export async function decideLearnerProgressionAction(formData: FormData) {
   });
   if (!progression || !["PENDING_REVIEW", "PENDING_PARENT_RESPONSE", "PARENT_RESPONDED"].includes(progression.status)) return;
   if (decision === "APPROVE" && progression.status === "PENDING_REVIEW") return;
+  if (decision === "APPROVE" && !(await isClassTermProgressionEligible(progression.sourceAcademicYearId, progression.sourceClassLevel, progression.sourceStream))) redirect((user.role === "ADMIN" ? "/admin/progressions" : "/teacher/progressions") + "?error=term-results-incomplete");
   if (progression.recommendedByTeacherId && progression.recommendedByTeacherId === reviewer.teacherId) return;
   const latestResponse = progression.parentResponses[progression.parentResponses.length - 1];
   const now = new Date();
@@ -332,7 +335,8 @@ export async function reviseReturnedProgressionAction(formData: FormData) {
   const proposedStream = String(formData.get("proposedStream") || "").trim() || null;
   const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, include: { classTeacherAssignment: true } });
   const progression = await prisma.learnerProgression.findUnique({ where: { id: progressionId }, include: { learner: true } });
-  if (!teacher?.classTeacherAssignment || !progression || progression.recommendedByTeacherId !== teacher.id || progression.status !== "RETURNED" || !reason || !["PROMOTE", "REPEAT"].includes(type)) return;
+  if (!teacher?.classTeacherAssignment || teacher.isHeadTeacher || !progression || progression.recommendedByTeacherId !== teacher.id || progression.status !== "RETURNED" || !reason || !["PROMOTE", "REPEAT"].includes(type)) return;
+  if (!(await isClassTermProgressionEligible(progression.sourceAcademicYearId, progression.sourceClassLevel, progression.sourceStream))) redirect("/teacher/progressions?error=term-results-incomplete");
   if (progression.learner.classLevel !== teacher.classTeacherAssignment.classLevel || (teacher.classTeacherAssignment.stream && progression.learner.stream !== teacher.classTeacherAssignment.stream)) return;
   const sourceIndex = classIndex(progression.sourceClassLevel);
   const proposedIndex = classIndex(proposedClass);

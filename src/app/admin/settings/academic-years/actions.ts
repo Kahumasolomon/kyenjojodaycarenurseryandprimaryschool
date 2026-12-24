@@ -87,10 +87,11 @@ export async function updateAcademicTermAction(formData: FormData) {
   const startDate = startRaw ? new Date(startRaw + "T00:00:00.000Z") : null;
   const endDate = endRaw ? new Date(endRaw + "T23:59:59.999Z") : null;
   if ((startDate && Number.isNaN(startDate.getTime())) || (endDate && Number.isNaN(endDate.getTime())) || (startDate && endDate && startDate > endDate)) redirect("/admin/settings/academic-years?error=invalid-dates");
+  if ((status === "ACTIVE" || status === "COMPLETED") && (!startDate || !endDate)) redirect("/admin/settings/academic-years?error=dates-required");
 
   const term = await prisma.academicTerm.findUnique({ where: { id: termId } });
   if (!term) redirect("/admin/settings/academic-years?error=term-not-found");
-  if (status === "ACTIVE" && term.termNumber > 1) {
+  if ((status === "ACTIVE" || status === "COMPLETED") && term.termNumber > 1) {
     const earlier = await prisma.academicTerm.findMany({ where: { academicYearId: term.academicYearId, termNumber: { lt: term.termNumber } } });
     if (earlier.some((item) => item.status !== "COMPLETED")) redirect("/admin/settings/academic-years?error=complete-previous-terms");
   }

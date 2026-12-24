@@ -24,12 +24,12 @@ export default async function AcademicYearsPage({ searchParams }: { searchParams
       </header>
       <div className="grid gap-5 md:grid-cols-3">
       <div className="md:col-span-1">
-        <form action={createYearAction} className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 space-y-3">
+        <form action={createYearAction} className="space-y-3 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
           <h2 className="font-bold text-primary">Add Academic Year</h2>
           <p className="text-xs text-gray-500">Choose the school's opening and closing dates. The year label is generated automatically.</p>
-          <label className="block text-xs font-semibold text-gray-600">Academic year start<input type="date" name="startDate" required className="mt-1 w-full rounded border p-2 text-sm" /></label>
+          <label className="block text-xs font-semibold text-gray-600">Academic year start<input type="date" name="startDate" required className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" /></label>
           <label className="block text-xs font-semibold text-gray-600">Academic year end<input type="date" name="endDate" required className="mt-1 w-full rounded border p-2 text-sm" /></label>
-          <button type="submit" className="w-full rounded-md bg-gray-900 px-4 py-2 text-sm font-bold text-white hover:bg-black transition">
+          <button type="submit" className="min-h-11 w-full rounded-xl bg-gray-900 px-4 py-2 text-sm font-bold text-white transition hover:bg-black">
             Create Academic Year
           </button>
         </form>

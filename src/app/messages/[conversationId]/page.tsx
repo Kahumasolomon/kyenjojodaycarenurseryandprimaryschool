@@ -70,14 +70,12 @@ export default async function ConversationPage({ params, searchParams }: { param
   ]);
   if (!conversation) notFound();
 
-  // Hide any legacy direct chat that violates Other Staff's private-recipient
-  // policy from the conversation sidebar as well as from the route itself.
-  const memberships = user.role === "OTHER_STAFF"
-    ? (await Promise.all(rawMemberships.map(async (membership) => ({
-        membership,
-        allowed: await canAccessConversation(user.id, membership.conversationId),
-      })))).filter((item) => item.allowed).map((item) => item.membership)
-    : rawMemberships;
+  // Keep the conversation sidebar limited to chats this account can still
+  // access under current private-recipient rules.
+  const memberships = (await Promise.all(rawMemberships.map(async (membership) => ({
+    membership,
+    allowed: await canAccessConversation(user.id, membership.conversationId),
+  })))).filter((item) => item.allowed).map((item) => item.membership);
 
   const contactCandidates = await prisma.user.findMany({
     where: {

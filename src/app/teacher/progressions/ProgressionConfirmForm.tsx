@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode, type FormEvent } from "react";
 
 type Props = {
   action: (formData: FormData) => void | Promise<void>;
@@ -25,7 +25,7 @@ export default function ProgressionConfirmForm({
   const [proposedClass, setProposedClass] = useState("");
   const [targetYear, setTargetYear] = useState("");
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     if (!early || confirmedRef.current) return;
     const values = new FormData(event.currentTarget);
     if (values.get("recommendationType") !== "PROMOTE") return;

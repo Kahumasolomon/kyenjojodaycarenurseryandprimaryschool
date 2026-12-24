@@ -248,6 +248,20 @@ export async function sendConversationMessageAction(formData: FormData) {
   if (!(await canPostToConversation(user.id, conversationId))) {
     redirect(`/messages/${conversationId}?sendError=not-allowed#composer`);
   }
+  // Other Staff may post to groups they belong to, including mixed-role groups,
+  // but an existing direct chat must still obey their private-recipient rules.
+  if (user.role === "OTHER_STAFF") {
+    const directConversation = await prisma.conversation.findUnique({
+      where: { id: conversationId },
+      select: { type: true, members: { select: { userId: true } } },
+    });
+    if (directConversation?.type === "DIRECT") {
+      const otherMember = directConversation.members.find((member) => member.userId !== user.id);
+      if (!otherMember || !(await canMessageUser(user.id, otherMember.userId))) {
+        redirect(`/messages/${conversationId}?sendError=not-allowed#composer`);
+      }
+    }
+  }
   if (learnerId) {
     const linkedLearner = await prisma.learnerProfile.findFirst({
       where: { id: learnerId, guardians: { some: { guardian: { userId: user.id } } } },

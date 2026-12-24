@@ -21,6 +21,7 @@ export default async function BursarDashboard({
   const sexFilter = searchParams.sex || "";
 
   const years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
+  const terms = await prisma.academicTerm.findMany({ orderBy: [{ academicYearId: "desc" }, { termNumber: "asc" }] });
   const feeStructures = await prisma.feeStructure.findMany();
 
   const where: any = {};
@@ -144,7 +145,8 @@ export default async function BursarDashboard({
     <BursarClient 
       user={user} 
       learners={processedLearners} 
-      years={years} 
+      years={years}
+      terms={terms}
       currentYear={yearFilter} 
       currentClass={classFilter}
       currentSex={sexFilter}

@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/session";
 import { getPublicSettings } from "@/lib/settings";
 import ReportCardPdfDownloadButton from "../ReportCardPdfDownloadButton";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
+import { getPleGrade, isPrimaryClass } from "@/lib/ple-grading";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export default async function ReportCardPage({ params, searchParams }: { params:
     include: {
       marks: {
         where: selectedTerm ? { exam: { academicTermId: selectedTerm.id }, approvalStatus: "APPROVED" } : { id: "__no_selected_term__" },
-        include: { subject: true, exam: true },
+        include: { subject: true, exam: true, teacher: { include: { user: { select: { name: true } } } } },
       },
       attendances: {
         where: selectedTerm?.startDate && selectedTerm?.endDate
@@ -65,7 +66,8 @@ export default async function ReportCardPage({ params, searchParams }: { params:
   }
 
   const settings = await getPublicSettings();
-  const gradingScales = await prisma.gradingScale.findMany({ orderBy: { maxScore: "desc" } });
+  const primaryReport = isPrimaryClass(reportClassLevel);
+  const gradingScales = primaryReport ? [] : await prisma.gradingScale.findMany({ orderBy: { maxScore: "desc" } });
   const totalDays = learner.attendances.length;
   const presentDays = learner.attendances.filter((a) => a.status === "PRESENT").length;
   const absentDays = learner.attendances.filter((a) => a.status === "ABSENT").length;
@@ -73,6 +75,7 @@ export default async function ReportCardPage({ params, searchParams }: { params:
   const totalScore = learner.marks.reduce((sum, mark) => sum + mark.score, 0);
   const averageScore = learner.marks.length ? (totalScore / learner.marks.length).toFixed(1) : "0.0";
   const getGrade = (score: number) => {
+    if (primaryReport) return getPleGrade(score);
     const band = gradingScales.find((item) => score >= item.minScore && score <= item.maxScore);
     if (band) return band.grade;
     if (score >= 90) return "A";
@@ -148,10 +151,10 @@ export default async function ReportCardPage({ params, searchParams }: { params:
             <h4 className="section-title">Academic performance</h4>
             {learner.marks.length === 0 ? <p className="py-2 text-slate-500">No marks have been entered for this learner.</p> : (
               <table>
-                <thead><tr><th style={{width:"29%"}}>Subject</th><th>Assessment / Exam</th><th style={{width:"13%",textAlign:"center"}}>Score</th><th style={{width:"13%"}}>Grade</th></tr></thead>
+                <thead><tr><th style={{width:"24%"}}>{primaryReport ? "Subjects" : "Learning Area"}</th><th>Assessment / Exam</th><th style={{width:"10%",textAlign:"center"}}>Score</th><th style={{width:"9%",textAlign:"center"}}>Out of</th><th style={{width:"10%"}}>Grade</th><th style={{width:"20%"}}>Subject Teacher</th></tr></thead>
                 <tbody>
-                  {learner.marks.map((mark) => <tr key={mark.id}><td className="font-semibold">{mark.subject.name}</td><td>{mark.exam.name}</td><td style={{textAlign:"center"}}>{mark.score}%</td><td className="font-bold">{getGrade(mark.score)}</td></tr>)}
-                  <tr className="font-bold"><td colSpan={2} style={{textAlign:"right"}}>Average score</td><td style={{textAlign:"center"}}>{averageScore}%</td><td>{getGrade(Number(averageScore))}</td></tr>
+                  {learner.marks.map((mark) => <tr key={mark.id}><td className="font-semibold">{mark.subject.name}</td><td>{mark.exam.name}</td><td style={{textAlign:"center"}}>{mark.score}</td><td style={{textAlign:"center"}}>100</td><td className="font-bold">{getGrade(mark.score)}</td><td>{mark.teacher.user?.name || "—"}</td></tr>)}
+                  <tr className="font-bold"><td colSpan={2} style={{textAlign:"right"}}>Average score</td><td style={{textAlign:"center"}}>{averageScore}</td><td style={{textAlign:"center"}}>100</td><td>{getGrade(Number(averageScore))}</td><td>—</td></tr>
                 </tbody>
               </table>
             )}

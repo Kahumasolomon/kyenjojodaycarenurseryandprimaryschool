@@ -63,7 +63,7 @@ export async function saveClassTeacherAssignment(formData: FormData): Promise<As
     if (classOwner && classOwner.teacherId !== teacherId) {
       return {
         ok: false,
-        message: `${classLevel} already has a class teacher. Remove or reassign that responsibility before choosing this class.`,
+        message: `${classLevel}${stream ? " " + stream : " (all streams)"} already has a class teacher. Remove or reassign that responsibility before choosing this allocation.`,
       };
     }
 

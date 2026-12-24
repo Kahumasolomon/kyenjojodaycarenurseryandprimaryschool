@@ -63,6 +63,10 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
   const selectedSubject = searchParams.subjectId || "";
   const selectedStream = searchParams.stream || "";
   const dateRange = dayRange(date);
+  const academicTermForDate = await prisma.academicTerm.findFirst({
+    where: { startDate: { lte: new Date(`${date}T12:00:00.000Z`) }, endDate: { gte: new Date(`${date}T12:00:00.000Z`) } },
+    include: { academicYear: { select: { name: true } } },
+  });
 
   const permittedClasses = Array.from(new Set([
     teacher?.classTeacherAssignment?.classLevel,
@@ -162,6 +166,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
           <Link href={portalRoot} className="text-sm font-semibold text-indigo-700 hover:underline">← {isAdmin ? "Admin dashboard" : "Teacher dashboard"}</Link>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Attendance reports</h1>
           <p className="mt-1 text-sm text-slate-600">Preview the A4 report, then download it directly as a PDF.</p>
+          <p className="mt-1 text-xs font-medium text-indigo-700">Academic period for selected date: {academicTermForDate ? `${academicTermForDate.academicYear.name} · ${academicTermForDate.name}` : "No configured term covers this date"}</p>
         </div>
         <AttendancePdfDownloadButton filename={`attendance-${report}-${classLevel || "school"}-${date}.pdf`} />
       </div>

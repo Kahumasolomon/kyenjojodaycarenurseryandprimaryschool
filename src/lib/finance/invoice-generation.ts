@@ -7,7 +7,10 @@ export async function generateTermInvoices(input: {
   source: "ADMIN" | "SCHEDULED";
   classLevel?: string;
 }) {
-  const { academicYearId, term, source, classLevel } = input;
+  const { academicYearId, term: requestedTerm, source, classLevel } = input;
+  const academicTerm = await prisma.academicTerm.findFirst({ where: { academicYearId, name: requestedTerm }, select: { name: true } });
+  if (!academicTerm) throw new Error("The selected academic term is not configured for this academic year.");
+  const term = academicTerm.name;
   const result = await prisma.$transaction(async (tx) => {
     const enrollments = await tx.enrollment.findMany({
       where: { academicYearId, status: "ACTIVE", learner: { status: "ACTIVE" }, ...(classLevel ? { classLevel } : {}) },
@@ -103,7 +106,10 @@ export async function previewTermInvoices(input: {
   term: string;
   classLevel?: string;
 }) {
-  const { academicYearId, term, classLevel } = input;
+  const { academicYearId, term: requestedTerm, classLevel } = input;
+  const academicTerm = await prisma.academicTerm.findFirst({ where: { academicYearId, name: requestedTerm }, select: { name: true } });
+  if (!academicTerm) throw new Error("The selected academic term is not configured for this academic year.");
+  const term = academicTerm.name;
   const enrollments = await prisma.enrollment.findMany({
     where: { academicYearId, status: "ACTIVE", learner: { status: "ACTIVE" }, ...(classLevel ? { classLevel } : {}) },
     include: { learner: { select: { id: true, boardingStatus: true } } },

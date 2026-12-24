@@ -42,3 +42,12 @@ ALTER TABLE "ClassTermResultSubmission" ADD CONSTRAINT "ClassTermResultSubmissio
 INSERT INTO "AcademicTerm" ("id", "academicYearId", "termNumber", "name", "status", "createdAt", "updatedAt")
 SELECT 'term_' || y."id" || '_' || n, y."id", n, 'Term ' || n, 'UPCOMING', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "AcademicYear" y CROSS JOIN generate_series(1, 3) AS n;
+
+ALTER TABLE "Exam" ADD COLUMN "academicTermId" TEXT;
+CREATE INDEX "Exam_academicTermId_idx" ON "Exam"("academicTermId");
+ALTER TABLE "Exam" ADD CONSTRAINT "Exam_academicTermId_fkey" FOREIGN KEY ("academicTermId") REFERENCES "AcademicTerm"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+UPDATE "Exam" e SET "academicTermId" = t."id"
+FROM "AcademicYear" y
+JOIN "AcademicTerm" t ON t."academicYearId" = y."id"
+WHERE y."name" = e."year"::TEXT AND t."name" = e."term";
+

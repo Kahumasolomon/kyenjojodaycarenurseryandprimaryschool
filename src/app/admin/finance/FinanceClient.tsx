@@ -271,7 +271,48 @@ export default function FinanceClient({
             </div>
           )}
 
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="space-y-3 md:hidden">
+            {activeTab === "invoices" && filteredInvoices.map((inv) => (
+              <article key={inv.id} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-gray-900">{inv.learner.firstName} {inv.learner.lastName}</p>
+                    <p className="mt-0.5 text-xs text-gray-500">{inv.learner.admissionNo} · {inv.learner.classLevel}</p>
+                  </div>
+                  <span className={inv.balance <= 0 ? "shrink-0 rounded-full bg-green-100 px-2 py-1 text-[10px] font-bold text-green-700" : "shrink-0 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700"}>
+                    {inv.balance <= 0 ? "PAID" : "OWING"}
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-gray-50 p-2.5 text-xs">
+                  <div><p className="text-gray-500">Term · Date</p><p className="mt-0.5 font-semibold text-gray-800">{inv.term} · {new Date(inv.createdAt).toLocaleDateString()}</p></div>
+                  <div className="text-right"><p className="text-gray-500">Invoice amount</p><p className="mt-0.5 font-bold text-gray-900">{inv.amount.toLocaleString()} UGX</p></div>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  {inv.balance > 0 ? <button onClick={() => handlePaySpecificInvoice(inv.learnerId, inv.id)} className="min-h-9 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-bold text-amber-800">Balance: {inv.balance.toLocaleString()} · Record payment</button> : <span className="text-xs font-medium text-green-700">Balance cleared</span>}
+                  <div className="flex shrink-0 items-center gap-3"><InvoiceModal invoice={inv} buttonStyle="icon" logoPath={logoPath} />{isAdmin && <button onClick={() => setDeleteTarget({ id: inv.id, type: "invoice" })} className="min-h-9 px-2 text-xs font-bold text-red-600">Delete</button>}</div>
+                </div>
+              </article>
+            ))}
+            {activeTab === "payments" && filteredPayments.map((p) => (
+              <article key={p.id} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-gray-900">{p.invoice.learner.firstName} {p.invoice.learner.lastName}</p>
+                    <p className="mt-0.5 text-xs text-gray-500">{p.invoice.learner.admissionNo} · {p.invoice.learner.classLevel}</p>
+                  </div>
+                  <p className="shrink-0 text-sm font-bold text-green-700">{p.amount.toLocaleString()} UGX</p>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs">
+                  <span className="text-gray-600">{p.invoice.term} · {new Date(p.createdAt).toLocaleDateString()}</span>
+                  <span className="rounded-full bg-white px-2 py-1 font-semibold text-gray-700">{p.method}</span>
+                </div>
+                <div className="mt-2 flex items-center justify-end gap-3"><ReceiptModal paymentId={p.id} buttonStyle="icon" logoPath={logoPath} />{isAdmin && <button onClick={() => setDeleteTarget({ id: p.id, type: "payment" })} className="min-h-9 px-2 text-xs font-bold text-red-600">Delete</button>}</div>
+              </article>
+            ))}
+            {activeTab === "invoices" && filteredInvoices.length === 0 && <p className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">No invoices found.</p>}
+            {activeTab === "payments" && filteredPayments.length === 0 && <p className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">No payments found.</p>}
+          </div>
+          <div className="hidden md:block bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               {activeTab === "invoices" && (
                 <table className="w-full text-left text-sm whitespace-nowrap">

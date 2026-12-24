@@ -7,7 +7,7 @@ import ReportCardPdfDownloadButton from "../ReportCardPdfDownloadButton";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 import { isPrimaryClass } from "@/lib/ple-grading";
 import QRCode from "qrcode";
-import { issueEarlyYearsReportVerificationAction, revokeEarlyYearsReportVerificationAction, saveEarlyYearsReportCommentAction } from "../actions";
+import { issueEarlyYearsReportVerificationAction, revokeEarlyYearsReportVerificationAction, saveEarlyYearsReportCommentAction, shareReportLinkWithParentsAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -153,6 +153,14 @@ export default async function ReportCardPage({ params, searchParams }: { params:
             </label>
             <button className="min-h-10 rounded-lg border bg-white px-3 text-xs font-semibold">View</button>
           </form>
+          {(user.role === "ADMIN" || user.role === "TEACHER") && selectedTerm && (
+            <form action={shareReportLinkWithParentsAction}>
+              <input type="hidden" name="learnerId" value={learner.id} />
+              <input type="hidden" name="academicTermId" value={selectedTerm.id} />
+              <input type="hidden" name="assessment" value={assessment} />
+              <button className="min-h-10 rounded-lg border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Send report link to parent(s)</button>
+            </form>
+          )}
           <ReportCardPdfDownloadButton filename={`report-card-${learner.admissionNo}.pdf`} />
         </div>
       </div>

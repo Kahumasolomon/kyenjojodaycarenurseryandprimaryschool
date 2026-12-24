@@ -235,16 +235,16 @@ export default async function MessagesInboxPage({
         </div>
       )}
 
-      <nav aria-label="Messaging sections" className="mb-4 flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
+      <nav aria-label="Messaging sections" className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm sm:flex sm:overflow-x-auto">
         {tabs.map((tab) => (
           <Link
             key={tab.key}
             href={`/messages?view=${tab.key}`}
             aria-current={activeView === tab.key ? "page" : undefined}
-            className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition ${activeView === tab.key ? "bg-emerald-700 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
+            className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition sm:flex-1 sm:gap-2 sm:px-3 sm:text-sm ${activeView === tab.key ? "bg-emerald-700 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
           >
             {tab.label}
-            <span className={`rounded-full px-2 py-0.5 text-[11px] ${activeView === tab.key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"}`}>
+            <span className={`rounded-full px-1.5 py-0.5 text-[10px] sm:px-2 sm:text-[11px] ${activeView === tab.key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"}`}>
               {tab.count}
             </span>
           </Link>

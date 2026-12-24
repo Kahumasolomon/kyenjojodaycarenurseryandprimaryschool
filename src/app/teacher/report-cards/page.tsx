@@ -7,10 +7,20 @@ import { shareClassReportLinksWithParentsAction } from "@/app/reports/actions";
 import { getPublicSettings } from "@/lib/settings";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 import { getGradingClassGroup, isPrimaryClass } from "@/lib/ple-grading";
+import QRCode from "qrcode";
 
 export const dynamic = "force-dynamic";
 
 const examTypes = ["Beginning of Term", "Mid-Term", "End of Term"];
+
+function formatLearnerAge(dateOfBirth: Date | null, referenceDate: Date): string {
+  if (!dateOfBirth || dateOfBirth > referenceDate) return "—";
+  let years = referenceDate.getFullYear() - dateOfBirth.getFullYear();
+  let months = referenceDate.getMonth() - dateOfBirth.getMonth();
+  if (referenceDate.getDate() < dateOfBirth.getDate()) months -= 1;
+  if (months < 0) { years -= 1; months += 12; }
+  return years > 0 ? years + " years " + months + " months" : months + " months";
+}
 
 export default async function TeacherReportCardsPage({
   searchParams,
@@ -51,7 +61,7 @@ export default async function TeacherReportCardsPage({
   const streamFilter = !teacher.isHeadTeacher && teacher.classTeacherAssignment?.stream
     ? { stream: teacher.classTeacherAssignment.stream }
     : {};
-  const learnerSelect = { id: true, firstName: true, middleName: true, lastName: true, admissionNo: true, stream: true } as const;
+  const learnerSelect = { id: true, firstName: true, middleName: true, lastName: true, admissionNo: true, stream: true, dateOfBirth: true, sex: true, photoUrl: true } as const;
   const learners = selectedTerm?.academicYear.isCurrent
     ? await prisma.learnerProfile.findMany({
         where: { classLevel: selectedClass, status: "ACTIVE", ...streamFilter },

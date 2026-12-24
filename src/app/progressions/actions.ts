@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isClassTermProgressionEligible, getCurrentAcademicTerm } from "@/lib/academic-terms";
 import { verifyPassword } from "@/lib/auth";
+import { isConfiguredStream } from "@/lib/streams";
 
 const CLASS_ORDER = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 const normalizeClass = (value: string) => value.trim().toLowerCase();
@@ -67,6 +68,7 @@ export async function submitLearnerProgressionRecommendationAction(formData: For
 
   const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, include: { classTeacherAssignment: true } });
   if (!teacher?.classTeacherAssignment || teacher.isHeadTeacher) redirect("/login");
+  if (type === "PROMOTE" && proposedStream && !(await isConfiguredStream(proposedClass, proposedStream))) redirect("/teacher/progressions?error=invalid-stream");
   const learner = await prisma.learnerProfile.findFirst({
     where: {
       id: learnerId,
@@ -410,6 +412,7 @@ export async function reviseReturnedProgressionAction(formData: FormData) {
   if (!teacher?.classTeacherAssignment || teacher.isHeadTeacher || !progression || progression.recommendedByTeacherId !== teacher.id || progression.status !== "RETURNED" || !reason || !["PROMOTE", "REPEAT"].includes(type)) return;
   if (!(await isClassTermProgressionEligible(progression.sourceAcademicYearId, progression.sourceClassLevel, progression.sourceStream))) redirect("/teacher/progressions?error=term-results-incomplete");
   if (progression.learner.classLevel !== teacher.classTeacherAssignment.classLevel || (teacher.classTeacherAssignment.stream && progression.learner.stream !== teacher.classTeacherAssignment.stream)) return;
+  if (type === "PROMOTE" && proposedStream && !(await isConfiguredStream(proposedClass, proposedStream))) redirect("/teacher/progressions?error=invalid-stream");
   const sourceIndex = classIndex(progression.sourceClassLevel);
   const proposedIndex = classIndex(proposedClass);
   if (type === "PROMOTE" && (sourceIndex < 0 || proposedIndex !== sourceIndex + 1)) return;

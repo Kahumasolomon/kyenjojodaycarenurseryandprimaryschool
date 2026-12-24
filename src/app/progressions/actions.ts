@@ -190,10 +190,12 @@ export async function decideLearnerProgressionAction(formData: FormData) {
     include: { parentResponses: { orderBy: { createdAt: "asc" } }, learner: true, targetAcademicYear: true },
   });
   if (!progression || !["PENDING_REVIEW", "PENDING_PARENT_RESPONSE", "PARENT_RESPONDED"].includes(progression.status)) return;
+  if (decision === "APPROVE" && progression.status === "PENDING_REVIEW") return;
   if (progression.recommendedByTeacherId && progression.recommendedByTeacherId === reviewer.teacherId) return;
   const latestResponse = progression.parentResponses[progression.parentResponses.length - 1];
   if (decision === "APPROVE" && (!latestResponse || latestResponse.response !== "AGREE") && !reason) return;
-  if (decision === "APPROVE" && latestResponse?.response === "DISAGREE" && !overrideReason) return;
+  const hasDisagreement = progression.parentResponses.some((response) => response.response === "DISAGREE");
+  if (decision === "APPROVE" && hasDisagreement && !overrideReason) return;
   if (decision === "REJECT" && !reason) return;
 
   const now = new Date();

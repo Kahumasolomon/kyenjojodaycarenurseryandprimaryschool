@@ -31,12 +31,12 @@ export default async function TeacherReportCardsPage({
     return <main className="mx-auto max-w-3xl p-6"><h1 className="text-2xl font-bold">Class report cards</h1><p className="mt-2 text-sm text-slate-600">A class-teacher assignment is required to prepare report cards.</p></main>;
   }
 
-  const terms = await prisma.academicTerm.findMany({ include: { academicYear: { select: { name: true, isCurrent: true } } }, orderBy: [{ academicYear: { name: "desc" } }, { termNumber: "asc" }] });
+  const terms = await prisma.academicTerm.findMany({ include: { academicYear: { select: { name: true, isCurrent: true, startDate: true } } }, orderBy: [{ academicYear: { name: "desc" } }, { termNumber: "asc" }] });
   const selectedTerm = terms.find((item) => item.id === searchParams.academicTermId)
     || terms.find((item) => item.academicYear.isCurrent && item.status === "ACTIVE")
     || terms[0];
   const term = selectedTerm?.name || (searchParams.term && searchParams.term.startsWith("Term ") ? searchParams.term : "Term 1");
-  const year = Number(selectedTerm?.academicYear.name) || Number(searchParams.year) || new Date().getFullYear();
+  const year = selectedTerm?.academicYear.startDate?.getUTCFullYear() ?? Number(selectedTerm?.academicYear.name.split("/")[0]) ?? Number(searchParams.year) ?? new Date().getFullYear();
   const examName = examTypes.includes(searchParams.examName || "") ? searchParams.examName! : "End of Term";
   const settings = await getPublicSettings();
 

@@ -1,9 +1,8 @@
 import { prisma } from "@/lib/db";
 
 export async function hasCompleteTermThreeMarks(academicYearId: string, classLevel: string, stream: string | null) {
-  const year = await prisma.academicYear.findUnique({ where: { id: academicYearId }, select: { name: true } });
-  const yearNumber = Number(year?.name);
-  if (!year || !Number.isInteger(yearNumber)) return false;
+  const term = await prisma.academicTerm.findUnique({ where: { academicYearId_termNumber: { academicYearId, termNumber: 3 } }, select: { id: true } });
+  if (!term) return false;
   const [learners, subjects, exams] = await Promise.all([
     prisma.learnerProfile.findMany({
       where: { status: "ACTIVE", classLevel, ...(stream ? { stream } : {}) },
@@ -11,7 +10,7 @@ export async function hasCompleteTermThreeMarks(academicYearId: string, classLev
     }),
     prisma.classSubject.findMany({ where: { classLevel }, select: { subjectId: true } }),
     prisma.exam.findMany({
-      where: { name: "End of Term", term: "Term 3", year: yearNumber, classLevel, stream: stream || "" },
+      where: { name: "End of Term", academicTermId: term.id, classLevel, stream: stream || "" },
       orderBy: { createdAt: "desc" },
       select: { id: true, subjectId: true },
     }),

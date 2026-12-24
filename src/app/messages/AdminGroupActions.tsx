@@ -46,7 +46,7 @@ export default function AdminGroupActions({
                     <input type="checkbox" checked={selectedIds.includes(member.id)} onChange={(event) => toggleMember(member.id, event.target.checked)} className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-slate-800">{member.name}</span>
-                      <span className="block text-[11px] text-slate-500">{member.role.replaceAll("_", " ")}</span>
+                      <span className="block text-[11px] text-slate-500">{member.role === "OTHER_STAFF" ? "Other Staff" : member.role.replaceAll("_", " ")}</span>
                     </span>
                   </label>
                 ))}

@@ -187,7 +187,7 @@ export default async function TeacherDashboard() {
             { href: "/teacher/marks", title: "Grades", detail: "Record and review marks", icon: "📊" },
             { href: "/teacher/homework", title: "Homework", detail: "Set and review assignments", icon: "📝" },
             { href: "/teacher/materials", title: "Learning materials", detail: "Share class resources", icon: "📚" },
-            { href: "/teacher/messages", title: "Communication", detail: "Parents, staff and groups", icon: "💬" },
+            { href: "/messages", title: "Messages", detail: "Parents, staff and groups", icon: "💬" },
             { href: "/teacher/attendance-reports", title: "Attendance reports", detail: "Review register history", icon: "📅" },
           ].map((item) => (
             <Link key={item.href} href={item.href} className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500">

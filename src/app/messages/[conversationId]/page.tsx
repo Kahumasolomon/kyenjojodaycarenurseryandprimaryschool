@@ -39,7 +39,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   });
   if (!currentMembership) notFound();
 
-  const [conversation, memberships] = await Promise.all([
+  const [conversation, rawMemberships] = await Promise.all([
     prisma.conversation.findFirst({
       where: { id: conversationId, members: { some: { userId: user.id } } },
       include: {
@@ -61,6 +61,15 @@ export default async function ConversationPage({ params, searchParams }: { param
     }),
   ]);
   if (!conversation) notFound();
+
+  // Hide any legacy direct chat that violates Other Staff's private-recipient
+  // policy from the conversation sidebar as well as from the route itself.
+  const memberships = user.role === "OTHER_STAFF"
+    ? (await Promise.all(rawMemberships.map(async (membership) => ({
+        membership,
+        allowed: await canAccessConversation(user.id, membership.conversationId),
+      })))).filter((item) => item.allowed).map((item) => item.membership)
+    : rawMemberships;
 
   const contactCandidates = await prisma.user.findMany({
     where: {

@@ -141,7 +141,8 @@ export async function requestProgressionParentResponseAction(formData: FormData)
     include: { learner: { select: { firstName: true, lastName: true } }, targetAcademicYear: true },
   });
   if (!progression || progression.status !== "PENDING_REVIEW" || progression.recommendedByTeacherId === reviewer.teacherId) return;
-  const message = `The school is reviewing the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Current class: ${progression.sourceClassLevel}. Proposed class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. Reason: ${progression.recommendationReason}. Please respond in the Parent Portal.`;
+  const earlyNotice = progression.earlyPromotion ? " This is an early promotion request before Term 3 and requires separate Class Teacher, Admin and Head Teacher confirmation." : "";
+  const message = `The school is reviewing the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Current class: ${progression.sourceClassLevel}. Proposed class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. Reason: ${progression.recommendationReason}.${earlyNotice} Please respond in the Parent Portal.`;
   const guardianLinks = await prisma.learnerGuardian.findMany({
     where: { learnerId: progression.learnerId, guardian: { userId: { not: null } } },
     select: { guardian: { select: { userId: true } } },

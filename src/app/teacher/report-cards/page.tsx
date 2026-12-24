@@ -6,10 +6,20 @@ import PrintReportCardsButton from "@/components/teacher/PrintReportCardsButton"
 import { getPublicSettings } from "@/lib/settings";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 import { getGradingClassGroup, isPrimaryClass } from "@/lib/ple-grading";
+import QRCode from "qrcode";
 
 export const dynamic = "force-dynamic";
 
 const examTypes = ["Beginning of Term", "Mid-Term", "End of Term"];
+
+function formatLearnerAge(dateOfBirth: Date | null, referenceDate: Date): string {
+  if (!dateOfBirth || dateOfBirth > referenceDate) return "—";
+  let years = referenceDate.getFullYear() - dateOfBirth.getFullYear();
+  let months = referenceDate.getMonth() - dateOfBirth.getMonth();
+  if (referenceDate.getDate() < dateOfBirth.getDate()) months -= 1;
+  if (months < 0) { years -= 1; months += 12; }
+  return years > 0 ? years + " years " + months + " months" : months + " months";
+}
 
 export default async function TeacherReportCardsPage({
   searchParams,
@@ -50,7 +60,35 @@ export default async function TeacherReportCardsPage({
   const streamFilter = !teacher.isHeadTeacher && teacher.classTeacherAssignment?.stream
     ? { stream: teacher.classTeacherAssignment.stream }
     : {};
-  const learnerSelect = { id: true, firstName: true, middleName: true, lastName: true, admissionNo: true, stream: true } as const;
+  const learnerSelect = {
+    id: true,
+    firstName: true,
+    middleName: true,
+    lastName: true,
+    admissionNo: true,
+    stream: true,
+    dateOfBirth: true,
+    sex: true,
+    photoUrl: true,
+    attendances: {
+      where: selectedTerm?.startDate && selectedTerm?.endDate
+        ? { date: { gte: selectedTerm.startDate, lte: selectedTerm.endDate } }
+        : { id: "__no_selected_attendance__" },
+      select: { status: true },
+    },
+    invoices: {
+      where: selectedTerm
+        ? { academicYearId: selectedTerm.academicYearId, term: selectedTerm.name }
+        : { id: "__no_selected_invoice__" },
+      include: { payments: { select: { amount: true } } },
+    },
+    progressions: selectedTerm
+      ? { where: { OR: [{ sourceAcademicYearId: selectedTerm.academicYearId }, { targetAcademicYearId: selectedTerm.academicYearId }] }, select: { sourceAcademicYearId: true, targetAcademicYearId: true, finalClassLevel: true, status: true } }
+      : { where: { id: "__no_selected_progression__" }, select: { sourceAcademicYearId: true, targetAcademicYearId: true, finalClassLevel: true, status: true } },
+    reportCardRecords: selectedTerm
+      ? { where: { academicTermId: selectedTerm.id }, select: { classTeacherComment: true, headTeacherComment: true, verificationToken: true, verificationStatus: true, revokedAt: true, issuedAt: true } }
+      : { where: { id: "__no_selected_report__" }, select: { classTeacherComment: true, headTeacherComment: true, verificationToken: true, verificationStatus: true, revokedAt: true, issuedAt: true } },
+  } as const;
   const learners = selectedTerm?.academicYear.isCurrent
     ? await prisma.learnerProfile.findMany({
         where: { classLevel: selectedClass, status: "ACTIVE", ...streamFilter },
@@ -88,6 +126,14 @@ export default async function TeacherReportCardsPage({
     ...markedSubjects.filter((item) => !currentSubjectIds.has(item.id)).map((item) => ({ subjectId: item.id, subject: item })),
   ].sort((a, b) => a.subject.name.localeCompare(b.subject.name));
   const scoreMap = new Map(marks.map((mark) => [mark.learnerId + ":" + mark.subjectId, mark]));
+  const qrEntries = await Promise.all(learners.map(async (learner) => {
+    const record = learner.reportCardRecords[0];
+    if (!record?.verificationToken || record.verificationStatus !== "ISSUED" || record.revokedAt) return [learner.id, null] as const;
+    const url = new URL("/reports/verify/" + record.verificationToken, process.env.NEXT_PUBLIC_SITE_URL || "https://www.kyenjojodaycarenurseryandprimaryschool.online").toString();
+    const dataUrl = await QRCode.toDataURL(url, { width: 160, margin: 1, errorCorrectionLevel: "M" }).catch(() => null);
+    return [learner.id, dataUrl] as const;
+  }));
+  const qrByLearner = new Map(qrEntries);
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-3 py-5 sm:px-6 sm:py-8">

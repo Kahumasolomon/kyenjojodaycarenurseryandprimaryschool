@@ -1,11 +1,10 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { canMessageUser } from "@/lib/messaging";
+import { canAddUserToGroup, canMessageUser } from "@/lib/messaging";
 import Link from "next/link";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import AdminGroupActions from "./AdminGroupActions";
-import { ParentComplaintForm } from "@/components/parent/ParentForms";
 import { resolveComplaintAction } from "@/app/admin/messages/actions";
 import {
   createGroupConversationAction,
@@ -37,9 +36,10 @@ export default async function MessagesInboxPage({
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") redirect("/login");
 
+  const requestedView = searchParams?.view;
   const activeView: View =
-    searchParams?.view === "contacts" || searchParams?.view === "groups" || searchParams?.view === "concerns"
-      ? searchParams.view
+    requestedView === "contacts" || requestedView === "groups" || (requestedView === "concerns" && user.role === "ADMIN")
+      ? requestedView
       : "chats";
   const query = (searchParams?.q ?? "").trim().toLocaleLowerCase();
 
@@ -109,12 +109,14 @@ export default async function MessagesInboxPage({
       id: { not: user.id },
       role:
         user.role === "PARENT"
-          ? { in: ["ADMIN", "TEACHER"] }
+          ? { in: ["ADMIN", "TEACHER", "OTHER_STAFF"] }
           : user.role === "GATEKEEPER"
             ? { in: ["ADMIN"] }
             : user.role === "BURSAR"
-              ? { in: ["ADMIN", "TEACHER", "BURSAR"] }
-              : { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER"] },
+              ? { in: ["ADMIN", "TEACHER", "BURSAR", "OTHER_STAFF"] }
+              : user.role === "OTHER_STAFF"
+                ? { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "OTHER_STAFF"] }
+                : { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF"] },
     },
     select: {
       id: true,
@@ -132,27 +134,13 @@ export default async function MessagesInboxPage({
     )
   ).filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate));
 
-  const complaintWhere = user.role === "ADMIN"
-    ? {}
-    : user.role === "PARENT"
-      ? { parentId: user.id }
-      : user.role === "TEACHER"
-        ? { recipientId: user.id }
-        : { id: "__no_complaints__" };
-  const complaints = ["ADMIN", "PARENT", "TEACHER"].includes(user.role)
+  // Complaint tickets are handled centrally by Admin. Parents and Teachers
+  // continue their communication in ordinary message conversations.
+  const complaints = user.role === "ADMIN"
     ? await prisma.complaint.findMany({
-        where: complaintWhere,
         include: { parent: { select: { id: true, name: true } }, recipient: { select: { id: true, name: true } } },
         orderBy: { createdAt: "desc" },
       })
-    : [];
-  const complaintRecipients = user.role === "PARENT"
-    ? contacts.map((contact) => ({
-        id: contact.id,
-        name: contact.name,
-        role: contact.role,
-        isHeadTeacher: contact.teacherProfile?.isHeadTeacher ?? false,
-      }))
     : [];
 
   const visibleComplaints = complaints.filter((complaint) =>
@@ -173,6 +161,18 @@ export default async function MessagesInboxPage({
       : null;
   const canAnnounce = user.role === "ADMIN" || teacherProfile?.isHeadTeacher === true;
   const canCreateGroup = user.role === "ADMIN" || user.role === "TEACHER";
+  const groupCandidateUsers = canCreateGroup ? await prisma.user.findMany({
+    where: {
+      status: "ACTIVE",
+      id: { not: user.id },
+      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF"] },
+    },
+    select: { id: true, name: true, role: true, teacherProfile: { select: { isHeadTeacher: true } } },
+    orderBy: { name: "asc" },
+  }) : [];
+  const groupContacts = (await Promise.all(groupCandidateUsers.map(async (candidate) =>
+    candidate.role === "OTHER_STAFF" || await canAddUserToGroup(user.id, candidate.id) ? candidate : null
+  ))).filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate));
 
   const filteredConversations = allConversations.filter((item) => {
     if (!query) return true;
@@ -202,7 +202,7 @@ export default async function MessagesInboxPage({
     { key: "chats", label: "Chats", count: allConversations.filter((item) => item.type !== "GROUP").length },
     { key: "contacts", label: "Contacts", count: contacts.length },
     { key: "groups", label: "Groups", count: user.role === "ADMIN" ? adminGroups.length : allConversations.filter((item) => item.type === "GROUP").length },
-    ...(["ADMIN", "PARENT", "TEACHER"].includes(user.role) ? [{ key: "concerns" as const, label: "Concerns", count: complaints.length }] : []),
+    ...(user.role === "ADMIN" ? [{ key: "concerns" as const, label: "Tickets", count: complaints.length }] : []),
   ];
 
   return (
@@ -211,7 +211,7 @@ export default async function MessagesInboxPage({
       <header className="mb-5 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">School communication</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{user.role === "GATEKEEPER" ? "Gatekeeper Communication Centre" : user.role === "PARENT" ? "Parent Communication Centre" : user.role === "TEACHER" ? "Teacher Communication Centre" : user.role === "ADMIN" ? "School Communication Centre" : "Messages"}</h1>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{user.role === "GATEKEEPER" ? "Gatekeeper Communication Centre" : user.role === "PARENT" ? "Parent Communication Centre" : user.role === "TEACHER" ? "Teacher Communication Centre" : user.role === "ADMIN" ? "School Communication Centre" : user.role === "OTHER_STAFF" ? "Staff Messages" : "Messages"}</h1>
           <p className="mt-1 text-sm text-slate-500">{user.role === "GATEKEEPER" ? "Receive and respond to messages from the school Admin." : "Keep school conversations, contacts and groups together in one place."}</p>
         </div>
         <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-lg font-bold text-emerald-800 sm:flex">
@@ -362,7 +362,7 @@ export default async function MessagesInboxPage({
                   <div>
                     <p className="mb-2 text-xs font-semibold text-slate-600">Select group members</p>
                     <div className="grid max-h-64 grid-cols-1 gap-1 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 sm:grid-cols-2">
-                      {contacts.map((contact) => (
+                      {groupContacts.map((contact) => (
                         <label key={contact.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-emerald-50">
                           <input type="checkbox" name="memberIds" value={contact.id} className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600" />
                           <span className="min-w-0">
@@ -382,15 +382,6 @@ export default async function MessagesInboxPage({
 
         {activeView === "concerns" && (
           <div className="divide-y divide-slate-100">
-            {user.role === "PARENT" && (
-              <div className="bg-slate-50/70 p-4 sm:p-5">
-                <h3 className="font-semibold text-slate-900">Contact the school</h3>
-                <p className="mt-1 text-xs text-slate-500">Choose an authorised teacher or Admin. Your concern receives a ticket number and opens a private conversation for replies.</p>
-                <div className="mt-4 max-w-2xl rounded-xl border border-slate-200 bg-white p-4">
-                  <ParentComplaintForm recipients={complaintRecipients} />
-                </div>
-              </div>
-            )}
             {visibleComplaints.length ? visibleComplaints.map((complaint) => {
               const hoursOpen = (Date.now() - complaint.createdAt.getTime()) / (1000 * 60 * 60);
               const escalated = complaint.status === "OPEN" && hoursOpen > 72;

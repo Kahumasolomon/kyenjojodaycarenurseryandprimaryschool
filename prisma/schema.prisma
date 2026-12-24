@@ -247,6 +247,7 @@ model AcademicTerm {
   academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
   completedBy User? @relation("AcademicTermCompleter", fields: [completedByUserId], references: [id], onDelete: SetNull)
   classResultSubmissions ClassTermResultSubmission[]
+  exams Exam[]
 
   @@unique([academicYearId, termNumber])
   @@index([academicYearId, status])

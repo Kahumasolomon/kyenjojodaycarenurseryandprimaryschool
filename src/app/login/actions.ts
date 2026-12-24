@@ -40,6 +40,7 @@ export async function genericLoginAction(_prev: LoginState, formData: FormData):
   if (user.role === "TEACHER") redirect("/teacher");
   if (user.role === "PARENT") redirect("/parent");
   if (user.role === "LEARNER") redirect("/learner");
+  if (user.role === "OTHER_STAFF") redirect("/messages");
 
   redirect("/");
 }

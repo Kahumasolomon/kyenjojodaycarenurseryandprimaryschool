@@ -124,13 +124,13 @@ export async function deleteInvoiceAction(formData: FormData): Promise<void> {
 
 export async function previewBulkInvoiceAction(_prev: FinanceState, formData: FormData): Promise<FinanceState> {
   await requireFinanceAccess();
-  const term = value(formData, "term");
-  const academicYearId = value(formData, "yearId");
+  const academicTermId = value(formData, "academicTermId");
   const classLevel = value(formData, "classLevel");
-  if (!term || !academicYearId) return { error: "Select an academic year and enter the term.", success: false };
+  if (!academicTermId) return { error: "Select a configured academic term.", success: false };
   try {
-    const year = await prisma.academicYear.findUnique({ where: { id: academicYearId }, select: { id: true } });
-    if (!year) return { error: "The selected academic year was not found.", success: false };
+    const academicTerm = await prisma.academicTerm.findUnique({ where: { id: academicTermId }, select: { id: true, name: true, academicYearId: true } });
+    if (!academicTerm) return { error: "The selected academic term was not found.", success: false };
+    const { academicYearId, name: term } = academicTerm;
     const preview = await previewTermInvoices({ academicYearId, term, classLevel: classLevel || undefined });
     return { error: null, success: true, preview };
   } catch (error) {
@@ -141,15 +141,13 @@ export async function previewBulkInvoiceAction(_prev: FinanceState, formData: Fo
 
 export async function bulkInvoiceAction(_prev: FinanceState, formData: FormData): Promise<FinanceState> {
   await requireFinanceAccess();
-  const term = value(formData, "term");
-  const academicYearId = value(formData, "yearId");
+  const academicTermId = value(formData, "academicTermId");
   const classLevel = value(formData, "classLevel");
-  if (!term || !academicYearId) {
-    return { error: "Select an academic year and enter the term.", success: false };
-  }
+  if (!academicTermId) return { error: "Select a configured academic term.", success: false };
   try {
-    const year = await prisma.academicYear.findUnique({ where: { id: academicYearId }, select: { id: true } });
-    if (!year) return { error: "The selected academic year was not found.", success: false };
+    const academicTerm = await prisma.academicTerm.findUnique({ where: { id: academicTermId }, select: { id: true, name: true, academicYearId: true } });
+    if (!academicTerm) return { error: "The selected academic term was not found.", success: false };
+    const { academicYearId, name: term } = academicTerm;
     const result = await generateTermInvoices({ academicYearId, term, source: "ADMIN", classLevel: classLevel || undefined });
     if (result.createdCount > 0) await sendNotificationToAdmins("Bulk invoices generated", `${result.createdCount} ${term} invoices were generated.`, "/admin/finance");
     revalidatePath(financePath);

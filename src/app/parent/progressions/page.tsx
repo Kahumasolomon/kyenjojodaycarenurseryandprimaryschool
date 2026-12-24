@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import Link from "next/link";
 import { submitProgressionParentResponseAction } from "@/app/progressions/actions";
 
 export const dynamic = "force-dynamic";
@@ -19,8 +20,8 @@ export default async function ParentProgressionsPage() {
     {cases.map((item)=><article key={item.id} className="rounded-xl border bg-white p-4 shadow-sm"><div className="flex flex-wrap justify-between gap-2"><div><h2 className="font-bold text-slate-900">{item.learner.firstName} {item.learner.lastName}</h2><p className="text-xs text-slate-500">Current: {item.sourceClassLevel} · Proposed: {item.proposedClassLevel} · Academic year: {item.targetAcademicYear.name}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs">{item.status.replaceAll("_"," ")}</span></div><p className="mt-3 text-sm"><b>{item.recommendationType==="REPEAT"?"Repeating":"Promotion"} proposal:</b> {item.recommendationReason}</p>
       {item.parentResponses.map((r)=><p key={r.id} className="mt-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-700">Your response: <b>{r.response}</b>{r.message?" · "+r.message:""} · {r.createdAt.toLocaleDateString("en-GB")}</p>)}
       {item.status==="PENDING_PARENT_RESPONSE"&&<form action={submitProgressionParentResponseAction} className="mt-4 space-y-2 border-t pt-3"><input type="hidden" name="progressionId" value={item.id}/><label className="block text-xs font-semibold">Your response<select name="response" required className="mt-1 w-full rounded-lg border p-2 text-sm"><option value="AGREE">I agree with the proposal</option><option value="DISAGREE">I disagree with the proposal</option><option value="DISCUSS">I would like to discuss this with the school</option></select></label><label className="block text-xs font-semibold">Message (optional)<textarea name="message" maxLength={2000} className="mt-1 min-h-16 w-full rounded-lg border p-2 text-sm" placeholder="Add a note for the school."/></label><button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Submit response</button></form>}
-      {item.status==="APPROVED"&&<p className="mt-3 text-sm font-semibold text-emerald-700">Final decision: {item.finalDecision?.replaceAll("_"," ")} · Class: {item.finalClassLevel}</p>}
-      {item.status==="REJECTED"&&<p className="mt-3 text-sm font-semibold text-rose-700">The school did not approve this proposal.</p>}
+      {item.status==="APPROVED"&&<div className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800"><p className="font-semibold">Final decision: {item.finalDecision?.replaceAll("_"," ")} · Class: {item.finalClassLevel}</p>{item.approvalReason&&<p className="mt-1">School explanation: {item.approvalReason}</p>}{item.overrideReason&&<p className="mt-1">Reason for differing from the parent response: {item.overrideReason}</p>}</div>}
+      {item.status==="REJECTED"&&<div className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800"><p className="font-semibold">The school did not approve this proposal.</p>{item.approvalReason&&<p className="mt-1">Explanation: {item.approvalReason}</p>}</div>}{item.conversationId&&<p className="mt-3 text-xs"><Link href={`/messages/${item.conversationId}`} className="font-semibold text-indigo-700 underline">Open related school conversation</Link></p>}
     </article>)}
   </main>;
 }

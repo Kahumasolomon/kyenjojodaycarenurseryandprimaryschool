@@ -84,8 +84,8 @@ export async function submitLearnerProgressionRecommendationAction(formData: For
 
   const sourceIndex = classIndex(learner.classLevel);
   const proposedIndex = classIndex(proposedClass);
-  if (type === "PROMOTE" && (sourceIndex < 0 || proposedIndex <= sourceIndex)) {
-    redirect("/teacher/progressions?error=backward-class");
+  if (type === "PROMOTE" && (sourceIndex < 0 || proposedIndex !== sourceIndex + 1)) {
+    redirect("/teacher/progressions?error=next-class-only");
   }
 
   try {
@@ -336,7 +336,7 @@ export async function reviseReturnedProgressionAction(formData: FormData) {
   if (progression.learner.classLevel !== teacher.classTeacherAssignment.classLevel || (teacher.classTeacherAssignment.stream && progression.learner.stream !== teacher.classTeacherAssignment.stream)) return;
   const sourceIndex = classIndex(progression.sourceClassLevel);
   const proposedIndex = classIndex(proposedClass);
-  if (type === "PROMOTE" && (sourceIndex < 0 || proposedIndex <= sourceIndex)) return;
+  if (type === "PROMOTE" && (sourceIndex < 0 || proposedIndex !== sourceIndex + 1)) return;
   await prisma.learnerProgression.update({
     where: { id: progressionId },
     data: {

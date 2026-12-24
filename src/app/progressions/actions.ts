@@ -168,11 +168,41 @@ export async function submitProgressionParentResponseAction(formData: FormData) 
   const previousResponse = await prisma.learnerProgressionParentResponse.findFirst({ where: { progressionId, userId: user.id }, select: { id: true } });
   if (previousResponse) redirect("/parent/progressions?error=already-responded");
 
-  await prisma.$transaction(async (tx) => {
-    await tx.learnerProgressionParentResponse.create({ data: { progressionId, guardianId: guardian.id, userId: user.id, response, message: message || null } });
-    await tx.learnerProgressionEvent.create({ data: { progressionId, actorUserId: user.id, eventType: "PARENT_RESPONSE_RECEIVED", fromStatus: "PENDING_PARENT_RESPONSE", toStatus: "PARENT_RESPONDED", reason: response } });
-    await tx.learnerProgression.update({ where: { id: progressionId }, data: { status: "PARENT_RESPONDED" } });
-  });
+  try {
+    await prisma.$transaction(async (tx) => {
+      // Claim only an open response window. If a reviewer has already completed
+      // the case, this conditional update returns zero and no response is stored.
+      const claimed = await tx.learnerProgression.updateMany({
+        where: {
+          id: progressionId,
+          status: { in: ["PENDING_PARENT_RESPONSE", "PARENT_RESPONDED"] },
+          parentResponseDeadline: { gt: now },
+        },
+        data: { status: "PARENT_RESPONDED" },
+      });
+      if (claimed.count !== 1) throw new Error("Progression response window has closed.");
+
+      // A database unique index on (progressionId, userId) makes this safe
+      // even when the same parent submits twice at nearly the same time.
+      await tx.learnerProgressionParentResponse.create({
+        data: { progressionId, guardianId: guardian.id, userId: user.id, response, message: message || null },
+      });
+      await tx.learnerProgressionEvent.create({
+        data: {
+          progressionId,
+          actorUserId: user.id,
+          eventType: "PARENT_RESPONSE_RECEIVED",
+          fromStatus: progression.status,
+          toStatus: "PARENT_RESPONDED",
+          reason: response,
+        },
+      });
+    });
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (code === "P2002") redirect("/parent/progressions?error=already-responded");
+    redirect("/parent/progressions?error=not-available");
+  }
   await notifyReviewers("Parent progression response", `A parent response has been recorded for ${progression.learner.firstName} ${progression.learner.lastName}: ${response}.`);
   const admin = await prisma.user.findFirst({ where: { role: "ADMIN", status: "ACTIVE" }, select: { id: true } });
   if (admin) await sendLinkedMessage(user.id, admin.id, progression.learnerId, `Parent response: ${response}. ${message}`).catch(() => null);

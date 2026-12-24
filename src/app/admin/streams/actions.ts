@@ -50,6 +50,7 @@ export async function renameStreamAction(formData: FormData) {
     await tx.learnerProfile.updateMany({ where: { classLevel: current.classLevel, stream: oldName }, data: { stream: name } });
     await tx.enrollment.updateMany({ where: { classLevel: current.classLevel, stream: oldName }, data: { stream: name } });
     await tx.classTeacherAssignment.updateMany({ where: { classLevel: current.classLevel, stream: oldName }, data: { stream: name } });
+    await tx.teacherProfile.updateMany({ where: { assignedClass: current.classLevel, assignedStream: oldName }, data: { assignedStream: name } });
     await tx.teacherSubjectAssignment.updateMany({ where: { classLevel: current.classLevel, stream: oldName }, data: { stream: name } });
     await tx.subjectAttendanceSession.updateMany({ where: { classLevel: current.classLevel, stream: oldName }, data: { stream: name } });
     await tx.exam.updateMany({ where: { classLevel: current.classLevel, stream: oldName }, data: { stream: name } });
@@ -78,10 +79,11 @@ export async function deleteStreamAction(formData: FormData) {
   const current = streams.find((item) => item.id === id);
   if (!current) redirect("/admin/streams?error=" + encodeURIComponent("Stream not found. Refresh the page and try again."));
   const { classLevel, name } = current;
-  const [learners, enrollments, classTeachers, subjectTeachers, sessions, exams, submissions, reports, progressions, corrections] = await Promise.all([
+  const [learners, enrollments, classTeachers, legacyTeacherProfiles, subjectTeachers, sessions, exams, submissions, reports, progressions, corrections] = await Promise.all([
     prisma.learnerProfile.count({ where: { classLevel, stream: name } }),
     prisma.enrollment.count({ where: { classLevel, stream: name } }),
     prisma.classTeacherAssignment.count({ where: { classLevel, stream: name } }),
+    prisma.teacherProfile.count({ where: { assignedClass: classLevel, assignedStream: name } }),
     prisma.teacherSubjectAssignment.count({ where: { classLevel, stream: name } }),
     prisma.subjectAttendanceSession.count({ where: { classLevel, stream: name } }),
     prisma.exam.count({ where: { classLevel, stream: name } }),
@@ -90,7 +92,7 @@ export async function deleteStreamAction(formData: FormData) {
     prisma.learnerProgression.count({ where: { OR: [{ sourceClassLevel: classLevel, sourceStream: name }, { proposedClassLevel: classLevel, proposedStream: name }, { finalClassLevel: classLevel, finalStream: name }] } }),
     prisma.learnerPlacementCorrection.count({ where: { OR: [{ sourceClassLevel: classLevel, sourceStream: name }, { correctedClassLevel: classLevel, correctedStream: name }] } }),
   ]);
-  const used = learners + enrollments + classTeachers + subjectTeachers + sessions + exams + submissions + reports + progressions + corrections;
+  const used = learners + enrollments + classTeachers + legacyTeacherProfiles + subjectTeachers + sessions + exams + submissions + reports + progressions + corrections;
   if (used > 0) redirect("/admin/streams?error=" + encodeURIComponent("This stream is still linked to school records. Reassign those learners and responsibilities first; deletion is blocked to protect history."));
   await saveSchoolStreams(streams.filter((item) => item.id !== id));
   refreshStreams();

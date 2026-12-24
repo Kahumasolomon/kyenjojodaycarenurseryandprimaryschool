@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useFormState } from "react-dom";
@@ -21,6 +21,20 @@ export default function BursarClient({
   const [activeTab, setActiveTab] = useState("overview");
   const [viewMode, setViewMode] = useState<"all" | "paid" | "owing" | "billed">("all");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsMobileMenuOpen(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isMobileMenuOpen]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   
   const [showPayModal, setShowPayModal] = useState(false);
@@ -192,21 +206,21 @@ export default function BursarClient({
           <img src="/logo.png" alt="School Logo" className="h-8 w-auto object-contain" />
           <span className="font-bold text-sm">Finance Portal</span>
         </div>
-        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close finance menu" : "Open finance menu"} aria-expanded={isMobileMenuOpen} className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700">
+        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close finance menu" : "Open finance menu"} aria-expanded={isMobileMenuOpen} aria-controls="bursar-mobile-menu" className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700">
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
       </div>
 
       {isMobileMenuOpen && (
         <div className="md:hidden fixed inset-0 z-50 bg-slate-950/40" onClick={() => setIsMobileMenuOpen(false)}>
-          <div className="flex h-full w-[min(18rem,86vw)] flex-col border-r border-slate-200 bg-white p-4 text-slate-900 shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div id="bursar-mobile-menu" role="dialog" aria-modal="true" aria-label="Finance navigation" className="flex h-full w-[min(18rem,86vw)] flex-col border-r border-slate-200 bg-white p-4 text-slate-900 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
               <span className="font-bold text-sm">Menu</span>
               <button onClick={() => setIsMobileMenuOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100">&times;</button>
             </div>
             <div className="flex-1 space-y-2">
               {navItems.map(item => (
-                <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); setGlobalSearch(""); setViewMode("all"); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-indigo-50 text-indigo-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'}`}>
+                <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); setGlobalSearch(""); setViewMode("all"); }} className={`min-h-11 w-full rounded-lg px-4 py-3 text-left text-sm font-bold transition focus:outline-none focus:ring-2 focus:ring-indigo-500 ${activeTab === item.id ? 'bg-indigo-50 text-indigo-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'}`}>
                   {item.label}
                 </button>
               ))}

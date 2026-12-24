@@ -135,6 +135,9 @@ export async function updateExamAction(formData: FormData): Promise<ExamState> {
   const year = Number(academicTerm?.academicYear.name);
   if (!academicTerm || !Number.isInteger(year)) return { error: "Choose a valid academic year and term.", success: false };
   const term = academicTerm.name;
+  const existingExam = await prisma.exam.findUnique({ where: { id }, select: { academicTermId: true, _count: { select: { marks: true } } } });
+  if (!existingExam) return { error: "This exam no longer exists.", success: false };
+  if (existingExam._count.marks > 0 && existingExam.academicTermId !== academicTermId) return { error: "The academic year or term cannot be changed after marks have been entered. Create a new exam for the correct term instead.", success: false };
   const allocation = await prisma.classSubject.findFirst({ where: { classLevel, subjectId } });
   if (!allocation) return { error: "That subject is not allocated to the selected class.", success: false };
   try {

@@ -178,34 +178,127 @@ export default async function TeacherReportCardsPage({
             const total = entered.reduce((sum, mark) => sum + (mark?.score || 0), 0);
             const average = entered.length ? total / entered.length : null;
             return (
-              <article key={learner.id} className="report-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-                <div className="border-b border-slate-200 pb-3 text-center">
-                  <img src={settings.logo_path || "/logo.png"} alt="School logo" className="mx-auto mb-2 h-16 w-16 object-contain" crossOrigin="anonymous" />
-                  <h2 className="text-lg font-extrabold uppercase tracking-wide text-slate-900">{settings.school_name}</h2>
-                  <p className="mt-1 text-[10px] text-slate-500">{[settings.location, settings.phone, settings.email].filter(Boolean).join(" · ")}</p>
-                  <p className="mt-1 text-sm font-semibold text-slate-700">{examName === "End of Term" ? "Official End-of-Term Report" : "Provisional Performance Report"}</p>
-                  <p className="mt-1 text-xs text-slate-500">{examName} · {term} {year}</p>
-                </div>
-                <div className="my-4 grid grid-cols-2 gap-2 text-sm">
-                  <p><span className="text-slate-500">Learner:</span> <strong>{learner.firstName} {learner.middleName || ""} {learner.lastName}</strong></p>
-                  <p><span className="text-slate-500">Admission No:</span> <strong>{learner.admissionNo}</strong></p>
-                  <p><span className="text-slate-500">Class:</span> <strong>{selectedClass}{learner.stream ? " · " + learner.stream : ""}</strong></p>
-                </div>
-                <div className="print-hide mb-3 flex justify-end">
-                  <Link href={`/reports/${learner.id}?termId=${selectedTerm?.id || ""}&assessment=${encodeURIComponent(examName)}`} className="inline-flex min-h-9 items-center rounded-lg border border-indigo-200 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Open full report and comments</Link>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[420px] border-collapse text-sm">
-                    <thead><tr className="bg-slate-100 text-left"><th className="border border-slate-300 px-3 py-2">{primaryReport ? "Subjects" : "Learning Area"}</th><th className="border border-slate-300 px-3 py-2 text-center">Score</th><th className="border border-slate-300 px-3 py-2 text-center">Out of</th><th className="border border-slate-300 px-3 py-2">Grade</th><th className="border border-slate-300 px-3 py-2">Teacher</th></tr></thead>
-                    <tbody>{classSubjects.map((item) => {
-                      const mark = scoreMap.get(learner.id + ":" + item.subjectId);
-                      return <tr key={item.subjectId}><td className="border border-slate-300 px-3 py-2">{item.subject.name}</td><td className="border border-slate-300 px-3 py-2 text-center font-semibold">{mark ? mark.score : "—"}</td><td className="border border-slate-300 px-3 py-2 text-center">100</td><td className="border border-slate-300 px-3 py-2 font-semibold">{mark ? getGrade(mark.score) : "—"}</td><td className="border border-slate-300 px-3 py-2">{mark?.teacher.user?.name || "—"}</td></tr>;
-                    })}</tbody>
-                    <tfoot><tr className="bg-slate-50 font-bold"><td className="border border-slate-300 px-3 py-2">Total / Average</td><td className="border border-slate-300 px-3 py-2 text-center">{total} / {average === null ? "—" : average.toFixed(1)}</td><td className="border border-slate-300 px-3 py-2 text-center">100</td><td className="border border-slate-300 px-3 py-2">{average === null ? "—" : getGrade(average)}</td><td className="border border-slate-300 px-3 py-2">{entered.length} of {classSubjects.length} subjects entered</td></tr></tfoot>
-                  </table>
-                </div>
-                <div className="mt-6 grid grid-cols-2 gap-6 text-xs text-slate-600"><p className="border-t border-slate-400 pt-2">Class Teacher's Signature</p><p className="border-t border-slate-400 pt-2">Head Teacher's Signature</p></div>
-              </article>
+              const record = learner.reportCardRecords[0];
+              const averageBand = average === null ? null : gradingScales.find((band) => average >= band.minScore && average <= band.maxScore);
+              const gradeComment = (score: number) => gradingScales.find((band) => score >= band.minScore && score <= band.maxScore)?.comment?.trim() || "No grade comment configured.";
+              const classComment = record?.classTeacherComment || (average === null
+                ? "No approved subject results have been recorded for this assessment."
+                : averageBand?.comment
+                  ? "Recorded average: " + average.toFixed(1) + "% (" + averageBand.grade + "). " + averageBand.comment
+                  : "Recorded average: " + average.toFixed(1) + "% (grade " + (averageBand?.grade || "not configured") + ").");
+              const headComment = record?.headTeacherComment || (average === null
+                ? "Overall performance will be reviewed after subject results are recorded."
+                : "Overall recorded performance for " + examName.toLowerCase() + ": " + average.toFixed(1) + "% — grade " + (averageBand?.grade || "not configured") + ".");
+              const attendanceTotal = learner.attendances.length;
+              const attendancePresent = learner.attendances.filter((item) => item.status === "PRESENT").length;
+              const attendanceAbsent = learner.attendances.filter((item) => item.status === "ABSENT").length;
+              const attendanceLate = learner.attendances.filter((item) => item.status === "LATE").length;
+              const feesAmount = learner.invoices.reduce((sum, invoice) => sum + invoice.amount, 0);
+              const feesPaid = learner.invoices.reduce((sum, invoice) => sum + invoice.payments.reduce((paid, payment) => paid + payment.amount, 0), 0);
+              const progression = learner.progressions.find((item) => item.targetAcademicYearId === selectedTerm?.academicYearId && item.status === "APPROVED")
+                || learner.progressions.find((item) => item.sourceAcademicYearId === selectedTerm?.academicYearId && item.status === "APPROVED");
+              const promotedTo = progression?.finalClassLevel || "Not yet approved";
+              const learnerAge = formatLearnerAge(learner.dateOfBirth, selectedTerm?.endDate || new Date());
+              const nextTerm = selectedTerm?.endDate
+                ? terms.filter((item) => item.startDate && item.startDate > selectedTerm.endDate!).sort((a, b) => a.startDate!.getTime() - b.startDate!.getTime())[0] || null
+                : null;
+              const qrDataUrl = qrByLearner.get(learner.id);
+              return (
+                <article key={learner.id} className="report-card flex min-h-[980px] flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+                  <div className="border-b-[3px] border-[#243b68] pb-3 text-center">
+                    <img src={settings.logo_path || "/logo.png"} alt="School logo" className="mx-auto mb-2 h-16 w-16 object-contain" crossOrigin="anonymous" />
+                    <h2 className="text-lg font-extrabold uppercase tracking-wide text-[#243b68]">{settings.school_name}</h2>
+                    {settings.motto && <p className="mt-1 text-xs italic text-slate-600">“{settings.motto}”</p>}
+                    <p className="mt-1 text-[10px] text-slate-500">{[settings.location, settings.phone, settings.email].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-2 inline-block rounded bg-[#243b68] px-4 py-1.5 text-xs font-bold uppercase text-white">{examName === "End of Term" ? "Official End-of-Term Report" : "Provisional Performance Report"}</p>
+                    <p className="mt-1 text-xs font-semibold text-slate-600">{selectedTerm?.academicYear.name || year} · {term} · {examName}</p>
+                  </div>
+
+                  {primaryReport ? (
+                    <div className="my-2 grid grid-cols-2 gap-2 text-sm">
+                      <p><span className="text-slate-500">Learner:</span> <strong>{learner.firstName} {learner.middleName || ""} {learner.lastName}</strong></p>
+                      <p><span className="text-slate-500">Admission No:</span> <strong>{learner.admissionNo}</strong></p>
+                      <p><span className="text-slate-500">Class:</span> <strong>{selectedClass}{learner.stream ? " · " + learner.stream : ""}</strong></p>
+                    </div>
+                  ) : (
+                    <section className="flex items-center gap-3 rounded border border-slate-200 p-2">
+                      <div className="h-20 w-[70px] shrink-0 overflow-hidden rounded border border-slate-300 bg-slate-50">
+                        {learner.photoUrl ? <img src={learner.photoUrl} alt={learner.firstName + " " + learner.lastName} crossOrigin="anonymous" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center px-1 text-center text-[8px] text-slate-400">Learner photo</div>}
+                      </div>
+                      <div className="grid flex-1 grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                        <p><span className="text-slate-500">Learner name</span><br/><strong>{learner.firstName} {learner.middleName || ""} {learner.lastName}</strong></p>
+                        <p><span className="text-slate-500">Admission number</span><br/><strong>{learner.admissionNo}</strong></p>
+                        <p><span className="text-slate-500">Class / stream</span><br/><strong>{selectedClass}{learner.stream ? " / " + learner.stream : ""}</strong></p>
+                        <p><span className="text-slate-500">Age</span><br/><strong>{learnerAge}</strong></p>
+                        <p><span className="text-slate-500">Sex</span><br/><strong>{learner.sex || "—"}</strong></p>
+                        <p><span className="text-slate-500">Overall grade</span><br/><strong>{average === null ? "—" : getGrade(average)}</strong></p>
+                      </div>
+                    </section>
+                  )}
+
+                  <div className="print-hide flex justify-end">
+                    <Link href={\`/reports/\${learner.id}?termId=\${selectedTerm?.id || ""}&assessment=\${encodeURIComponent(examName)}\`} className="inline-flex min-h-9 items-center rounded-lg border border-indigo-200 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Open full report and comments</Link>
+                  </div>
+
+                  <section>
+                    <h3 className="mb-2 border-b border-slate-300 pb-1 text-xs font-extrabold uppercase text-[#243b68]">Academic performance</h3>
+                    <div className="overflow-x-auto">
+                      {primaryReport ? (
+                        <table className="w-full min-w-[420px] border-collapse text-xs">
+                          <thead><tr className="bg-slate-100 text-left"><th className="border border-slate-300 px-2 py-2">Subjects</th><th className="border border-slate-300 px-2 py-2 text-center">Score</th><th className="border border-slate-300 px-2 py-2 text-center">Out of</th><th className="border border-slate-300 px-2 py-2">Grade</th><th className="border border-slate-300 px-2 py-2">Teacher</th></tr></thead>
+                          <tbody>{classSubjects.map((item) => {
+                            const mark = scoreMap.get(learner.id + ":" + item.subjectId);
+                            return <tr key={item.subjectId}><td className="border border-slate-300 px-2 py-2">{item.subject.name}</td><td className="border border-slate-300 px-2 py-2 text-center font-semibold">{mark ? mark.score : "—"}</td><td className="border border-slate-300 px-2 py-2 text-center">100</td><td className="border border-slate-300 px-2 py-2 font-semibold">{mark ? getGrade(mark.score) : "—"}</td><td className="border border-slate-300 px-2 py-2">{mark?.teacher.user?.name || "—"}</td></tr>;
+                          })}</tbody>
+                          <tfoot><tr className="bg-slate-50 font-bold"><td className="border border-slate-300 px-2 py-2">Total / Average</td><td className="border border-slate-300 px-2 py-2 text-center">{total} / {average === null ? "—" : average.toFixed(1)}</td><td className="border border-slate-300 px-2 py-2 text-center">100</td><td className="border border-slate-300 px-2 py-2">{average === null ? "—" : getGrade(average)}</td><td className="border border-slate-300 px-2 py-2">{entered.length} of {classSubjects.length} subjects entered</td></tr></tfoot>
+                        </table>
+                      ) : (
+                        <table className="w-full min-w-[540px] border-collapse text-[10px]">
+                          <thead><tr className="bg-slate-100 text-left"><th className="border border-slate-300 px-2 py-2">Learning Area</th><th className="border border-slate-300 px-2 py-2 text-center">Score</th><th className="border border-slate-300 px-2 py-2 text-center">Out of</th><th className="border border-slate-300 px-2 py-2">Comment</th><th className="border border-slate-300 px-2 py-2">Grade</th><th className="border border-slate-300 px-2 py-2">Teacher</th></tr></thead>
+                          <tbody>{classSubjects.map((item) => {
+                            const mark = scoreMap.get(learner.id + ":" + item.subjectId);
+                            return <tr key={item.subjectId}><td className="border border-slate-300 px-2 py-2 font-semibold">{item.subject.name}</td><td className="border border-slate-300 px-2 py-2 text-center">{mark ? mark.score : "—"}</td><td className="border border-slate-300 px-2 py-2 text-center">100</td><td className="border border-slate-300 px-2 py-2">{mark ? gradeComment(mark.score) : "No result recorded"}</td><td className="border border-slate-300 px-2 py-2 font-bold">{mark ? getGrade(mark.score) : "—"}</td><td className="border border-slate-300 px-2 py-2">{mark?.teacher.user?.name || "—"}</td></tr>;
+                          })}</tbody>
+                          <tfoot><tr className="bg-slate-50 font-bold"><td className="border border-slate-300 px-2 py-2">Total / Average</td><td className="border border-slate-300 px-2 py-2 text-center">{total} / {average === null ? "—" : average.toFixed(1)}</td><td className="border border-slate-300 px-2 py-2 text-center">{entered.length * 100}</td><td className="border border-slate-300 px-2 py-2">Overall performance</td><td className="border border-slate-300 px-2 py-2">{average === null ? "—" : getGrade(average)}</td><td className="border border-slate-300 px-2 py-2">—</td></tr></tfoot>
+                        </table>
+                      )}
+                    </div>
+                  </section>
+
+                  {!primaryReport && (
+                    <>
+                      <section>
+                        <h3 className="mb-2 border-b border-slate-300 pb-1 text-xs font-extrabold uppercase text-[#243b68]">Grading key</h3>
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3">
+                          {[...gradingScales].sort((a, b) => b.minScore - a.minScore).map((band) => <p key={band.id} className="text-[8px]"><strong>{band.grade}</strong> · {band.minScore}–{band.maxScore} · {band.comment || "No description configured"}</p>)}
+                        </div>
+                      </section>
+                      <section>
+                        <h3 className="mb-2 border-b border-slate-300 pb-1 text-xs font-extrabold uppercase text-[#243b68]">Attendance summary</h3>
+                        <div className="grid grid-cols-4 gap-2 text-center">
+                          {[["School days", attendanceTotal], ["Present", attendancePresent], ["Absent", attendanceAbsent], ["Late", attendanceLate]].map(([label, value]) => <div key={label} className="rounded border border-slate-200 px-2 py-1"><p className="text-[8px] uppercase text-slate-500">{label}</p><p className="text-sm font-bold text-[#243b68]">{value}</p></div>)}
+                        </div>
+                      </section>
+                      <section className="grid grid-cols-2 gap-3">
+                        <div><h3 className="mb-1 border-b border-slate-300 pb-1 text-[10px] font-extrabold uppercase text-[#243b68]">Class Teacher comment</h3><p className="text-[9px] leading-relaxed">{classComment}</p></div>
+                        <div><h3 className="mb-1 border-b border-slate-300 pb-1 text-[10px] font-extrabold uppercase text-[#243b68]">Head Teacher comment</h3><p className="text-[9px] leading-relaxed">{headComment}</p></div>
+                      </section>
+                      <section className="grid grid-cols-2 gap-3 rounded border border-slate-200 p-2 text-[9px]">
+                        <div><p className="uppercase text-slate-500">Promoted to</p><p className="font-bold">{promotedTo}</p></div>
+                        <div><p className="uppercase text-slate-500">School fees · {term}</p><p className="font-bold">Amount: {feesAmount.toLocaleString()} UGX · Paid: {feesPaid.toLocaleString()} UGX · Balance: {(feesAmount - feesPaid).toLocaleString()} UGX</p></div>
+                        <div><p className="uppercase text-slate-500">Next term begins</p><p className="font-semibold">{nextTerm?.startDate?.toLocaleDateString("en-GB") || "Not configured"}</p></div>
+                        <div><p className="uppercase text-slate-500">Next term ends</p><p className="font-semibold">{nextTerm?.endDate?.toLocaleDateString("en-GB") || "Not configured"}</p></div>
+                      </section>
+                      {qrDataUrl && <section className="flex items-center justify-between gap-3 rounded border border-slate-200 p-2"><div><p className="text-[9px] font-bold text-[#243b68]">Official report verification</p><p className="mt-1 text-[8px] text-slate-600">Scan to verify the school record. This QR does not replace physical signatures or the school stamp.</p></div><img src={qrDataUrl} alt="Report verification QR code" className="h-16 w-16 shrink-0" /></section>}
+                      {record?.verificationStatus === "REVOKED" && <p className="text-[8px] font-bold text-rose-700">Previous report verification was revoked.</p>}
+                    </>
+                  )}
+
+                  <footer className="mt-auto grid grid-cols-2 gap-8 pt-3 text-[9px]">
+                    <div className="border-t border-slate-500 pt-1 text-center">Class Teacher’s signature</div>
+                    <div className="border-t border-slate-500 pt-1 text-center">Head Teacher’s signature / school stamp</div>
+                  </footer>
+                </article>
             );
           })}
         </div>

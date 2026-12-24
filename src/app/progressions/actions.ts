@@ -289,6 +289,53 @@ export async function decideLearnerProgressionAction(formData: FormData) {
       if (progression.targetAcademicYear.isCurrent) {
         await tx.learnerProfile.update({ where: { id: progression.learnerId }, data: { classLevel: progression.proposedClassLevel, stream: progression.proposedStream, status: "ACTIVE" } });
       }
+
+      // Once a learner is formally promoted, discard only their Beginning-of-Term
+      // and Mid-Term marks from the source academic year. End-of-Term marks are
+      // retained permanently for official reports and historical progression.
+      if (progression.recommendationType === "PROMOTE") {
+        const provisionalTerms = await tx.academicTerm.findMany({
+          where: { academicYearId: progression.sourceAcademicYearId },
+          select: { id: true },
+        });
+        const provisionalTermIds = provisionalTerms.map((term) => term.id);
+        const provisionalMarks = provisionalTermIds.length ? await tx.mark.findMany({
+          where: {
+            learnerId: progression.learnerId,
+            exam: {
+              academicTermId: { in: provisionalTermIds },
+              name: { in: ["Beginning of Term", "Mid-Term"] },
+            },
+          },
+          select: { id: true },
+        }) : [];
+        const provisionalMarkIds = provisionalMarks.map((mark) => mark.id);
+        if (provisionalMarkIds.length) {
+          const pendingChanges = await tx.markChangeRequest.count({
+            where: { markId: { in: provisionalMarkIds }, status: "PENDING" },
+          });
+          if (pendingChanges > 0) throw new Error("PROVISIONAL_MARKS_PENDING_REVIEW");
+          const relatedChangeRequests = await tx.markChangeRequest.count({
+            where: { markId: { in: provisionalMarkIds } },
+          });
+          await tx.mark.deleteMany({ where: { id: { in: provisionalMarkIds } } });
+          await tx.auditLog.create({
+            data: {
+              userId: user.id,
+              action: "PROVISIONAL_ASSESSMENT_CLEANUP",
+              details: JSON.stringify({
+                progressionId,
+                learnerId: progression.learnerId,
+                sourceAcademicYearId: progression.sourceAcademicYearId,
+                assessmentNames: ["Beginning of Term", "Mid-Term"],
+                deletedMarks: provisionalMarkIds.length,
+                relatedChangeRequests: relatedChangeRequests,
+                retainedAssessment: "End of Term",
+              }),
+            },
+          });
+        }
+      }
     }
     await tx.learnerProgression.update({
       where: { id: progressionId },
@@ -314,6 +361,9 @@ export async function decideLearnerProgressionAction(formData: FormData) {
   });
   } catch (error) {
     console.error("Could not complete progression decision", error);
+    if (error instanceof Error && error.message === "PROVISIONAL_MARKS_PENDING_REVIEW") {
+      redirect(reviewerPath + "?error=provisional-marks-pending");
+    }
     decisionFailed = true;
   }
   if (decisionFailed) redirect((user.role === "ADMIN" ? "/admin/progressions" : "/teacher/progressions") + "?error=decision-conflict");

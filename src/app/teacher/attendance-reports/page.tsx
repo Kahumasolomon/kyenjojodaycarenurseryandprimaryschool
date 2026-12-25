@@ -151,7 +151,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
   const portalRoot = isAdmin ? "/admin" : "/teacher";
 
   return (
-    <div className="space-y-5">
+    <div className="w-full min-w-0 space-y-5">
       <style>{`
         .attendance-report { width: 210mm; min-height: 297mm; max-width: 100%; box-sizing: border-box; margin: 0 auto; padding: 14mm; background: #fff; color: #111827; }
         .attendance-report table { width: 100%; border-collapse: collapse; }
@@ -164,14 +164,14 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
       <div className="report-controls flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Link href={portalRoot} className="text-sm font-semibold text-indigo-700 hover:underline">← {isAdmin ? "Admin dashboard" : "Teacher dashboard"}</Link>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Attendance reports</h1>
+          <h1 className="mt-2 break-words text-2xl font-bold tracking-tight text-slate-900">Attendance reports</h1>
           <p className="mt-1 text-sm text-slate-600">Preview the A4 report, then download it directly as a PDF.</p>
           <p className="mt-1 text-xs font-medium text-indigo-700">Academic period for selected date: {academicTermForDate ? `${academicTermForDate.academicYear.name} · ${academicTermForDate.name}` : "No configured term covers this date"}</p>
         </div>
         <AttendancePdfDownloadButton filename={`attendance-${report}-${classLevel || "school"}-${date}.pdf`} />
       </div>
 
-      <form method="GET" className="report-controls grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+      <form method="GET" className="report-controls grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-2 sm:p-4 lg:grid-cols-5">
         <label className="text-sm font-semibold text-slate-700">Report type
           <select name="report" defaultValue={report} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal">
             <option value="class">Class attendance</option>

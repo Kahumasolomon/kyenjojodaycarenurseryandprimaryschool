@@ -113,11 +113,11 @@ export default function ExamsSubjectsManager({ subjects, exams, classSubjects, t
                   <input name="name" defaultValue={s.name} required aria-label="Subject name" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/>
                   <input name="code" defaultValue={s.code || ""} aria-label="Subject code" placeholder="Subject code (optional)" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/>
                   <div className="flex gap-2"><button disabled={pending} className="flex-1 rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white">Save</button><button type="button" onClick={()=>setEditingSubject(null)} className="rounded-lg border px-3 py-2 text-sm">Cancel</button></div>
-                </form> : <div className="flex items-center gap-3">
+                </form> : <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-sm font-bold text-blue-700">{s.name.slice(0,2).toUpperCase()}</div>
-                  <div className="min-w-0 flex-1"><p className="truncate font-semibold text-slate-800">{s.name}</p><p className="text-xs text-slate-500">{s.code || "No code assigned"}</p></div>
-                  <button type="button" onClick={()=>{setEditingSubject(s.id);setError(null);}} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Rename</button>
-                  <button type="button" onClick={()=>{setDeleteSubject(s);setError(null);}} aria-label={`Delete ${s.name}`} className="rounded-lg px-2 py-2 text-xs font-semibold text-red-600 hover:bg-red-50">Delete</button>
+                  <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-auto"><p className="truncate font-semibold text-slate-800">{s.name}</p><p className="text-xs text-slate-500">{s.code || "No code assigned"}</p></div>
+                  <button type="button" onClick={()=>{setEditingSubject(s.id);setError(null);}} className="min-h-10 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:flex-none">Rename</button>
+                  <button type="button" onClick={()=>{setDeleteSubject(s);setError(null);}} aria-label={`Delete ${s.name}`} className="min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 sm:flex-none">Delete</button>
                 </div>}
               </div>)}
               {filteredSubjects.length === 0 && <p className="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">No matching subjects found.</p>}
@@ -146,11 +146,11 @@ export default function ExamsSubjectsManager({ subjects, exams, classSubjects, t
                   <input name="stream" defaultValue={ex.stream || ""} placeholder="Stream (optional)" aria-label="Stream" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/>
                   <label className="block text-xs font-semibold text-slate-600">Academic term<select name="academicTermId" defaultValue={ex.academicTermId || ""} required aria-label="Academic term" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">{terms.map(term=><option key={term.id} value={term.id}>{term.academicYear.name} · {term.name}</option>)}</select></label>
                   <div className="flex gap-2"><button disabled={pending} className="flex-1 rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white">Save</button><button type="button" onClick={()=>setEditingExam(null)} className="rounded-lg border px-3 py-2 text-sm">Cancel</button></div>
-                </form> : <div className="flex items-center gap-3">
+                </form> : <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">▤</div>
-                  <div className="min-w-0 flex-1"><p className="truncate font-semibold text-slate-800">{ex.name}</p><p className="text-xs text-slate-500">{ex.classLevel || "Unassigned"} · {classSubjects.find(x=>x.subjectId===ex.subjectId)?.subject.name || "Subject not assigned"} · {ex.term} · {ex.year}</p></div>
-                  <button type="button" onClick={()=>{setEditingExam(ex.id);setError(null);}} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
-                  <button type="button" onClick={()=>{setDeleteExam(ex);setError(null);}} className="rounded-lg px-2 py-2 text-xs font-semibold text-red-600 hover:bg-red-50">Delete</button>
+                  <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-auto"><p className="truncate font-semibold text-slate-800">{ex.name}</p><p className="text-xs text-slate-500">{ex.classLevel || "Unassigned"} · {classSubjects.find(x=>x.subjectId===ex.subjectId)?.subject.name || "Subject not assigned"} · {ex.term} · {ex.year}</p></div>
+                  <button type="button" onClick={()=>{setEditingExam(ex.id);setError(null);}} className="min-h-10 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:flex-none">Edit</button>
+                  <button type="button" onClick={()=>{setDeleteExam(ex);setError(null);}} className="min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 sm:flex-none">Delete</button>
                 </div>}
               </div>)}
               {filteredExams.length === 0 && <p className="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">No matching exams found.</p>}

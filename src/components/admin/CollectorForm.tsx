@@ -4,7 +4,7 @@ import { useFormState } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { CollectorState } from "@/app/admin/collectors/actions";
-import type { LearnerProfile } from "@prisma/client";
+import LearnerMultiSelect, { type LearnerOption } from "@/components/admin/LearnerMultiSelect";
 
 type ExistingCollector = {
   id: string;
@@ -16,12 +16,11 @@ type ExistingCollector = {
 
 export default function CollectorForm({
   action,
-  learners,
   collector,
   onCancel,
 }: {
   action: (prev: CollectorState, fd: FormData) => Promise<CollectorState>;
-  learners: LearnerProfile[];
+
   collector?: ExistingCollector;
   onCancel?: () => void;
 }) {
@@ -35,7 +34,6 @@ export default function CollectorForm({
     }
   }, [state?.success, router, onCancel]);
 
-  const selectedLearners = new Set(collector?.learners.map(link => link.learnerId) ?? []);
 
   return (
     <form action={formAction} className="space-y-4 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
@@ -63,15 +61,7 @@ export default function CollectorForm({
         <fieldset className="space-y-2">
           <legend className="text-sm font-semibold text-gray-800">Link to learners</legend>
           <p className="text-xs text-gray-500">Select every learner this person is authorised to collect. You can select more than one.</p>
-          <div className="max-h-64 space-y-1 overflow-y-auto rounded-xl border border-gray-200 p-2">
-            {learners.map(learner => (
-              <label key={learner.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-gray-50">
-                <input name="learnerIds" type="checkbox" value={learner.id} defaultChecked={selectedLearners.has(learner.id)} className="h-4 w-4 shrink-0 rounded border-gray-300" />
-                <span className="min-w-0"><span className="block font-medium text-gray-800">{learner.firstName} {learner.lastName}</span><span className="block text-xs text-gray-500">{learner.admissionNo} · {learner.classLevel}{learner.stream ? ` · ${learner.stream}` : ""}</span></span>
-              </label>
-            ))}
-            {learners.length === 0 && <p className="p-3 text-sm text-gray-500">No learners are available to link.</p>}
-          </div>
+          <LearnerMultiSelect name="learnerIds" selectedLearners={collector?.learners.map((link) => link.learner) ?? []} />
         </fieldset>
       </div>
 

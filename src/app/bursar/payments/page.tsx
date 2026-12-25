@@ -62,7 +62,7 @@ export default async function BursarPaymentsPage() {
                 <td className="px-4 py-3"><span className="bg-gray-100 px-2 py-1 rounded text-xs font-bold">{p.method}</span></td>
                 <td className="px-4 py-3 text-right text-green-600 font-bold">{p.amount.toLocaleString()} UGX</td>
                 <td className="px-4 py-3 text-right">
-                  <ReceiptModal paymentId={p.id} buttonStyle="icon" />
+                  <ReceiptModal paymentId={p.id} buttonStyle="icon" logoPath={settings.logo_path} />
                 </td>
               </tr>
             ))}

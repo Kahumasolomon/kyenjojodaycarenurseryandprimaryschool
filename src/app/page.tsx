@@ -92,11 +92,11 @@ export default async function HomePage() {
       {/* ABOUT SUMMARY */}
       <section className="mx-auto max-w-7xl px-4 py-12 text-center sm:py-20">
         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-primary mb-4">Why Choose Kyenjojo Day Care?</h2>
-        <p className="text-gray-600 max-w-3xl mx-auto text-lg mb-12">
+        <p className="mx-auto mb-8 max-w-3xl text-base text-gray-600 sm:mb-12 sm:text-lg">
           We provide a warm, safe, and stimulating environment where every child can thrive. Our dedicated teachers focus on both academic excellence and strong moral values.
         </p>
         
-        <div className="grid gap-8 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3 sm:gap-8">
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition">
             <div className="h-12 w-12 bg-blue-100 text-primary rounded-xl flex items-center justify-center mb-4 mx-auto">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
@@ -127,9 +127,9 @@ export default async function HomePage() {
       <Gallery items={photos} />
 
       {/* NEWS */}
-      <section className="bg-gray-50 py-20">
+      <section className="bg-gray-50 py-12 sm:py-20">
         <div className="mx-auto max-w-7xl px-4">
-          <div className="flex items-end justify-between mb-8">
+          <div className="mb-6 flex items-end justify-between gap-3 sm:mb-8">
             <div>
               <h2 className="font-serif text-3xl font-bold text-primary">Latest News & Events</h2>
               <p className="text-gray-600 mt-2">Stay updated with what&apos;s happening at school.</p>

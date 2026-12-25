@@ -69,7 +69,7 @@ export default async function BursarPaymentsPage() {
         </table>
         </div>
       </div>
-      <p className="text-xs text-gray-500 sm:hidden">Swipe the payment ledger left or right to see all columns.</p>
+      
     </div>
   );
 }

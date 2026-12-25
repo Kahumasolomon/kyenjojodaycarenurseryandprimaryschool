@@ -57,14 +57,15 @@ export default async function TeacherHomeworkPage({ searchParams }: { searchPara
         <HomeworkForm action={createHomeworkAction} assignments={assignments} initialAssignmentKey={initialAssignmentKey} />
       </section>
 
-      <section className="space-y-3">
-        <div className="flex items-end justify-between gap-3">
+      <details className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
           <div>
             <h2 className="text-lg font-bold text-slate-900">Recent assignments</h2>
             <p className="mt-1 text-sm text-slate-500">Homework you have shared with learners.</p>
           </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{homeworks.length} total</span>
-        </div>
+          <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{homeworks.length} total</span>
+        </summary>
+        <div className="mt-4 space-y-3">
         {homeworks.length ? (
           <div className="grid gap-3 md:grid-cols-2">
             {homeworks.map((homework) => (
@@ -84,7 +85,8 @@ export default async function TeacherHomeworkPage({ searchParams }: { searchPara
             <p className="mt-1 text-sm text-slate-500">Your new assignments will appear here after you publish them.</p>
           </div>
         )}
-      </section>
+        </div>
+      </details>
       <p className="text-xs text-slate-400">Use the portal navigation above to move between your teaching tools. <Link href="/teacher" className="font-medium text-indigo-700 hover:underline">Back to dashboard</Link></p>
     </div>
   );

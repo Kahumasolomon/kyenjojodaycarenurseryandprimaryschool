@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { updateParentAction } from "../edit-actions";
+import LearnerMultiSelect from "@/components/admin/LearnerMultiSelect";
 
 export const dynamic = "force-dynamic";
 
@@ -60,14 +61,7 @@ export default async function EditParentPage({ params }: { params: { id: string 
         <fieldset className="space-y-2">
           <legend className="text-sm font-semibold text-gray-800">Linked learners</legend>
           <p className="text-xs text-gray-500">Tick each child who should appear in this parent's portal. Unchecked learners will be unlinked.</p>
-          <div className="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-gray-200 p-2">
-            {learners.map((learner) => (
-              <label key={learner.id} className="flex min-h-11 min-w-0 items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-gray-50">
-                <input type="checkbox" name="learnerIds" value={learner.id} defaultChecked={selected.has(learner.id)} className="h-4 w-4 rounded border-gray-300" />
-                <span className="min-w-0 break-words"><span className="block break-words font-medium">{learner.firstName} {learner.lastName}</span><span className="text-xs text-gray-500">Adm: {learner.admissionNo} · {learner.classLevel}{learner.stream ? " · " + learner.stream : ""}</span></span>
-              </label>
-            ))}
-          </div>
+          <LearnerMultiSelect learners={learners} selectedIds={Array.from(selected)} />
         </fieldset>
         <button type="submit" className="min-h-11 w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark sm:w-auto">Save Parent Changes</button>
       </form>

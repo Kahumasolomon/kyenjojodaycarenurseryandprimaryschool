@@ -212,6 +212,7 @@ export default async function TeacherMarksPage({
           <input type="hidden" name="subjectId" value={selectedSubjectId} />
           <input type="hidden" name="classLevel" value={selectedClass.classLevel} />
           <input type="hidden" name="stream" value={selectedClass.stream} />
+          <input type="hidden" name="learnerQuery" value={learnerQuery} />
           {selectedLearner && <input type="hidden" name="learnerId" value={selectedLearner.id} />}
           <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div>

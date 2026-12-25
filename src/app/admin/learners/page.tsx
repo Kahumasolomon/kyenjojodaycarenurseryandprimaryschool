@@ -183,7 +183,7 @@ export default async function LearnersListPage({
           </div>
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <YearSelector academicYears={academicYears} selectedYear={selectedYearStr} />
-            <PrintMenu filters={printFilters} logoPath={settings.logo_path} />
+            <PrintMenu filters={printFilters} logoPath={settings.logo_path} motto={settings.motto} />
             <Link href="/admin/learners/new" className="min-h-11 flex-1 rounded-md bg-gray-900 px-4 py-2 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-black sm:flex-none">
               + Admit Learner
             </Link>
@@ -193,7 +193,7 @@ export default async function LearnersListPage({
         <Suspense fallback={<div className="mb-6 p-4 text-center text-sm text-gray-500">Loading filters...</div>}>
           <FilterBar />
         </Suspense>
-        <LearnerListClient learners={learners} />
+        <LearnerListClient learners={learners} motto={settings.motto} />
         <Pagination currentPage={currentPage} totalPages={totalPages} searchParams={searchParams} />
       </div>
     );

@@ -6,14 +6,15 @@ const IDLE_LIMIT_MS = 30 * 60 * 1000;
 const HEARTBEAT_THROTTLE_MS = 45 * 1000;
 const CHANNEL_NAME = "school-session-activity";
 
-export default function SessionActivityMonitor() {
+export default function SessionActivityMonitor({ enabled }: { enabled: boolean }) {
   useEffect(() => {
+    if (!enabled) return;
+
     let disposed = false;
     let expiryTimer: ReturnType<typeof setTimeout> | undefined;
     let channel: BroadcastChannel | undefined;
     let lastActivityAt = Date.now();
     let lastHeartbeatAt = 0;
-    let initialized = false;
 
     const loginPath = window.location.pathname.startsWith("/admin")
       ? "/admin/login"
@@ -53,13 +54,13 @@ export default function SessionActivityMonitor() {
         });
         if (response.status === 401 || response.status === 403) expireSession();
       } catch {
-        // Do not log out on a transient network failure. The server-side
-        // expiry remains authoritative and will reject requests after 30 minutes.
+        // A transient network failure does not extend the server session.
+        // Protected server requests continue to enforce the persisted expiry.
       }
     };
 
     const markActivity = () => {
-      if (!initialized || disposed) return;
+      if (disposed) return;
       lastActivityAt = Date.now();
       scheduleExpiry();
       try {
@@ -85,24 +86,24 @@ export default function SessionActivityMonitor() {
           credentials: "same-origin",
           cache: "no-store",
         });
+        if (response.status === 204) return;
         if (!response.ok) {
           expireSession();
           return;
         }
+
         const data = await response.json();
         if (typeof data.remainingMs !== "number") {
           expireSession();
           return;
         }
 
-        // Use the server's persisted expiry so a reload cannot reset an idle session.
+        // Server-persisted expiry means refreshing a page cannot restart the idle window.
         lastActivityAt = Date.now() - Math.max(0, IDLE_LIMIT_MS - data.remainingMs);
-        initialized = true;
         scheduleExpiry();
       } catch {
-        // Keep the page usable during a temporary network interruption. Protected
-        // server requests still enforce the persisted expiry.
-        initialized = true;
+        // Server-side expiry remains authoritative if this initial status check fails.
+        lastActivityAt = Date.now();
         scheduleExpiry();
       }
     };
@@ -138,7 +139,7 @@ export default function SessionActivityMonitor() {
       channel?.removeEventListener("message", handleRemoteActivity);
       channel?.close();
     };
-  }, []);
+  }, [enabled]);
 
   return null;
 }

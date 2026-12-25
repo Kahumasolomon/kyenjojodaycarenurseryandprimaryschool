@@ -182,6 +182,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
       </div>
 
       <form method="GET" className="report-controls grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-2 sm:p-4 lg:grid-cols-5">
+        <input type="hidden" name="q" value={searchParams.q || ""} />
         <label className="text-sm font-semibold text-slate-700">Report type
           <select name="report" defaultValue={report} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal">
             <option value="class">Class attendance</option>

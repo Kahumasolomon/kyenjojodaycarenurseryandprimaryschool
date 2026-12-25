@@ -78,7 +78,7 @@ export default function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean; s
               <span className="mt-1 block text-[10px] leading-4 text-indigo-700">{school.motto}</span>
             </span>
           </Link>
-          <button type="button" onClick={() => setIsOpen(false)} aria-label="Close menu" className="flex h-10 w-10 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100 lg:hidden">×</button>
+          <button type="button" onClick={() => setIsOpen(false)} aria-label="Close menu" className="flex h-11 w-11 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 lg:hidden">×</button>
         </div>
         <nav aria-label="Main admin sections" className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-4">
           {menuGroups.map((group) => {

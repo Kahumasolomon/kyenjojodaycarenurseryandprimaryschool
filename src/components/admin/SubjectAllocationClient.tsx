@@ -39,7 +39,7 @@ export default function SubjectAllocationClient({
   useEffect(() => {
     setSelectedSubjects(assignedIds);
     setSubjectSearch("");
-  }, [currentClass, assignedIds.join("|")]);
+  }, [currentClass, assignedIds]);
 
   useEffect(() => {
     if (!notice) return;

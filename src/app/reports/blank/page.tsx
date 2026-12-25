@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/session";
-import { getPublicSettings, OFFICIAL_REPORT_MOTTO } from "@/lib/settings";
+import { getPublicSettings } from "@/lib/settings";
 import PrintButton from "@/components/PrintButton";
 import Link from "next/link";
 
@@ -28,7 +28,7 @@ export default async function BlankReportPage() {
           <div className="flex-1">
             <h1 className="break-words text-2xl font-serif font-bold text-primary uppercase sm:text-3xl">{settings.school_name}</h1>
             <p className="text-sm text-gray-600 mt-1">{settings.location} | {settings.phone}</p>
-            <p className="text-sm font-semibold text-accent-dark italic mt-1">&quot;{OFFICIAL_REPORT_MOTTO}&quot;</p>
+            <p className="text-sm font-semibold text-accent-dark italic mt-1">&quot;{settings.motto}&quot;</p>
           </div>
           <div className="w-24"></div>
         </div>

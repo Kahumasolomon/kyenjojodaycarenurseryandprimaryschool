@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { ParentState } from "@/app/admin/parents/actions";
 import type { LearnerProfile } from "@prisma/client";
+import LearnerMultiSelect from "@/components/admin/LearnerMultiSelect";
 
 export default function ParentForm({ action, learners }: { action: (prev: ParentState, fd: FormData) => Promise<ParentState>, learners: LearnerProfile[] }) {
   const [state, formAction] = useFormState(action, { error: null, success: false });
@@ -49,17 +50,7 @@ export default function ParentForm({ action, learners }: { action: (prev: Parent
         {learners.length === 0 ? (
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">There are no learners to link yet. Add learners before creating parent accounts.</p>
         ) : (
-          <div className="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-gray-200 p-2">
-            {learners.map((learner) => (
-              <label key={learner.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-gray-50">
-                <input name="learnerIds" type="checkbox" value={learner.id} required={false} className="h-4 w-4 rounded border-gray-300" />
-                <span className="min-w-0">
-                  <span className="block font-medium text-gray-800">{learner.firstName} {learner.lastName}</span>
-                  <span className="block text-xs text-gray-500">Adm: {learner.admissionNo} · {learner.classLevel}{learner.stream ? ` · ${learner.stream}` : ""}</span>
-                </span>
-              </label>
-            ))}
-          </div>
+          <LearnerMultiSelect learners={learners} />
         )}
       </fieldset>
 

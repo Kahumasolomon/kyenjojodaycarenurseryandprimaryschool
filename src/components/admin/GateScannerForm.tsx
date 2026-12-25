@@ -46,17 +46,18 @@ export default function GateScannerForm() {
             <input type="radio" name="type" value="ARRIVAL" checked={scanType === "ARRIVAL"} onChange={() => setScanType("ARRIVAL")} className="text-primary" />
             <span className="font-semibold">Mark Arrival</span>
           </label>
-          <label className="flex-1 flex items-center justify-center gap-2 cursor-pointer p-3 border rounded hover:bg-gray-100 transition">
+          <label className="flex min-h-12 items-center justify-center gap-2 rounded-lg border bg-white p-3 text-center transition hover:bg-gray-100 focus-within:ring-2 focus-within:ring-indigo-500">
             <input type="radio" name="type" value="DEPARTURE" checked={scanType === "DEPARTURE"} onChange={() => setScanType("DEPARTURE")} className="text-red-500" />
             <span className="font-semibold text-red-600">Mark Departure</span>
           </label>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Scan QR Code or Enter Admission No</label>
+          <label htmlFor="gate-admission-token" className="mb-1 block text-sm font-semibold text-gray-700">Scan QR Code or Enter Admission No</label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input 
               ref={inputRef}
+              id="gate-admission-token"
               name="token" 
               placeholder="Waiting for scanner..." 
               required 
@@ -95,12 +96,12 @@ export default function GateScannerForm() {
                 <p className="text-sm font-bold text-red-800">Departure Verification Required</p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-red-900">Collector Name (Must be authorized)</label>
-                    <input name="collectorName" required className="min-h-11 w-full rounded-lg border px-3 py-2 text-sm" placeholder="e.g. Mary Nakato" />
+                    <label htmlFor="gate-collector-name" className="mb-1 block text-xs font-semibold text-red-900">Collector Name (Must be authorized)</label>
+                    <input id="gate-collector-name" name="collectorName" required className="min-h-11 w-full rounded-lg border px-3 py-2 text-sm" placeholder="e.g. Mary Nakato" />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-red-900">Vehicle / Motorcycle Plate (Optional)</label>
-                    <input name="vehiclePlate" className="min-h-11 w-full rounded-lg border px-3 py-2 text-sm" placeholder="e.g. UAX 123B" />
+                    <label htmlFor="gate-vehicle-plate" className="mb-1 block text-xs font-semibold text-red-900">Vehicle / Motorcycle Plate (Optional)</label>
+                    <input id="gate-vehicle-plate" name="vehiclePlate" className="min-h-11 w-full rounded-lg border px-3 py-2 text-sm" placeholder="e.g. UAX 123B" />
                   </div>
                 </div>
               </>

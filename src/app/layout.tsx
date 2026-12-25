@@ -12,9 +12,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="bg-background flex flex-col min-h-screen">
+      <body className="bg-background flex min-h-screen flex-col">
+        <a href="#main-content" className="skip-link">Skip to main content</a>
         <Header />
-        <main className="flex-grow">{children}</main>
+        <div id="main-content" tabIndex={-1} className="flex-grow outline-none">{children}</div>
         <Footer />
       </body>
     </html>

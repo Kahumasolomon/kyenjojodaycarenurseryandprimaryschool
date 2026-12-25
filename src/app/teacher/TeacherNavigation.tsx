@@ -35,9 +35,12 @@ function NavigationLinks({ onNavigate, canAccessProgressions }: { onNavigate?: (
         if (!links.length) return null;
         const active = links.some((link) => pathname === link.href || (link.href !== "/teacher" && pathname.startsWith(link.href + "/")));
         return (
-          <section key={group.title}>
-            <h2 className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{group.title}</h2>
-            <div className="space-y-1">
+          <details key={group.title} open={active} className="group rounded-xl">
+            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between rounded-xl px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 [&::-webkit-details-marker]:hidden">
+              {group.title}
+              <span aria-hidden="true" className="text-base transition-transform group-open:rotate-180">⌄</span>
+            </summary>
+            <div className="mt-1 space-y-1 pb-2">
               {links.map((link) => {
                 const selected = pathname === link.href || (link.href !== "/teacher" && pathname.startsWith(link.href + "/"));
                 return <Link key={link.href} href={link.href} onClick={onNavigate} aria-current={selected ? "page" : undefined}
@@ -46,7 +49,7 @@ function NavigationLinks({ onNavigate, canAccessProgressions }: { onNavigate?: (
                 </Link>;
               })}
             </div>
-          </section>
+          </details>
         );
       })}
     </nav>

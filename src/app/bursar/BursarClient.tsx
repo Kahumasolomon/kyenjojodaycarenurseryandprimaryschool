@@ -12,9 +12,9 @@ import InvoiceModal from "@/components/admin/InvoiceModal";
 import PrintListModal from "@/components/admin/PrintListModal";
 
 export default function BursarClient({ 
-  user, learners, years, terms, currentTermId, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap, notificationBell
+  user, learners, years, terms, currentTermId, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap, notificationBell, motto = "", logoPath = "/logo.png"
 }: { 
-  user: any, learners: any[], years: any[], terms: any[], currentTermId: string | null, currentYear: string, currentClass: string, currentSex: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }>, learnerHistoryMap: Record<string, any>, notificationBell: ReactNode 
+  motto?: string, logoPath?: string, user: any, learners: any[], years: any[], terms: any[], currentTermId: string | null, currentYear: string, currentClass: string, currentSex: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }>, learnerHistoryMap: Record<string, any>, notificationBell: ReactNode 
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -391,7 +391,7 @@ export default function BursarClient({
                  {viewMode !== "all" && (
                    <button onClick={() => setViewMode("all")} className="text-xs font-bold text-primary hover:underline px-2">Show All</button>
                  )}
-                 <PrintListModal data={filteredInvoices.map(inv => ({...inv.learner, billed: inv.amount, paid: inv.amount - inv.balance, balance: inv.balance, sex: inv.learner.sex || "N/A", name: `${inv.learner.firstName} ${inv.learner.lastName}`}))} year={currentYear || "All"} title="Invoices List" />
+                 <PrintListModal data={filteredInvoices.map(inv => ({...inv.learner, billed: inv.amount, paid: inv.amount - inv.balance, balance: inv.balance, sex: inv.learner.sex || "N/A", name: `${inv.learner.firstName} ${inv.learner.lastName}`}))} year={currentYear || "All"} title="Invoices List" motto={motto} logoPath={logoPath} />
                </div>
             </div>
             <div className="space-y-3 p-3 md:hidden">
@@ -465,7 +465,7 @@ export default function BursarClient({
         {activeTab === "transactions" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <div className="p-3 border-b bg-gray-50 flex justify-end">
-              <PrintListModal data={filteredTransactions.map(t => ({ admissionNo: t.admissionNo, name: t.learnerName, classLevel: t.term, sex: "-", billed: t.amount, paid: t.amount, balance: 0 }))} year={currentYear || "All"} title="Payment Ledger" />
+              <PrintListModal data={filteredTransactions.map(t => ({ admissionNo: t.admissionNo, name: t.learnerName, classLevel: t.term, sex: "-", billed: t.amount, paid: t.amount, balance: 0 }))} year={currentYear || "All"} title="Payment Ledger" motto={motto} logoPath={logoPath} />
             </div>
             <div className="space-y-3 p-3 md:hidden">
               {filteredTransactions.map(t => (
@@ -531,7 +531,7 @@ export default function BursarClient({
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <div className="p-4 border-b bg-gray-50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <h2 className="font-bold text-red-600">Outstanding Balances ({filteredDebtors.length})</h2>
-              <PrintListModal data={filteredDebtors} year={currentYear || "All"} title={`${currentClass || "All Classes"} ${currentSex ? currentSex : "Students"} Debtors`} />
+              <PrintListModal data={filteredDebtors} year={currentYear || "All"} title={`${currentClass || "All Classes"} ${currentSex ? currentSex : "Students"} Debtors`} motto={motto} logoPath={logoPath} />
             </div>
             <div className="space-y-3 p-3 md:hidden">
               {filteredDebtors.map(l => (

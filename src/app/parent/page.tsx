@@ -82,7 +82,7 @@ export default async function ParentDashboard() {
               <div className="flex flex-col gap-3 bg-primary px-4 py-3 text-white sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <h2 className="break-words text-lg font-semibold">{learner.firstName} {learner.lastName}</h2>
-                  <p className="text-xs text-white/80">Adm No: {learner.admissionNo} | Class: {learner.classLevel}{learner.stream ? ` ${learner.stream}` : ""}</p>
+                  <p className="break-words text-xs leading-5 text-white/80">Adm No: {learner.admissionNo} | Class: {learner.classLevel}{learner.stream ? ` ${learner.stream}` : ""}</p>
                 </div>
                 <Link href={`/reports/${learner.id}`} className="inline-flex min-h-10 w-full items-center justify-center rounded bg-accent px-3 py-2 text-sm font-bold text-primary-dark transition hover:bg-accent-light sm:w-auto">
                   View Report Card

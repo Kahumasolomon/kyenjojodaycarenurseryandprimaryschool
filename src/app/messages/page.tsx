@@ -234,11 +234,11 @@ export default async function MessagesInboxPage({
         </div>
       )}
 
-      <nav aria-label="Chat options" className="mb-3 flex flex-wrap items-center gap-2">
-        <Link href="/messages" aria-current={activeView === "chats" ? "page" : undefined} className={`min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "chats" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>All chats</Link>
+      <nav aria-label="Chat options" className="mb-3 flex items-center gap-2 overflow-x-auto pb-1">
+        <Link href="/messages" aria-current={activeView === "chats" ? "page" : undefined} className={`shrink-0 shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "chats" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>All chats</Link>
         <Link href="/messages?view=contacts" aria-current={activeView === "contacts" ? "page" : undefined} className={`min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "contacts" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>Contacts</Link>
-        <Link href="/messages?view=groups" aria-current={activeView === "groups" ? "page" : undefined} className={`min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "groups" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>Groups</Link>
-        {user.role === "ADMIN" && <Link href="/messages?view=concerns" aria-current={activeView === "concerns" ? "page" : undefined} className={`min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "concerns" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>School tickets</Link>}
+        <Link href="/messages?view=groups" aria-current={activeView === "groups" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "groups" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>Groups</Link>
+        {user.role === "ADMIN" && <Link href="/messages?view=concerns" aria-current={activeView === "concerns" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "concerns" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>School tickets</Link>}
       </nav>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

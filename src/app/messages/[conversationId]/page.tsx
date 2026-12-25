@@ -238,7 +238,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           <nav aria-label="Your conversations" className="min-h-0 flex-1 overflow-y-auto">
             {chatList.length ? chatList.map((item) => (
               <Link key={item.id} href={`/messages/${item.id}`} aria-current={item.id === conversationId ? "page" : undefined} className={`flex min-h-[82px] items-center gap-3 border-b border-slate-100 px-4 py-3 transition hover:bg-slate-50 ${item.id === conversationId ? "bg-emerald-50/80" : "bg-white"}`}>
-                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : item.type === "GROUP" ? "bg-violet-100 text-violet-800" : "bg-emerald-100 text-emerald-800"}`}>
                   {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">

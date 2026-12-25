@@ -37,7 +37,7 @@ export default async function AdminStreamsPage({ searchParams }: { searchParams?
         {streams.length ? <div className="divide-y divide-gray-100">
           {streams.map((stream) => <details key={stream.id} className="group px-4 py-3">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wide text-gray-500">{stream.classLevel}</span><span className="mt-0.5 block truncate text-sm font-semibold text-gray-900">{stream.name}</span></span>
+              <span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wide text-gray-500">{stream.classLevel}</span><span className="mt-0.5 block break-words text-sm font-semibold text-gray-900">{stream.name}</span></span>
               <span className="shrink-0 text-xs font-semibold text-primary group-open:hidden">Manage</span>
               <span className="hidden shrink-0 text-xs font-semibold text-gray-500 group-open:inline">Close</span>
             </summary>

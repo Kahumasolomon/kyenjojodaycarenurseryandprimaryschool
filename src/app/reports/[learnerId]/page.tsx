@@ -100,7 +100,7 @@ export default async function ReportCardPage({ params, searchParams }: { params:
     ? "Recorded average: " + averageScore + "% (" + averageBand.grade + "). " + averageBand.comment.trim()
     : "Recorded average: " + averageScore + "% (grade " + (averageBand?.grade || "not configured") + ").";
   const generatedHeadComment = "Overall recorded performance for " + assessment.toLowerCase() + ": " + averageScore + "% — grade " + (averageBand?.grade || "not configured") + ".";
-  const reportRecord = !primaryReport && assessment === "End of Term" && selectedTerm
+  const reportRecord = assessment === "End of Term" && selectedTerm
     ? await prisma.reportCardRecord.findUnique({
         where: { learnerId_academicTermId: { learnerId: learner.id, academicTermId: selectedTerm.id } },
       })
@@ -269,16 +269,20 @@ export default async function ReportCardPage({ params, searchParams }: { params:
                 <div><p className="text-[8px] uppercase text-slate-500">Next term begins</p><p className="font-semibold">{nextTerm?.startDate?.toLocaleDateString("en-GB") || "Not configured"}</p></div>
                 <div><p className="text-[8px] uppercase text-slate-500">Next term ends</p><p className="font-semibold">{nextTerm?.endDate?.toLocaleDateString("en-GB") || "Not configured"}</p></div>
               </section>
+            </>
+          )}
+
+          {assessment === "End of Term" && (
+            <>
               {qrDataUrl && (
                 <section className="flex items-center justify-between gap-3 rounded border border-slate-200 p-2">
-                  <div><p className="text-[9px] font-bold text-[#243b68]">Official report verification</p><p className="mt-1 text-[8px] text-slate-600">Scan to confirm the school record. This QR does not replace physical signatures or the school stamp.</p></div>
+                  <div><p className="text-[9px] font-bold text-[#243b68]">Official report verification</p><p className="mt-1 text-[8px] text-slate-600">Scan to confirm the school's official record. This QR does not replace physical signatures or the school stamp.</p></div>
                   <img src={qrDataUrl} alt="Report verification QR code" className="h-[76px] w-[76px] shrink-0" />
                 </section>
               )}
               {reportRecord?.verificationStatus === "REVOKED" && <p className="text-[8px] font-bold text-rose-700">Previous verification revoked — this report requires re-issue.</p>}
             </>
           )}
-
           <footer className="mt-auto grid grid-cols-2 gap-8 pt-3 text-[9px]">
             <div className="border-t border-slate-500 pt-1 text-center">Class teacher’s signature</div>
             <div className="border-t border-slate-500 pt-1 text-center">Head teacher’s signature / school stamp</div>
@@ -314,25 +318,31 @@ export default async function ReportCardPage({ params, searchParams }: { params:
               <button className="min-h-10 rounded-lg bg-indigo-700 px-4 text-xs font-semibold text-white">Save Head Teacher comment</button>
             </form>
           )}
-          {canIssueVerification && selectedTerm.status === "COMPLETED" && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-              <div><p className="text-sm font-semibold text-slate-800">Official QR verification</p><p className="text-xs text-slate-500">{reportRecord?.verificationStatus === "ISSUED" ? "This report has an active verification QR." : reportRecord?.verificationStatus === "REVOKED" ? "The previous QR is revoked. You can issue a new one." : "Issue a QR after all End-of-Term marks are approved."}</p></div>
-              {reportRecord?.verificationStatus === "ISSUED" ? (
-                <form action={revokeEarlyYearsReportVerificationAction}>
-                  <input type="hidden" name="learnerId" value={learner.id} />
-                  <input type="hidden" name="academicTermId" value={selectedTerm.id} />
-                  <button className="min-h-10 rounded-lg border border-rose-200 px-4 text-xs font-semibold text-rose-700">Revoke QR</button>
-                </form>
-              ) : (
-                <form action={issueEarlyYearsReportVerificationAction}>
-                  <input type="hidden" name="learnerId" value={learner.id} />
-                  <input type="hidden" name="academicTermId" value={selectedTerm.id} />
-                  <button className="min-h-10 rounded-lg bg-emerald-700 px-4 text-xs font-semibold text-white">Issue / regenerate QR</button>
-                </form>
-              )}
+          {!canEditClassComment && !canEditHeadComment && <p className="text-xs text-slate-500">Report comments are managed by the Class Teacher, Head Teacher and Admin.</p>}
+        </section>
+      )}
+
+      {assessment === "End of Term" && selectedTerm && canIssueVerification && (
+        <section className="mx-auto mt-5 max-w-[900px] rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 print:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Official QR verification</h2>
+              <p className="mt-1 text-xs text-slate-500">{reportRecord?.verificationStatus === "ISSUED" && !reportRecord.revokedAt ? "This report has an active verification QR printed on it." : reportRecord?.verificationStatus === "REVOKED" ? "The previous QR is revoked. Issue a new one after confirming the report." : "Issue a unique QR after all End-of-Term subject marks have been approved."}</p>
             </div>
-          )}
-          {!canEditClassComment && !canEditHeadComment && !canIssueVerification && <p className="text-xs text-slate-500">Comments and QR verification are managed by the Class Teacher, Head Teacher and Admin.</p>}
+            {reportRecord?.verificationStatus === "ISSUED" && !reportRecord.revokedAt ? (
+              <form action={revokeEarlyYearsReportVerificationAction}>
+                <input type="hidden" name="learnerId" value={learner.id} />
+                <input type="hidden" name="academicTermId" value={selectedTerm.id} />
+                <button className="min-h-10 rounded-lg border border-rose-200 px-4 text-xs font-semibold text-rose-700">Revoke QR</button>
+              </form>
+            ) : (
+              <form action={issueEarlyYearsReportVerificationAction}>
+                <input type="hidden" name="learnerId" value={learner.id} />
+                <input type="hidden" name="academicTermId" value={selectedTerm.id} />
+                <button className="min-h-10 rounded-lg bg-emerald-700 px-4 text-xs font-semibold text-white">Issue QR</button>
+              </form>
+            )}
+          </div>
         </section>
       )}
     </main>

@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { school, navItems } from "@/lib/content";
+import { getPublicSettings } from "@/lib/settings";
 
-export default function Footer() {
+export default async function Footer() {
+  const settings = await getPublicSettings();
+
   return (
     <footer className="bg-primary-dark pt-10 pb-6 text-white sm:pt-16 sm:pb-8">
       <div className="mx-auto grid max-w-7xl gap-7 px-4 sm:grid-cols-2 sm:gap-10 lg:grid-cols-4">
@@ -51,14 +54,13 @@ export default function Footer() {
           <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Contact Us</h2>
           <ul className="space-y-3 text-sm text-blue-200">
             <li className="flex items-start gap-2">
-              <span className="text-accent">📍</span> Kyenjojo, Uganda
+              <span className="text-accent">📍</span> {settings.location}
             </li>
             <li className="flex items-start gap-2">
               <span className="text-accent mt-0.5">📞</span> 
               <div className="flex flex-col">
-                <span>0783763036</span>
-                <span>0780448005</span>
-                <span>0778134691</span>
+                <span>{settings.phone || "Contact details to be updated"}</span>
+                {settings.whatsapp && <span>WhatsApp: {settings.whatsapp}</span>}
               </div>
             </li>
             <li className="flex items-start gap-2">

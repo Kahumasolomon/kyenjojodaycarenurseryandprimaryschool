@@ -34,7 +34,7 @@ export default async function HomePage() {
             Nurturing Bright Futures with <span className="text-accent">Love and Excellence</span>
           </h1>
           <p className="mt-4 max-w-2xl text-base text-blue-100 sm:mt-6 sm:text-xl">
-            {settings.motto} — A safe, child-centred environment for Daycare, Nursery, and Primary education in {settings.location}.
+            {school.motto} — A safe, child-centred environment for Daycare, Nursery, and Primary education in {settings.location}.
           </p>
           <div className="mt-7 flex w-full flex-col gap-3 sm:mt-10 sm:w-auto sm:flex-row sm:gap-4">
             <Link href="/admissions" className="rounded-lg bg-accent px-8 py-3.5 text-base font-bold text-white shadow-lg hover:bg-accent-dark transition transform hover:-translate-y-1">

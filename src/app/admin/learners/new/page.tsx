@@ -26,8 +26,8 @@ export default async function NewLearnerPage() {
   }
 
   return (
-    <div className="max-w-3xl">
-      <h1 className="mb-4 font-serif text-2xl font-bold text-primary">Admit New Learner</h1>
+    <div className="w-full min-w-0 max-w-3xl">
+      <h1 className="mb-4 break-words font-serif text-2xl font-bold text-primary">Admit New Learner</h1>
       <LearnerForm 
         action={createLearnerAction} 
         initialData={{ admissionNo: nextAdmissionNo }}

@@ -12,7 +12,7 @@ export default async function PrefectsPage() {
   return (
     <main id="main">
       <PageHeader title="Prefects Body" description="Learner leaders serving the school community with integrity." />
-      <div className="mx-auto max-w-7xl px-4 py-10">
+      <div className="mx-auto w-full max-w-7xl min-w-0 px-3 py-7 sm:px-4 sm:py-10">
         {prefects.length === 0 ? (
           <p className="text-sm text-gray-600">Prefect profiles will be published soon.</p>
         ) : (
@@ -26,7 +26,7 @@ export default async function PrefectsPage() {
                     {prefect.name.charAt(0)}
                   </div>
                 )}
-                <h3 className="text-sm font-semibold text-primary">{prefect.name}</h3>
+                <h3 className="break-words text-sm font-semibold text-primary">{prefect.name}</h3>
                 <p className="text-xs text-accent-dark font-medium mb-2">{prefect.title}</p>
                 {prefect.bio && <p className="text-xs text-gray-600">{prefect.bio}</p>}
               </article>

@@ -41,12 +41,12 @@ export default function TeacherAssignmentForms({ teacherId, userId, classTeacher
         <form action={classAction} className="mt-4 grid gap-3 sm:grid-cols-3">
           <input type="hidden" name="teacherId" value={teacherId} />
           <input type="hidden" name="userId" value={userId} />
-          <select name="classLevel" defaultValue={classTeacher?.classLevel || ""} required className="rounded border p-2">
+          <select name="classLevel" defaultValue={classTeacher?.classLevel || ""} required className="min-h-11 w-full min-w-0 rounded border p-2">
             <option value="">Select class...</option>
             {classes.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
           <input name="stream" defaultValue={classTeacher?.stream || ""} placeholder="Stream (optional)" className="rounded border p-2" />
-          <button className="rounded bg-primary px-4 py-2 font-semibold text-white" type="submit">Save Class Teacher</button>
+          <button className="min-h-11 w-full rounded bg-primary px-4 py-2 font-semibold text-white sm:w-auto" type="submit">Save Class Teacher</button>
         </form>
         <Feedback state={classState} />
         {classTeacher && (
@@ -78,9 +78,9 @@ export default function TeacherAssignmentForms({ teacherId, userId, classTeacher
         <Feedback state={subjectState} />
         <div className="mt-4 divide-y">
           {assignments.map((assignment) => (
-            <div key={assignment.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-              <span><strong>{assignment.subject.name}</strong> — {assignment.classLevel}{assignment.stream ? ` / ${assignment.stream}` : ""}</span>
-              <form action={removeTeacherSubjectAssignmentAction}>
+            <div key={assignment.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3 text-sm">
+              <span className="min-w-0 flex-1 break-words"><strong>{assignment.subject.name}</strong> — {assignment.classLevel}{assignment.stream ? ` / ${assignment.stream}` : ""}</span>
+              <form action={removeTeacherSubjectAssignmentAction} className="shrink-0">
                 <input type="hidden" name="id" value={assignment.id} />
                 <input type="hidden" name="teacherId" value={teacherId} />
                 <input type="hidden" name="userId" value={userId} />

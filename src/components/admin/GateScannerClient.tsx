@@ -19,6 +19,10 @@ export default function GateScannerClient() {
 
   const submitScan = async (code: string) => {
     if (busyRef.current) return;
+    if (scanType === "DEPARTURE" && departureMode === "COLLECTED" && !collectorName.trim()) {
+      setScanState({ error: "Enter the authorised collector’s name before scanning or recording departure.", success: false, message: null });
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setScanState({ error: null, success: false, message: null });
@@ -82,7 +86,7 @@ export default function GateScannerClient() {
           <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 sm:p-4">
             <p className="text-sm font-bold text-amber-950">2. How is the learner going home?</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setDepartureMode("SELF")} aria-pressed={departureMode === "SELF"} className={`min-h-14 rounded-xl border-2 px-2 py-3 text-sm font-bold transition ${departureMode === "SELF" ? "border-blue-700 bg-white text-blue-900 shadow-sm" : "border-amber-200 bg-white/60 text-amber-900"}`}>
+              <button type="button" onClick={() => setDepartureMode("SELF")} aria-pressed={departureMode === "SELF"} className={`min-h-14 rounded-xl border-2 px-2 py-3 text-sm font-bold transition focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${departureMode === "SELF" ? "border-blue-700 bg-white text-blue-900 shadow-sm" : "border-amber-200 bg-white/60 text-amber-900"}`}>
                 Going home alone
               </button>
               <button type="button" onClick={() => setDepartureMode("COLLECTED")} aria-pressed={departureMode === "COLLECTED"} className={`min-h-14 rounded-xl border-2 px-2 py-3 text-sm font-bold transition ${departureMode === "COLLECTED" ? "border-blue-700 bg-white text-blue-900 shadow-sm" : "border-amber-200 bg-white/60 text-amber-900"}`}>
@@ -109,7 +113,7 @@ export default function GateScannerClient() {
         <div>
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{scanType === "ARRIVAL" ? "2" : "3"}. Identify learner</p>
-            <button type="button" onClick={() => setCameraHelpOpen(v => !v)} className="min-h-10 rounded-lg px-2 text-xs font-semibold text-blue-700 underline underline-offset-2">{cameraHelpOpen ? "Hide help" : "Camera help"}</button>
+            <button type="button" onClick={() => setCameraHelpOpen(v => !v)} className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-semibold text-blue-700 underline underline-offset-2 focus:outline-none focus:ring-2 focus:ring-blue-500">{cameraHelpOpen ? "Hide help" : "Camera help"}</button>
           </div>
           {cameraHelpOpen && (
             <div className="mb-3 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950">
@@ -122,7 +126,7 @@ export default function GateScannerClient() {
             </div>
           )}
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-            <button type="button" onClick={openCamera} aria-pressed={mode === "CAMERA"} className={`min-h-11 rounded-lg px-3 py-2 text-sm font-bold ${mode === "CAMERA" ? "bg-white text-blue-900 shadow-sm" : "text-slate-600"}`}>Use camera</button>
+            <button type="button" onClick={openCamera} aria-pressed={mode === "CAMERA"} className={`min-h-11 rounded-lg px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 ${mode === "CAMERA" ? "bg-white text-blue-900 shadow-sm" : "text-slate-600"}`}>Use camera</button>
             <button type="button" onClick={() => setMode("MANUAL")} aria-pressed={mode === "MANUAL"} className={`min-h-11 rounded-lg px-3 py-2 text-sm font-bold ${mode === "MANUAL" ? "bg-white text-blue-900 shadow-sm" : "text-slate-600"}`}>Enter ID</button>
           </div>
           {cameraError && <p role="alert" className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{cameraError}</p>}

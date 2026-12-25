@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { school } from "@/lib/content";
 import { useFormState } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createInvoiceAction, recordPaymentAction } from "./actions";
@@ -21,6 +22,20 @@ export default function BursarClient({
   const [activeTab, setActiveTab] = useState("overview");
   const [viewMode, setViewMode] = useState<"all" | "paid" | "owing" | "billed">("all");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsMobileMenuOpen(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isMobileMenuOpen]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   
   const [showPayModal, setShowPayModal] = useState(false);
@@ -187,66 +202,66 @@ export default function BursarClient({
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row relative">
-      <div className="md:hidden bg-gray-900 text-white flex justify-between items-center p-4 sticky top-0 z-40 shadow-md">
+      <div className="md:hidden flex justify-between items-center border-b border-slate-200 bg-white p-3 text-slate-900 sticky top-0 z-40">
         <div className="flex items-center gap-3">
-          <img src="/logo.png" alt="School Logo" className="h-8 w-auto bg-white rounded p-0.5" />
-          <span className="font-bold text-sm">Finance Portal</span>
+          <img src="/logo.png" alt="School Logo" className="h-8 w-auto object-contain" />
+          <span className="min-w-0"><span className="block font-bold text-sm">Finance Portal</span><span className="block text-[10px] text-slate-500">{school.motto}</span></span>
         </div>
-        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 bg-gray-800 rounded-md">
+        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close finance menu" : "Open finance menu"} aria-expanded={isMobileMenuOpen} aria-controls="bursar-mobile-menu" className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700">
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
       </div>
 
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)}>
-          <div className="w-64 h-full bg-gray-900 text-white p-4 flex flex-col" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-800">
+        <div className="md:hidden fixed inset-0 z-50 bg-slate-950/40" onClick={() => setIsMobileMenuOpen(false)}>
+          <div id="bursar-mobile-menu" role="dialog" aria-modal="true" aria-label="Finance navigation" className="flex h-full w-[min(18rem,86vw)] flex-col border-r border-slate-200 bg-white p-4 text-slate-900 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
               <span className="font-bold text-sm">Menu</span>
-              <button onClick={() => setIsMobileMenuOpen(false)} className="text-gray-400 hover:text-white text-xl">&times;</button>
+              <button onClick={() => setIsMobileMenuOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100">&times;</button>
             </div>
-            <div className="space-y-2 flex-1">
+            <div className="flex-1 space-y-2">
               {navItems.map(item => (
-                <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); setGlobalSearch(""); setViewMode("all"); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>
+                <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); setGlobalSearch(""); setViewMode("all"); }} aria-current={activeTab === item.id ? "page" : undefined} className={`min-h-11 w-full rounded-lg px-4 py-3 text-left text-sm font-bold transition focus:outline-none focus:ring-2 focus:ring-indigo-500 ${activeTab === item.id ? 'bg-indigo-50 text-indigo-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'}`}>
                   {item.label}
                 </button>
               ))}
             </div>
-            <div className="pt-4 border-t border-gray-800">
-              <div className="text-xs text-gray-400 mb-2">Logged in as:</div>
+            <div className="border-t border-slate-100 pt-4">
+              <div className="mb-2 text-xs text-slate-500">Logged in as:</div>
               <div className="text-sm font-bold mb-3">{user.name}</div>
               <form action="/api/logout" method="post">
-                <button type="submit" className="w-full rounded bg-red-600/20 text-red-500 px-3 py-2 text-xs font-bold hover:bg-red-600/30 transition">Sign Out</button>
+                <button type="submit" className="min-h-10 w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50">Sign Out</button>
               </form>
             </div>
           </div>
         </div>
       )}
 
-      <aside className="hidden md:flex w-64 bg-gray-900 text-white flex-col shrink-0 h-screen sticky top-0">
-        <div className="p-6 border-b border-gray-800 flex items-center gap-3">
-          <img src="/logo.png" alt="School Logo" className="h-10 w-auto bg-white rounded p-1" />
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white text-slate-900 md:flex">
+        <div className="flex items-center gap-3 border-b border-slate-100 p-5">
+          <img src="/logo.png" alt="School Logo" className="h-10 w-auto object-contain" />
           <div>
             <h1 className="font-bold text-sm">Finance Portal</h1>
-            <p className="text-[10px] text-gray-400">Bursar</p>
+            <p className="text-[10px] text-slate-500">Bursar · {school.motto}</p>
           </div>
         </div>
-        <div className="p-4 space-y-2 flex-1">
+        <div className="flex-1 space-y-2 p-4">
           {navItems.map(item => (
-            <button key={item.id} onClick={() => { setActiveTab(item.id); setGlobalSearch(""); setViewMode("all"); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-primary text-white' : 'text-gray-400 hover:bg-gray-800'}`}>
+            <button key={item.id} onClick={() => { setActiveTab(item.id); setGlobalSearch(""); setViewMode("all"); }} className={`w-full text-left px-4 py-3 rounded-lg text-sm font-bold transition ${activeTab === item.id ? 'bg-indigo-50 text-indigo-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'}`}>
               {item.label}
             </button>
           ))}
         </div>
-        <div className="p-4 border-t border-gray-800">
-          <div className="text-xs text-gray-400 mb-2">Logged in as:</div>
+        <div className="border-t border-slate-100 p-4">
+          <div className="mb-2 text-xs text-slate-500">Logged in as:</div>
           <div className="text-sm font-bold mb-3">{user.name}</div>
           <form action="/api/logout" method="post">
-            <button type="submit" className="w-full rounded bg-red-600/20 text-red-500 px-3 py-2 text-xs font-bold hover:bg-red-600/30 transition">Sign Out</button>
+            <button type="submit" className="min-h-10 w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50">Sign Out</button>
           </form>
         </div>
       </aside>
 
-      <main className="flex-1 p-4 sm:p-8 h-screen overflow-y-auto">
+      <main className="min-w-0 flex-1 p-3 sm:p-6 lg:p-8">
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
           <div className="flex items-center gap-4">
             {activeTab !== "overview" && (
@@ -272,7 +287,7 @@ export default function BursarClient({
 
         {activeTab !== "overview" && (
           <div className="mb-6 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <button onClick={() => setIsFilterOpen(!isFilterOpen)} className="w-full flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 transition">
+            <button type="button" onClick={() => setIsFilterOpen(!isFilterOpen)} aria-expanded={isFilterOpen} className="flex min-h-12 w-full items-center justify-between gap-3 bg-gray-50 p-3 text-left transition hover:bg-gray-100 sm:p-4">
               <div className="flex items-center gap-2 text-primary font-bold text-sm">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
                 Filter & Search
@@ -281,16 +296,16 @@ export default function BursarClient({
             </button>
 
             {isFilterOpen && (
-              <div className="p-4 border-t bg-white space-y-4 animate-in slide-in-from-top-2">
+              <div className="space-y-4 border-t bg-white p-3 animate-in slide-in-from-top-2 sm:p-4">
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <svg className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                   </div>
-                  <input type="text" placeholder="Search by name, amount, date, term..." value={globalSearch} onChange={(e) => setGlobalSearch(e.target.value)} className="w-full pl-10 pr-4 py-2.5 rounded-lg border-gray-300 bg-gray-50 text-sm focus:ring-2 focus:ring-primary focus:bg-white transition" />
+                  <input type="text" placeholder="Search by name, amount, date, term..." value={globalSearch} onChange={(e) => setGlobalSearch(e.target.value)} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-gray-50 py-2.5 pl-10 pr-4 text-sm transition focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary" />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <select value={currentYear} onChange={(e) => handleFilter("year", e.target.value)} className="w-full rounded-lg border-gray-300 bg-gray-50 p-2 text-sm font-semibold">
+                  <select value={currentYear} onChange={(e) => handleFilter("year", e.target.value)} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-gray-50 p-2 text-sm font-semibold">
                     <option value="">All Years</option>
                     {years.map(y => <option key={y.id} value={y.name}>{y.name}</option>)}
                   </select>
@@ -315,46 +330,46 @@ export default function BursarClient({
 
         {activeTab === "overview" && (
           <div className="space-y-6 animate-in fade-in">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div onClick={() => { setActiveTab("invoices"); setViewMode("billed"); }} className="cursor-pointer bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-primary hover:shadow-md transition">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <button type="button" onClick={() => { setActiveTab("invoices"); setViewMode("billed"); }} className="min-w-0 w-full cursor-pointer rounded-xl border border-l-4 border-l-primary bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
                 <p className="text-xs font-bold text-gray-500 uppercase">Total Billed</p>
-                <p className="text-2xl font-bold mt-1 text-primary">{stats.totalBilled.toLocaleString()} UGX</p>
+                <p className="mt-1 break-words text-xl font-bold leading-tight tabular-nums text-primary sm:text-2xl">{stats.totalBilled.toLocaleString()} UGX</p>
                 <p className="text-[10px] text-gray-400 mt-2">Click to view all bills</p>
-              </div>
-              <div onClick={() => { setActiveTab("invoices"); setViewMode("paid"); }} className="cursor-pointer bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-green-500 hover:shadow-md transition">
+              </button>
+              <button type="button" onClick={() => { setActiveTab("invoices"); setViewMode("paid"); }} className="min-w-0 w-full cursor-pointer rounded-xl border border-l-4 border-l-green-500 bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
                 <p className="text-xs font-bold text-gray-500 uppercase">Collected</p>
-                <p className="text-2xl font-bold text-green-600 mt-1">{stats.totalPaid.toLocaleString()} UGX</p>
+                <p className="mt-1 break-words text-xl font-bold leading-tight tabular-nums text-green-600 sm:text-2xl">{stats.totalPaid.toLocaleString()} UGX</p>
                 <p className="text-[10px] text-gray-400 mt-2">Click to view cleared learners</p>
-              </div>
-              <div onClick={() => { setActiveTab("debtors"); setViewMode("all"); }} className="cursor-pointer bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-red-500 hover:shadow-md transition">
+              </button>
+              <button type="button" onClick={() => { setActiveTab("debtors"); setViewMode("all"); }} className="min-w-0 w-full cursor-pointer rounded-xl border border-l-4 border-l-red-500 bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
                 <p className="text-xs font-bold text-gray-500 uppercase">Outstanding</p>
-                <p className="text-2xl font-bold text-red-600 mt-1">{stats.totalBalance.toLocaleString()} UGX</p>
+                <p className="mt-1 break-words text-xl font-bold leading-tight tabular-nums text-red-600 sm:text-2xl">{stats.totalBalance.toLocaleString()} UGX</p>
                 <p className="text-[10px] text-gray-400 mt-2">Click to view debtors</p>
-              </div>
-              <div onClick={() => { setActiveTab("debtors"); setViewMode("all"); }} className="cursor-pointer bg-white p-5 rounded-xl border shadow-sm border-l-4 border-l-orange-500 hover:shadow-md transition">
+              </button>
+              <button type="button" onClick={() => { setActiveTab("debtors"); setViewMode("all"); }} className="min-w-0 w-full cursor-pointer rounded-xl border border-l-4 border-l-orange-500 bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
                 <p className="text-xs font-bold text-gray-500 uppercase">Debtors</p>
-                <p className="text-2xl font-bold text-orange-500 mt-1">{stats.defaultersCount} Learners</p>
+                <p className="mt-1 break-words text-xl font-bold leading-tight tabular-nums text-orange-500 sm:text-2xl">{stats.defaultersCount} Learners</p>
                 <p className="text-[10px] text-gray-400 mt-2">Click to view list</p>
-              </div>
+              </button>
             </div>
 
-            <div className="bg-white p-6 rounded-xl border shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
               <h2 className="text-lg font-bold text-gray-800 mb-4">Fee Collection by Class</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
                 {Object.entries(classPerformance).map(([className, data]) => {
                   const typedData = data as { billed: number, paid: number, balance: number };
                   const percent = typedData.billed > 0 ? Math.min(100, Math.round((typedData.paid / typedData.billed) * 100)) : 0;
                   
                   return (
-                    <div key={className} className="border rounded-lg p-3">
-                      <div className="flex justify-between text-xs mb-1">
-                        <span className="font-bold text-gray-700">{className}</span>
+                    <div key={className} className="min-w-0 rounded-lg border p-3">
+                      <div className="flex min-w-0 items-start justify-between gap-2 text-xs mb-1">
+                        <span className="min-w-0 break-words font-bold text-gray-700">{className}</span>
                         <span className={`font-semibold ${percent === 100 ? 'text-green-600' : 'text-orange-500'}`}>{percent}%</span>
                       </div>
                       <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden mb-2">
                         <div className="bg-green-500 h-2 rounded-full" style={{ width: `${percent}%` }}></div>
                       </div>
-                      <div className="flex justify-between text-[10px] text-gray-500">
+                      <div className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-[10px] tabular-nums text-gray-500">
                         <span>P: {typedData.paid.toLocaleString()}</span>
                         <span>B: {typedData.balance.toLocaleString()}</span>
                       </div>
@@ -379,7 +394,25 @@ export default function BursarClient({
                  <PrintListModal data={filteredInvoices.map(inv => ({...inv.learner, billed: inv.amount, paid: inv.amount - inv.balance, balance: inv.balance, sex: inv.learner.sex || "N/A", name: `${inv.learner.firstName} ${inv.learner.lastName}`}))} year={currentYear || "All"} title="Invoices List" />
                </div>
             </div>
-            <div className="overflow-x-auto">
+            <div className="space-y-3 p-3 md:hidden">
+              {filteredInvoices.map(inv => (
+                <article key={inv.id} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <button onClick={() => setSelectedHistoryLearnerId(inv.learnerId)} className="min-w-0 text-left">
+                      <p className="truncate font-bold text-gray-900">{inv.learner.firstName} {inv.learner.lastName}</p>
+                      <p className="text-xs text-gray-500">{inv.learner.admissionNo} · {inv.learner.classLevel}</p>
+                    </button>
+                    {inv.balance <= 0 ? <span className="shrink-0 rounded bg-green-100 px-2 py-1 text-xs font-bold text-green-700">PAID</span> : <span className="shrink-0 rounded bg-red-50 px-2 py-1 text-xs font-bold text-red-600">OWING</span>}
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                    <div><p className="text-xs text-gray-500">{inv.term}</p><p className="font-bold text-gray-900">{inv.amount.toLocaleString()} UGX</p>{inv.balance > 0 && <p className="text-xs font-semibold text-red-600">Balance: {inv.balance.toLocaleString()} UGX</p>}</div>
+                    <div className="flex shrink-0 items-center gap-2">{inv.balance > 0 && <button onClick={() => handlePaySpecificInvoice(inv.learnerId, inv.id)} className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">Record payment</button>}<InvoiceModal invoice={inv} buttonStyle="icon" /></div>
+                  </div>
+                </article>
+              ))}
+              {filteredInvoices.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No invoices found.</p>}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm whitespace-nowrap">
                 <thead className="bg-gray-50 border-b">
                   <tr>
@@ -434,7 +467,24 @@ export default function BursarClient({
             <div className="p-3 border-b bg-gray-50 flex justify-end">
               <PrintListModal data={filteredTransactions.map(t => ({ admissionNo: t.admissionNo, name: t.learnerName, classLevel: t.term, sex: "-", billed: t.amount, paid: t.amount, balance: 0 }))} year={currentYear || "All"} title="Payment Ledger" />
             </div>
-            <div className="overflow-x-auto">
+            <div className="space-y-3 p-3 md:hidden">
+              {filteredTransactions.map(t => (
+                <article key={t.id} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <button onClick={() => { const learner = learners.find(l => l.admissionNo === t.admissionNo); if (learner) setSelectedHistoryLearnerId(learner.id); }} className="min-w-0 text-left">
+                      <p className="truncate font-bold text-gray-900">{t.learnerName}</p><p className="text-xs text-gray-500">{t.admissionNo}</p>
+                    </button>
+                    <p className="shrink-0 font-bold text-green-700">{t.amount.toLocaleString()} UGX</p>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                    <div><p className="text-xs text-gray-500">{new Date(t.date).toLocaleDateString()}</p><span className="mt-1 inline-flex rounded bg-gray-100 px-2 py-1 text-xs font-bold text-gray-700">{t.method}</span></div>
+                    <ReceiptModal paymentId={t.id} buttonStyle="icon" />
+                  </div>
+                </article>
+              ))}
+              {filteredTransactions.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No transactions found.</p>}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm whitespace-nowrap">
                 <thead className="bg-gray-50 border-b">
                   <tr>
@@ -483,7 +533,22 @@ export default function BursarClient({
               <h2 className="font-bold text-red-600">Outstanding Balances ({filteredDebtors.length})</h2>
               <PrintListModal data={filteredDebtors} year={currentYear || "All"} title={`${currentClass || "All Classes"} ${currentSex ? currentSex : "Students"} Debtors`} />
             </div>
-            <div className="overflow-x-auto">
+            <div className="space-y-3 p-3 md:hidden">
+              {filteredDebtors.map(l => (
+                <article key={l.id} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <button onClick={() => handleSmartAction(l.id)} className="min-w-0 text-left"><p className="truncate font-bold text-gray-900">{l.name}</p><p className="text-xs text-gray-500">{l.admissionNo} · {l.classLevel}</p></button>
+                    <button onClick={() => handleSmartAction(l.id)} className="shrink-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{l.balance.toLocaleString()} UGX</button>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                    <div className="min-w-0"><p className="truncate text-sm font-semibold text-gray-700">{l.parentName}</p><p className="text-xs text-gray-500">{l.parentPhone}</p></div>
+                    <a href={`tel:${l.parentPhone}`} className="shrink-0 rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700">Call parent</a>
+                  </div>
+                </article>
+              ))}
+              {filteredDebtors.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No debtors found.</p>}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm whitespace-nowrap">
                 <thead className="border-b">
                   <tr>
@@ -533,7 +598,7 @@ export default function BursarClient({
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
             <div className="flex justify-between items-center p-4 border-b bg-gray-50">
               <h3 className="font-bold text-gray-800">Financial History</h3>
-              <button onClick={() => setSelectedHistoryLearnerId(null)} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button onClick={() => setSelectedHistoryLearnerId(null)} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
             <div className="p-6 overflow-y-auto space-y-6">
               <div className="flex items-center gap-4 border-b pb-4">
@@ -581,12 +646,12 @@ export default function BursarClient({
 
       {showPayModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
-            <div className="flex justify-between items-center p-4 border-b bg-gray-50 rounded-t-xl">
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b bg-gray-50 p-4">
               <h3 className="font-bold text-gray-800">Record Payment</h3>
-              <button onClick={handleCloseModals} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button onClick={handleCloseModals} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
-            <div className="p-6">
+            <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
               <form action={payAction} className="space-y-4">
                 <div className="relative">
                   <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
@@ -645,12 +710,12 @@ export default function BursarClient({
 
       {showInvoiceModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
-            <div className="flex justify-between items-center p-4 border-b bg-gray-50 rounded-t-xl">
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b bg-gray-50 p-4">
               <h3 className="font-bold text-gray-800">Create Fee Invoice</h3>
-              <button onClick={handleCloseModals} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button onClick={handleCloseModals} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
-            <div className="p-6">
+            <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
               <form action={invAction} className="space-y-4">
                 <div className="relative">
                   <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>

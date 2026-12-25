@@ -233,12 +233,12 @@ export default async function ConversationPage({ params, searchParams }: { param
             <Link href="/messages" className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100">＋ New chat</Link>
           </div>
           <div className="border-b border-slate-100 px-4 py-3">
-            <div className="rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-500">Your private chats, groups and announcements</div>
+            <div className="rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-500">Recent conversations</div>
           </div>
           <nav aria-label="Your conversations" className="min-h-0 flex-1 overflow-y-auto">
             {chatList.length ? chatList.map((item) => (
               <Link key={item.id} href={`/messages/${item.id}`} aria-current={item.id === conversationId ? "page" : undefined} className={`flex min-h-[82px] items-center gap-3 border-b border-slate-100 px-4 py-3 transition hover:bg-slate-50 ${item.id === conversationId ? "bg-emerald-50/80" : "bg-white"}`}>
-                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : item.type === "GROUP" ? "bg-violet-100 text-violet-800" : "bg-emerald-100 text-emerald-800"}`}>
                   {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -256,7 +256,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           <div className="border-t border-slate-100 px-3 py-2">
             <details>
               <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between rounded-lg px-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-                <span>Staff contacts</span>
+                <span>Start a new chat</span>
                 <span className="text-[10px] font-medium text-slate-400">{staffContacts.length} available</span>
               </summary>
               <div className="mt-1 max-h-52 space-y-1 overflow-y-auto">
@@ -290,23 +290,28 @@ export default async function ConversationPage({ params, searchParams }: { param
               {conversation.type === "ANNOUNCEMENT" ? "!" : conversation.type === "GROUP" ? "G" : title.slice(0, 1).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-sm font-bold text-slate-900 sm:text-base">{title}</h2>
-              <p className="truncate text-xs text-slate-500">
-                {conversation.type === "DIRECT" ? otherMembers[0]?.user.role ?? "Private chat" : `${otherMembers.length + 1} members · ${conversation.type === "ANNOUNCEMENT" ? "School announcement" : "Group chat"}`}
+              <h2 className="break-words text-sm font-bold leading-snug text-slate-900 sm:text-base">{title}</h2>
+              <p className="break-words text-xs leading-snug text-slate-500">
+                {conversation.type === "DIRECT" ? "Private chat" : `${otherMembers.length + 1} members · ${conversation.type === "ANNOUNCEMENT" ? "School announcement" : "Group chat"}`}
               </p>
               {parentLearnerContext && (
-                <div className="mt-1 space-y-0.5 text-[11px] leading-snug text-slate-600">
-                  <p className="font-semibold text-slate-700">Parent: {user.role === "ADMIN" ? <Link href={`/admin/parents/${parentLearnerContext.parentId}`} className="text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{parentLearnerContext.parentName}</Link> : parentLearnerContext.parentName}{parentLearnerContext.phone ? ` · ${parentLearnerContext.phone}` : ""}</p>
-                  {parentLearnerContext.learners.map((learner) => (
-                    <p key={learner.id}>Learner: {user.role === "ADMIN" ? <Link href={`/admin/learners/${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{learner.name}</Link> : user.role === "TEACHER" ? <Link href={`/teacher/learners/${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{learner.name}</Link> : <Link href={`/parent#learner-${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2">{learner.name}</Link>} · Class: {learner.className}</p>
-                  ))}
-                </div>
+                <details className="mt-1 max-w-full">
+                  <summary className="w-fit cursor-pointer list-none text-[11px] font-semibold text-indigo-700 underline decoration-dotted underline-offset-2 [&::-webkit-details-marker]:hidden">
+                    Parent & learner details · {parentLearnerContext.learners.length}
+                  </summary>
+                  <div className="mt-2 space-y-1 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-snug text-slate-600">
+                    <p className="font-semibold text-slate-700">Parent: {user.role === "ADMIN" ? <Link href={`/admin/parents/${parentLearnerContext.parentId}`} className="text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{parentLearnerContext.parentName}</Link> : parentLearnerContext.parentName}{parentLearnerContext.phone ? ` · ${parentLearnerContext.phone}` : ""}</p>
+                    {parentLearnerContext.learners.map((learner) => (
+                      <p key={learner.id}>Learner: {user.role === "ADMIN" ? <Link href={`/admin/learners/${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{learner.name}</Link> : user.role === "TEACHER" ? <Link href={`/teacher/learners/${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2 hover:text-indigo-900">{learner.name}</Link> : <Link href={`/parent#learner-${learner.id}`} className="font-semibold text-indigo-700 underline decoration-dotted underline-offset-2">{learner.name}</Link>} · Class: {learner.className}</p>
+                    ))}
+                  </div>
+                </details>
               )}
             </div>
             <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} currentTitle={title} />
           </header>
 
-          <div className="flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_1px_1px,#dfe7e2_1px,transparent_0)] bg-[size:22px_22px] px-3 py-4 sm:px-5 sm:py-6">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50 px-3 py-4 sm:px-5 sm:py-6">
             {searchParams?.sent === "1" && (
               <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">Message sent.</div>
             )}
@@ -348,7 +353,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                             <div key={attachment.id} className="mt-2 max-w-full">
                               {expired ? (
                                 <div className="max-w-[280px] rounded-xl border border-slate-200 bg-white/80 p-2.5">
-                                  <p className="text-xs font-medium text-slate-500">Expired · {attachment.originalName}</p>
+                                  <p className="break-words text-xs font-medium text-slate-500">Expired · {attachment.originalName}</p>
                                   <form action={requestAttachmentReshareAction} className="mt-2">
                                     <input type="hidden" name="attachmentId" value={attachment.id} />
                                     <button className="min-h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">Request again</button>
@@ -370,7 +375,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                                 <a href={href} download className="flex min-h-14 max-w-[300px] items-center gap-3 rounded-xl border border-slate-200 bg-white/90 px-3 py-2 hover:bg-white">
                                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-lg" aria-hidden="true">▤</span>
                                   <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-xs font-semibold text-slate-800">{attachment.originalName}</span>
+                                    <span className="block break-words text-xs font-semibold text-slate-800">{attachment.originalName}</span>
                                     <span className="mt-0.5 block text-[10px] text-slate-400">{sizeLabel} · Private file</span>
                                   </span>
                                   <span className="shrink-0 text-xs font-semibold text-emerald-700">↓</span>
@@ -382,7 +387,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                       </>
                     )}
                     <time className="mt-1 block text-right text-[10px] text-slate-400">
-                      {message.createdAt.toLocaleDateString([], { day: "numeric", month: "short" })} · {message.createdAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+      {shortTime(message.createdAt)}
                     </time>
                     {!message.deletedAt && (
                       <div className="mt-2 flex items-center justify-end border-t border-slate-900/5 pt-1">
@@ -403,7 +408,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           </div>
 
           {canPost ? (
-            <form id="composer" action={sendConversationMessageAction} className="border-t border-slate-200 bg-white p-3 sm:p-4">
+            <form id="composer" action={sendConversationMessageAction} className="shrink-0 border-t border-slate-200 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
               <input type="hidden" name="conversationId" value={conversationId} />
               {replyTarget && <>
                 <input type="hidden" name="replyToId" value={replyTarget.id} />
@@ -412,19 +417,10 @@ export default async function ConversationPage({ params, searchParams }: { param
                   <Link href={`/messages/${conversationId}#composer`} className="shrink-0 text-xs font-semibold text-slate-500 hover:text-slate-800">Cancel</Link>
                 </div>
               </>}
-              {user.role === "PARENT" && parentLearnerContext?.learners.length ? (
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <label htmlFor="message-learner" className="text-xs font-semibold text-slate-600">About learner</label>
-                  <select id="message-learner" name="learnerId" defaultValue="" className="min-h-9 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700">
-                    <option value="">General message (not about one child)</option>
-                    {parentLearnerContext.learners.map((learner) => <option key={learner.id} value={learner.id}>{learner.name} · {learner.className}</option>)}
-                  </select>
-                </div>
-              ) : null}
               {user.role === "PARENT" && parentLearnerContext?.learners.length ? <div className="mb-2 flex flex-wrap items-center gap-2"><label htmlFor="message-learner" className="text-xs font-semibold text-slate-600">About learner</label><select id="message-learner" name="learnerId" defaultValue="" className="min-h-9 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700"><option value="">General message (not about one child)</option>{parentLearnerContext.learners.map((learner) => <option key={learner.id} value={learner.id}>{learner.name} · {learner.className}</option>)}</select></div> : null}
               <MessageAttachmentComposer conversationId={conversationId} replyToId={replyTarget?.id ?? null} />
               <div className="flex items-end gap-2">
-                <textarea name="content" required maxLength={4000} rows={2} placeholder="Write a message…" className="min-h-[48px] max-h-32 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100" />
+                <textarea name="content" required maxLength={4000} rows={2} aria-label="Write a message" placeholder="Write a message…" className="min-h-[48px] max-h-32 min-w-0 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100" />
                 <button type="submit" aria-label="Send message" title="Send message" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-2xl text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"><span aria-hidden="true">➤</span></button>
               </div>
             </form>

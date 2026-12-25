@@ -51,13 +51,13 @@ export default async function TeacherOverviewPage({ params }: { params: { id: st
   ])).sort();
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6">
+    <main className="mx-auto w-full max-w-6xl min-w-0 space-y-6 px-3 py-5 sm:px-6 sm:py-8">
       <div>
         <Link href="/admin/teachers" className="text-sm text-primary underline">← Back to teachers</Link>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="font-serif text-2xl font-bold text-primary">{teacher.name}</h1>
-            <p className="text-sm text-gray-600">{teacher.email} · Teacher account</p>
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words font-serif text-2xl font-bold text-primary">{teacher.name}</h1>
+            <p className="break-all text-sm text-gray-600">{teacher.email} · Teacher account</p>
             {profile.isHeadTeacher && <p className="mt-1 text-sm font-semibold text-indigo-700">Head Teacher</p>}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -98,8 +98,8 @@ export default async function TeacherOverviewPage({ params }: { params: { id: st
           {profile.materials.length === 0 ? <p className="text-sm text-gray-500">No materials uploaded yet.</p> : (
             <div className="space-y-3">
               {profile.materials.map((item) => (
-                <div key={item.id} className="flex items-start justify-between gap-3 border-b pb-3 last:border-0">
-                  <div><p className="font-medium">{item.title}</p><p className="text-xs text-gray-500">{item.classLevel} · {item.subject || "General"} · {item.createdAt.toLocaleDateString()}</p>{item.description && <p className="mt-1 text-xs text-gray-600">{item.description}</p>}</div>
+                <div key={item.id} className="flex flex-wrap items-start justify-between gap-3 border-b pb-3 last:border-0">
+                  <div className="min-w-0 flex-1"><p className="break-words font-medium">{item.title}</p><p className="text-xs text-gray-500">{item.classLevel} · {item.subject || "General"} · {item.createdAt.toLocaleDateString()}</p>{item.description && <p className="mt-1 text-xs text-gray-600">{item.description}</p>}</div>
                   <div className="flex shrink-0 flex-col items-end gap-2"><a href={item.fileUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary underline">Download</a><MaterialDeleteButton materialId={item.id} /></div>
                 </div>
               ))}
@@ -124,7 +124,7 @@ export default async function TeacherOverviewPage({ params }: { params: { id: st
         </div>
         <div className="rounded border bg-white p-4">
           <h2 className="mb-3 font-semibold text-primary">Recent class attendance</h2>
-          {profile.attendances.length === 0 ? <p className="text-sm text-gray-500">No attendance entries recorded by this teacher.</p> : profile.attendances.map((item) => <div key={item.id} className="flex justify-between gap-3 border-b py-2 text-sm last:border-0"><span>{item.learner.firstName} {item.learner.lastName} · {item.learner.classLevel}</span><span className="whitespace-nowrap">{item.status} · {item.date.toLocaleDateString()}</span></div>)}
+          {profile.attendances.length === 0 ? <p className="text-sm text-gray-500">No attendance entries recorded by this teacher.</p> : profile.attendances.map((item) => <div key={item.id} className="flex flex-wrap justify-between gap-2 border-b py-2 text-sm last:border-0"><span>{item.learner.firstName} {item.learner.lastName} · {item.learner.classLevel}</span><span className="whitespace-nowrap">{item.status} · {item.date.toLocaleDateString()}</span></div>)}
         </div>
       </section>
 

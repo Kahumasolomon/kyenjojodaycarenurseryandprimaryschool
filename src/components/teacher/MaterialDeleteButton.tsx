@@ -26,7 +26,7 @@ export default function MaterialDeleteButton({ materialId }: { materialId: strin
 
   return (
     <>
-      <button type="button" onClick={() => { setError(null); setConfirmOpen(true); }} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2">
+      <button type="button" onClick={() => { setError(null); setConfirmOpen(true); }} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2">
         Delete
       </button>
       <ConfirmationModal

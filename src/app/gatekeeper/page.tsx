@@ -1,6 +1,7 @@
 import { requireGateAccess } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import GateScannerClient from "@/components/admin/GateScannerClient";
+import { school } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +20,8 @@ export default async function GatekeeperHome() {
           <div className="flex min-w-0 items-center gap-3">
             <img src="/logo.png" alt="School logo" className="h-10 w-auto shrink-0 object-contain" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-slate-900">Kyenjojo Daycare</p>
-              <p className="text-xs text-slate-500">Gatekeeper portal</p>
+              <p className="truncate text-sm font-bold text-slate-900">{school.name}</p>
+              <p className="text-xs text-slate-500">Gatekeeper portal · {school.motto}</p>
             </div>
           </div>
           <form action="/admin/logout" method="post">

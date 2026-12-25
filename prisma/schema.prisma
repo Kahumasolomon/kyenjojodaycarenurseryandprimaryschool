@@ -519,10 +519,12 @@ model ClassSubject {
 model ClassTeacherAssignment {
   id         String @id @default(cuid())
   teacherId  String @unique
-  classLevel String @unique
-  stream     String?
+  classLevel String
+  stream     String   @default("")
   teacher    TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   createdAt  DateTime @default(now())
+
+  @@unique([classLevel, stream])
 }
 
 model TeacherSubjectAssignment {

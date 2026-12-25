@@ -159,15 +159,15 @@ export default async function TeacherDashboard() {
   const assignedClassCount = new Set(subjectScopes.map((item) => item.classLevel)).size;
 
   return (
-    <div className="space-y-7">
-      <section className="overflow-hidden rounded-3xl bg-gradient-to-r from-slate-950 via-indigo-950 to-indigo-800 px-5 py-6 text-white shadow-sm sm:px-7 sm:py-8">
+    <div className="space-y-5 sm:space-y-7">
+      <section className="overflow-hidden rounded-2xl bg-gradient-to-r from-slate-950 via-indigo-950 to-indigo-800 px-4 py-5 text-white shadow-sm sm:rounded-3xl sm:px-7 sm:py-8">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-200">Teacher workspace</p>
         <div className="mt-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Welcome, {user.name}</h1>
             <p className="mt-2 max-w-2xl text-sm text-indigo-100">Your teaching overview, class attendance and learner progress in one place.</p>
           </div>
-          <Link href="/teacher/marks" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-indigo-900 transition hover:bg-indigo-50">
+          <Link href="/teacher/marks" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-indigo-900 transition hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-indigo-900">
             Enter learner grades
           </Link>
         </div>
@@ -180,17 +180,14 @@ export default async function TeacherDashboard() {
           <h2 className="text-lg font-bold text-slate-900">Quick access</h2>
           <p className="mt-1 text-sm text-slate-500">Open the tools you use most during the school day.</p>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4">
           {[
             { href: "/teacher/learners", title: "My learners", detail: "Class list and learner records", icon: "👥" },
-            { href: "/teacher/subject-attendance", title: "Take attendance", detail: "Daily and lesson registers", icon: "✓" },
             { href: "/teacher/marks", title: "Grades", detail: "Record and review marks", icon: "📊" },
             { href: "/teacher/homework", title: "Homework", detail: "Set and review assignments", icon: "📝" },
-            { href: "/teacher/materials", title: "Learning materials", detail: "Share class resources", icon: "📚" },
             { href: "/messages", title: "Messages", detail: "Parents, staff and groups", icon: "💬" },
-            { href: "/teacher/attendance-reports", title: "Attendance reports", detail: "Review register history", icon: "📅" },
           ].map((item) => (
-            <Link key={item.href} href={item.href} className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <Link key={item.href} href={item.href} className="group flex min-h-28 flex-col rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-indigo-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 sm:min-h-32 sm:rounded-2xl sm:p-4">
               <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-lg text-indigo-700">{item.icon}</span>
               <span className="mt-3 block text-sm font-bold text-slate-900 group-hover:text-indigo-700">{item.title}</span>
               <span className="mt-1 block text-xs leading-relaxed text-slate-500">{item.detail}</span>
@@ -206,7 +203,7 @@ export default async function TeacherDashboard() {
           { label: "Classes", value: assignedClassCount, hint: teacher.isHeadTeacher ? "Across the school" : "Your teaching allocation" },
           { label: "Homework posted", value: homeworkCount, hint: `${materialCount} learning materials uploaded` },
         ].map((item) => (
-          <div key={item.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div key={item.label} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:rounded-2xl sm:p-5">
             <p className="text-xs font-medium text-slate-500 sm:text-sm">{item.label}</p>
             <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{item.value}</p>
             <p className="mt-1 text-xs text-slate-500">{item.hint}</p>
@@ -214,30 +211,31 @@ export default async function TeacherDashboard() {
         ))}
       </section>
 
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900 sm:text-xl">Subject performance</h2>
-            <p className="mt-1 text-sm text-slate-500">Class averages and highest-scoring learner from the latest exam with marks you recorded.</p>
-          </div>
-          <Link href="/teacher/marks" className="text-sm font-semibold text-indigo-700 hover:text-indigo-900">Manage grades <span aria-hidden="true">→</span></Link>
+      <details className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+          <span><span className="block text-base font-bold text-slate-900">Subject performance</span><span className="mt-0.5 block text-xs text-slate-500">{performance.length} subject summaries · latest recorded exam</span></span><span aria-hidden="true" className="text-slate-400">⌄</span>
+        </summary>
+        <div className="mt-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-slate-500">Class averages and highest-scoring learner from the latest exam with marks you recorded.</p>
+          <Link href="/teacher/marks" className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 hover:text-indigo-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">Manage grades <span aria-hidden="true">→</span></Link>
         </div>
 
         {performance.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-8 text-center">
             <p className="font-semibold text-slate-800">No subject results to show yet</p>
             <p className="mx-auto mt-1 max-w-lg text-sm text-slate-500">Once you record marks for an exam, each assigned subject will show its class average and top-performing learner here.</p>
-            <Link href="/teacher/marks" className="mt-4 inline-flex min-h-10 items-center rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Go to grades</Link>
+            <Link href="/teacher/marks" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">Go to grades</Link>
           </div>
         ) : (
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {performance.map((item) => {
               const average = item.scores.reduce((sum, score) => sum + score, 0) / item.scores.length;
               return (
-                <article key={`${item.classLevel}-${item.subjectName}-${item.examId}`} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <article key={`${item.classLevel}-${item.subjectName}-${item.examId}`} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="truncate font-bold text-slate-900">{item.subjectName}</h3>
+                      <h3 className="break-words font-bold text-slate-900">{item.subjectName}</h3>
                       <p className="mt-1 text-xs text-slate-500">{item.classLevel} · {item.examLabel}</p>
                     </div>
                     <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">{item.scores.length} results</span>
@@ -253,7 +251,7 @@ export default async function TeacherDashboard() {
                     <div className="mt-5 rounded-xl bg-emerald-50 px-3 py-3">
                       <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Top learner</p>
                       <div className="mt-1 flex items-center justify-between gap-2">
-                        <p className="truncate text-sm font-semibold text-emerald-950">{item.bestPupil.name}</p>
+                        <p className="min-w-0 break-words text-sm font-semibold text-emerald-950">{item.bestPupil.name}</p>
                         <p className="shrink-0 text-sm font-bold tabular-nums text-emerald-800">{item.bestPupil.score}/100</p>
                       </div>
                     </div>
@@ -263,13 +261,15 @@ export default async function TeacherDashboard() {
             })}
           </div>
         )}
-      </section>
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900 sm:text-xl">My teaching timetable</h2>
-          <p className="mt-1 text-sm text-slate-500">Lessons assigned to your teacher name in the school timetable.</p>
         </div>
+      </details>
+
+      <details className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+          <span><span className="block text-base font-bold text-slate-900">My teaching timetable</span><span className="mt-0.5 block text-xs text-slate-500">{timetable.length} scheduled lessons</span></span><span aria-hidden="true" className="text-slate-400">⌄</span>
+        </summary>
+        <div className="mt-4 space-y-3">
+        <p className="text-sm text-slate-500">Lessons assigned to your teacher name in the school timetable.</p>
         {timetable.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-500">
             No timetable lessons are linked to your account name yet. Ask the Admin to check that your name matches the teacher name entered in the timetable.
@@ -290,7 +290,8 @@ export default async function TeacherDashboard() {
             </div>
           </div>
         )}
-      </section>
+        </div>
+      </details>
 
       {(teacher.isHeadTeacher || classLevel) ? (
         <section className="space-y-3">

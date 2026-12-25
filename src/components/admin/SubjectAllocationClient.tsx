@@ -39,7 +39,7 @@ export default function SubjectAllocationClient({
   useEffect(() => {
     setSelectedSubjects(assignedIds);
     setSubjectSearch("");
-  }, [currentClass, assignedIds.join("|")]);
+  }, [currentClass, assignedIds]);
 
   useEffect(() => {
     if (!notice) return;
@@ -63,64 +63,90 @@ export default function SubjectAllocationClient({
 
   async function saveAllocation() {
     setSaving(true);
-    const result = await saveClassSubjectsAction(currentClass, selectedSubjects);
-    setSaving(false);
-    setNotice(result.success
-      ? { message: `Class subjects updated for ${currentClass}.`, type: "success" }
-      : { message: result.error || "Could not save these class subjects. Please refresh and try again.", type: "error" });
-    if (result.success) router.refresh();
+    try {
+      const result = await saveClassSubjectsAction(currentClass, selectedSubjects);
+      setNotice(result.success
+        ? { message: `Class subjects updated for ${currentClass}.`, type: "success" }
+        : { message: result.error || "Could not save these class subjects. Please refresh and try again.", type: "error" });
+      if (result.success) router.refresh();
+    } catch {
+      setNotice({ message: "Could not save these class subjects. Please try again.", type: "error" });
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function addSubject(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
-    const result = await createMasterSubjectAction(newName, newCode);
-    setBusy(false);
-    if (!result.success) return setNotice({ message: result.error || "Could not add subject.", type: "error" });
-    setNewName(""); setNewCode(""); setShowAdd(false);
-    setNotice({ message: "Subject added to the school subject list. It is now available for class allocation.", type: "success" });
-    router.refresh();
+    try {
+      const result = await createMasterSubjectAction(newName, newCode);
+      if (!result.success) return setNotice({ message: result.error || "Could not add subject.", type: "error" });
+      setNewName(""); setNewCode(""); setShowAdd(false);
+      setNotice({ message: "Subject added to the school subject list. It is now available for class allocation.", type: "success" });
+      router.refresh();
+    } catch {
+      setNotice({ message: "Could not add subject. Please try again.", type: "error" });
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function saveRename(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editing) return;
     setBusy(true);
-    const result = await renameMasterSubjectAction(editing.id, editName, editCode);
-    setBusy(false);
-    if (!result.success) return setNotice({ message: result.error || "Could not rename subject.", type: "error" });
-    setEditing(null);
-    setNotice({ message: "Subject renamed. Its linked timetable and learning records have been updated.", type: "success" });
-    router.refresh();
+    try {
+      const result = await renameMasterSubjectAction(editing.id, editName, editCode);
+      if (!result.success) return setNotice({ message: result.error || "Could not rename subject.", type: "error" });
+      setEditing(null);
+      setNotice({ message: "Subject renamed. Its linked timetable and learning records have been updated.", type: "success" });
+      router.refresh();
+    } catch {
+      setNotice({ message: "Could not rename subject. Please try again.", type: "error" });
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function confirmDelete(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!deleting) return;
     setBusy(true);
-    const result = await deleteMasterSubjectAction(deleting.id, adminPassword);
-    setBusy(false);
-    if (!result.success) return setNotice({ message: result.error || "Subject was not deleted.", type: "error" });
-    setDeleting(null); setAdminPassword("");
-    setNotice({ message: `${deleting.name} was deleted from the school-wide subject list.`, type: "success" });
-    router.refresh();
+    try {
+      const result = await deleteMasterSubjectAction(deleting.id, adminPassword);
+      if (!result.success) return setNotice({ message: result.error || "Subject was not deleted.", type: "error" });
+      setDeleting(null); setAdminPassword("");
+      setNotice({ message: `${deleting.name} was deleted from the school-wide subject list.`, type: "success" });
+      router.refresh();
+    } catch {
+      setNotice({ message: "Subject was not deleted. Please try again.", type: "error" });
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function loadDefaults() {
     setBusy(true);
-    const result = await loadDefaultSubjectsAction();
-    setBusy(false); setConfirmDefaults(false);
-    setNotice(result.success
-      ? { message: "Standard subjects checked and added where missing.", type: "success" }
-      : { message: "Standard subjects could not be loaded.", type: "error" });
-    if (result.success) router.refresh();
+    try {
+      const result = await loadDefaultSubjectsAction();
+      setConfirmDefaults(false);
+      setNotice(result.success
+        ? { message: "Standard subjects checked and added where missing.", type: "success" }
+        : { message: "Standard subjects could not be loaded. Please try again.", type: "error" });
+      if (result.success) router.refresh();
+    } catch {
+      setNotice({ message: "Standard subjects could not be loaded. Please try again.", type: "error" });
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5 pb-8">
       {notice && <div role={notice.type === "error" ? "alert" : "status"} className={`fixed inset-x-3 top-20 z-[70] mx-auto flex max-w-xl items-start gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold shadow-xl sm:inset-x-auto sm:right-6 sm:top-24 ${notice.type === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-800"}`}>
         <span aria-hidden="true">{notice.type === "success" ? "✓" : "!"}</span><span className="flex-1">{notice.message}</span>
-        <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss notification" className="rounded-lg px-2 text-lg leading-none opacity-70">×</button>
+        <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss notification" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-lg leading-none opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">×</button>
       </div>}
 
       <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-800 to-blue-900 p-5 text-white shadow-sm sm:p-7">
@@ -141,8 +167,8 @@ export default function SubjectAllocationClient({
           <div><h2 className="font-bold text-slate-900">School-wide subject list</h2>
             <p className="mt-1 text-xs leading-5 text-slate-500">Add, rename or permanently delete a subject. Deleting affects the whole school and requires your admin password.</p></div>
           <div className="grid grid-cols-2 gap-2 sm:flex">
-            <button type="button" onClick={() => setConfirmDefaults(true)} disabled={busy} className="rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Load standard</button>
-            <button type="button" onClick={() => setShowAdd(v => !v)} className="rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white hover:bg-slate-700">{showAdd ? "Close form" : "+ Add subject"}</button>
+            <button type="button" onClick={() => setConfirmDefaults(true)} disabled={busy} className="min-h-11 rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50">Load standard</button>
+            <button type="button" onClick={() => setShowAdd(v => !v)} className="min-h-11 rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500">{showAdd ? "Close form" : "+ Add subject"}</button>
           </div>
         </div>
         {showAdd && <form onSubmit={addSubject} className="mt-4 grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-[1fr_180px_auto] sm:items-end">
@@ -150,18 +176,24 @@ export default function SubjectAllocationClient({
           <label className="block text-xs font-semibold text-slate-700">Code (optional)<input value={newCode} onChange={e=>setNewCode(e.target.value)} maxLength={20} placeholder="e.g. AGR" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/></label>
           <button disabled={busy} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Adding..." : "Save subject"}</button>
         </form>}
-        <div className="mt-4">
-          <input value={managerSearch} onChange={e=>setManagerSearch(e.target.value)} placeholder="Find a subject to rename or delete..." className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/>
-        </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {filteredManagerSubjects.map(s => <div key={s.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-100 p-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xs font-bold text-blue-700">{s.name.slice(0,2).toUpperCase()}</div>
-            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-800">{s.name}</p><p className="text-[11px] text-slate-500">{s.code || "No code"}</p></div>
-            <button type="button" onClick={()=>{setEditing(s);setEditName(s.name);setEditCode(s.code || "");}} className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Rename</button>
-            <button type="button" onClick={()=>{setDeleting(s);setAdminPassword("");}} aria-label={`Delete ${s.name} school-wide`} className="rounded-lg px-2.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50">Delete</button>
-          </div>)}
-          {filteredManagerSubjects.length === 0 && <p className="col-span-full rounded-xl bg-slate-50 px-4 py-7 text-center text-sm text-slate-500">No subjects found. Add a new subject above.</p>}
-        </div>
+        <details className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
+            <span>Manage existing subjects</span>
+            <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-600">{subjects.length} subjects · Show list</span>
+          </summary>
+          <div className="mt-3 border-t border-slate-200 pt-3">
+            <input value={managerSearch} onChange={e=>setManagerSearch(e.target.value)} placeholder="Find a subject to rename or delete..." className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {filteredManagerSubjects.map(s => <div key={s.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-100 bg-white p-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xs font-bold text-blue-700">{s.name.slice(0,2).toUpperCase()}</div>
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-800">{s.name}</p><p className="text-[11px] text-slate-500">{s.code || "No code"}</p></div>
+                <button type="button" onClick={()=>{setEditing(s);setEditName(s.name);setEditCode(s.code || "");}} className="min-h-11 rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">Rename</button>
+                <button type="button" onClick={()=>{setDeleting(s);setAdminPassword("");}} aria-label={`Delete ${s.name} school-wide`} className="min-h-11 rounded-lg px-2.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">Delete</button>
+              </div>)}
+              {filteredManagerSubjects.length === 0 && <p className="col-span-full rounded-xl bg-white px-4 py-7 text-center text-sm text-slate-500">No subjects found. Add a new subject above.</p>}
+            </div>
+          </div>
+        </details>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -187,7 +219,7 @@ export default function SubjectAllocationClient({
           </div>
           <div className="mt-5 flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-slate-500">{dirty ? "You have unsaved changes." : "Class allocation is up to date."}</p>
-            <button type="button" onClick={saveAllocation} disabled={saving || !dirty} className="w-full rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto">{saving ? "Saving..." : `Save subjects for ${currentClass}`}</button>
+            <button type="button" onClick={saveAllocation} disabled={saving || !dirty} className="min-h-11 w-full rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto">{saving ? "Saving..." : `Save subjects for ${currentClass}`}</button>
           </div>
         </>}
       </section>

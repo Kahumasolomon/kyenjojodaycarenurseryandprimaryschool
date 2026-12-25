@@ -21,7 +21,7 @@ export default async function NewsListPage({
           Saved.
         </p>
       )}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-serif text-2xl font-bold text-primary">News & Events</h1>
         <Link
           href="/admin/news/new"
@@ -37,7 +37,7 @@ export default async function NewsListPage({
         {items.map((n) => (
           <li key={n.id} className="flex flex-wrap items-center gap-3 p-3">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-primary">{n.title}</p>
+              <p className="break-words text-sm font-medium text-primary">{n.title}</p>
               <p className="text-xs text-gray-600">
                 {n.publishedAt.toISOString().slice(0, 16).replace("T", " ")}
                 {n.isPlaceholder && (
@@ -47,13 +47,15 @@ export default async function NewsListPage({
                 )}
               </p>
             </div>
-            <Link
-              href={`/admin/news/${n.id}/edit`}
-              className="text-xs text-primary underline"
-            >
-              Edit
-            </Link>
-            <ConfirmSubmitButton action={deleteNewsAction} fields={{ id: n.id }} title={`Delete “${n.title}”?`} message="This news post or event will be permanently removed from the school website." confirmLabel="Delete post" />
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                href={`/admin/news/${n.id}/edit`}
+                className="inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-semibold text-primary underline"
+              >
+                Edit
+              </Link>
+              <ConfirmSubmitButton action={deleteNewsAction} fields={{ id: n.id }} title={`Delete “${n.title}”?`} message="This news post or event will be permanently removed from the school website." confirmLabel="Delete post" />
+            </div>
           </li>
         ))}
       </ul>

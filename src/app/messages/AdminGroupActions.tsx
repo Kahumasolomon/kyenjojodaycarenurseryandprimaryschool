@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { addGroupMembersAction, deleteConversationForEveryoneAction, renameGroupConversationAction } from "./actions";
 import ConfirmationModal from "@/components/admin/ConfirmationModal";
 
@@ -27,6 +28,7 @@ export default function AdminGroupActions({
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <Link href={`/messages/${conversationId}`} className="inline-flex min-h-9 items-center rounded-lg bg-emerald-50 px-3 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100">Open chat</Link>
       {availableUsers.length > 0 && (
         <button type="button" onClick={() => { setSelectedIds([]); setAdding(true); }} className="min-h-9 rounded-lg border border-emerald-200 px-2.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50">Add members</button>
       )}

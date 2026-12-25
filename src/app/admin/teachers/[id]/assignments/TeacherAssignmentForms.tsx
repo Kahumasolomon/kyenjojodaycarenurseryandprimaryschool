@@ -11,6 +11,7 @@ import {
 } from "./actions";
 
 type SubjectOption = { id: string; name: string };
+type StreamOption = { id: string; classLevel: string; name: string };
 type ClassTeacher = { id: string; classLevel: string; stream: string | null } | null;
 type SubjectAssignment = {
   id: string;
@@ -27,6 +28,7 @@ type Props = {
   subjects: SubjectOption[];
   subjectsByClass: Record<string, string[]>;
   assignments: SubjectAssignment[];
+  streams: StreamOption[];
 };
 
 type Feedback = { kind: "success" | "error" | "info"; text: string } | null;
@@ -160,6 +162,7 @@ export default function TeacherAssignmentForms({
   subjects,
   subjectsByClass,
   assignments,
+  streams,
 }: Props) {
   const router = useRouter();
   const [classFeedback, setClassFeedback] = useState<Feedback>(null);
@@ -168,6 +171,9 @@ export default function TeacherAssignmentForms({
   const [subjectBusy, setSubjectBusy] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [selectedClass, setSelectedClass] = useState("");
+  const [classTeacherClass, setClassTeacherClass] = useState(classTeacher?.classLevel || "");
+  const [classTeacherStream, setClassTeacherStream] = useState(classTeacher?.stream || "");
+  const [selectedSubjectStream, setSelectedSubjectStream] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("");
   const availableSubjects = subjects.filter(subject => (subjectsByClass[selectedClass] || []).includes(subject.id));
 
@@ -249,7 +255,7 @@ export default function TeacherAssignmentForms({
         <div>
           <h2 className="text-lg font-semibold text-primary">Class teacher responsibility</h2>
           <p className="mt-1 text-sm leading-5 text-gray-600">
-            Assign this teacher to lead one class. A class can have only one class teacher, and this teacher can lead one class at a time.
+            Assign this teacher to lead one class or stream. Each stream can have its own class teacher, and this teacher can lead one class or stream at a time.
           </p>
         </div>
 
@@ -328,14 +334,19 @@ export default function TeacherAssignmentForms({
           <input type="hidden" name="teacherId" value={teacherId} />
           <label className="min-w-0 text-sm font-medium text-gray-700">
             Class
-            <select className={fieldClass} name="classLevel" defaultValue={classTeacher?.classLevel || ""} required>
+            <select className={fieldClass} name="classLevel" value={classTeacherClass} onChange={(event) => { setClassTeacherClass(event.target.value); setClassTeacherStream(""); }} required>
               <option value="" disabled>Select class</option>
               {classOptions.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
           <label className="min-w-0 text-sm font-medium text-gray-700">
-            Stream (optional)
-            <input className={fieldClass} name="stream" defaultValue={classTeacher?.stream || ""} placeholder="e.g. East" />
+            Stream
+            <select className={fieldClass} name="stream" value={classTeacherStream} onChange={(event) => setClassTeacherStream(event.target.value)} required={streams.some((stream) => stream.classLevel === classTeacherClass)}>
+              <option value="">{streams.some((stream) => stream.classLevel === classTeacherClass) ? "Select stream" : "All streams"}</option>
+              {streams.filter((stream) => stream.classLevel === classTeacherClass).map((stream) => <option key={stream.id} value={stream.name}>{stream.name}</option>)}
+              {classTeacher?.stream && classTeacher.classLevel === classTeacherClass && !streams.some((stream) => stream.classLevel === classTeacherClass && stream.name === classTeacher.stream) && <option value={classTeacher.stream}>{classTeacher.stream} (current)</option>}
+            </select>
+            <span className="mt-1 block text-xs font-normal text-gray-500">Choose the stream this teacher leads, or leave as All streams.</span>
           </label>
           <div className="flex min-w-0 items-end">
             <button className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={classBusy || Boolean(confirmation)}>
@@ -451,6 +462,7 @@ export default function TeacherAssignmentForms({
               onChange={(event) => {
                 setSelectedClass(event.target.value);
                 setSelectedSubject("");
+                setSelectedSubjectStream("");
                 setSubjectFeedback(null);
               }}
               required
@@ -479,8 +491,11 @@ export default function TeacherAssignmentForms({
             </span>
           </label>
           <label className="min-w-0 text-sm font-medium text-gray-700">
-            Stream (optional)
-            <input className={fieldClass} name="stream" placeholder="Leave blank for all streams" />
+            Stream
+            <select className={fieldClass} name="stream" value={selectedSubjectStream} onChange={(event) => setSelectedSubjectStream(event.target.value)}>
+              <option value="">All streams</option>
+              {streams.filter((stream) => stream.classLevel === selectedClass).map((stream) => <option key={stream.id} value={stream.name}>{stream.name}</option>)}
+            </select>
           </label>
           <div className="flex min-w-0 items-end">
             <button className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={subjectBusy || Boolean(confirmation)}>

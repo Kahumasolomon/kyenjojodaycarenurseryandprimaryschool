@@ -24,10 +24,10 @@ export default async function EditParentPage({ params }: { params: { id: string 
   const selected = new Set(guardian.learners.map((link) => link.learnerId));
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <Link href="/admin/parents" className="text-sm font-medium text-primary hover:underline">← Back to parent accounts</Link>
-      <h1 className="mb-2 mt-4 font-serif text-2xl font-bold text-primary">Edit Parent Account</h1>
-      <p className="mb-5 text-sm text-gray-600">Update contact details, account access and the learners linked to this parent.</p>
+    <div className="mx-auto w-full max-w-2xl px-3 py-4 sm:px-5 sm:py-6">
+      <Link href="/admin/parents" className="inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline">← Back to parent accounts</Link>
+      <h1 className="mb-2 mt-4 break-words font-serif text-2xl font-bold text-primary">Edit Parent Account</h1>
+      <p className="mb-5 text-sm leading-relaxed text-gray-600">Update contact details, account access and the learners linked to this parent.</p>
       <form action={updateParentAction} className="space-y-5 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
         <input type="hidden" name="guardianId" value={guardian.id} />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -62,9 +62,9 @@ export default async function EditParentPage({ params }: { params: { id: string 
           <p className="text-xs text-gray-500">Tick each child who should appear in this parent's portal. Unchecked learners will be unlinked.</p>
           <div className="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-gray-200 p-2">
             {learners.map((learner) => (
-              <label key={learner.id} className="flex min-h-11 items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-gray-50">
+              <label key={learner.id} className="flex min-h-11 min-w-0 items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-gray-50">
                 <input type="checkbox" name="learnerIds" value={learner.id} defaultChecked={selected.has(learner.id)} className="h-4 w-4 rounded border-gray-300" />
-                <span><span className="block font-medium">{learner.firstName} {learner.lastName}</span><span className="text-xs text-gray-500">Adm: {learner.admissionNo} · {learner.classLevel}{learner.stream ? " · " + learner.stream : ""}</span></span>
+                <span className="min-w-0 break-words"><span className="block break-words font-medium">{learner.firstName} {learner.lastName}</span><span className="text-xs text-gray-500">Adm: {learner.admissionNo} · {learner.classLevel}{learner.stream ? " · " + learner.stream : ""}</span></span>
               </label>
             ))}
           </div>

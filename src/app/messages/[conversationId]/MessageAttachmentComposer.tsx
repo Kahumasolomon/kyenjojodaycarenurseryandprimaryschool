@@ -196,7 +196,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
             <span className="min-w-0 flex-1 text-xs font-semibold text-rose-700" role="status">
               Recording · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
             </span>
-            <button type="button" onClick={stopRecording} className="min-h-9 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white">Done</button>
+            <button type="button" onClick={stopRecording} className="min-h-11 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white">Done</button>
             <button type="button" onClick={cancelVoiceNote} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-600">Cancel</button>
           </div>
         ) : voiceDraft && voicePreviewUrl ? (

@@ -6,8 +6,21 @@ import { hashPassword } from "@/lib/auth";
 import { logAction } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isConfiguredStream } from "@/lib/streams";
 
 export type LearnerState = { error: string | null; success: boolean };
+
+function validateAdmissionContacts(formData: FormData): string | null {
+  const fields = ["fatherPhone", "motherPhone", "emergencyPhone", "lc1Contact"];
+  const entered = fields.map((field) => String(formData.get(field) || "").trim()).filter(Boolean);
+  const primary = ["fatherPhone", "motherPhone", "emergencyPhone"]
+    .some((field) => String(formData.get(field) || "").trim());
+  if (!primary) return "Enter at least one parent or emergency contact number.";
+  if (entered.some((phone) => !/^\\d{10}$/.test(phone))) {
+    return "Every entered contact number must contain exactly 10 digits.";
+  }
+  return null;
+}
 
 function validateLearnerPhotoUrl(value: string): string | null {
   try {
@@ -51,6 +64,12 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
   if (!firstName || !lastName || !classLevel) {
     return { error: "First Name, Last Name, and Class are required.", success: false };
   }
+  const contactError = validateAdmissionContacts(formData);
+  if (contactError) return { error: contactError, success: false };
+  const stream = String(formData.get("stream") || "").trim();
+  if (stream && !(await isConfiguredStream(classLevel, stream))) {
+    return { error: "Choose a stream created by Admin for the selected class.", success: false };
+  }
 
   const photoUrlInput = String(formData.get("photoUrl") || "").trim();
   const photoUrl = photoUrlInput ? validateLearnerPhotoUrl(photoUrlInput) : null;
@@ -87,7 +106,7 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
     sex: String(formData.get("sex") || ""),
     religion: String(formData.get("religion") || ""),
     nationality: String(formData.get("nationality") || ""),
-    stream: String(formData.get("stream") || ""),
+    stream,
     busRoute: String(formData.get("busRoute") || ""),
     country: String(formData.get("country") || ""),
     district: String(formData.get("district") || ""),
@@ -148,12 +167,19 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
 
   const firstName = String(formData.get("firstName") || "").trim();
   const lastName = String(formData.get("lastName") || "").trim();
+  const admissionNo = String(formData.get("admissionNo") || "").trim();
+  if (!firstName || !lastName || !admissionNo) return { error: "Admission number, first name, and last name are required.", success: false };
   const existingLearner = await prisma.learnerProfile.findUnique({ where: { id }, select: { classLevel: true, stream: true } });
   if (!existingLearner) return { error: "Learner record not found.", success: false };
   const requestedClassLevel = String(formData.get("classLevel") || "").trim();
-  const requestedStream = String(formData.get("stream") || "").trim() || null;
-  if ((requestedClassLevel && requestedClassLevel !== existingLearner.classLevel) || requestedStream !== (existingLearner.stream || null)) {
-    return { error: "Class and stream changes must go through the Learner Progression workflow so parent response and approval history are preserved.", success: false };
+  const requestedStream = String(formData.get("stream") || "").trim();
+  if (requestedClassLevel && requestedClassLevel !== existingLearner.classLevel) {
+    return { error: "Class changes must go through the Learner Progression workflow so parent response and approval history are preserved.", success: false };
+  }
+  const contactError = validateAdmissionContacts(formData);
+  if (contactError) return { error: contactError, success: false };
+  if (requestedStream && requestedStream !== (existingLearner.stream || "") && !(await isConfiguredStream(existingLearner.classLevel, requestedStream))) {
+    return { error: "Choose a stream created by Admin for this learner's current class.", success: false };
   }
   
   const photoUrlInput = String(formData.get("photoUrl") || "").trim();
@@ -191,13 +217,13 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
     status: String(formData.get("status") || "ACTIVE"),
     medicalAlert: String(formData.get("medicalAlert") || ""),
     house: String(formData.get("house") || ""),
-    admissionNo: String(formData.get("admissionNo") || ""),
+    admissionNo,
     classLevel: existingLearner.classLevel,
     middleName: String(formData.get("middleName") || ""),
     sex: String(formData.get("sex") || ""),
     religion: String(formData.get("religion") || ""),
     nationality: String(formData.get("nationality") || ""),
-    stream: existingLearner.stream || "",
+    stream: requestedStream,
     busRoute: String(formData.get("busRoute") || ""),
     country: String(formData.get("country") || ""),
     district: String(formData.get("district") || ""),

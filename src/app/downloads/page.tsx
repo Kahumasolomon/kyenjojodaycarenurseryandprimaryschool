@@ -18,9 +18,9 @@ export default async function DownloadsPage() {
         ) : (
           <div className="space-y-3">
             {documents.map(doc => (
-              <div key={doc.id} className="flex items-center justify-between bg-white p-4 rounded border border-gray-200 shadow-sm">
-                <div>
-                  <h3 className="font-semibold text-primary">{doc.title}</h3>
+              <div key={doc.id} className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <h3 className="break-words font-semibold text-primary">{doc.title}</h3>
                   {doc.description && <p className="text-xs text-gray-600">{doc.description}</p>}
                   <p className="text-[10px] text-gray-400 mt-1">{doc.fileType} File</p>
                 </div>
@@ -28,7 +28,7 @@ export default async function DownloadsPage() {
                   href={doc.fileUrl} 
                   target="_blank" 
                   rel="noreferrer"
-                  className="bg-primary text-white px-4 py-2 rounded text-sm font-semibold hover:bg-primary-dark transition"
+                  className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark sm:w-auto"
                 >
                   Download
                 </a>

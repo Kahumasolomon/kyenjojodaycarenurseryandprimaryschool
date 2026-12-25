@@ -192,7 +192,7 @@ export default async function MessagesInboxPage({
     contact.name.toLocaleLowerCase().includes(query) ||
     roleLabel(contact.role, contact.teacherProfile?.isHeadTeacher).toLocaleLowerCase().includes(query),
   );
-  const chatItems = filteredConversations.filter((item) => item.type !== "GROUP");
+  const chatItems = filteredConversations;
   const groupItems = user.role === "ADMIN"
     ? adminGroups.filter((item) => !query || item.title?.toLocaleLowerCase().includes(query) || (item.messages[0]?.content ?? "").toLocaleLowerCase().includes(query)).map((item) => ({
         id: item.id,
@@ -205,24 +205,23 @@ export default async function MessagesInboxPage({
       }))
     : filteredConversations.filter((item) => item.type === "GROUP");
   const tabs: { key: View; label: string; count: number }[] = [
-    { key: "chats", label: "Chats", count: allConversations.filter((item) => item.type !== "GROUP").length },
+    { key: "chats", label: "Chats", count: allConversations.length },
     { key: "contacts", label: "Contacts", count: contacts.length },
     { key: "groups", label: "Groups", count: user.role === "ADMIN" ? adminGroups.length : allConversations.filter((item) => item.type === "GROUP").length },
     ...(user.role === "ADMIN" ? [{ key: "concerns" as const, label: "Tickets", count: complaints.length }] : []),
   ];
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-3 py-4 sm:px-6 sm:py-7">
+    <main className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
       <RefreshWhileVisible intervalMs={8000} />
-      <header className="mb-5 flex items-center justify-between gap-3">
+      <header className="mb-4 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">School communication</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{user.role === "ADMIN" ? "School Messages" : "Messages"}</h1>
-          <p className="mt-1 text-sm text-slate-500">{user.role === "GATEKEEPER" ? "Receive and respond to messages from the school Admin." : "Keep school conversations, contacts and groups together in one place."}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Chats</h1>
+          <p className="mt-1 text-sm text-slate-500">Your school conversations in one place.</p>
         </div>
-        <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-lg font-bold text-emerald-800 sm:flex">
-          {user.name.slice(0, 1).toUpperCase()}
-        </div>
+        <Link href="/messages?view=contacts" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-emerald-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800">
+          <span aria-hidden="true" className="text-lg leading-none">＋</span> New chat
+        </Link>
       </header>
 
       {searchParams?.startError && (
@@ -235,20 +234,11 @@ export default async function MessagesInboxPage({
         </div>
       )}
 
-      <nav aria-label="Messaging sections" className="mb-4 flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
-        {tabs.map((tab) => (
-          <Link
-            key={tab.key}
-            href={`/messages?view=${tab.key}`}
-            aria-current={activeView === tab.key ? "page" : undefined}
-            className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition ${activeView === tab.key ? "bg-emerald-700 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
-          >
-            {tab.label}
-            <span className={`rounded-full px-2 py-0.5 text-[11px] ${activeView === tab.key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"}`}>
-              {tab.count}
-            </span>
-          </Link>
-        ))}
+      <nav aria-label="Chat options" className="mb-3 flex items-center gap-2 overflow-x-auto pb-1">
+        <Link href="/messages" aria-current={activeView === "chats" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "chats" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>All chats</Link>
+        <Link href="/messages?view=contacts" aria-current={activeView === "contacts" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "contacts" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>Contacts</Link>
+        <Link href="/messages?view=groups" aria-current={activeView === "groups" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "groups" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>Groups</Link>
+        {user.role === "ADMIN" && <Link href="/messages?view=concerns" aria-current={activeView === "concerns" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "concerns" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>School tickets</Link>}
       </nav>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -256,13 +246,13 @@ export default async function MessagesInboxPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold text-slate-900">
-                {activeView === "chats" ? "Recent chats" : activeView === "contacts" ? "Your contacts" : activeView === "groups" ? "Your groups" : "School tickets"}
+                {activeView === "chats" ? "Chats" : activeView === "contacts" ? "Your contacts" : activeView === "groups" ? "Your groups" : "School tickets"}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
                 {activeView === "chats"
-                  ? "Open a conversation to continue where you left off."
+                  ? "Tap a conversation to open it."
                   : activeView === "contacts"
-                    ? "Choose a school contact to start a private conversation."
+                    ? "Choose someone from the school to start a private chat."
                     : activeView === "groups" ? "Shared conversations with the people in your school community." : "Admin manages school tickets here and can open the related conversation."}
               </p>
             </div>
@@ -286,18 +276,18 @@ export default async function MessagesInboxPage({
             <div className="divide-y divide-slate-100">
               {chatItems.map((item) => (
                 <Link key={item.id} href={`/messages/${item.id}`} className="flex min-h-[78px] items-center gap-3 px-4 py-3 transition hover:bg-emerald-50/40 focus:bg-emerald-50/40 focus:outline-none sm:px-5">
-                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-base font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
-                    {item.type === "ANNOUNCEMENT" ? "!" : item.title.slice(0, 1).toUpperCase()}
+                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-base font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : item.type === "GROUP" ? "bg-violet-100 text-violet-800" : "bg-emerald-100 text-emerald-800"}`}>
+                    {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-semibold text-slate-900">{item.title}</span>
+                      <span className="min-w-0 break-words text-sm font-semibold text-slate-900">{item.title}</span>
                       <time className="shrink-0 text-[11px] text-slate-400">{shortTime(item.updatedAt)}</time>
                     </span>
-                    <span className="mt-1 block truncate text-xs text-slate-500">
+                    <span className="mt-1 line-clamp-2 break-words text-xs text-slate-500">
                       {item.latest ? `${item.latest.sender.name}: ${item.latest.content}` : "No messages yet"}
                     </span>
-                    <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-slate-400">Private conversation</span>
+                    <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-slate-400">{item.type === "GROUP" ? `${item.memberCount} members · Group chat` : item.type === "ANNOUNCEMENT" ? "School announcement" : "Private chat"}</span>
                   </span>
                   {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-700 px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}
                 </Link>
@@ -322,7 +312,7 @@ export default async function MessagesInboxPage({
                   <button className="flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-emerald-50/40 sm:px-5">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">{contact.name.slice(0, 1).toUpperCase()}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-slate-900">{contact.name}</span>
+                      <span className="block break-words text-sm font-semibold text-slate-900">{contact.name}</span>
                       <span className="mt-1 block text-xs text-slate-500">{roleLabel(contact.role, contact.teacherProfile?.isHeadTeacher)}</span>
                     </span>
                     <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">Message</span>
@@ -343,8 +333,8 @@ export default async function MessagesInboxPage({
                   <div key={item.id} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition hover:bg-emerald-50/40 sm:px-5">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-800">G</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-slate-900">{item.title}</span>
-                      <span className="mt-1 block truncate text-xs text-slate-500">{item.latest ? `${item.latest.sender.name}: ${item.latest.content}` : "Group created — start the conversation"}</span>
+                      <span className="block break-words text-sm font-semibold text-slate-900">{item.title}</span>
+                      <span className="mt-1 line-clamp-2 break-words text-xs text-slate-500">{item.latest ? `${item.latest.sender.name}: ${item.latest.content}` : "Group created — start the conversation"}</span>
                       <span className="mt-1 block text-[10px] uppercase tracking-wide text-slate-400">{item.memberCount} members</span>
                     </span>
                     {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-700 px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}
@@ -357,9 +347,15 @@ export default async function MessagesInboxPage({
             )}
 
             {canCreateGroup && (
-              <div className="border-t border-slate-100 bg-slate-50/70 p-4 sm:p-5">
-                <h3 className="font-semibold text-slate-900">Create a group</h3>
-                <p className="mt-1 text-xs text-slate-500">Name the group and select at least two contacts. You will be added automatically.</p>
+              <details className="border-t border-slate-100 bg-slate-50/70">
+                <summary className="cursor-pointer list-none px-4 py-4 text-sm font-semibold text-slate-900 marker:hidden sm:px-5">
+                  <span className="flex items-center justify-between gap-3">
+                    <span>Create a group</span>
+                    <span className="text-xs font-medium text-slate-500">Add a group conversation</span>
+                  </span>
+                </summary>
+                <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+                  <p className="text-xs text-slate-500">Name the group and select at least two contacts. You will be added automatically.</p>
                 <form action={createGroupConversationAction} className="mt-4 space-y-4">
                   <label className="block text-xs font-semibold text-slate-600">
                     Group name
@@ -380,8 +376,9 @@ export default async function MessagesInboxPage({
                     </div>
                   </div>
                   <button className="min-h-11 w-full rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 sm:w-auto">Create group</button>
-                </form>
-              </div>
+                  </form>
+                </div>
+              </details>
             )}
           </div>
         )}
@@ -429,15 +426,22 @@ export default async function MessagesInboxPage({
       </section>
 
       {activeView === "groups" && canAnnounce && (
-        <section className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5">
-          <h2 className="font-semibold text-slate-900">School announcement</h2>
-          <p className="mt-1 text-xs text-slate-600">Share an important update with active school staff and parent accounts.</p>
-          <form action={createSchoolAnnouncementAction} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_2fr_auto] sm:items-start">
+        <details className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/60">
+          <summary className="cursor-pointer list-none px-4 py-4 text-sm font-semibold text-slate-900 marker:hidden sm:px-5">
+            <span className="flex items-center justify-between gap-3">
+              <span>School announcement</span>
+              <span className="text-xs font-medium text-slate-600">Publish an update</span>
+            </span>
+          </summary>
+          <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+            <p className="text-xs text-slate-600">Share an important update with active school staff and parent accounts.</p>
+            <form action={createSchoolAnnouncementAction} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_2fr_auto] sm:items-start">
             <input name="title" required maxLength={100} placeholder="Announcement title" className="min-h-11 rounded-xl border border-amber-200 bg-white px-3 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100" />
             <textarea name="content" required maxLength={4000} rows={2} placeholder="Write the announcement…" className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100" />
-            <button className="min-h-11 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white hover:bg-amber-700">Publish</button>
-          </form>
-        </section>
+              <button className="min-h-11 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white hover:bg-amber-700">Publish</button>
+            </form>
+          </div>
+        </details>
       )}
     </main>
   );

@@ -18,8 +18,8 @@ export default async function EditTeacherPage({ params }: { params: { id: string
   if (!teacher) notFound();
 
   return (
-    <div className="max-w-2xl">
-      <h1 className="mb-4 font-serif text-2xl font-bold text-primary">Edit Teacher Account</h1>
+    <div className="mx-auto w-full max-w-2xl min-w-0 px-3 py-5 sm:px-6 sm:py-8">
+      <h1 className="mb-4 break-words font-serif text-2xl font-bold text-primary">Edit Teacher Account</h1>
       <TeacherForm
         action={updateTeacherAction}
         initial={{

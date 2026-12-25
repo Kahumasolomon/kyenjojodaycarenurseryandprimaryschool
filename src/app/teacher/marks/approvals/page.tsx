@@ -63,7 +63,7 @@ export default async function MarkApprovalsPage() {
                 <p className="mt-1 text-xs text-slate-500">{mark.learner.classLevel}{mark.learner.stream ? " · " + mark.learner.stream : ""} · {mark.exam.name} · {mark.exam.term} {mark.exam.year} · {mark.score}/100</p>
                 <p className="mt-1 text-xs text-slate-500">Submitted by {mark.teacher.user?.name || "Teacher"} · {mark.learner.admissionNo}</p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <form action={reviewMarkAction.bind(null, mark.id, "APPROVED")}><button className="min-h-10 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white">Approve</button></form>
                 <form action={reviewMarkAction.bind(null, mark.id, "DECLINED")}><button className="min-h-10 rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-700">Decline</button></form>
               </div>
@@ -83,7 +83,7 @@ export default async function MarkApprovalsPage() {
                 <p className="mt-1 text-sm font-semibold text-slate-800">Existing {request.mark.score}/100 → Proposed {request.proposedScore}/100</p>
                 <p className="mt-1 text-xs text-slate-500">Requested by {request.requestedByTeacher.user?.name || "Teacher"} · {request.mark.learner.admissionNo}</p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <form action={reviewMarkChangeAction.bind(null, request.id, "APPROVED")}><button className="min-h-10 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white">Approve</button></form>
                 <form action={reviewMarkChangeAction.bind(null, request.id, "DECLINED")}><button className="min-h-10 rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-700">Decline</button></form>
               </div>

@@ -10,7 +10,7 @@ export default function ConfirmSubmitButton({
   message,
   confirmLabel = "Confirm",
   buttonLabel = "Delete",
-  buttonClassName = "text-xs font-semibold text-red-700 underline underline-offset-2 hover:text-red-900",
+  buttonClassName = "inline-flex min-h-10 items-center rounded-md px-2 text-xs font-semibold text-red-700 underline underline-offset-2 hover:bg-red-50 hover:text-red-900 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2",
 }: {
   action: (formData: FormData) => void | Promise<void>;
   fields: Record<string, string>;

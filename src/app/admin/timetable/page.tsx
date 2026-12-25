@@ -93,12 +93,15 @@ export default async function AdminTimetablePage() {
           </div>
 
           {Object.entries(grouped).map(([classLevel, lessons]) => (
-            <section key={classLevel} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3">
-                <h3 className="font-bold text-slate-900">{classLevel}</h3>
-                <span className="text-xs font-medium text-slate-500">{lessons.length} {lessons.length === 1 ? "lesson" : "lessons"}</span>
-              </div>
-              <div className="divide-y divide-slate-100">
+            <details key={classLevel} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 bg-slate-50 px-4 py-3 [&::-webkit-details-marker]:hidden">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="font-bold text-slate-900">{classLevel}</span>
+                  <span className="text-xs font-medium text-slate-500">{lessons.length} {lessons.length === 1 ? "lesson" : "lessons"}</span>
+                </span>
+                <span aria-hidden="true" className="shrink-0 text-sm font-semibold text-slate-500 transition-transform group-open:rotate-180">⌄</span>
+              </summary>
+              <div className="divide-y divide-slate-100 border-t border-slate-100">
                 {lessons.map(slot => (
                   <article key={slot.id} className="min-w-0 p-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -107,8 +110,8 @@ export default async function AdminTimetablePage() {
                           <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">{slot.dayOfWeek}</span>
                           <span className="text-xs font-medium tabular-nums text-slate-500">{displayTime(slot.startTime)} – {displayTime(slot.endTime)}</span>
                         </div>
-                        <h4 className="mt-2 font-semibold text-slate-900">{slot.subject}</h4>
-                        <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                        <h4 className="mt-2 break-words font-semibold text-slate-900">{slot.subject}</h4>
+                        <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 break-words text-xs text-slate-500">
                           <span aria-hidden="true">👤</span>
                           {slot.teacher || "Teacher not assigned"}
                         </p>
@@ -134,7 +137,7 @@ export default async function AdminTimetablePage() {
                   </article>
                 ))}
               </div>
-            </section>
+            </details>
           ))}
 
           {slots.length === 0 && (

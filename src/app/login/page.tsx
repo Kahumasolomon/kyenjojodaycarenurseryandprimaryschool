@@ -2,6 +2,7 @@
 
 import { useFormState } from "react-dom";
 import { genericLoginAction, type LoginState } from "./actions";
+import { school } from "@/lib/content";
 
 const initial: LoginState = { error: null };
 
@@ -9,22 +10,24 @@ export default function LoginPage() {
   const [state, formAction] = useFormState(genericLoginAction, initial);
 
   return (
-    <main className="mx-auto max-w-md px-4 py-16">
+    <main className="mx-auto min-h-[70dvh] max-w-md px-3 py-10 sm:px-4 sm:py-16">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <h1 className="font-serif text-2xl font-bold text-primary">Portal Login</h1>
+      <p className="mt-1 text-xs font-semibold text-indigo-700">{school.motto}</p>
       <p className="mt-1 text-sm text-gray-600">
         Sign in to access your dashboard.
       </p>
       <form action={formAction} className="mt-6 space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700">Email</label>
-          <input name="email" type="email" required className="mt-1 w-full rounded border border-gray-300 px-3 py-2" />
+          <label htmlFor="login-email" className="block text-sm font-semibold text-gray-700">Email</label>
+          <input id="login-email" name="email" type="email" autoComplete="username" required className="mt-1 min-h-12 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700">Password</label>
-          <input name="password" type="password" required className="mt-1 w-full rounded border border-gray-300 px-3 py-2" />
+          <label htmlFor="login-password" className="block text-sm font-semibold text-gray-700">Password</label>
+          <input id="login-password" name="password" type="password" autoComplete="current-password" required className="mt-1 min-h-12 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
         </div>
-        {state.error && <p className="text-sm text-red-600">{state.error}</p>}
-        <button type="submit" className="w-full rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
+        {state.error && <p role="alert" aria-live="assertive" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">{state.error}</p>}
+        <button type="submit" className="min-h-12 w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
           Sign in
         </button>
       </form>
@@ -34,6 +37,7 @@ export default function LoginPage() {
           Forgot your password?
         </a>
       </div>
+      </section>
     </main>
   );
 }

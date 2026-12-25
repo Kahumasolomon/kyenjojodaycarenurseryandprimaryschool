@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/session";
 import { generateQRCode } from "@/lib/qr";
 import Link from "next/link";
 import IDCardDownloader from "@/components/admin/IDCardDownloader";
+import { school } from "@/lib/content";
 
 export default async function LearnerIDCardPage({ params }: { params: { id: string } }) {
   await requireAdmin();
@@ -45,8 +46,8 @@ export default async function LearnerIDCardPage({ params }: { params: { id: stri
                         </div>
                       </td>
                       <td style={{ verticalAlign: 'middle', paddingLeft: '8px' }}>
-                        <h1 style={{ fontSize: '11px', fontWeight: 'bold', color: '#ffffff', margin: 0, textTransform: 'uppercase' }}>Kyenjojo Daycare & Nursery</h1>
-                        <p style={{ fontSize: '7px', color: '#F0ABFC', margin: 0, marginTop: '2px' }}>Education is an investment</p>
+                        <h1 style={{ fontSize: '9px', fontWeight: 'bold', color: '#ffffff', margin: 0, lineHeight: 1.2, overflowWrap: 'break-word', textTransform: 'uppercase' }}>{school.name}</h1>
+                        <p style={{ fontSize: '7px', color: '#F0ABFC', margin: 0, marginTop: '3px' }}>{school.motto}</p>
                       </td>
                     </tr>
                   </tbody>

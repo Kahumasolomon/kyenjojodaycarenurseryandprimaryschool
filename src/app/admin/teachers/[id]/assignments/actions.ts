@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { revalidatePath } from "next/cache";
+import { getSchoolStreams, isConfiguredStream } from "@/lib/streams";
 
 export type AssignmentActionResult =
   | { ok: true; message: string }
@@ -40,6 +41,8 @@ export async function saveClassTeacherAssignment(formData: FormData): Promise<As
   const teacherId = String(formData.get("teacherId") || "");
   const classLevel = String(formData.get("classLevel") || "");
   const stream = String(formData.get("stream") || "").trim();
+  const configuredStreams = await getSchoolStreams();
+  const classHasStreams = configuredStreams.some((item) => item.classLevel === classLevel);
 
   if (!teacherId || !classes.has(classLevel)) {
     return { ok: false, message: "Choose a valid teacher and class." };
@@ -52,21 +55,27 @@ export async function saveClassTeacherAssignment(formData: FormData): Promise<As
     });
     if (!profile?.userId) return { ok: false, message: "Teacher account not found. Refresh the page and try again." };
 
-    const classOwner = await prisma.classTeacherAssignment.findUnique({
-      where: { classLevel },
-      select: { teacherId: true },
+    if (classHasStreams && !stream) return { ok: false, message: `Choose a stream for ${classLevel}. This class has configured streams.` };
+    if (stream && !(await isConfiguredStream(classLevel, stream))) {
+      return { ok: false, message: "Choose a stream created by Admin for the selected class." };
+    }
+    const classOwner = await prisma.classTeacherAssignment.findFirst({
+      where: stream
+        ? { classLevel, OR: [{ stream }, { stream: "" }] }
+        : { classLevel },
+      select: { teacherId: true, stream: true },
     });
     if (classOwner && classOwner.teacherId !== teacherId) {
       return {
         ok: false,
-        message: `${classLevel} already has a class teacher. Remove or reassign that responsibility before choosing this class.`,
+        message: `${classLevel}${classOwner.stream ? " " + classOwner.stream : " (all streams)"} already has a class teacher. Remove or reassign that responsibility before choosing this allocation.`,
       };
     }
 
     await prisma.classTeacherAssignment.upsert({
       where: { teacherId },
-      create: { teacherId, classLevel, stream: stream || null },
-      update: { classLevel, stream: stream || null },
+      create: { teacherId, classLevel, stream },
+      update: { classLevel, stream },
     });
 
     revalidatePath("/admin/teachers");
@@ -119,6 +128,10 @@ export async function addTeacherSubjectAssignment(formData: FormData): Promise<A
       select: { userId: true },
     });
     if (!profile?.userId) return { ok: false, message: "Teacher account not found. Refresh the page and try again." };
+
+    if (stream && !(await isConfiguredStream(classLevel, stream))) {
+      return { ok: false, message: "Choose a stream created by Admin for the selected class." };
+    }
 
     const allocatedSubject = await prisma.classSubject.findUnique({
       where: { classLevel_subjectId: { classLevel, subjectId } },

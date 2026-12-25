@@ -45,18 +45,18 @@ export default function PrintLedgerModal({ data, year, title, logoPath = "/logo.
 
       {isOpen && (
         <div className="fixed inset-0 z-[100] flex flex-col bg-gray-900/60 backdrop-blur-sm">
-          <div className="flex justify-between items-center bg-white px-4 py-3 shadow-sm border-b">
+          <div className="flex flex-col gap-3 border-b bg-white px-3 py-3 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-4">
             <h2 className="text-lg font-bold text-gray-800">Print Preview: {title}</h2>
-            <div className="flex gap-2">
-              <button onClick={() => setIsOpen(false)} className="px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 rounded-md">Cancel</button>
-              <button onClick={handleDownload} disabled={isGenerating} className="bg-gray-900 text-white px-5 py-2 rounded-md font-bold hover:bg-black disabled:opacity-50">
+            <div className="grid grid-cols-2 gap-2 sm:flex">
+              <button onClick={() => setIsOpen(false)} className="min-h-11 rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-400">Cancel</button>
+              <button onClick={handleDownload} disabled={isGenerating} className="min-h-11 rounded-lg bg-gray-900 px-4 py-2 font-bold text-white transition hover:bg-black focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                 {isGenerating ? "Saving..." : "Download PDF"}
               </button>
             </div>
           </div>
           
-          <div className="flex-1 overflow-auto p-4 flex justify-center">
-            <div 
+          <div className="min-h-0 flex-1 overflow-auto p-3 sm:p-4">
+            <div
               ref={documentRef} 
               className="bg-white p-8 shadow-xl text-sm"
               style={{ 

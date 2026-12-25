@@ -63,11 +63,11 @@ export default function QRScanner({
 
   if (typeof window !== "undefined" && !window.isSecureContext) {
     return (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4">
-        <div className="w-full max-w-md rounded-2xl bg-white p-5">
+      <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/90 p-3 sm:p-5">
+        <div className="my-auto w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
           <h3 className="text-lg font-bold">Camera requires HTTPS</h3>
           <p className="mt-2 text-sm text-gray-700">Open the school website using its secure HTTPS address before scanning.</p>
-          <button type="button" onClick={onClose} className="mt-4 w-full rounded bg-primary px-4 py-2 font-semibold text-white">Close</button>
+          <button type="button" onClick={onClose} className="mt-4 min-h-11 w-full rounded-lg bg-primary px-4 py-3 font-semibold text-white focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">Close</button>
         </div>
       </div>
     );
@@ -93,11 +93,11 @@ export default function QRScanner({
             : "";
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/90 p-4 backdrop-blur-sm sm:p-10">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-center justify-between bg-primary px-4 py-3 text-white">
+    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-y-auto bg-black/90 p-3 backdrop-blur-sm sm:p-6">
+      <div className="my-auto w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div className="flex min-h-14 items-center justify-between bg-primary px-4 py-2 text-white">
           <h3 className="text-lg font-bold">Scan Learner ID</h3>
-          <button type="button" onClick={onClose} aria-label="Close camera scanner" className="text-xl font-bold text-white/80 hover:text-white">&times;</button>
+          <button type="button" onClick={onClose} aria-label="Close camera scanner" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-2xl font-bold text-white/80 hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-white">&times;</button>
         </div>
         <div className="p-4">
           {feedbackLabel && (
@@ -112,10 +112,10 @@ export default function QRScanner({
           {error && (
             <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               <p>{error}</p>
-              <button type="button" onClick={retryCamera} className="mt-2 rounded-md bg-red-700 px-3 py-2 text-xs font-semibold text-white hover:bg-red-800">Try camera again</button>
+              <button type="button" onClick={retryCamera} className="mt-2 min-h-11 rounded-md bg-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">Try camera again</button>
             </div>
           )}
-          <div className="relative aspect-square overflow-hidden rounded-xl border-2 border-primary/20">
+          <div className="relative aspect-square max-h-[min(68vw,420px)] overflow-hidden rounded-xl border-2 border-primary/20">
             <Scanner
               key={scannerKey}
               constraints={{ facingMode: { ideal: "environment" } }}
@@ -134,7 +134,7 @@ export default function QRScanner({
           </div>
           <p className="mt-4 text-center text-xs text-gray-500">Show learner QR code.</p>
           <div className="mt-3 text-center">
-            <button type="button" onClick={() => setShowPermissionHelp(value => !value)} className="text-xs font-semibold text-blue-700 underline underline-offset-2">{showPermissionHelp ? "Hide camera instructions" : "Camera permission help"}</button>
+            <button type="button" onClick={() => setShowPermissionHelp(value => !value)} className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-xs font-semibold text-blue-700 underline underline-offset-2 focus:outline-none focus:ring-2 focus:ring-blue-500">{showPermissionHelp ? "Hide camera instructions" : "Camera permission help"}</button>
           </div>
           {showPermissionHelp && <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-left text-xs text-blue-950"><p className="font-semibold">Allow camera for this website</p><ol className="mt-1 list-decimal space-y-1 pl-5"><li>Select the lock/site information icon beside the browser address.</li><li>Open Site permissions or Permissions and set Camera to Allow.</li><li>Refresh the page, then reopen the scanner.</li></ol><p className="mt-2 text-blue-800">Your browser controls this setting. The school website cannot change it automatically.</p></div>}
         </div>

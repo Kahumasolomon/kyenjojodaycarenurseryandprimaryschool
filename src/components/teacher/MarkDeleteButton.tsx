@@ -24,7 +24,7 @@ export default function MarkDeleteButton({ markId, learnerName }: { markId: stri
   }
   return (
     <>
-      <button type="button" onClick={() => { setError(""); setOpen(true); }} className="min-h-9 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300">Delete mark</button>
+      <button type="button" onClick={() => { setError(""); setOpen(true); }} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:ring-offset-2">Delete mark</button>
       <ConfirmationModal
         isOpen={open}
         title="Delete this learner's mark?"

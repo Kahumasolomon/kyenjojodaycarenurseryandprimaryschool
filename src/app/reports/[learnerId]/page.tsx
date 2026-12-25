@@ -133,32 +133,32 @@ export default async function ReportCardPage({ params, searchParams }: { params:
 
   return (
     <main className="min-h-screen bg-slate-100 px-3 py-5 sm:px-6">
-      <div className="mx-auto mb-4 flex max-w-[900px] flex-wrap items-center justify-between gap-3">
+      <div className="mx-auto mb-4 flex max-w-[900px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Link href={backHref} className="text-sm font-semibold text-indigo-700 hover:underline">← Back</Link>
           <h1 className="mt-1 text-lg font-bold text-slate-900">{assessment === "End of Term" ? "Official end-of-term report" : "Provisional performance report"}</h1>
           <p className="text-xs text-slate-600">One-page A4 document · Generated from current database records</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <form method="get" className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          <form method="get" className="grid w-full grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:w-auto sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end sm:border-0 sm:bg-transparent sm:p-0">
             <label className="text-xs font-semibold text-slate-600">Academic term
-              <select name="termId" defaultValue={selectedTerm?.id || ""} className="ml-2 min-h-10 max-w-[220px] rounded-lg border bg-white px-2 text-sm">
+              <select name="termId" defaultValue={selectedTerm?.id || ""} className="mt-1 min-h-11 w-full max-w-full rounded-lg border border-slate-300 bg-white px-2 text-sm sm:ml-2 sm:mt-0 sm:w-auto sm:max-w-[220px]">
                 {allTerms.map((term) => <option key={term.id} value={term.id}>{term.academicYearName} · {term.name}</option>)}
               </select>
             </label>
             <label className="text-xs font-semibold text-slate-600">Assessment
-              <select name="assessment" defaultValue={assessment} className="ml-2 min-h-10 max-w-[220px] rounded-lg border bg-white px-2 text-sm">
+              <select name="assessment" defaultValue={assessment} className="mt-1 min-h-11 w-full max-w-full rounded-lg border border-slate-300 bg-white px-2 text-sm sm:ml-2 sm:mt-0 sm:w-auto sm:max-w-[220px]">
                 {assessmentTypes.map((type) => <option key={type} value={type}>{type}</option>)}
               </select>
             </label>
-            <button className="min-h-10 rounded-lg border bg-white px-3 text-xs font-semibold">View</button>
+            <button className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold">View</button>
           </form>
           {(user.role === "ADMIN" || user.role === "TEACHER") && selectedTerm && (
             <form action={shareReportLinkWithParentsAction}>
               <input type="hidden" name="learnerId" value={learner.id} />
               <input type="hidden" name="academicTermId" value={selectedTerm.id} />
               <input type="hidden" name="assessment" value={assessment} />
-              <button className="min-h-10 rounded-lg border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Send report link to parent(s)</button>
+              <button className="min-h-11 w-full rounded-lg border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 sm:w-auto">Send report link to parent(s)</button>
             </form>
           )}
           <ReportCardPdfDownloadButton filename={`report-card-${learner.admissionNo}.pdf`} />
@@ -291,9 +291,9 @@ export default async function ReportCardPage({ params, searchParams }: { params:
               <input type="hidden" name="academicTermId" value={selectedTerm.id} />
               <input type="hidden" name="commentType" value="classTeacher" />
               <label className="block text-xs font-bold text-slate-700">Class Teacher comment
-                <textarea name="comment" defaultValue={displayedClassComment} maxLength={700} rows={3} className="mt-1.5 w-full rounded-lg border border-slate-300 p-3 text-sm font-normal leading-5" />
+                <textarea name="comment" defaultValue={displayedClassComment} maxLength={700} rows={3} className="mt-1.5 min-h-24 w-full min-w-0 rounded-lg border border-slate-300 p-3 text-sm font-normal leading-5" />
               </label>
-              <button className="min-h-10 rounded-lg bg-indigo-700 px-4 text-xs font-semibold text-white">Save Class Teacher comment</button>
+              <button className="min-h-11 w-full rounded-lg bg-indigo-700 px-4 text-xs font-semibold text-white sm:w-auto">Save Class Teacher comment</button>
             </form>
           )}
           {canEditHeadComment && (

@@ -10,8 +10,8 @@ export default async function LoginPage() {
   }
 
   return (
-    <main className="mx-auto max-w-md px-4 py-16">
-      <h1 className="font-serif text-2xl font-bold text-primary">Admin Sign In</h1>
+    <main className="mx-auto w-full max-w-md min-w-0 px-4 py-8 sm:py-16">
+      <h1 className="break-words font-serif text-2xl font-bold text-primary">Admin Sign In</h1>
       <p className="mt-1 text-sm text-gray-600">
         Authorised staff only. Login attempts are logged.
       </p>

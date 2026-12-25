@@ -145,7 +145,7 @@ export default function FinanceClient({
     : filteredPayments.map(p => ({...p.invoice.learner, billed: p.amount, paid: p.amount, balance: 0, sex: p.invoice.learner.sex || "-", name: `${p.invoice.learner.firstName} ${p.invoice.learner.lastName}`}));
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 w-full space-y-5 sm:space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">{isAdmin ? "Admin Finance" : "Bursar Finance"}</h1>
@@ -271,7 +271,48 @@ export default function FinanceClient({
             </div>
           )}
 
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="space-y-3 md:hidden">
+            {activeTab === "invoices" && filteredInvoices.map((inv) => (
+              <article key={inv.id} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-gray-900">{inv.learner.firstName} {inv.learner.lastName}</p>
+                    <p className="mt-0.5 text-xs text-gray-500">{inv.learner.admissionNo} · {inv.learner.classLevel}</p>
+                  </div>
+                  <span className={inv.balance <= 0 ? "shrink-0 rounded-full bg-green-100 px-2 py-1 text-[10px] font-bold text-green-700" : "shrink-0 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700"}>
+                    {inv.balance <= 0 ? "PAID" : "OWING"}
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-gray-50 p-2.5 text-xs">
+                  <div><p className="text-gray-500">Term · Date</p><p className="mt-0.5 font-semibold text-gray-800">{inv.term} · {new Date(inv.createdAt).toLocaleDateString()}</p></div>
+                  <div className="text-right"><p className="text-gray-500">Invoice amount</p><p className="mt-0.5 font-bold text-gray-900">{inv.amount.toLocaleString()} UGX</p></div>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  {inv.balance > 0 ? <button onClick={() => handlePaySpecificInvoice(inv.learnerId, inv.id)} className="min-h-9 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-bold text-amber-800">Balance: {inv.balance.toLocaleString()} · Record payment</button> : <span className="text-xs font-medium text-green-700">Balance cleared</span>}
+                  <div className="flex shrink-0 items-center gap-3"><InvoiceModal invoice={inv} buttonStyle="icon" logoPath={logoPath} />{isAdmin && <button onClick={() => setDeleteTarget({ id: inv.id, type: "invoice" })} className="min-h-9 px-2 text-xs font-bold text-red-600">Delete</button>}</div>
+                </div>
+              </article>
+            ))}
+            {activeTab === "payments" && filteredPayments.map((p) => (
+              <article key={p.id} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-gray-900">{p.invoice.learner.firstName} {p.invoice.learner.lastName}</p>
+                    <p className="mt-0.5 text-xs text-gray-500">{p.invoice.learner.admissionNo} · {p.invoice.learner.classLevel}</p>
+                  </div>
+                  <p className="shrink-0 text-sm font-bold text-green-700">{p.amount.toLocaleString()} UGX</p>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs">
+                  <span className="text-gray-600">{p.invoice.term} · {new Date(p.createdAt).toLocaleDateString()}</span>
+                  <span className="rounded-full bg-white px-2 py-1 font-semibold text-gray-700">{p.method}</span>
+                </div>
+                <div className="mt-2 flex items-center justify-end gap-3"><ReceiptModal paymentId={p.id} buttonStyle="icon" logoPath={logoPath} />{isAdmin && <button onClick={() => setDeleteTarget({ id: p.id, type: "payment" })} className="min-h-9 px-2 text-xs font-bold text-red-600">Delete</button>}</div>
+              </article>
+            ))}
+            {activeTab === "invoices" && filteredInvoices.length === 0 && <p className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">No invoices found.</p>}
+            {activeTab === "payments" && filteredPayments.length === 0 && <p className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">No payments found.</p>}
+          </div>
+          <div className="hidden md:block bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               {activeTab === "invoices" && (
                 <table className="w-full text-left text-sm whitespace-nowrap">
@@ -383,19 +424,19 @@ export default function FinanceClient({
       {/* CREATE INVOICE MODAL */}
       {showInvoiceModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
-            <div className="flex justify-between items-center p-4 border-b bg-gray-50 rounded-t-xl">
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b bg-gray-50 p-4">
               <h3 className="font-bold text-gray-800">Create Invoice</h3>
-              <button onClick={closeModals} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button onClick={closeModals} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
-            <div className="p-6">
+            <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
               <form action={invAction} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
                   <LearnerSearchInput learners={learners} selectedId={invoiceLearnerId} onSelect={handleSelectLearnerForInvoice} />
                   <input type="hidden" name="learnerId" value={invoiceLearnerId} required />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-bold text-gray-600 mb-1">Term</label>
                     <select name="term" value={invoiceTerm} onChange={(event) => { const nextTerm = event.target.value; setInvoiceTerm(nextTerm); refreshSuggestedAmount(invoiceLearnerId, nextTerm, invoiceYearId); }} required className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
@@ -427,12 +468,12 @@ export default function FinanceClient({
       {/* RECORD PAYMENT MODAL */}
       {showPayModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
-            <div className="flex justify-between items-center p-4 border-b bg-gray-50 rounded-t-xl">
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b bg-gray-50 p-4">
               <h3 className="font-bold text-gray-800">Record Payment</h3>
-              <button onClick={closeModals} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button onClick={closeModals} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
-            <div className="p-6">
+            <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
               <form action={payAction} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
@@ -481,10 +522,10 @@ export default function FinanceClient({
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
             <div className="flex justify-between items-center p-4 border-b bg-gray-50">
               <h3 className="font-bold text-gray-800">Financial History</h3>
-              <button onClick={() => setSelectedHistoryLearnerId(null)} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button onClick={() => setSelectedHistoryLearnerId(null)} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
-            <div className="p-6 overflow-y-auto space-y-6">
-              <div className="flex items-center gap-4 border-b pb-4">
+            <div className="overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6">
+              <div className="flex flex-wrap items-center gap-3 border-b pb-4 sm:gap-4">
                 {selectedHistoryLearner.photoUrl ? (
                   <img src={selectedHistoryLearner.photoUrl} alt="Learner" className="h-16 w-16 rounded-full object-cover border" />
                 ) : (

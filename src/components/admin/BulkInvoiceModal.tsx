@@ -14,7 +14,7 @@ export default function BulkInvoiceModal({ terms, classes }: { terms: any[], cla
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
-      <button onClick={() => setIsOpen(true)} className="rounded-md bg-indigo-600 px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-indigo-700 shadow-sm transition">
+      <button type="button" onClick={() => setIsOpen(true)} className="min-h-11 rounded-md bg-indigo-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 sm:text-sm">
         Bulk Invoice
       </button>
       {isOpen && <BulkInvoiceDialog terms={terms} classes={classes} onClose={() => setIsOpen(false)} />}
@@ -30,13 +30,13 @@ function BulkInvoiceDialog({ terms, classes, onClose }: { terms: any[]; classes:
   const preview = previewState.preview;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+    <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/60 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-sm sm:items-center sm:p-4" role="presentation">
+      <section role="dialog" aria-modal="true" aria-labelledby="bulk-invoice-title" className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-xl bg-white shadow-2xl sm:max-h-[calc(100dvh-2rem)]">
         <div className="flex justify-between items-center p-4 border-b bg-gray-50">
-          <h3 className="font-bold text-gray-800">Generate Bulk Invoices</h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+          <h3 id="bulk-invoice-title" className="min-w-0 break-words font-bold text-gray-800">Generate Bulk Invoices</h3>
+          <button type="button" onClick={onClose} aria-label="Close bulk invoice dialog" className="ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xl text-gray-500 transition hover:bg-gray-100 hover:text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700">&times;</button>
         </div>
-        <div className="p-6 space-y-4">
+        <div className="space-y-4 p-4 sm:p-6">
           {resultState.success ? (
             <div className="text-center space-y-4">
               <h4 className="text-lg font-bold text-gray-900">Invoice generation complete</h4>
@@ -66,12 +66,12 @@ function BulkInvoiceDialog({ terms, classes, onClose }: { terms: any[]; classes:
             <div className="space-y-4">
               <h4 className="font-bold text-gray-900">Review before generating</h4>
               <p className="text-sm text-gray-600">{selectedTerm ? `${selectedTerm.academicYear.name} · ${selectedTerm.name}` : "No term selected"} · {selection.classLevel || "All classes"}</p>
-              <div className="rounded-lg border divide-y text-sm">
-                <div className="flex justify-between p-3"><span>Active enrolled learners</span><strong>{preview.eligibleCount}</strong></div>
+              <div className="divide-y rounded-lg border text-sm">
+                <div className="flex flex-wrap items-start justify-between gap-2 p-3"><span>Active enrolled learners</span><strong>{preview.eligibleCount}</strong></div>
                 <div className="flex justify-between p-3"><span>Invoices to create</span><strong>{preview.invoiceCount}</strong></div>
                 <div className="flex justify-between p-3"><span>Already invoiced</span><strong>{preview.alreadyInvoiced}</strong></div>
                 <div className="flex justify-between p-3"><span>Missing fee structure</span><strong>{preview.missingFeeCount}</strong></div>
-                <div className="flex justify-between p-3 font-bold"><span>Total to bill</span><strong>{preview.totalAmount.toLocaleString()} UGX</strong></div>
+                <div className="flex flex-wrap items-start justify-between gap-2 p-3 font-bold"><span>Total to bill</span><strong>{preview.totalAmount.toLocaleString()} UGX</strong></div>
               </div>
               <form action={generateAction}>
                 <input type="hidden" name="academicTermId" value={selection.academicTermId} />
@@ -82,7 +82,7 @@ function BulkInvoiceDialog({ terms, classes, onClose }: { terms: any[]; classes:
             </div>
           )}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

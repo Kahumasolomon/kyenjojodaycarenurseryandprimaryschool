@@ -66,10 +66,10 @@ export default function LearnerForm({
         {initialData?.photoUrl && <input type="hidden" name="existingPhoto" value={initialData.photoUrl} />}
 
         <div className="bg-gray-50 px-4 py-3 border-b border-gray-200 flex justify-between items-center text-xs font-semibold text-gray-500">
-          <span className={step >= 1 ? "text-primary" : ""}>1. Bio</span>
-          <span className={step >= 2 ? "text-primary" : ""}>2. Location</span>
-          <span className={step >= 3 ? "text-primary" : ""}>3. Health</span>
-          <span className={step >= 4 ? "text-primary" : ""}>4. Parents</span>
+          <span aria-current={step === 1 ? "step" : undefined} className={step >= 1 ? "text-primary" : ""}>1. Bio</span>
+          <span aria-current={step === 2 ? "step" : undefined} className={step >= 2 ? "text-primary" : ""}>2. Class</span>
+          <span aria-current={step === 3 ? "step" : undefined} className={step >= 3 ? "text-primary" : ""}>3. Location</span>
+          <span aria-current={step === 4 ? "step" : undefined} className={step >= 4 ? "text-primary" : ""}>4. Health &amp; Parents</span>
         </div>
 
         <div className="p-4 sm:p-6 space-y-6">

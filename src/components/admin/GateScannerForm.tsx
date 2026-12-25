@@ -91,17 +91,19 @@ export default function GateScannerForm() {
               </div>
             </fieldset>
             {departureMode === "COLLECTED" && (
-            <p className="text-sm font-bold text-red-800">Departure Verification Required</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold text-red-900 mb-1">Collector Name (Must be authorized)</label>
-                <input name="collectorName" required className="min-h-11 w-full rounded-lg border px-3 py-2 text-sm" placeholder="e.g. Mary Nakato" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-red-900 mb-1">Vehicle / Motorcycle Plate (Optional)</label>
-                <input name="vehiclePlate" className="min-h-11 w-full rounded-lg border px-3 py-2 text-sm" placeholder="e.g. UAX 123B" />
-              </div>
-            </div>
+              <>
+                <p className="text-sm font-bold text-red-800">Departure Verification Required</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-red-900">Collector Name (Must be authorized)</label>
+                    <input name="collectorName" required className="min-h-11 w-full rounded-lg border px-3 py-2 text-sm" placeholder="e.g. Mary Nakato" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-red-900">Vehicle / Motorcycle Plate (Optional)</label>
+                    <input name="vehiclePlate" className="min-h-11 w-full rounded-lg border px-3 py-2 text-sm" placeholder="e.g. UAX 123B" />
+                  </div>
+                </div>
+              </>
             )}
             {departureMode === "SELF" && <p className="text-sm text-red-800">The learner can be recorded as departing alone only if their profile confirms they are approved to go home alone.</p>}
           </div>

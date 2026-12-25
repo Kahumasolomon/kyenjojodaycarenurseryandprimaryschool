@@ -231,7 +231,7 @@ export default function FinanceClient({
                   ))}
                 </div>
               )}
-              <PrintListModal data={printData} year={filterYear || "All"} title={`${activeTab} List`} logoPath={logoPath} motto={motto} />
+              <PrintListModal data={printData} year={filterYear || "All"} title={`${activeTab} List`} logoPath={logoPath} motto={motto} schoolName={schoolName} />
             </div>
           </div>
 
@@ -348,7 +348,7 @@ export default function FinanceClient({
                           )}
                         </td>
                         <td className="p-3 text-center">
-                          <InvoiceModal invoice={inv} buttonStyle="icon" logoPath={logoPath} />
+                          <InvoiceModal invoice={inv} buttonStyle="icon" logoPath={logoPath} schoolName={schoolName} motto={motto} location={location} phone={phone} email={email} />
                         </td>
                         {isAdmin && <td className="p-3 text-right">
                           <button onClick={() => setDeleteTarget({ id: inv.id, type: "invoice" })} className="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 px-2 py-1 rounded">Delete</button>

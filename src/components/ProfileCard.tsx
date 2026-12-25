@@ -10,8 +10,8 @@ export default function ProfileCard({ profile }: { profile: any }) {
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary text-white font-semibold">{initials}</div>
         )}
         <div className="min-w-0">
-          <h3 className="truncate text-sm font-semibold text-primary">{profile.name}</h3>
-          <p className="text-xs text-gray-600">{profile.title}</p>
+          <h3 className="break-words text-sm font-semibold text-primary">{profile.name}</h3>
+          <p className="break-words text-xs text-gray-600">{profile.title}</p>
           {profile.isPlaceholder && (
             <span className="mt-1 inline-block rounded bg-accent/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-dark">
               Placeholder — to be updated
@@ -19,7 +19,7 @@ export default function ProfileCard({ profile }: { profile: any }) {
           )}
         </div>
       </div>
-      <p className="mt-3 text-xs text-gray-700 line-clamp-3">{profile.bio}</p>
+      <p className="mt-3 break-words text-xs leading-5 text-gray-700 line-clamp-3">{profile.bio}</p>
     </article>
   );
 }

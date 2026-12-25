@@ -7,6 +7,66 @@ import { useEffect, useState, useRef } from "react";
 import type { LearnerState } from "@/app/admin/learners/actions";
 import SearchableSelect from "./SearchableSelect";
 
+const MAX_LEARNER_PHOTO_BYTES = 200 * 1024;
+
+function canvasToPassportFile(source: CanvasImageSource, sourceWidth: number, sourceHeight: number): Promise<File> {
+  return new Promise(async (resolve, reject) => {
+    try {
+      const sourceRatio = sourceWidth / sourceHeight;
+      const targetRatio = 3 / 4;
+      let cropWidth = sourceWidth;
+      let cropHeight = sourceHeight;
+      if (sourceRatio > targetRatio) {
+        cropWidth = sourceHeight * targetRatio;
+      } else {
+        cropHeight = sourceWidth / targetRatio;
+      }
+      const cropX = (sourceWidth - cropWidth) / 2;
+      const cropY = (sourceHeight - cropHeight) / 2;
+
+      for (const size of [480, 400, 320]) {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(size * 3 / 4);
+        canvas.height = size;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Photo processing is not available in this browser.");
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = "high";
+        context.drawImage(source, cropX, cropY, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
+
+        for (const quality of [0.84, 0.76, 0.68, 0.60, 0.52, 0.44]) {
+          const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", quality));
+          if (blob && blob.size <= MAX_LEARNER_PHOTO_BYTES) {
+            resolve(new File([blob], "learner-passport.jpg", { type: "image/jpeg", lastModified: Date.now() }));
+            return;
+          }
+        }
+      }
+      reject(new Error("Could not reduce this image below 200 KB. Please try another photo."));
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
+async function preparePassportPhoto(file: File): Promise<File> {
+  if (file.size > 12 * 1024 * 1024) {
+    throw new Error("Choose an image smaller than 12 MB so it can be processed safely.");
+  }
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = objectUrl;
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error("This image could not be opened. Please choose another photo."));
+    });
+    return await canvasToPassportFile(image, image.naturalWidth, image.naturalHeight);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export default function LearnerForm({ 
   action, 
   initialData, 
@@ -31,26 +91,22 @@ export default function LearnerForm({
   const [photoUrl, setPhotoUrl] = useState<string>(initialData?.photoUrl || "");
   const [photoUploading, setPhotoUploading] = useState(false);
   const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
 
-  async function handlePhotoChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!allowedTypes.includes(file.type)) {
-      setPhotoUploadError("Choose a JPG, PNG or WEBP image.");
-      event.target.value = "";
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setPhotoUploadError("The photo must be 5 MB or smaller.");
-      event.target.value = "";
-      return;
-    }
+  async function uploadPreparedPhoto(file: File) {
     setPhotoUploading(true);
     setPhotoUploadError(null);
+    const previewUrl = URL.createObjectURL(file);
+    setPhotoPreview((previous) => {
+      if (previous) URL.revokeObjectURL(previous);
+      return previewUrl;
+    });
     try {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100) || "learner-photo";
-      const blob = await upload("learners/" + Date.now() + "-" + safeName, file, {
+      const blob = await upload("learners/" + Date.now() + "-passport.jpg", file, {
         access: "public",
         handleUploadUrl: "/api/learners/photo/upload",
       });
@@ -58,7 +114,88 @@ export default function LearnerForm({
     } catch (error) {
       console.error("Learner photo upload failed", error);
       setPhotoUploadError(error instanceof Error ? error.message : "Photo upload failed. Please try again.");
+      setPhotoPreview(null);
+      URL.revokeObjectURL(previewUrl);
     } finally {
+      setPhotoUploading(false);
+    }
+  }
+
+  async function handlePhotoChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setPhotoUploadError("Choose a JPG, PNG or WEBP image.");
+      event.target.value = "";
+      return;
+    }
+    setPhotoUploading(true);
+    setPhotoUploadError(null);
+    try {
+      const prepared = await preparePassportPhoto(file);
+      await uploadPreparedPhoto(prepared);
+    } catch (error) {
+      setPhotoUploadError(error instanceof Error ? error.message : "Photo processing failed. Please try again.");
+      setPhotoUploading(false);
+    } finally {
+      event.target.value = "";
+    }
+  }
+
+  useEffect(() => {
+    if (!cameraOpen) return;
+    let cancelled = false;
+    async function openCamera() {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error("Camera access is not supported here. Use the photo upload option instead.");
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } },
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        cameraStreamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+      } catch (error) {
+        setCameraError(error instanceof Error ? error.message : "Unable to open the camera. Check browser permissions.");
+      }
+    }
+    void openCamera();
+    return () => {
+      cancelled = true;
+      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+      cameraStreamRef.current = null;
+    };
+  }, [cameraOpen]);
+
+  function closeCamera() {
+    cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+    cameraStreamRef.current = null;
+    setCameraOpen(false);
+    setCameraError(null);
+  }
+
+  async function captureLearnerPhoto() {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setCameraError("The camera is not ready yet. Please wait a moment.");
+      return;
+    }
+    setPhotoUploading(true);
+    setPhotoUploadError(null);
+    try {
+      const prepared = await canvasToPassportFile(video, video.videoWidth, video.videoHeight);
+      closeCamera();
+      await uploadPreparedPhoto(prepared);
+    } catch (error) {
+      setPhotoUploadError(error instanceof Error ? error.message : "Could not capture this photo.");
       setPhotoUploading(false);
     }
   }
@@ -160,20 +297,33 @@ export default function LearnerForm({
             <h2 className="text-lg font-bold text-primary mb-4">Learner Bio & Photo</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium mb-1">Learner Photo (Optional)</label>
-                <input
-                  type="file"
-                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                  onChange={handlePhotoChange}
-                  disabled={photoUploading}
-                  className="w-full min-h-11 text-sm border p-2 rounded disabled:opacity-60"
-                />
-                {photoUploading && <p role="status" className="mt-2 text-xs font-semibold text-blue-700">Uploading photo securely…</p>}
+                <label className="block text-sm font-medium mb-1">Learner Passport Photo (Optional)</label>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => { setCameraError(null); setCameraOpen(true); }} disabled={photoUploading} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-60">
+                    Take Photo
+                  </button>
+                  <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                    Upload Photo
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                      onChange={handlePhotoChange}
+                      disabled={photoUploading}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
+                <p className="mt-2 text-xs text-gray-500">Portrait 3:4 photo, automatically resized and compressed to 200 KB or less.</p>
+                {photoUploading && <p role="status" className="mt-2 text-xs font-semibold text-blue-700">Preparing and uploading photo…</p>}
                 {photoUploadError && <p role="alert" className="mt-2 text-xs font-semibold text-red-700">{photoUploadError}</p>}
-                {photoUrl && (
+                {(photoPreview || photoUrl) && (
                   <div className="mt-3 flex items-center gap-3">
-                    <img src={photoUrl} alt="Learner photo preview" className="h-16 w-16 rounded-lg border border-gray-200 object-cover" />
-                    <p className="text-xs font-medium text-green-700">{initialData?.photoUrl === photoUrl ? "Current photo" : "Photo uploaded successfully"}</p>
+                    <img src={photoPreview || photoUrl} alt="Learner passport photo preview" className="h-24 w-[4.5rem] rounded-lg border border-gray-200 bg-gray-50 object-cover" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-green-700">{photoPreview ? "Photo ready to upload" : initialData?.photoUrl === photoUrl ? "Current photo" : "Photo uploaded successfully"}</p>
+                      <p className="text-xs text-gray-500">JPEG · 3:4 passport format · max 200 KB</p>
+                      {photoPreview && <button type="button" onClick={() => { setPhotoPreview((previous) => { if (previous) URL.revokeObjectURL(previous); return null; }); setPhotoUrl(initialData?.photoUrl || ""); }} className="mt-1 text-xs font-semibold text-red-700 underline">Discard new photo</button>}
+                    </div>
                   </div>
                 )}
               </div>
@@ -396,6 +546,33 @@ export default function LearnerForm({
         {state?.error && <p role="alert" className="text-sm text-red-600 font-bold bg-red-50 p-3 text-center border-t border-red-200">{state.error}</p>}
         {successMessage && <p role="status" aria-live="polite" className="border-t border-emerald-200 bg-emerald-50 p-3 text-center text-sm font-semibold text-emerald-800">{successMessage} Returning to learner records…</p>}
       </form>
+
+      {cameraOpen && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-gray-950/80 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Take learner passport photo">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+              <div>
+                <h3 className="font-bold text-gray-900">Take Learner Photo</h3>
+                <p className="text-xs text-gray-500">Keep the learner centered in the portrait frame.</p>
+              </div>
+              <button type="button" onClick={closeCamera} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">Close</button>
+            </div>
+            <div className="bg-gray-950 p-3">
+              <div className="mx-auto aspect-[3/4] w-full max-w-[270px] overflow-hidden rounded-xl bg-black">
+                <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" />
+              </div>
+              <p className="mt-2 text-center text-xs text-gray-200">Portrait crop preview · 3:4 ratio</p>
+            </div>
+            {cameraError && <p role="alert" className="px-4 pt-3 text-sm text-red-700">{cameraError}</p>}
+            <div className="flex justify-end gap-2 p-4">
+              <button type="button" onClick={closeCamera} className="min-h-11 rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Cancel</button>
+              <button type="button" onClick={captureLearnerPhoto} disabled={photoUploading || Boolean(cameraError)} className="min-h-11 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                {photoUploading ? "Processing…" : "Capture Photo"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showConfirm && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm transition-opacity">

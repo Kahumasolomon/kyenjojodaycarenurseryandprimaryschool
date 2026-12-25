@@ -645,18 +645,18 @@ export default function BursarClient({
 
       {showPayModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+          <div className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
             <div className="flex shrink-0 items-center justify-between border-b bg-gray-50 p-4">
               <h3 className="font-bold text-gray-800">Record Payment</h3>
               <button onClick={handleCloseModals} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
-            <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
               <form action={payAction} className="space-y-4">
                 <div className="relative">
                   <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
                   <input type="text" placeholder="Type name or adm no..." value={paySearch} onChange={(e) => { setPaySearch(e.target.value); setSelectedLearnerId(""); }} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary" />
                   {paySearch && !selectedLearnerId && (
-                    <div className="absolute z-[110] w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-48 overflow-y-auto">
+                    <div className="mt-2 w-full rounded-lg border border-gray-200 bg-white shadow-sm">
                       {filteredPayLearners.map(l => (
                         <div key={l.id} onClick={() => handleSelectLearnerForPay(l.id)} className="p-3 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-0 flex items-center gap-3">
                           {l.photoUrl ? (
@@ -709,18 +709,18 @@ export default function BursarClient({
 
       {showInvoiceModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+          <div className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
             <div className="flex shrink-0 items-center justify-between border-b bg-gray-50 p-4">
               <h3 className="font-bold text-gray-800">Create Fee Invoice</h3>
               <button onClick={handleCloseModals} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
-            <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
               <form action={invAction} className="space-y-4">
                 <div className="relative">
                   <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
                   <input type="text" placeholder="Type name or adm no..." value={invSearch} onChange={(e) => { setInvSearch(e.target.value); setInvoiceLearnerId(""); }} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary" />
                   {invSearch && !invoiceLearnerId && (
-                    <div className="absolute z-[110] w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-48 overflow-y-auto">
+                    <div className="mt-2 w-full rounded-lg border border-gray-200 bg-white shadow-sm">
                       {filteredInvLearners.map(l => (
                         <div key={l.id} onClick={() => handleSelectLearnerForInvoice(l.id)} className="p-3 hover:bg-gray-100 cursor-pointer text-sm border-b last:border-0 flex items-center gap-3">
                           {l.photoUrl ? (

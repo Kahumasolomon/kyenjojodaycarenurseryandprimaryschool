@@ -18,12 +18,12 @@ export default async function TermInvoiceSchedulesPage() {
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Term Invoice Schedule</h1>
           <p className="mt-1 text-sm text-gray-600">Set the date when full-term invoices should be generated automatically.</p>
         </div>
-        <Link href="/admin/finance" className="rounded border px-3 py-2 text-sm font-semibold">Back to Finance</Link>
+        <Link href="/admin/finance" className="inline-flex min-h-10 shrink-0 items-center rounded-lg border px-3 py-2 text-sm font-semibold">Back to Finance</Link>
       </div>
 
       <section className="rounded-xl border bg-white p-5 shadow-sm">
@@ -31,7 +31,7 @@ export default async function TermInvoiceSchedulesPage() {
         <form action={saveTermScheduleAction} className="grid gap-4 sm:grid-cols-3">
           <label className="text-sm font-semibold text-gray-700 sm:col-span-2">
             Academic year and term
-            <select name="academicTermId" required className="mt-1 w-full rounded border p-2.5 font-normal">
+            <select name="academicTermId" required className="mt-1 min-h-11 w-full rounded-lg border px-3 py-2.5 font-normal">
               <option value="">Select configured term</option>
               {terms.map((term) => <option key={term.id} value={term.id}>{term.academicYear.name} · {term.name}</option>)}
             </select>
@@ -41,7 +41,7 @@ export default async function TermInvoiceSchedulesPage() {
             <input name="invoiceDate" type="date" required className="mt-1 w-full rounded border p-2.5 font-normal" />
           </label>
           <div className="sm:col-span-3">
-            <button type="submit" className="rounded bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">Save schedule</button>
+            <button type="submit" className="min-h-11 w-full rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 sm:w-auto">Save schedule</button>
           </div>
         </form>
       </section>

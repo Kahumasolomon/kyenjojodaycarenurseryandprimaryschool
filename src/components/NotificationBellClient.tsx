@@ -28,6 +28,7 @@ export default function NotificationBellClient({
   const [position, setPosition] = useState({ top: 0, left: 12, width: 352 });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const panelTitleRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -97,6 +98,10 @@ export default function NotificationBellClient({
   }, []);
 
   useEffect(() => {
+    if (open && mounted) panelTitleRef.current?.focus();
+  }, [open, mounted]);
+
+  useEffect(() => {
     if (!open) return;
     updatePosition();
     const onPointerDown = (event: PointerEvent) => {
@@ -141,7 +146,7 @@ export default function NotificationBellClient({
     >
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-4 py-3">
         <div>
-          <p id="notifications-panel-title" className="text-sm font-bold text-slate-900">Notifications</p>
+          <p ref={panelTitleRef} id="notifications-panel-title" tabIndex={-1} className="text-sm font-bold text-slate-900 outline-none">Notifications</p>
           <p className="text-xs text-slate-500">{unreadCount} unread</p>
         </div>
         <div className="flex items-center gap-3">

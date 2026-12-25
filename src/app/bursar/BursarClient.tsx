@@ -241,7 +241,7 @@ export default function BursarClient({
           <img src="/logo.png" alt="School Logo" className="h-10 w-auto object-contain" />
           <div>
             <h1 className="font-bold text-sm">Finance Portal</h1>
-            <p className="text-[10px] text-slate-500">Bursar · {school.motto}</p>
+            <p className="text-[10px] text-slate-500">Bursar · {motto}</p>
           </div>
         </div>
         <div className="flex-1 space-y-2 p-4">

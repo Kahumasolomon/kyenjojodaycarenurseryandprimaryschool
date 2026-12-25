@@ -79,6 +79,7 @@ export default function TeacherAttendanceClient({
           <h2 className="font-semibold text-primary">Daily Class Attendance</h2>
           {classOptions.length > 1 && (
             <select
+              aria-label="Select class for attendance"
               value={selectedClass}
               onChange={(event) => setSelectedClass(event.target.value)}
               className="mt-2 min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"

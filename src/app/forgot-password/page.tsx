@@ -2,6 +2,7 @@
 
 import { useFormState } from "react-dom";
 import { requestPasswordResetAction, type ForgotPasswordState } from "./actions";
+import { school } from "@/lib/content";
 
 const initial: ForgotPasswordState = { message: "", error: null };
 
@@ -10,6 +11,7 @@ export default function ForgotPasswordPage() {
   return (
     <main className="mx-auto min-h-[70dvh] max-w-md px-3 py-10 sm:px-4 sm:py-16">
       <h1 className="font-serif text-2xl font-bold text-primary">Recover your password</h1>
+      <p className="mt-1 text-xs font-semibold text-indigo-700">{school.motto}</p>
       <p className="mt-2 text-sm text-gray-600">Enter the email address linked to your parent portal account. If it matches an active parent account, we will send a reset link.</p>
       <form action={formAction} className="mt-6 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div>

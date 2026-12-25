@@ -38,7 +38,7 @@ export default function AdminShell({
                 <p className="text-xs text-slate-500">Administrator</p>
               </div>
               <form action="/admin/logout" method="post">
-                <button type="submit" className="min-h-10 rounded-xl px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 sm:px-4 sm:text-sm">Sign out</button>
+                <button type="submit" className="min-h-11 rounded-xl px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 sm:px-4 sm:text-sm">Sign out</button>
               </form>
             </div>
           </div>

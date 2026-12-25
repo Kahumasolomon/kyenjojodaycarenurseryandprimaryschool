@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import UserAccountActions from "@/components/admin/UserAccountActions";
+import LiveSearchInput from "@/components/shared/LiveSearchInput";
 
 export const dynamic = "force-dynamic";
 
@@ -79,15 +80,16 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: {
         <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{totalUsers} matching accounts</span>
       </div>
 
-      <form method="GET" className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
-        <label className="sr-only" htmlFor="user-search">Search accounts</label>
-        <input id="user-search" name="q" defaultValue={query} placeholder="Search by name or email" className="min-h-11 min-w-0 rounded-xl border border-slate-300 px-3 text-sm" />
-        <label className="sr-only" htmlFor="user-role">Filter by role</label>
-        <select id="user-role" name="role" defaultValue={role} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm">
-          <option value="ALL">All roles</option><option value="ADMIN">Administrator</option><option value="TEACHER">Teacher</option><option value="PARENT">Parent</option><option value="LEARNER">Learner</option><option value="BURSAR">Bursar</option><option value="GATEKEEPER">Gatekeeper</option><option value="OTHER_STAFF">Other Staff</option>
-        </select>
-        <button className="min-h-11 rounded-xl bg-indigo-600 px-4 text-sm font-bold text-white">Search</button>
-      </form>
+      <div className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
+        <LiveSearchInput placeholder="Search by name or email" ariaLabel="Search accounts" className="min-h-11 min-w-0 rounded-xl border border-slate-300 px-3 text-sm" />
+        <form method="GET">
+          <input type="hidden" name="q" value={query} />
+          <label className="sr-only" htmlFor="user-role">Filter by role</label>
+          <select id="user-role" name="role" defaultValue={role} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm">
+            <option value="ALL">All roles</option><option value="ADMIN">Administrator</option><option value="TEACHER">Teacher</option><option value="PARENT">Parent</option><option value="LEARNER">Learner</option><option value="BURSAR">Bursar</option><option value="GATEKEEPER">Gatekeeper</option><option value="OTHER_STAFF">Other Staff</option>
+          </select>
+        </form>
+      </div>
 
       <section className="grid gap-3">
         {users.map((u) => {

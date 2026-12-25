@@ -47,7 +47,7 @@ export default function FeeStructureClient({ initialStructures, terms }: { initi
       return a.term.localeCompare(b.term);
     });
     return result;
-  }, [initialStructures, search, classes]);
+  }, [initialStructures, search]);
 
   return (
     <div className="space-y-6">

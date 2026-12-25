@@ -22,7 +22,7 @@ export default function DeleteButton({ id }: { id: string }) {
 
   return (
     <>
-      <button type="button" onClick={() => setIsOpen(true)} className="rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:border-red-200 hover:bg-red-50">
+      <button type="button" onClick={() => setIsOpen(true)} className="inline-flex min-h-10 items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-red-600 transition hover:border-red-200 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">
         Delete
       </button>
       <ConfirmationModal

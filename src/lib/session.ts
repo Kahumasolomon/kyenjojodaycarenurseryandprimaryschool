@@ -47,7 +47,7 @@ function setSessionCookie(id: string) {
 export async function createSession(userId: string, ip: string | null, userAgent: string | null) {
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE * 1000);
   const session = await prisma.session.create({
-    data: { userId, expiresAt, ip, userAgent },
+    data: { userId, expiresAt, lastActivityAt: new Date(), ip, userAgent },
   });
   setSessionCookie(session.id);
   return session.id;
@@ -70,7 +70,7 @@ export async function getSessionTimeRemainingMs(): Promise<number | null> {
   });
   if (!session || session.user.status !== "ACTIVE") return null;
 
-  const remaining = session.expiresAt.getTime() - Date.now();
+  const remaining = session.lastActivityAt.getTime() + SESSION_MAX_AGE * 1000 - Date.now();
   return remaining > 0 ? remaining : null;
 }
 
@@ -87,14 +87,14 @@ export async function refreshSessionActivity(): Promise<boolean> {
     include: { user: { select: { status: true } } },
   });
 
-  if (!session || session.expiresAt <= now || session.user.status !== "ACTIVE") {
+  if (!session || session.lastActivityAt.getTime() + SESSION_MAX_AGE * 1000 <= now.getTime() || session.user.status !== "ACTIVE") {
     return false;
   }
 
   const nextExpiry = new Date(now.getTime() + SESSION_MAX_AGE * 1000);
   const updated = await prisma.session.updateMany({
     where: { id, expiresAt: { gt: now } },
-    data: { expiresAt: nextExpiry },
+    data: { expiresAt: nextExpiry, lastActivityAt: now },
   });
 
   if (updated.count !== 1) return false;
@@ -121,7 +121,7 @@ export const getCurrentUser = cache(async () => {
     where: { id },
     include: { user: true },
   });
-  if (!session || session.expiresAt <= new Date()) return null;
+  if (!session || session.lastActivityAt.getTime() + SESSION_MAX_AGE * 1000 <= Date.now()) return null;
   if (session.user.status !== "ACTIVE") return null;
   return session.user;
 });

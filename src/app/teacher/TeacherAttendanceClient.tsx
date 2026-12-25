@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { saveAttendanceAction } from "./actions";
 import QRScanner from "@/components/admin/QRScanner";
 
@@ -30,7 +30,21 @@ export default function TeacherAttendanceClient({
   );
   const [showScanner, setShowScanner] = useState(false);
   const [scanMessage, setScanMessage] = useState<string | null>(null);
+  const scanMessageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scanSucceeded = Boolean(scanMessage?.startsWith("Attendance"));
+
+  useEffect(() => () => {
+    if (scanMessageTimer.current) clearTimeout(scanMessageTimer.current);
+  }, []);
+
+  const showScanMessage = (message: string) => {
+    if (scanMessageTimer.current) clearTimeout(scanMessageTimer.current);
+    setScanMessage(message);
+    scanMessageTimer.current = setTimeout(() => {
+      setScanMessage(null);
+      scanMessageTimer.current = null;
+    }, 3000);
+  };
 
   const handleScan = (scannedText: string) => {
     const learner = visibleLearners.find(
@@ -39,11 +53,9 @@ export default function TeacherAttendanceClient({
 
     if (learner) {
       setAttendance((prev) => ({ ...prev, [learner.id]: "PRESENT" }));
-      setScanMessage("Attendance marked present. Save the register to finish.");
-      setTimeout(() => setScanMessage(null), 3000);
+      showScanMessage("Attendance marked present. Save the register to finish.");
     } else {
-      setScanMessage("No matching Admission Number in the selected class.");
-      setTimeout(() => setScanMessage(null), 3000);
+      showScanMessage("No matching Admission Number in the selected class.");
     }
   };
 
@@ -69,7 +81,7 @@ export default function TeacherAttendanceClient({
             <select
               value={selectedClass}
               onChange={(event) => setSelectedClass(event.target.value)}
-              className="mt-2 rounded border px-2 py-1 text-sm"
+              className="mt-2 min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
             >
               {classOptions.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
@@ -78,7 +90,7 @@ export default function TeacherAttendanceClient({
         <button
           type="button"
           onClick={() => setShowScanner(true)}
-          className="bg-gray-900 text-white px-3 py-1.5 rounded text-sm font-bold hover:bg-black transition flex items-center gap-2"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-gray-900 px-3 py-2 text-sm font-bold text-white transition hover:bg-black focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
@@ -89,7 +101,7 @@ export default function TeacherAttendanceClient({
       </div>
 
       {scanMessage && (
-        <div className={`px-4 py-2 text-sm font-bold ${scanSucceeded ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>
+        <div role="status" aria-live="polite" aria-atomic="true" className={`px-4 py-3 text-sm font-semibold ${scanSucceeded ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>
           {scanMessage}
         </div>
       )}
@@ -130,7 +142,7 @@ export default function TeacherAttendanceClient({
           </div>
         )}
         {visibleLearners.length > 0 && (
-          <button type="submit" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
+          <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
             Save class attendance
           </button>
         )}

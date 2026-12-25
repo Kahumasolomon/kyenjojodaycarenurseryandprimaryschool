@@ -28,20 +28,20 @@ export default async function Footer() {
         {/* Quick Links */}
         <div>
           <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Quick Links</h2>
-          <ul className="space-y-2 text-sm text-blue-200">
+          <ul className="space-y-1 text-sm text-blue-200">
             {navItems.map((item) => (
               <li key={item.href}>
-                <Link href={item.href} className="hover:text-accent transition">{item.label}</Link>
+                <Link href={item.href} className="inline-flex min-h-10 items-center py-2 hover:text-accent transition focus:outline-none focus:underline focus:underline-offset-4">{item.label}</Link>
               </li>
             ))}
-            <li><Link href="/downloads" className="hover:text-accent transition">Downloads</Link></li>
+            <li><Link href="/downloads" className="inline-flex min-h-10 items-center py-2 hover:text-accent transition focus:outline-none focus:underline focus:underline-offset-4">Downloads</Link></li>
           </ul>
         </div>
 
         {/* Portals */}
         <div>
           <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Portals</h2>
-          <ul className="space-y-2 text-sm text-blue-200">
+          <ul className="space-y-1 text-sm text-blue-200">
             <li><Link href="/login" className="hover:text-accent transition font-bold text-white">Parent Portal &rarr;</Link></li>
             <li><Link href="/login" className="hover:text-accent transition">Teacher Login</Link></li>
             <li><Link href="/login" className="hover:text-accent transition">Learner Portal</Link></li>

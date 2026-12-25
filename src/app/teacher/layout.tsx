@@ -5,6 +5,7 @@ import TeacherNavigation from "./TeacherNavigation";
 import NotificationBell from "@/components/NotificationBell";
 import TeacherBackButton from "@/components/teacher/TeacherBackButton";
 import { prisma } from "@/lib/db";
+import { school } from "@/lib/content";
 
 export default async function TeacherLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -23,6 +24,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
             <span className="min-w-0">
               <span className="block truncate text-sm font-bold tracking-tight text-slate-900 sm:text-base">Teacher workspace</span>
               <span className="block truncate text-xs text-slate-500">{user?.name || "Staff workspace"}</span>
+              <span className="block truncate text-[10px] font-medium text-indigo-600">{school.motto}</span>
             </span>
           </Link>
           {user ? (

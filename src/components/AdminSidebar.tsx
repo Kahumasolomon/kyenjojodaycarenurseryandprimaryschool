@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { school } from "@/lib/content";
 
 const menuGroups = [
@@ -48,18 +48,45 @@ export default function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean; s
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || window.matchMedia("(min-width: 1024px)").matches) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const sidebar = sidebarRef.current;
+    const getFocusable = () => Array.from(sidebar?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+    ) ?? []).filter((element) => element.offsetParent !== null);
+    getFocusable()[0]?.focus();
+
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsOpen(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMenu();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        event.preventDefault();
+        sidebar?.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !sidebar?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !sidebar?.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
     };
+
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen, setIsOpen]);
+  }, [isOpen, setIsOpen, triggerRef]);
 
   const isGroupActive = (items: { href: string }[]) => items.some((item) =>
     pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href + "/"))
@@ -67,10 +94,10 @@ export default function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean; s
 
   return (
     <>
-      {isOpen && <button type="button" aria-label="Close navigation" onClick={() => setIsOpen(false)} className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden" />}
-      <aside id="admin-navigation" aria-label="Admin navigation" className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,86vw)] flex-col border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 print:hidden lg:w-64 lg:translate-x-0 lg:shadow-none ${isOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      {isOpen && <button type="button" aria-label="Close navigation" onClick={() => closeMenu()} className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden" />}
+      <aside ref={sidebarRef} id="admin-navigation" aria-label="Admin navigation" tabIndex={-1} className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,86vw)] flex-col border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 print:hidden lg:w-64 lg:translate-x-0 lg:shadow-none ${isOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex min-h-[76px] items-center justify-between border-b border-slate-100 px-5">
-          <Link href="/admin" onClick={() => setIsOpen(false)} className="flex min-w-0 items-center gap-3">
+          <Link href="/admin" onClick={() => closeMenu(false)} className="flex min-w-0 items-center gap-3">
             <img src="/logo.png" alt="Kyenjojo Daycare" className="h-10 w-10 shrink-0 object-contain" />
             <span className="min-w-0">
               <span className="block truncate text-sm font-bold text-slate-900">{school.name}</span>
@@ -78,7 +105,7 @@ export default function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean; s
               <span className="mt-1 block text-[10px] leading-4 text-indigo-700">{school.motto}</span>
             </span>
           </Link>
-          <button type="button" onClick={() => setIsOpen(false)} aria-label="Close menu" className="flex h-11 w-11 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 lg:hidden">×</button>
+          <button type="button" onClick={() => closeMenu()} aria-label="Close menu" className="flex h-11 w-11 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 lg:hidden">×</button>
         </div>
         <nav aria-label="Main admin sections" className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-4">
           {menuGroups.map((group) => {
@@ -94,7 +121,7 @@ export default function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean; s
                     const selected = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href + "/"));
                     return (
                       <li key={item.href}>
-                        <Link href={item.href} onClick={() => setIsOpen(false)} aria-current={selected ? "page" : undefined}
+                        <Link href={item.href} onClick={() => closeMenu(false)} aria-current={selected ? "page" : undefined}
                           className={`flex min-h-11 items-center rounded-lg border-l-[3px] px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 ${selected ? "border-indigo-600 bg-indigo-50 text-indigo-800" : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-950"}`}>
                           {item.name}
                         </Link>

@@ -148,7 +148,11 @@ export default async function BursarDashboard({
   return (
     <>
     <BursarClient 
+      schoolName={settings.school_name}
       motto={settings.motto}
+      location={settings.location}
+      phone={settings.phone}
+      email={settings.email}
       logoPath={settings.logo_path}
       user={user} 
       learners={processedLearners} 

@@ -330,24 +330,24 @@ export default function BursarClient({
         {activeTab === "overview" && (
           <div className="space-y-6 animate-in fade-in">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <button type="button" onClick={() => { setActiveTab("invoices"); setViewMode("billed"); }} className="w-full cursor-pointer rounded-xl border border-l-4 border-l-primary bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
+              <button type="button" onClick={() => { setActiveTab("invoices"); setViewMode("billed"); }} className="min-w-0 w-full cursor-pointer rounded-xl border border-l-4 border-l-primary bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
                 <p className="text-xs font-bold text-gray-500 uppercase">Total Billed</p>
-                <p className="text-2xl font-bold mt-1 text-primary">{stats.totalBilled.toLocaleString()} UGX</p>
+                <p className="mt-1 break-words text-xl font-bold leading-tight tabular-nums text-primary sm:text-2xl">{stats.totalBilled.toLocaleString()} UGX</p>
                 <p className="text-[10px] text-gray-400 mt-2">Click to view all bills</p>
               </button>
-              <button type="button" onClick={() => { setActiveTab("invoices"); setViewMode("paid"); }} className="w-full cursor-pointer rounded-xl border border-l-4 border-l-green-500 bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
+              <button type="button" onClick={() => { setActiveTab("invoices"); setViewMode("paid"); }} className="min-w-0 w-full cursor-pointer rounded-xl border border-l-4 border-l-green-500 bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
                 <p className="text-xs font-bold text-gray-500 uppercase">Collected</p>
-                <p className="text-2xl font-bold text-green-600 mt-1">{stats.totalPaid.toLocaleString()} UGX</p>
+                <p className="mt-1 break-words text-xl font-bold leading-tight tabular-nums text-green-600 sm:text-2xl">{stats.totalPaid.toLocaleString()} UGX</p>
                 <p className="text-[10px] text-gray-400 mt-2">Click to view cleared learners</p>
               </button>
-              <button type="button" onClick={() => { setActiveTab("debtors"); setViewMode("all"); }} className="w-full cursor-pointer rounded-xl border border-l-4 border-l-red-500 bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
+              <button type="button" onClick={() => { setActiveTab("debtors"); setViewMode("all"); }} className="min-w-0 w-full cursor-pointer rounded-xl border border-l-4 border-l-red-500 bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
                 <p className="text-xs font-bold text-gray-500 uppercase">Outstanding</p>
-                <p className="text-2xl font-bold text-red-600 mt-1">{stats.totalBalance.toLocaleString()} UGX</p>
+                <p className="mt-1 break-words text-xl font-bold leading-tight tabular-nums text-red-600 sm:text-2xl">{stats.totalBalance.toLocaleString()} UGX</p>
                 <p className="text-[10px] text-gray-400 mt-2">Click to view debtors</p>
               </button>
-              <button type="button" onClick={() => { setActiveTab("debtors"); setViewMode("all"); }} className="w-full cursor-pointer rounded-xl border border-l-4 border-l-orange-500 bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
+              <button type="button" onClick={() => { setActiveTab("debtors"); setViewMode("all"); }} className="min-w-0 w-full cursor-pointer rounded-xl border border-l-4 border-l-orange-500 bg-white p-3 text-left shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:p-5">
                 <p className="text-xs font-bold text-gray-500 uppercase">Debtors</p>
-                <p className="text-2xl font-bold text-orange-500 mt-1">{stats.defaultersCount} Learners</p>
+                <p className="mt-1 break-words text-xl font-bold leading-tight tabular-nums text-orange-500 sm:text-2xl">{stats.defaultersCount} Learners</p>
                 <p className="text-[10px] text-gray-400 mt-2">Click to view list</p>
               </button>
             </div>
@@ -360,15 +360,15 @@ export default function BursarClient({
                   const percent = typedData.billed > 0 ? Math.min(100, Math.round((typedData.paid / typedData.billed) * 100)) : 0;
                   
                   return (
-                    <div key={className} className="border rounded-lg p-3">
-                      <div className="flex justify-between text-xs mb-1">
-                        <span className="font-bold text-gray-700">{className}</span>
+                    <div key={className} className="min-w-0 rounded-lg border p-3">
+                      <div className="flex min-w-0 items-start justify-between gap-2 text-xs mb-1">
+                        <span className="min-w-0 break-words font-bold text-gray-700">{className}</span>
                         <span className={`font-semibold ${percent === 100 ? 'text-green-600' : 'text-orange-500'}`}>{percent}%</span>
                       </div>
                       <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden mb-2">
                         <div className="bg-green-500 h-2 rounded-full" style={{ width: `${percent}%` }}></div>
                       </div>
-                      <div className="flex justify-between text-[10px] text-gray-500">
+                      <div className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-[10px] tabular-nums text-gray-500">
                         <span>P: {typedData.paid.toLocaleString()}</span>
                         <span>B: {typedData.balance.toLocaleString()}</span>
                       </div>

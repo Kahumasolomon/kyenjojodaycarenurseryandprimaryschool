@@ -99,22 +99,26 @@ export default function TeacherAttendanceClient({
         {visibleLearners.length === 0 ? (
           <p className="text-sm text-gray-500">No active learners found in your assigned class.</p>
         ) : (
-          <div className="mb-4 space-y-3 md:hidden">
+          <div className="mb-4 space-y-2">
+            <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-4 px-3 py-2 text-xs font-bold uppercase text-gray-500 md:grid">
+              <span>Admission number</span><span>Learner</span><span className="text-center">Attendance status</span>
+            </div>
             {visibleLearners.map((learner) => {
               const currentStatus = attendance[learner.id] || "PRESENT";
               return (
-                <article key={learner.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                <article key={learner.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center md:gap-4 md:rounded-lg md:shadow-none">
                   <input type="hidden" name="learnerIds" value={learner.id} />
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-slate-900">{learner.firstName} {learner.lastName}</p>
-                      <p className="text-xs text-slate-500">{learner.admissionNo}</p>
-                    </div>
-                    {learner.medicalAlert && <span className="shrink-0 text-xs font-semibold text-red-600" title={learner.medicalAlert}>Medical alert</span>}
+                  <div className="min-w-0">
+                    <p className="text-xs text-slate-500 md:hidden">Admission number</p>
+                    <p className="font-medium text-slate-700">{learner.admissionNo}</p>
                   </div>
-                  <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
+                  <div className="mt-2 min-w-0 md:mt-0">
+                    <p className="font-semibold text-slate-900">{learner.firstName} {learner.lastName}</p>
+                    {learner.medicalAlert && <p className="mt-1 text-xs font-semibold text-red-600" title={learner.medicalAlert}>Medical alert: {learner.medicalAlert}</p>}
+                  </div>
+                  <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 md:mt-0 md:min-w-[270px] md:border-0 md:pt-0">
                     {(["PRESENT", "ABSENT", "LATE"] as const).map((status) => (
-                      <label key={status} className={`flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg border px-1 text-xs font-semibold ${currentStatus === status ? "border-primary bg-primary/5 text-primary" : "border-slate-200 text-slate-600"}`}>
+                      <label key={status} className={`flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg border px-1 text-xs font-semibold md:min-h-9 ${currentStatus === status ? "border-primary bg-primary/5 text-primary" : "border-slate-200 text-slate-600"}`}>
                         <input type="radio" name={`status_${learner.id}`} value={status} checked={currentStatus === status} onChange={() => setAttendance((prev) => ({ ...prev, [learner.id]: status }))} className="h-4 w-4" />
                         {status === "PRESENT" ? "Present" : status === "ABSENT" ? "Absent" : "Late"}
                       </label>
@@ -123,67 +127,6 @@ export default function TeacherAttendanceClient({
                 </article>
               );
             })}
-          </div>
-          <div className="hidden md:block">
-          <table className="w-full text-left text-sm mb-4">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-600">
-              <tr>
-                <th className="px-3 py-2">Adm No</th>
-                <th className="px-3 py-2">Learner Name</th>
-                <th className="px-3 py-2 text-center">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {visibleLearners.map((learner) => {
-                const currentStatus = attendance[learner.id] || "PRESENT";
-                return (
-                  <tr key={learner.id}>
-                    <td className="px-3 py-3 text-gray-600">{learner.admissionNo}</td>
-                    <td className="px-3 py-3 font-medium">
-                      {learner.firstName} {learner.lastName}
-                      {learner.medicalAlert && <span className="ml-2 text-red-500 font-bold" title={learner.medicalAlert}>⚠️</span>}
-                    </td>
-                    <td className="px-3 py-3 text-center space-x-2">
-                      <input type="hidden" name="learnerIds" value={learner.id} />
-                      <label className="inline-flex items-center gap-1 cursor-pointer">
-                        <input
-                          type="radio"
-                          name={`status_${learner.id}`}
-                          value="PRESENT"
-                          checked={currentStatus === "PRESENT"}
-                          onChange={() => setAttendance((prev) => ({ ...prev, [learner.id]: "PRESENT" }))}
-                          className="text-primary"
-                        />
-                        <span>Present</span>
-                      </label>
-                      <label className="inline-flex items-center gap-1 cursor-pointer">
-                        <input
-                          type="radio"
-                          name={`status_${learner.id}`}
-                          value="ABSENT"
-                          checked={currentStatus === "ABSENT"}
-                          onChange={() => setAttendance((prev) => ({ ...prev, [learner.id]: "ABSENT" }))}
-                          className="text-red-500"
-                        />
-                        <span>Absent</span>
-                      </label>
-                      <label className="inline-flex items-center gap-1 cursor-pointer">
-                        <input
-                          type="radio"
-                          name={`status_${learner.id}`}
-                          value="LATE"
-                          checked={currentStatus === "LATE"}
-                          onChange={() => setAttendance((prev) => ({ ...prev, [learner.id]: "LATE" }))}
-                          className="text-yellow-500"
-                        />
-                        <span>Late</span>
-                      </label>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
           </div>
         )}
         {visibleLearners.length > 0 && (

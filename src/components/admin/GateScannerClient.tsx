@@ -19,6 +19,10 @@ export default function GateScannerClient() {
 
   const submitScan = async (code: string) => {
     if (busyRef.current) return;
+    if (scanType === "DEPARTURE" && departureMode === "COLLECTED" && !collectorName.trim()) {
+      setScanState({ error: "Enter the authorised collector’s name before scanning or recording departure.", success: false, message: null });
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setScanState({ error: null, success: false, message: null });

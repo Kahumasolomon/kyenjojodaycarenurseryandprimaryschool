@@ -75,10 +75,9 @@ export default function SearchableSelect({
               autoFocus
             />
           </div>
-          <ul role="listbox" aria-label="Options" className="max-h-60 overflow-y-auto overscroll-contain p-1">
+          <div role="listbox" aria-label="Options" className="max-h-60 overflow-y-auto overscroll-contain p-1">
             {filtered.map((option) => (
-              <li key={option}>
-                <button
+              <button
                   type="button"
                   role="option"
                   aria-selected={value === option}
@@ -91,8 +90,7 @@ export default function SearchableSelect({
                   }`}
                 >
                   {option}
-                </button>
-              </li>
+              </button>
             ))}
             {filtered.length === 0 && (
               <li className="px-3 py-3 text-sm text-gray-500" role="status">No matching options.</li>

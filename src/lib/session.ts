@@ -2,10 +2,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHmac, timingSafeEqual } from "crypto";
 import { prisma } from "./db";
-import { cache } from "react"; // <-- Import cache
+import { cache } from "react";
 
 const COOKIE = "lc_session";
-const MAX_AGE = 60 * 60 * 24 * 7;
+const SESSION_IDLE_MINUTES = 30;
+const SESSION_MAX_AGE = SESSION_IDLE_MINUTES * 60;
 
 function secret(): string {
   const s = process.env.SESSION_SECRET;
@@ -33,19 +34,56 @@ function unsign(signed: string): string | null {
   return id;
 }
 
-export async function createSession(userId: string, ip: string | null, userAgent: string | null) {
-  const expiresAt = new Date(Date.now() + MAX_AGE * 1000);
-  const session = await prisma.session.create({
-    data: { userId, expiresAt, ip, userAgent },
-  });
-  cookies().set(COOKIE, sign(session.id), {
+function setSessionCookie(id: string) {
+  cookies().set(COOKIE, sign(id), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: MAX_AGE,
+    maxAge: SESSION_MAX_AGE,
   });
+}
+
+export async function createSession(userId: string, ip: string | null, userAgent: string | null) {
+  const expiresAt = new Date(Date.now() + SESSION_MAX_AGE * 1000);
+  const session = await prisma.session.create({
+    data: { userId, expiresAt, ip, userAgent },
+  });
+  setSessionCookie(session.id);
   return session.id;
+}
+
+/**
+ * Extends a valid session only when the browser reports real user activity.
+ * The database expiry is authoritative; the browser cookie is also renewed
+ * for the same 30-minute sliding window.
+ */
+export async function refreshSessionActivity(): Promise<boolean> {
+  const raw = cookies().get(COOKIE)?.value;
+  if (!raw) return false;
+
+  const id = unsign(raw);
+  if (!id) return false;
+
+  const now = new Date();
+  const session = await prisma.session.findUnique({
+    where: { id },
+    include: { user: { select: { status: true } } },
+  });
+
+  if (!session || session.expiresAt <= now || session.user.status !== "ACTIVE") {
+    return false;
+  }
+
+  const nextExpiry = new Date(now.getTime() + SESSION_MAX_AGE * 1000);
+  const updated = await prisma.session.updateMany({
+    where: { id, expiresAt: { gt: now } },
+    data: { expiresAt: nextExpiry },
+  });
+
+  if (updated.count !== 1) return false;
+  setSessionCookie(id);
+  return true;
 }
 
 export async function destroySession() {
@@ -57,7 +95,7 @@ export async function destroySession() {
   cookies().delete(COOKIE);
 }
 
-// WE WRAP THIS IN cache() TO PREVENT DUPLICATE DB CALLS
+// Request-scoped cache avoids duplicate user lookups during one server render.
 export const getCurrentUser = cache(async () => {
   const raw = cookies().get(COOKIE)?.value;
   if (!raw) return null;
@@ -67,9 +105,7 @@ export const getCurrentUser = cache(async () => {
     where: { id },
     include: { user: true },
   });
-  if (!session) return null;
-  if (session.expiresAt < new Date()) return null;
-  // Stop existing sessions from continuing to access the portal after an account is disabled.
+  if (!session || session.expiresAt <= new Date()) return null;
   if (session.user.status !== "ACTIVE") return null;
   return session.user;
 });

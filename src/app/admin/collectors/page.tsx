@@ -18,9 +18,9 @@ export default async function CollectorsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-3 py-4 sm:space-y-8 sm:px-5 sm:py-6">
       <div>
-        <h1 className="font-serif text-2xl font-bold text-primary">Safe Child Collection</h1>
+        <h1 className="break-words font-serif text-2xl font-bold text-primary">Safe Child Collection</h1>
         <p className="mt-1 text-sm text-gray-500">Manage authorised collectors and learners permitted to go home alone.</p>
       </div>
 

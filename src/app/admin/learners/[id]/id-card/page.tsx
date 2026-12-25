@@ -4,10 +4,11 @@ import { requireAdmin } from "@/lib/session";
 import { generateQRCode } from "@/lib/qr";
 import Link from "next/link";
 import IDCardDownloader from "@/components/admin/IDCardDownloader";
-import { school } from "@/lib/content";
+import { getPublicSettings } from "@/lib/settings";
 
 export default async function LearnerIDCardPage({ params }: { params: { id: string } }) {
   await requireAdmin();
+  const settings = await getPublicSettings();
   
   const learner = await prisma.learnerProfile.findUnique({ where: { id: params.id } });
   if (!learner) notFound();
@@ -42,12 +43,12 @@ export default async function LearnerIDCardPage({ params }: { params: { id: stri
                     <tr>
                       <td style={{ width: '40px', verticalAlign: 'middle' }}>
                         <div style={{ width: '36px', height: '36px', backgroundColor: '#ffffff', borderRadius: '50%', padding: '2px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <img src="/logo.png" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '50%' }} crossOrigin="anonymous" />
+                          <img src={settings.logo_path || "/logo.png"} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '50%' }} crossOrigin="anonymous" />
                         </div>
                       </td>
                       <td style={{ verticalAlign: 'middle', paddingLeft: '8px' }}>
-                        <h1 style={{ fontSize: '9px', fontWeight: 'bold', color: '#ffffff', margin: 0, lineHeight: 1.2, overflowWrap: 'break-word', textTransform: 'uppercase' }}>{school.name}</h1>
-                        <p style={{ fontSize: '7px', color: '#F0ABFC', margin: 0, marginTop: '3px' }}>{school.motto}</p>
+                        <h1 style={{ fontSize: '9px', fontWeight: 'bold', color: '#ffffff', margin: 0, lineHeight: 1.2, overflowWrap: 'break-word', textTransform: 'uppercase' }}>{settings.school_name}</h1>
+                        <p style={{ fontSize: '7px', color: '#F0ABFC', margin: 0, marginTop: '3px' }}>{settings.motto}</p>
                       </td>
                     </tr>
                   </tbody>
@@ -95,8 +96,8 @@ export default async function LearnerIDCardPage({ params }: { params: { id: stri
                     <tr>
                       <td>
                         <p style={{ fontSize: '7px', fontWeight: 'bold', color: '#4b5563', margin: 0 }}>Contact Us:</p>
-                        <p style={{ fontSize: '6.5px', color: '#6b7280', margin: 0, marginTop: '1px' }}>0783763036 / 0780448005</p>
-                        <p style={{ fontSize: '6.5px', color: '#6b7280', margin: 0 }}>info@kyenjojodaycare.online</p>
+                        <p style={{ fontSize: '6.5px', color: '#6b7280', margin: 0, marginTop: '1px' }}>{settings.phone || "School contact"}</p>
+                        <p style={{ fontSize: '6.5px', color: '#6b7280', margin: 0 }}>{settings.email || ""}</p>
                       </td>
                       <td style={{ textAlign: 'right', verticalAlign: 'bottom' }}>
                         <p style={{ fontSize: '6.5px', color: '#9ca3af', fontWeight: 'bold', margin: 0 }}>LC-2026</p>

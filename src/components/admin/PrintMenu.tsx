@@ -18,6 +18,7 @@ export default function PrintMenu({ filters, logoPath = "/logo.png" }: { filters
   const [isOpen, setIsOpen] = useState(false);
   const [learners, setLearners] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
 
   async function loadPrintList() {
@@ -32,6 +33,8 @@ export default function PrintMenu({ filters, logoPath = "/logo.png" }: { filters
       if (!response.ok) throw new Error("Could not load the filtered learner list.");
       const data = await response.json();
       setLearners(data.learners || []);
+      setLoaded(true);
+      setIsOpen(false);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not load the filtered learner list.");
     } finally {
@@ -42,7 +45,7 @@ export default function PrintMenu({ filters, logoPath = "/logo.png" }: { filters
   return (
     <div className="relative inline-block text-left">
       <button type="button" aria-haspopup="menu" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="flex min-h-11 items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-        <svg className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+        <svg className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
         Print
       </button>
 
@@ -57,16 +60,16 @@ export default function PrintMenu({ filters, logoPath = "/logo.png" }: { filters
               </div>
               <div className="flex items-center justify-between rounded bg-gray-50 p-1.5">
                 <span className="pl-1 text-xs font-semibold text-gray-700">Filtered List</span>
-                {loading ? <span className="px-2 text-xs text-gray-500">Loading…</span> : (
-                  <button type="button" onClick={() => { setIsOpen(false); void loadPrintList(); }} className="min-h-9 rounded-md border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700">Load</button>
-                )}
+                <button type="button" disabled={loading} onClick={() => void loadPrintList()} className="min-h-9 rounded-md border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 disabled:opacity-50">
+                  {loading ? "Loading…" : "Load"}
+                </button>
               </div>
               {error && <p role="alert" className="px-2 py-1 text-xs text-red-700">{error}</p>}
             </div>
           </div>
         </>
       )}
-      {learners.length > 0 && <PrintModal title="Filtered Learners List" type="list" learners={learners} buttonText="Open filtered list" buttonStyle="primary" logoPath={logoPath} />}
+      {loaded && <PrintModal title="Filtered Learners List" type="list" learners={learners} buttonText={`Open filtered list (${learners.length})`} buttonStyle="primary" logoPath={logoPath} />}
     </div>
   );
 }

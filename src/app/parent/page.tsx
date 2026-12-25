@@ -5,6 +5,7 @@ import Link from "next/link";
 import LearningMaterials from "@/components/parent/LearningMaterials";
 import NotificationBell from "@/components/NotificationBell";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
+import { school } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,7 @@ export default async function ParentDashboard() {
         <div className="min-w-0">
           <h1 className="break-words font-serif text-2xl font-bold text-primary">Welcome, {user.name}</h1>
           <p className="text-sm text-gray-600">Parent Portal</p>
+          <p className="mt-1 text-xs font-medium text-indigo-700">{school.motto}</p>
           <Link href="/parent/change-password" className="mt-2 inline-flex min-h-9 items-center rounded-md border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/5">Change Password</Link>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end"><Link href="/parent/progressions" className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-700 sm:flex-none sm:px-4 sm:text-sm">Progression</Link><Link href="/messages" className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 sm:flex-none sm:px-4 sm:text-sm">Messages</Link><NotificationBell /></div>

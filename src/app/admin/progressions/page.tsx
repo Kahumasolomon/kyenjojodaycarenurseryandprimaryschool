@@ -4,6 +4,7 @@ import { getPublicSettings } from "@/lib/settings";
 import { requestProgressionParentResponseAction, decideLearnerProgressionAction, returnProgressionForRevisionAction, approveEarlyLearnerProgressionAction, approveLearnerPlacementCorrectionAction } from "@/app/progressions/actions";
 import Link from "next/link";
 import PrintProgressionsButton from "./PrintProgressionsButton";
+import LiveSearchInput from "@/components/shared/LiveSearchInput";
 
 export const dynamic = "force-dynamic";
 
@@ -86,8 +87,11 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
         {item.status === "PENDING_APPROVAL" && !item.approvals.some((a) => a.approvalRole === "ADMIN") && <form action={approveLearnerPlacementCorrectionAction} className="mt-3 flex flex-wrap gap-2"><input type="hidden" name="correctionId" value={item.id}/><input type="password" name="password" required autoComplete="current-password" placeholder="Your Admin password" className="min-w-0 flex-1 rounded border p-2 text-sm"/><button className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white">Confirm Admin approval</button></form>}
       </article>)}
     </section>}
+    <div className="print:hidden rounded-xl border bg-white p-3">
+      <LiveSearchInput placeholder="Search learner name or admission number" ariaLabel="Search progression register" className="min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm" />
+      <p className="mt-1 text-xs text-slate-500">{progressions.length} matching progression case(s)</p>
+    </div>
     <form method="get" className="print:hidden grid gap-2 rounded-xl border bg-white p-3 sm:grid-cols-4">
-      <input name="q" defaultValue={searchParams.q || ""} placeholder="Search learner or admission no." className="rounded-lg border px-3 py-2 text-sm sm:col-span-2" />
       <select name="year" defaultValue={searchParams.year || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All target years</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select>
       <select name="status" defaultValue={searchParams.status || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All statuses</option>{["PENDING_REVIEW", "PENDING_PARENT_RESPONSE", "PARENT_RESPONDED", "RETURNED", "APPROVED", "REJECTED"].map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}</select>
       <select name="response" defaultValue={searchParams.response || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All parent responses</option><option value="DISAGREE">Parent disagreement</option></select>

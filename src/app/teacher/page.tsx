@@ -167,7 +167,7 @@ export default async function TeacherDashboard() {
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Welcome, {user.name}</h1>
             <p className="mt-2 max-w-2xl text-sm text-indigo-100">Your teaching overview, class attendance and learner progress in one place.</p>
           </div>
-          <Link href="/teacher/marks" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-indigo-900 transition hover:bg-indigo-50">
+          <Link href="/teacher/marks" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-indigo-900 transition hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-indigo-900">
             Enter learner grades
           </Link>
         </div>
@@ -187,7 +187,7 @@ export default async function TeacherDashboard() {
             { href: "/teacher/homework", title: "Homework", detail: "Set and review assignments", icon: "📝" },
             { href: "/messages", title: "Messages", detail: "Parents, staff and groups", icon: "💬" },
           ].map((item) => (
-            <Link key={item.href} href={item.href} className="group rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-indigo-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:rounded-2xl sm:p-4">
+            <Link key={item.href} href={item.href} className="group flex min-h-28 flex-col rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-indigo-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 sm:min-h-32 sm:rounded-2xl sm:p-4">
               <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-lg text-indigo-700">{item.icon}</span>
               <span className="mt-3 block text-sm font-bold text-slate-900 group-hover:text-indigo-700">{item.title}</span>
               <span className="mt-1 block text-xs leading-relaxed text-slate-500">{item.detail}</span>
@@ -212,20 +212,20 @@ export default async function TeacherDashboard() {
       </section>
 
       <details className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
           <span><span className="block text-base font-bold text-slate-900">Subject performance</span><span className="mt-0.5 block text-xs text-slate-500">{performance.length} subject summaries · latest recorded exam</span></span><span aria-hidden="true" className="text-slate-400">⌄</span>
         </summary>
         <div className="mt-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-slate-500">Class averages and highest-scoring learner from the latest exam with marks you recorded.</p>
-          <Link href="/teacher/marks" className="text-sm font-semibold text-indigo-700 hover:text-indigo-900">Manage grades <span aria-hidden="true">→</span></Link>
+          <Link href="/teacher/marks" className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 hover:text-indigo-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">Manage grades <span aria-hidden="true">→</span></Link>
         </div>
 
         {performance.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-8 text-center">
             <p className="font-semibold text-slate-800">No subject results to show yet</p>
             <p className="mx-auto mt-1 max-w-lg text-sm text-slate-500">Once you record marks for an exam, each assigned subject will show its class average and top-performing learner here.</p>
-            <Link href="/teacher/marks" className="mt-4 inline-flex min-h-10 items-center rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Go to grades</Link>
+            <Link href="/teacher/marks" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">Go to grades</Link>
           </div>
         ) : (
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

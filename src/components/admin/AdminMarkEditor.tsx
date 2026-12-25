@@ -15,9 +15,13 @@ export default function AdminMarkEditor({ markId, score }: { markId: string; sco
     setFeedback(null);
     setError(null);
     startTransition(async () => {
-      const result: ExamState = await updateMarkAsAdminAction(data);
-      if (result.success) setFeedback("Saved and approved.");
-      else setError(result.error || "Could not save this mark.");
+      try {
+        const result: ExamState = await updateMarkAsAdminAction(data);
+        if (result.success) setFeedback("Saved and approved.");
+        else setError(result.error || "Could not save this mark.");
+      } catch {
+        setError("Could not save this mark. Please try again.");
+      }
     });
   }
 

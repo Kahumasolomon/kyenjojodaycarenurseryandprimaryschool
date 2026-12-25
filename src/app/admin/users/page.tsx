@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import UserAccountActions from "@/components/admin/UserAccountActions";
+import LiveSearchInput from "@/components/shared/LiveSearchInput";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +19,19 @@ function roleStyle(role: string) {
   return "bg-slate-100 text-slate-700";
 }
 
-export default async function UsersAdminPage() {
+export default async function UsersAdminPage({ searchParams }: { searchParams: { q?: string; role?: string; page?: string } }) {
   const admin = await requireAdmin();
-  const users = await prisma.user.findMany({
+  const query = (searchParams.q || "").trim();
+  const requestedRole = searchParams.role || "ALL";
+  const roleOptions = ["ADMIN", "TEACHER", "PARENT", "LEARNER", "BURSAR", "GATEKEEPER", "OTHER_STAFF"];
+  const role = requestedRole === "ALL" || roleOptions.includes(requestedRole) ? requestedRole : "ALL";
+  const page = Math.max(1, Number.parseInt(searchParams.page || "1", 10) || 1);
+  const pageSize = 30;
+  const where: any = {};
+  if (query) where.OR = [{ name: { contains: query, mode: "insensitive" } }, { email: { contains: query, mode: "insensitive" } }];
+  if (role !== "ALL") where.role = role;
+  const [users, totalUsers, activeCount, disabledCount, staffCount] = await Promise.all([
+    prisma.user.findMany({
     include: {
       teacherProfile: {
         include: {
@@ -35,12 +46,17 @@ export default async function UsersAdminPage() {
       },
       learnerProfile: { select: { admissionNo: true, firstName: true, lastName: true, classLevel: true, status: true } },
     },
+    where,
     orderBy: [{ role: "asc" }, { name: "asc" }],
-  });
-
-  const activeCount = users.filter((u) => u.status === "ACTIVE").length;
-  const disabledCount = users.length - activeCount;
-  const staffCount = users.filter((u) => ["ADMIN", "TEACHER", "BURSAR", "GATEKEEPER", "OTHER_STAFF"].includes(u.role)).length;
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+  }),
+    prisma.user.count({ where }),
+    prisma.user.count({ where: { status: "ACTIVE" } }),
+    prisma.user.count({ where: { status: { not: "ACTIVE" } } }),
+    prisma.user.count({ where: { role: { in: ["ADMIN", "TEACHER", "BURSAR", "GATEKEEPER", "OTHER_STAFF"] } } }),
+  ]);
+  const totalPages = Math.max(1, Math.ceil(totalUsers / pageSize));
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-3 py-5 sm:px-5 sm:py-7">
@@ -54,14 +70,25 @@ export default async function UsersAdminPage() {
       </header>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs font-medium text-slate-500">All accounts</p><p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{users.length}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs font-medium text-slate-500">Matching accounts</p><p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{totalUsers}</p></div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs font-medium text-slate-500">Active accounts</p><p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">{activeCount}</p></div>
         <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:col-span-1"><p className="text-xs font-medium text-slate-500">Staff accounts · Disabled</p><p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{staffCount} <span className="text-sm font-medium text-slate-400">· {disabledCount}</span></p></div>
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><h2 className="font-bold text-slate-900">School accounts</h2><p className="text-xs text-slate-500">Edit, reset access or deactivate an account. Roles are managed in their relevant staff or family records.</p></div>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{users.length} accounts</span>
+        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{totalUsers} matching accounts</span>
+      </div>
+
+      <div className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
+        <LiveSearchInput placeholder="Search by name or email" ariaLabel="Search accounts" className="min-h-11 min-w-0 rounded-xl border border-slate-300 px-3 text-sm" />
+        <form method="GET">
+          <input type="hidden" name="q" value={query} />
+          <label className="sr-only" htmlFor="user-role">Filter by role</label>
+          <select id="user-role" name="role" defaultValue={role} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm">
+            <option value="ALL">All roles</option><option value="ADMIN">Administrator</option><option value="TEACHER">Teacher</option><option value="PARENT">Parent</option><option value="LEARNER">Learner</option><option value="BURSAR">Bursar</option><option value="GATEKEEPER">Gatekeeper</option><option value="OTHER_STAFF">Other Staff</option>
+          </select>
+        </form>
       </div>
 
       <section className="grid gap-3">
@@ -104,8 +131,15 @@ export default async function UsersAdminPage() {
             </article>
           );
         })}
-        {users.length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No user accounts found.</div>}
+        {users.length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No user accounts match this search.</div>}
       </section>
+      <nav aria-label="User account pages" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm">
+        <p className="text-slate-600">Page {Math.min(page, totalPages)} of {totalPages} · Showing {users.length} of {totalUsers}</p>
+        <div className="flex gap-2">
+          <a aria-disabled={page <= 1} className={`rounded-lg border px-4 py-2 font-semibold ${page <= 1 ? "pointer-events-none opacity-40" : "hover:bg-slate-50"}`} href={`?q=${encodeURIComponent(query)}&role=${encodeURIComponent(role)}&page=${Math.max(1, page - 1)}`}>Previous</a>
+          <a aria-disabled={page >= totalPages} className={`rounded-lg border px-4 py-2 font-semibold ${page >= totalPages ? "pointer-events-none opacity-40" : "hover:bg-slate-50"}`} href={`?q=${encodeURIComponent(query)}&role=${encodeURIComponent(role)}&page=${Math.min(totalPages, page + 1)}`}>Next</a>
+        </div>
+      </nav>
 
       <aside className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
         <p className="font-bold">Important account safety</p>

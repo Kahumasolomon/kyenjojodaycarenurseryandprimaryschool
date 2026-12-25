@@ -1,13 +1,22 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import LiveSearchInput from "@/components/shared/LiveSearchInput";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminParentsPage() {
+export default async function AdminParentsPage({ searchParams }: { searchParams: { q?: string; page?: string } }) {
   await requireAdmin();
-
-  const guardians = await prisma.guardianProfile.findMany({
+  const query = (searchParams.q || "").trim();
+  const page = Math.max(1, Number.parseInt(searchParams.page || "1", 10) || 1);
+  const pageSize = 30;
+  const where: any = query ? { OR: [
+    { phone: { contains: query, mode: "insensitive" } },
+    { user: { is: { name: { contains: query, mode: "insensitive" } } } },
+    { user: { is: { email: { contains: query, mode: "insensitive" } } } },
+  ] } : {};
+  const [guardians, totalGuardians] = await Promise.all([
+    prisma.guardianProfile.findMany({
     include: {
       user: { select: { id: true, name: true, email: true, status: true } },
       learners: {
@@ -25,9 +34,14 @@ export default async function AdminParentsPage() {
         },
       },
     },
-  });
-
-  guardians.sort((a, b) => (a.user?.name || "").localeCompare(b.user?.name || ""));
+    where,
+    orderBy: { user: { name: "asc" } },
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+  }),
+    prisma.guardianProfile.count({ where }),
+  ]);
+  const totalPages = Math.max(1, Math.ceil(totalGuardians / pageSize));
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -41,6 +55,10 @@ export default async function AdminParentsPage() {
         </Link>
       </div>
 
+      <div className="mb-4 rounded-xl border border-gray-200 bg-white p-3">
+        <LiveSearchInput placeholder="Search parent name, email or phone" ariaLabel="Search parent accounts" className="min-h-11 w-full rounded-lg border border-gray-300 px-3 text-sm" />
+      </div>
+      <p className="mb-3 text-xs text-gray-500">{totalGuardians} matching parent account(s)</p>
       {guardians.length === 0 ? (
         <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">
           <h2 className="font-semibold text-gray-800">No parent accounts yet</h2>
@@ -105,6 +123,13 @@ export default async function AdminParentsPage() {
           ))}
         </div>
       )}
+      <nav aria-label="Parent account pages" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 text-sm">
+        <p className="text-gray-600">Page {Math.min(page, totalPages)} of {totalPages} · Showing {guardians.length} of {totalGuardians}</p>
+        <div className="flex gap-2">
+          <a aria-disabled={page <= 1} className={`rounded-lg border px-4 py-2 font-semibold ${page <= 1 ? "pointer-events-none opacity-40" : "hover:bg-gray-50"}`} href={`?q=${encodeURIComponent(query)}&page=${Math.max(1, page - 1)}`}>Previous</a>
+          <a aria-disabled={page >= totalPages} className={`rounded-lg border px-4 py-2 font-semibold ${page >= totalPages ? "pointer-events-none opacity-40" : "hover:bg-gray-50"}`} href={`?q=${encodeURIComponent(query)}&page=${Math.min(totalPages, page + 1)}`}>Next</a>
+        </div>
+      </nav>
     </div>
   );
 }

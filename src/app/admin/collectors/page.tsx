@@ -9,11 +9,23 @@ export const dynamic = "force-dynamic";
 
 export default async function CollectorsPage() {
   await requireAdmin();
-  const learners = await prisma.learnerProfile.findMany({
-    orderBy: [{ classLevel: "asc" }, { firstName: "asc" }, { lastName: "asc" }],
-  });
   const collectors = await prisma.collector.findMany({
-    include: { learners: { include: { learner: true } } },
+    include: {
+      learners: {
+        include: {
+          learner: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              admissionNo: true,
+              classLevel: true,
+              stream: true,
+            },
+          },
+        },
+      },
+    },
     orderBy: { name: "asc" },
   });
 
@@ -24,11 +36,11 @@ export default async function CollectorsPage() {
         <p className="mt-1 text-sm text-gray-500">Manage authorised collectors and learners permitted to go home alone.</p>
       </div>
 
-      <SelfDepartureManager learners={learners} />
+      <SelfDepartureManager />
 
-      <CollectorForm action={createCollectorAction} learners={learners} />
+      <CollectorForm action={createCollectorAction} />
 
-      <CollectorList collectors={collectors} learners={learners} />
+      <CollectorList collectors={collectors} />
     </div>
   );
 }

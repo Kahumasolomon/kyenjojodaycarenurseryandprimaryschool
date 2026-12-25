@@ -26,6 +26,23 @@ export default function FilterBar() {
     setStatus(searchParams.get("status") || "ACTIVE");
   }, [searchParams]);
 
+  // Search the already server-filtered learner register as the user types.
+  // Preserve the other active filters and reset pagination for a new query.
+  useEffect(() => {
+    const currentQuery = searchParams.get("q") || "";
+    if (q === currentQuery) return;
+    const timeout = window.setTimeout(() => {
+      const params = new URLSearchParams(searchParams.toString());
+      const term = q.trim();
+      if (term) params.set("q", term);
+      else params.delete("q");
+      params.delete("page");
+      const query = params.toString();
+      router.replace(query ? `/admin/learners?${query}` : "/admin/learners", { scroll: false });
+    }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [q, router, searchParams]);
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();

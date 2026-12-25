@@ -69,7 +69,7 @@ export default function PrintMenu({ filters, logoPath = "/logo.png", motto = "",
           </div>
         </>
       )}
-      {loaded && <PrintModal title="Filtered Learners List" type="list" learners={learners} buttonText={`Open filtered list (${learners.length})`} buttonStyle="primary" logoPath={logoPath} motto={motto} schoolName={schoolName} />}
+      {loaded && <PrintModal title="Filtered Learners List" type="list" learners={learners} buttonText={`Open filtered list (${learners.length})`} buttonStyle="primary" logoPath={logoPath} motto={motto} schoolName={schoolName} location={location} phone={phone} email={email} />}
     </div>
   );
 }

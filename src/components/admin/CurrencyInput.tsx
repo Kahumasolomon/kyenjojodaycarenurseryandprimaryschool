@@ -35,11 +35,13 @@ export default function CurrencyInput({
       {/* The visible input formats with commas */}
       <input
         type="text"
+        inputMode="numeric"
+        aria-label={name}
         value={displayValue}
         onChange={handleChange}
         required={required}
         placeholder={placeholder}
-        className={`w-full rounded border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none ${className}`}
+        className={`min-h-11 w-full rounded border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none ${className}`}
       />
     </>
   );

@@ -9,7 +9,7 @@ export default function DefaultSubjectsButton() {
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
   const router = useRouter();
 
-  const handleLoadDefaults = async () => {
+  const handleLoadDefaults = async () => {\n    if (loading) return;
     if (!confirm("This will automatically add English, Math, Science, SST, and RE to your subjects list. Continue?")) return;
     
     setLoading(true);
@@ -30,7 +30,7 @@ export default function DefaultSubjectsButton() {
   return (
     <div className="relative">
       {toast && (
-        <div className={`absolute top-12 right-0 whitespace-nowrap rounded px-4 py-2 text-sm font-semibold shadow-lg z-50 ${
+        <div role="status" aria-live="polite" className={`absolute right-0 top-12 z-50 max-w-[min(20rem,calc(100vw-2rem))] whitespace-normal rounded px-4 py-2 text-sm font-semibold shadow-lg ${
           toast.type === "success" ? "bg-green-600 text-white" : "bg-red-600 text-white"
         }`}>
           {toast.msg}
@@ -40,7 +40,7 @@ export default function DefaultSubjectsButton() {
       <button 
         onClick={handleLoadDefaults}
         disabled={loading}
-        className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition shadow-sm disabled:opacity-50"
+        className="inline-flex min-h-11 items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {loading ? "Loading..." : "Load Standard Subjects"}
       </button>

@@ -53,7 +53,7 @@ export default async function TeacherMaterialsPage() {
           <h1 className="font-serif text-2xl font-bold text-primary">Learning Materials</h1>
           <p className="text-sm text-gray-600">Upload PDF notes, worksheets and revision work for your assigned learners.</p>
         </div>
-        <a href="/teacher" className="rounded bg-gray-200 px-4 py-2 text-sm font-semibold">Teacher Portal</a>
+        <a href="/teacher" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-gray-100 px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">Teacher Portal</a>
       </div>
 
       {classes.length === 0 ? (
@@ -78,7 +78,7 @@ export default async function TeacherMaterialsPage() {
                   {item.description && <p className="mt-1 break-words text-sm text-gray-600">{item.description}</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <a href={item.fileUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white">Download PDF</a>
+                  <a href={item.fileUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">Download PDF</a>
                   <MaterialDeleteButton materialId={item.id} />
                 </div>
               </article>

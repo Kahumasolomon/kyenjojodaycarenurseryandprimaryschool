@@ -12,9 +12,9 @@ import InvoiceModal from "@/components/admin/InvoiceModal";
 import PrintListModal from "@/components/admin/PrintListModal";
 
 export default function BursarClient({ 
-  user, learners, years, terms, currentTermId, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap, notificationBell, motto = "", logoPath = "/logo.png"
+  user, learners, years, terms, currentTermId, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap, notificationBell, motto = "", logoPath = "/logo.png", schoolName = "School", location = "", phone = "", email = ""
 }: { 
-  motto?: string, logoPath?: string, user: any, learners: any[], years: any[], terms: any[], currentTermId: string | null, currentYear: string, currentClass: string, currentSex: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }>, learnerHistoryMap: Record<string, any>, notificationBell: ReactNode 
+  motto?: string, logoPath?: string, schoolName?: string, location?: string, phone?: string, email?: string, user: any, learners: any[], years: any[], terms: any[], currentTermId: string | null, currentYear: string, currentClass: string, currentSex: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }>, learnerHistoryMap: Record<string, any>, notificationBell: ReactNode 
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -205,7 +205,7 @@ export default function BursarClient({
       <div className="md:hidden flex justify-between items-center border-b border-slate-200 bg-white p-3 text-slate-900 sticky top-0 z-40">
         <div className="flex items-center gap-3">
           <img src="/logo.png" alt="School Logo" className="h-8 w-auto object-contain" />
-          <span className="min-w-0"><span className="block font-bold text-sm">Finance Portal</span><span className="block text-[10px] text-slate-500">{school.motto}</span></span>
+          <span className="min-w-0"><span className="block font-bold text-sm">Finance Portal</span><span className="block text-[10px] text-slate-500">{motto}</span></span>
         </div>
         <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close finance menu" : "Open finance menu"} aria-expanded={isMobileMenuOpen} aria-controls="bursar-mobile-menu" className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700">
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
@@ -406,7 +406,7 @@ export default function BursarClient({
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
                     <div><p className="text-xs text-gray-500">{inv.term}</p><p className="font-bold text-gray-900">{inv.amount.toLocaleString()} UGX</p>{inv.balance > 0 && <p className="text-xs font-semibold text-red-600">Balance: {inv.balance.toLocaleString()} UGX</p>}</div>
-                    <div className="flex shrink-0 items-center gap-2">{inv.balance > 0 && <button onClick={() => handlePaySpecificInvoice(inv.learnerId, inv.id)} className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">Record payment</button>}<InvoiceModal invoice={inv} buttonStyle="icon" /></div>
+                    <div className="flex shrink-0 items-center gap-2">{inv.balance > 0 && <button onClick={() => handlePaySpecificInvoice(inv.learnerId, inv.id)} className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">Record payment</button>}<InvoiceModal invoice={inv} buttonStyle="icon" logoPath={logoPath} schoolName={schoolName} motto={motto} location={location} phone={phone} email={email} /></div>
                   </div>
                 </article>
               ))}
@@ -451,7 +451,7 @@ export default function BursarClient({
                         )}
                       </td>
                       <td className="p-3 text-right">
-                        <InvoiceModal invoice={inv} buttonStyle="icon" />
+                        <InvoiceModal invoice={inv} buttonStyle="icon" logoPath={logoPath} schoolName={schoolName} motto={motto} location={location} phone={phone} email={email} />
                       </td>
                     </tr>
                   ))}

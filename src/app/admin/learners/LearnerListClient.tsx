@@ -149,7 +149,7 @@ export default function LearnerListClient({ learners, motto = "", schoolName = "
                 </td>
                 <td className="px-4 py-3 text-right space-x-1.5 items-center">
                   <Link href={`/admin/learners/${l.id}/edit`} className="inline-block rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">Edit</Link>
-                  <div className="inline-block"><PrintModal title="Learner Form" type="filled" learner={l} buttonStyle="icon" /></div>
+                  <div className="inline-block"><PrintModal title="Learner Form" type="filled" learner={l} buttonStyle="icon" motto={motto} schoolName={schoolName} logoPath={logoPath} /></div>
                   <Link href={`/admin/learners/${l.id}/id-card`} className="inline-block rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">ID Card</Link>
                   <Link href={`/reports/${l.id}`} className="inline-block rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">Report</Link>
                   <div className="inline-block"><DeleteButton id={l.id} /></div>

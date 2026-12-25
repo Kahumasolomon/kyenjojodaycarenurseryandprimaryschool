@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { school } from "@/lib/content";
 
 const menuGroups = [
@@ -48,10 +48,10 @@ export default function AdminSidebar({ isOpen, setIsOpen, triggerRef }: { isOpen
   const pathname = usePathname();
   const sidebarRef = useRef<HTMLElement>(null);
 
-  const closeMenu = (restoreFocus = true) => {
+  const closeMenu = useCallback((restoreFocus = true) => {
     setIsOpen(false);
     if (restoreFocus) triggerRef.current?.focus();
-  };
+  }, [setIsOpen, triggerRef]);
 
   useEffect(() => {
     if (!isOpen || window.matchMedia("(min-width: 1024px)").matches) return;
@@ -92,7 +92,7 @@ export default function AdminSidebar({ isOpen, setIsOpen, triggerRef }: { isOpen
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen, setIsOpen, triggerRef]);
+  }, [isOpen, closeMenu]);
 
   const isGroupActive = (items: { href: string }[]) => items.some((item) =>
     pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href + "/"))

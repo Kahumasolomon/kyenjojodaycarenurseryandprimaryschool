@@ -121,10 +121,10 @@ export default function FeeStructureClient({ initialStructures, terms }: { initi
       {/* ADD MODAL */}
       {isAddOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-y-auto rounded-xl bg-white shadow-2xl animate-in zoom-in-95">
             <div className="flex justify-between items-center p-4 border-b bg-gray-50">
               <h3 className="font-bold text-gray-800">Add New Fee</h3>
-              <button onClick={() => setIsAddOpen(false)} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button type="button" aria-label="Close add fee form" onClick={() => setIsAddOpen(false)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl text-gray-500 hover:bg-gray-100">&times;</button>
             </div>
             <div className="p-6">
               <form action={createAction} className="space-y-4">
@@ -164,10 +164,10 @@ export default function FeeStructureClient({ initialStructures, terms }: { initi
       {/* EDIT MODAL */}
       {editingFee && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-y-auto rounded-xl bg-white shadow-2xl animate-in zoom-in-95">
             <div className="flex justify-between items-center p-4 border-b bg-gray-50">
               <h3 className="font-bold text-gray-800">Edit Fee Structure</h3>
-              <button onClick={() => setEditingFee(null)} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button type="button" aria-label="Close edit fee form" onClick={() => setEditingFee(null)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl text-gray-500 hover:bg-gray-100">&times;</button>
             </div>
             <div className="p-6">
               <form action={updateAction} className="space-y-4">
@@ -194,10 +194,10 @@ export default function FeeStructureClient({ initialStructures, terms }: { initi
       {/* DELETE MODAL */}
       {deletingFee && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-y-auto rounded-xl bg-white shadow-2xl animate-in zoom-in-95">
             <div className="flex justify-between items-center p-4 border-b bg-red-50">
               <h3 className="font-bold text-red-800">Delete Fee Structure</h3>
-              <button onClick={() => setDeletingFee(null)} className="text-red-400 hover:text-red-600 text-xl">&times;</button>
+              <button type="button" aria-label="Close delete fee confirmation" onClick={() => setDeletingFee(null)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl text-red-500 hover:bg-red-100">&times;</button>
             </div>
             <div className="p-6">
               <form action={deleteAction} className="space-y-4">

@@ -28,13 +28,13 @@ export default function BulkActionBar({ selectedIds, allLearners, clearSelection
 
   return (
     <>
-      <div className="fixed bottom-0 left-0 z-40 flex w-full flex-col items-center justify-between gap-3 border-t bg-white px-4 py-3 text-gray-800 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] sm:bottom-6 sm:left-1/2 sm:w-auto sm:-translate-x-1/2 sm:flex-row sm:justify-start sm:gap-4 sm:rounded-xl sm:border sm:border-gray-700 sm:bg-gray-900 sm:text-white sm:shadow-2xl">
+      <div className="fixed inset-x-0 bottom-0 z-40 flex w-full flex-col items-center justify-between gap-2 border-t bg-white px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-gray-800 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:w-auto sm:-translate-x-1/2 sm:flex-row sm:gap-4 sm:rounded-xl sm:border sm:border-gray-700 sm:bg-gray-900 sm:px-4 sm:py-3 sm:shadow-2xl">
         <div className="flex w-full items-center justify-between sm:w-auto"><span className="whitespace-nowrap text-sm font-bold">{selectedIds.length} Selected</span><button type="button" onClick={clearSelection} className="p-1 text-gray-500 sm:hidden" aria-label="Clear selection">✕</button></div>
         <div className="flex w-full gap-2 overflow-x-auto pb-1 sm:w-auto sm:pb-0">
-          <button type="button" onClick={() => setShowStatus(true)} className="flex-1 whitespace-nowrap rounded-md bg-gray-100 px-3 py-2 text-xs font-semibold text-gray-700 sm:flex-none">Status</button>
-          <a href="/admin/progressions" className="flex-1 whitespace-nowrap rounded-md bg-indigo-50 px-3 py-2 text-center text-xs font-semibold text-indigo-700 sm:flex-none">Progression review</a>
+          <button type="button" onClick={() => setShowStatus(true)} className="min-h-11 flex-1 whitespace-nowrap rounded-md bg-gray-100 px-3 py-2 text-xs font-semibold text-gray-700 sm:flex-none">Status</button>
+          <a href="/admin/progressions" className="flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-md bg-indigo-50 px-3 py-2 text-center text-xs font-semibold text-indigo-700 sm:flex-none">Progression review</a>
           <button type="button" onClick={() => setShowTransfer(true)} className="flex-1 whitespace-nowrap rounded-md bg-gray-100 px-3 py-2 text-xs font-semibold text-gray-700 sm:flex-none">Transfer</button>
-          <button type="button" onClick={() => setShowConfirmDelete(true)} className="flex-1 whitespace-nowrap rounded-md bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 sm:flex-none">Delete</button>
+          <button type="button" onClick={() => setShowConfirmDelete(true)} className="min-h-11 flex-1 whitespace-nowrap rounded-md bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 sm:flex-none">Delete</button>
         </div>
         <button type="button" onClick={clearSelection} className="hidden text-gray-400 hover:text-white sm:block" aria-label="Clear selection">✕</button>
       </div>

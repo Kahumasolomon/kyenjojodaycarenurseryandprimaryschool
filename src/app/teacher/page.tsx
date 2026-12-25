@@ -232,10 +232,10 @@ export default async function TeacherDashboard() {
             {performance.map((item) => {
               const average = item.scores.reduce((sum, score) => sum + score, 0) / item.scores.length;
               return (
-                <article key={`${item.classLevel}-${item.subjectName}-${item.examId}`} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <article key={`${item.classLevel}-${item.subjectName}-${item.examId}`} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="truncate font-bold text-slate-900">{item.subjectName}</h3>
+                      <h3 className="break-words font-bold text-slate-900">{item.subjectName}</h3>
                       <p className="mt-1 text-xs text-slate-500">{item.classLevel} · {item.examLabel}</p>
                     </div>
                     <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">{item.scores.length} results</span>
@@ -251,7 +251,7 @@ export default async function TeacherDashboard() {
                     <div className="mt-5 rounded-xl bg-emerald-50 px-3 py-3">
                       <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Top learner</p>
                       <div className="mt-1 flex items-center justify-between gap-2">
-                        <p className="truncate text-sm font-semibold text-emerald-950">{item.bestPupil.name}</p>
+                        <p className="min-w-0 break-words text-sm font-semibold text-emerald-950">{item.bestPupil.name}</p>
                         <p className="shrink-0 text-sm font-bold tabular-nums text-emerald-800">{item.bestPupil.score}/100</p>
                       </div>
                     </div>

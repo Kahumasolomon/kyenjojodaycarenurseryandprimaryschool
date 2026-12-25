@@ -32,7 +32,7 @@ export default function NewsForm({ action, initial }: Props) {
     <form action={formAction} className="space-y-4">
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
       <div>
-        <label className="block text-sm font-medium">Title</label>
+        <label className="block text-sm font-medium">Title
         <input
           name="title"
           defaultValue={initial.title}
@@ -75,10 +75,10 @@ export default function NewsForm({ action, initial }: Props) {
         <input type="checkbox" name="isPlaceholder" defaultChecked={initial.isPlaceholder} />
         Mark as placeholder (shows a &quot;to be updated&quot; badge publicly)
       </label>
-      {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
+      {state?.error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
       <button
         type="submit"
-        className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark"
+        className="min-h-11 rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
       >
         Save
       </button>

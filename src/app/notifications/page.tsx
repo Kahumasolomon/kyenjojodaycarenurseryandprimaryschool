@@ -36,10 +36,10 @@ export default async function NotificationsPage() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-600">Your updates</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Notifications</h1>
+          <h1 className="mt-1 break-words text-2xl font-bold tracking-tight text-slate-900">Notifications</h1>
           <p className="mt-1 text-sm text-slate-500">{unreadCount} unread notifications</p>
         </div>
-        <Link href={dashboardPath} className="text-sm font-semibold text-indigo-700 hover:underline">Back to dashboard</Link>
+        <Link href={dashboardPath} className="inline-flex min-h-10 items-center text-sm font-semibold text-indigo-700 hover:underline">Back to dashboard</Link>
       </div>
 
       {unreadCount > 0 && (
@@ -58,7 +58,7 @@ export default async function NotificationsPage() {
           <ul className="divide-y divide-slate-100">
             {notifications.map((item) => (
               <li key={item.id} className={item.isRead ? "px-4 py-4 sm:px-5" : "bg-indigo-50/60 px-4 py-4 sm:px-5"}>
-                <div className="flex items-start gap-3">
+                <div className="flex min-w-0 items-start gap-3">
                   <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${item.isRead ? "bg-slate-200" : "bg-indigo-600"}`} />
                   <div className="min-w-0 flex-1">
                     {item.link ? (

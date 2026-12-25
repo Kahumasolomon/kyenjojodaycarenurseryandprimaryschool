@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 export default function Gallery({ items }: { items: any[] }) {
   const [paused, setPaused] = useState(false);
+  const [interactionPaused, setInteractionPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -36,14 +37,16 @@ export default function Gallery({ items }: { items: any[] }) {
       </div>
       <div
         className="overflow-hidden rounded-lg border border-primary/20 bg-white"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onFocus={() => setPaused(true)}
-        onBlur={() => setPaused(false)}
-        onTouchStart={() => setPaused(true)}
-        onTouchEnd={() => setPaused(false)}
+        onMouseEnter={() => setInteractionPaused(true)}
+        onMouseLeave={() => setInteractionPaused(false)}
+        onFocus={() => setInteractionPaused(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInteractionPaused(false);
+        }}
+        onTouchStart={() => setInteractionPaused(true)}
+        onTouchEnd={() => setInteractionPaused(false)}
       >
-        <ul className={`flex w-max gap-3 p-3 ${animClass}`} style={{ animationPlayState: paused || reducedMotion ? "paused" : "running" }}>
+        <ul className={`flex w-max gap-3 p-3 ${animClass}`} style={{ animationPlayState: paused || interactionPaused || reducedMotion ? "paused" : "running" }}>
           {duplicated.map((item, idx) => (
             <li key={`${item.id}-${idx}`} className="relative h-40 w-64 shrink-0 overflow-hidden rounded-md sm:h-48 sm:w-80 bg-gray-200">
               <img src={item.imagePath} alt={item.caption} className="h-full w-full object-cover" />

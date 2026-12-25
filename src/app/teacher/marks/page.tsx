@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { saveMarksAction } from "./actions";
 import MarkDeleteButton from "@/components/teacher/MarkDeleteButton";
+import LiveSearchInput from "@/components/shared/LiveSearchInput";
 
 export const dynamic = "force-dynamic";
 
@@ -191,11 +192,7 @@ export default async function TeacherMarksPage({
         <>
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div><h3 className="font-bold text-slate-900">Find one learner</h3><p className="text-xs text-slate-500">Search by learner name or admission number, then select the exact learner before entering a score.</p></div>
-            <form method="GET" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <input type="hidden" name="classKey" value={selectedClassKey} /><input type="hidden" name="subjectId" value={selectedSubjectId} /><input type="hidden" name="examId" value={selectedExamId} />
-              <input name="learnerQuery" defaultValue={learnerQuery} placeholder="Learner name or admission number" className="min-h-11 min-w-0 rounded-xl border border-slate-300 px-3 text-sm" />
-              <button className="min-h-11 rounded-xl bg-slate-800 px-4 text-sm font-bold text-white">Search learners</button>
-            </form>
+            <LiveSearchInput param="learnerQuery" clearParams={["learnerId", "saved"]} placeholder="Learner name or admission number" ariaLabel="Search learners" className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" />
           {learners.length === 0 ? <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">No active learners match this search in the selected class and stream.</p> : (
             <div className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2">
               {learners.map((learner) => {

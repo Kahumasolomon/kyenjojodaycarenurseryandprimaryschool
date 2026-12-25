@@ -5,10 +5,9 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { isPrimaryClass } from "@/lib/ple-grading";
 import { createDirectConversationMessage } from "@/lib/messaging";
 
-async function getEarlyYearsReportContext(formData: FormData) {
+async function getReportVerificationContext(formData: FormData) {
   const learnerId = String(formData.get("learnerId") || "");
   const academicTermId = String(formData.get("academicTermId") || "");
   if (!learnerId || !academicTermId) return null;
@@ -53,7 +52,6 @@ async function getEarlyYearsReportContext(formData: FormData) {
       : progression?.sourceStream)
     ?? learner.stream;
 
-  if (isPrimaryClass(classLevel)) return null;
   return { learner, term, classLevel, stream };
 }
 

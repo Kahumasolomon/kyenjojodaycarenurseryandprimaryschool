@@ -4,14 +4,14 @@ import { useFormState } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { CollectorState } from "@/app/admin/collectors/actions";
-import LearnerMultiSelect, { type LearnerOption } from "@/components/admin/LearnerMultiSelect";
+import LearnerMultiSelect from "@/components/admin/LearnerMultiSelect";
 
 type ExistingCollector = {
   id: string;
   name: string;
   relationship: string | null;
   phone: string | null;
-  learners: { learnerId: string }[];
+  learners: { learnerId: string; learner: { id: string; firstName: string; lastName: string; admissionNo: string; classLevel: string; stream: string | null } }[];
 };
 
 export default function CollectorForm({

@@ -11,7 +11,10 @@ export default function PrintModal({
   buttonStyle = "primary",
   logoPath = "/logo.png",
   motto = "",
-  schoolName = "School"
+  schoolName = "School",
+  location = "",
+  phone = "",
+  email = ""
 }: {
   title: string;
   type: "blank" | "filled" | "list";
@@ -22,6 +25,9 @@ export default function PrintModal({
   logoPath?: string;
   motto?: string;
   schoolName?: string;
+  location?: string;
+  phone?: string;
+  email?: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -114,7 +120,7 @@ export default function PrintModal({
                       </td>
                       <td className="w-[60%] align-middle text-center">
                         <h1 className="text-lg font-serif font-bold uppercase leading-tight" style={{ color: '#1E40AF' }}>{schoolName}</h1>
-                        <p className="text-[8px] text-gray-600 mt-1">P.O. Box XXX, Kyenjojo, Uganda | Tel: 0783763036 / 0780448005</p>
+                        <p className="text-[8px] text-gray-600 mt-1">{[location, phone, email].filter(Boolean).join(" | ")}</p>
                         {motto && <p className="text-[9px] font-bold italic mt-1" style={{ color: '#A21CAF' }}>“{motto}”</p>}
                         <h2 className="mt-1 text-[10px] font-bold border px-3 py-1 inline-block" style={{ borderColor: '#1E40AF', color: '#1E40AF' }}>{title.toUpperCase()}</h2>
                       </td>

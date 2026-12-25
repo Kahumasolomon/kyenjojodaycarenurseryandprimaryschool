@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { getCurrentClassTermThreeState } from "@/lib/academic-terms";
 import { submitClassTermResultsAction } from "./actions";
+import PrintPageButton from "@/components/PrintPageButton";
 
 export const dynamic = "force-dynamic";
 
@@ -198,6 +199,7 @@ export default async function TeacherLearnersPage({
 
   return (
     <main className="mx-auto max-w-6xl space-y-5 px-3 py-5 sm:px-5 sm:py-8 print:max-w-none print:p-0">
+      <style>{`@media print { @page { size: A4; margin: 12mm; } body * { visibility: hidden !important; } #teacher-class-list-print, #teacher-class-list-print * { visibility: visible !important; } #teacher-class-list-print { position: absolute; left: 0; top: 0; width: 100%; } }`}</style>
       {searchParams.error === "results-incomplete" && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Some Term 3 end-of-term marks are missing, awaiting approval, or have pending changes. Complete and approve all class subject results before submitting.</p>}
       {searchParams.error === "results-submit-failed" && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">The class results could not be submitted. Refresh and try again.</p>}
       {searchParams.error === "no-current-year" && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">The Admin must set a current academic year before results can be submitted.</p>}
@@ -311,8 +313,7 @@ export default async function TeacherLearnersPage({
                 <button type="submit" className="min-h-11 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white">Search</button>
                 {learnerSearch && <Link href={`/teacher/learners?${new URLSearchParams({classLevel:selectedCard.classLevel,stream:selectedCard.stream,scope:"class"}).toString()}`} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700">Clear</Link>}
               </form>
-              <button type="button" onClick={undefined as never} className="hidden">Print</button>
-              <a href="#teacher-class-list-print" onClick={(event) => { event.preventDefault(); window.print(); }} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-indigo-200 bg-white px-4 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 print:hidden">Print / Save PDF</a>
+              <PrintPageButton label="Print / Save PDF" />
             </div>
           )}
           {selectedCard.kind === "subject" && (

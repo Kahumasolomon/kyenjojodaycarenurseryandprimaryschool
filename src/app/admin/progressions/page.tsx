@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import { getPublicSettings } from "@/lib/settings";
 import { requestProgressionParentResponseAction, decideLearnerProgressionAction, returnProgressionForRevisionAction, approveEarlyLearnerProgressionAction, approveLearnerPlacementCorrectionAction } from "@/app/progressions/actions";
 import Link from "next/link";
 import PrintProgressionsButton from "./PrintProgressionsButton";
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminProgressionsPage({ searchParams }: { searchParams: { status?: string; year?: string; class?: string; stream?: string; response?: string; sort?: string; error?: string; q?: string } }) {
   await requireAdmin();
+  const settings = await getPublicSettings();
   const progressionFilter: any = {};
   if (searchParams.class) progressionFilter.sourceClassLevel = searchParams.class;
   if (searchParams.stream) progressionFilter.sourceStream = searchParams.stream;
@@ -55,7 +57,8 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
   return <div className="mx-auto w-full max-w-6xl space-y-5 px-3 py-4 sm:px-5 sm:py-6 print:max-w-none print:space-y-3 print:px-0 print:py-0">
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Kyenjojo Daycare Nursery and Primary School</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{settings.school_name}</p>
+        {settings.motto && <p className="mt-1 text-xs italic text-slate-500">“{settings.motto}”</p>}
         <h1 className="break-words text-2xl font-bold text-slate-900">Learner progression register</h1>
         <p className="mt-1 text-sm text-slate-600">Review class-teacher recommendations, parent responses and final decisions. Approved decisions create the target-year enrolment.</p>
         <p className="mt-1 text-xs text-slate-500">Generated: {new Date().toLocaleString("en-GB")}</p>

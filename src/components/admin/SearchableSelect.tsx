@@ -78,24 +78,25 @@ export default function SearchableSelect({
           <div role="listbox" aria-label="Options" className="max-h-60 overflow-y-auto overscroll-contain p-1">
             {filtered.map((option) => (
               <button
-                  type="button"
-                  role="option"
-                  aria-selected={value === option}
-                  onClick={() => {
-                    onChange(option);
-                    closeMenu();
-                  }}
-                  className={`min-h-10 w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
-                    value === option ? "bg-blue-50 font-semibold text-primary" : "text-gray-700"
-                  }`}
-                >
-                  {option}
+                key={option}
+                type="button"
+                role="option"
+                aria-selected={value === option}
+                onClick={() => {
+                  onChange(option);
+                  closeMenu();
+                }}
+                className={`min-h-10 w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                  value === option ? "bg-blue-50 font-semibold text-primary" : "text-gray-700"
+                }`}
+              >
+                {option}
               </button>
             ))}
             {filtered.length === 0 && (
-              <li className="px-3 py-3 text-sm text-gray-500" role="status">No matching options.</li>
+              <p className="px-3 py-3 text-sm text-gray-500" role="status">No matching options.</p>
             )}
-          </ul>
+          </div>
         </div>
       )}
     </div>

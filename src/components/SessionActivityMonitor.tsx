@@ -116,7 +116,10 @@ export default function SessionActivityMonitor({ enabled, loginPath }: { enabled
     const activityEvents: (keyof WindowEventMap)[] = [
       "pointerdown",
       "keydown",
+      "input",
+      "change",
       "touchstart",
+      "mousemove",
       "scroll",
       "wheel",
     ];

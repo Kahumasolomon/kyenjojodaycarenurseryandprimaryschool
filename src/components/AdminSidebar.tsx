@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { school } from "@/lib/content";
 
 const menuGroups = [
   { title: "Overview", items: [
@@ -72,8 +73,9 @@ export default function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean; s
           <Link href="/admin" onClick={() => setIsOpen(false)} className="flex min-w-0 items-center gap-3">
             <img src="/logo.png" alt="Kyenjojo Daycare" className="h-10 w-10 shrink-0 object-contain" />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-bold text-slate-900">Kyenjojo Daycare</span>
+              <span className="block truncate text-sm font-bold text-slate-900">{school.name}</span>
               <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Admin workspace</span>
+              <span className="mt-1 block text-[10px] leading-4 text-indigo-700">{school.motto}</span>
             </span>
           </Link>
           <button type="button" onClick={() => setIsOpen(false)} aria-label="Close menu" className="flex h-10 w-10 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100 lg:hidden">×</button>
@@ -104,7 +106,7 @@ export default function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean; s
             );
           })}
         </nav>
-        <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-400">School management</div>
+        <div className="border-t border-slate-100 px-5 py-3 text-[11px] leading-4 text-slate-500">{school.motto}</div>
       </aside>
     </>
   );

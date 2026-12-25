@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { createDirectConversationMessage } from "@/lib/messaging";
+import { isPrimaryClass } from "@/lib/ple-grading";
 
 async function getReportVerificationContext(formData: FormData) {
   const learnerId = String(formData.get("learnerId") || "");
@@ -55,6 +56,11 @@ async function getReportVerificationContext(formData: FormData) {
   return { learner, term, classLevel, stream };
 }
 
+async function getEarlyYearsReportContext(formData: FormData) {
+  const context = await getReportVerificationContext(formData);
+  return context && !isPrimaryClass(context.classLevel) ? context : null;
+}
+
 async function canEditReportComment(userId: string, role: string, commentType: string, classLevel: string, stream: string | null) {
   if (role === "ADMIN") return true;
   if (role !== "TEACHER") return false;
@@ -75,7 +81,7 @@ export async function saveEarlyYearsReportCommentAction(formData: FormData) {
 
   const commentType = String(formData.get("commentType") || "");
   const comment = String(formData.get("comment") || "").trim();
-  const context = await getReportVerificationContext(formData);
+  const context = await getEarlyYearsReportContext(formData);
   if (!context || !["classTeacher", "headTeacher"].includes(commentType) || comment.length > 700) return;
 
   const allowed = await canEditReportComment(user.id, user.role, commentType, context.classLevel, context.stream);

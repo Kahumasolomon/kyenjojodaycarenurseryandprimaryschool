@@ -1,9 +1,17 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getSessionTimeRemainingMs, refreshSessionActivity } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  if (!cookies().get("lc_session")?.value) {
+    return new NextResponse(null, {
+      status: 204,
+      headers: { "Cache-Control": "no-store, max-age=0" },
+    });
+  }
+
   const remainingMs = await getSessionTimeRemainingMs();
   if (remainingMs === null) {
     return NextResponse.json({ active: false }, {

@@ -43,8 +43,8 @@ export default async function TeacherLearnerProfilePage({ params }: { params: { 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link href="/teacher/learners" className="text-xs font-semibold text-indigo-700 hover:underline">← My learners</Link>
-          <h1 className="mt-2 text-2xl font-bold text-slate-900">{fullName}</h1>
-          <p className="mt-1 text-sm text-slate-500">{learner.admissionNo} · {learner.classLevel}{learner.stream ? " · " + learner.stream : ""}</p>
+          <h1 className="mt-2 break-words text-2xl font-bold text-slate-900">{fullName}</h1>
+          <p className="mt-1 break-words text-sm text-slate-500">{learner.admissionNo} · {learner.classLevel}{learner.stream ? " · " + learner.stream : ""}</p>
         </div>
         <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">{learner.status}</span>
       </div>
@@ -59,7 +59,7 @@ export default async function TeacherLearnerProfilePage({ params }: { params: { 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <h2 className="mb-3 text-sm font-bold text-slate-900">Learner information</h2>
-          <dl className="grid grid-cols-2 gap-3 text-xs">
+          <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
             <div><dt className="text-slate-500">Date of birth</dt><dd className="mt-1 font-semibold text-slate-800">{learner.dateOfBirth?.toLocaleDateString("en-GB") || "Not recorded"}</dd></div>
             <div><dt className="text-slate-500">Admitted in</dt><dd className="mt-1 font-semibold text-slate-800">{learner.admissionAcademicYear ? learner.admissionAcademicYear.name + (learner.admissionTerm ? " · " + learner.admissionTerm.name : "") : "Not linked to calendar"}</dd></div>
             <div><dt className="text-slate-500">Sex</dt><dd className="mt-1 font-semibold text-slate-800">{learner.sex || "Not recorded"}</dd></div>
@@ -111,7 +111,7 @@ export default async function TeacherLearnerProfilePage({ params }: { params: { 
           </div>
           {learner.marks.length ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{learner.marks.map((mark) => (
             <div key={mark.id} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-xs">
-              <div className="min-w-0"><p className="truncate font-semibold text-slate-800">{mark.subject.name}</p><p className="text-slate-500">{mark.exam.name} · {mark.exam.term}</p></div>
+              <div className="min-w-0"><p className="break-words font-semibold text-slate-800">{mark.subject.name}</p><p className="text-slate-500">{mark.exam.name} · {mark.exam.term}</p></div>
               <span className="shrink-0 font-bold text-slate-900">{mark.score}%</span>
             </div>
           ))}</div> : <p className="text-xs text-slate-500">No marks have been published.</p>}

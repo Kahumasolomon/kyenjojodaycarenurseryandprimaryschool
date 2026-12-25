@@ -59,12 +59,12 @@ export default async function LearnerDashboard() {
           {learner.marks.length === 0 ? <p className="text-sm text-gray-500">No grades published yet.</p> : (
             <div className="space-y-2">
               {learner.marks.map(mark => (
-                <div key={mark.id} className="flex justify-between items-center bg-gray-50 p-2 rounded text-sm">
-                  <div>
-                    <p className="font-medium">{mark.subject.name}</p>
+                <div key={mark.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded bg-gray-50 p-2 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-medium">{mark.subject.name}</p>
                     <p className="text-[10px] text-gray-500">{mark.exam.name}</p>
                   </div>
-                  <span className="font-bold text-primary">{mark.score}/100</span>
+                  <span className="shrink-0 font-bold tabular-nums text-primary">{mark.score}/100</span>
                 </div>
               ))}
             </div>
@@ -79,10 +79,10 @@ export default async function LearnerDashboard() {
           {timetable.length === 0 ? <p className="text-sm text-gray-500">No timetable published.</p> : (
             <div className="space-y-2">
               {timetable.map(slot => (
-                <div key={slot.id} className="flex justify-between bg-gray-50 p-2 rounded text-xs">
+                <div key={slot.id} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded bg-gray-50 p-2 text-xs">
                   <span className="font-medium">{slot.dayOfWeek}</span>
                   <span>{slot.startTime}</span>
-                  <span className="font-semibold text-primary">{slot.subject}</span>
+                  <span className="min-w-0 break-words text-right font-semibold text-primary">{slot.subject}</span>
                 </div>
               ))}
             </div>
@@ -98,11 +98,11 @@ export default async function LearnerDashboard() {
             <div className="grid sm:grid-cols-2 gap-3">
               {homeworks.map(hw => (
                 <div key={hw.id} className="bg-gray-50 p-3 rounded text-xs border border-gray-100">
-                  <div className="flex justify-between items-start mb-1">
-                    <span className="font-bold text-primary">{hw.title}</span>
-                    <span className="bg-primary/10 text-primary px-1.5 py-0.5 rounded">{hw.subject}</span>
+                  <div className="flex min-w-0 flex-wrap items-start justify-between gap-2 mb-1">
+                    <span className="min-w-0 flex-1 break-words font-bold text-primary">{hw.title}</span>
+                    <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-primary">{hw.subject}</span>
                   </div>
-                  <p className="text-gray-600 mb-2">{hw.description}</p>
+                  <p className="mb-2 break-words text-gray-600">{hw.description}</p>
                   <p className="text-[10px] text-red-600 font-semibold">Due: {hw.dueDate.toLocaleDateString()}</p>
                 </div>
               ))}

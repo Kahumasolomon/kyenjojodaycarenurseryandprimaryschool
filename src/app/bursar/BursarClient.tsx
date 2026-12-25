@@ -597,7 +597,7 @@ export default function BursarClient({
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
             <div className="flex justify-between items-center p-4 border-b bg-gray-50">
               <h3 className="font-bold text-gray-800">Financial History</h3>
-              <button onClick={() => setSelectedHistoryLearnerId(null)} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button onClick={() => setSelectedHistoryLearnerId(null)} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
             <div className="p-6 overflow-y-auto space-y-6">
               <div className="flex items-center gap-4 border-b pb-4">
@@ -645,12 +645,12 @@ export default function BursarClient({
 
       {showPayModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
-            <div className="flex justify-between items-center p-4 border-b bg-gray-50 rounded-t-xl">
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b bg-gray-50 p-4">
               <h3 className="font-bold text-gray-800">Record Payment</h3>
-              <button onClick={handleCloseModals} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button onClick={handleCloseModals} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
-            <div className="p-6">
+            <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
               <form action={payAction} className="space-y-4">
                 <div className="relative">
                   <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
@@ -709,12 +709,12 @@ export default function BursarClient({
 
       {showInvoiceModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
-            <div className="flex justify-between items-center p-4 border-b bg-gray-50 rounded-t-xl">
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b bg-gray-50 p-4">
               <h3 className="font-bold text-gray-800">Create Fee Invoice</h3>
-              <button onClick={handleCloseModals} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button onClick={handleCloseModals} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
-            <div className="p-6">
+            <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
               <form action={invAction} className="space-y-4">
                 <div className="relative">
                   <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>

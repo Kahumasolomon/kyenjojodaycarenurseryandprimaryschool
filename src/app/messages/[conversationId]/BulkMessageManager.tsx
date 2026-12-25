@@ -51,7 +51,7 @@ export default function BulkMessageManager({ conversationId, items, isAdmin }: {
         <form ref={bulkForm} action={bulkDeleteConversationMessagesAction} onSubmit={(event) => guardSubmit(event, "selected")} className="border-t border-slate-100 px-3 py-3 sm:px-4">
           <input type="hidden" name="conversationId" value={conversationId} />
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
               <input type="checkbox" checked={allSelected} onChange={(event) => toggleAll(event.target.checked)} className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
               Select all shown
             </label>
@@ -69,7 +69,7 @@ export default function BulkMessageManager({ conversationId, items, isAdmin }: {
             ))}
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <button type="button" onClick={() => setSelected([])} className="min-h-9 rounded-lg px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100">Clear selection</button>
+            <button type="button" onClick={() => setSelected([])} className="min-h-11 rounded-lg px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100">Clear selection</button>
             <button type="submit" disabled={!selected.length} className="min-h-9 rounded-lg bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40">Delete selected ({selected.length})</button>
           </div>
           {selected.map((id) => <input key={id} type="hidden" name="messageIds" value={id} />)}

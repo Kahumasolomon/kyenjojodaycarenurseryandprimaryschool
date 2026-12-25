@@ -69,12 +69,12 @@ export default function SelfDepartureManager({ learners }: { learners: LearnerRo
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Name or admission number"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+            className="min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
           />
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Class</span>
-          <select value={classFilter} onChange={(event) => setClassFilter(event.target.value)} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm">
+          <select value={classFilter} onChange={(event) => setClassFilter(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100">
             <option value="ALL">All classes</option>
             {classes.map((className) => <option key={className} value={className}>{className}</option>)}
           </select>
@@ -112,8 +112,8 @@ export default function SelfDepartureManager({ learners }: { learners: LearnerRo
                 <button
                   type="submit"
                   className={learner.canGoHomeAlone
-                    ? "rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                    : "rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800"}
+                    ? "min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+                    : "min-h-11 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"}
                 >
                   {learner.canGoHomeAlone ? "Revoke approval" : "Approve"}
                 </button>

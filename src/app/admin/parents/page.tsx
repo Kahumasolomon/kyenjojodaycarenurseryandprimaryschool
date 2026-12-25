@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import LiveSearchInput from "@/components/shared/LiveSearchInput";
 
 export const dynamic = "force-dynamic";
 
@@ -54,11 +55,9 @@ export default async function AdminParentsPage({ searchParams }: { searchParams:
         </Link>
       </div>
 
-      <form method="GET" className="mb-4 grid gap-2 rounded-xl border border-gray-200 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <label htmlFor="parent-search" className="sr-only">Search parent accounts</label>
-        <input id="parent-search" name="q" defaultValue={query} placeholder="Search parent name, email or phone" className="min-h-11 min-w-0 rounded-lg border border-gray-300 px-3 text-sm" />
-        <button className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-white">Search parents</button>
-      </form>
+      <div className="mb-4 rounded-xl border border-gray-200 bg-white p-3">
+        <LiveSearchInput placeholder="Search parent name, email or phone" ariaLabel="Search parent accounts" className="min-h-11 w-full rounded-lg border border-gray-300 px-3 text-sm" />
+      </div>
       <p className="mb-3 text-xs text-gray-500">{totalGuardians} matching parent account(s)</p>
       {guardians.length === 0 ? (
         <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">

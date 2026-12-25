@@ -100,10 +100,10 @@ export default async function LearnersListPage({
     const learners = allLearners.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
     return (
-      <div className="max-w-6xl mx-auto">
+      <div className="mx-auto w-full min-w-0 max-w-6xl">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
-          <div>
-            <h1 className="font-serif text-2xl font-bold text-primary">Learner Records</h1>
+          <div className="min-w-0">
+            <h1 className="break-words font-serif text-2xl font-bold text-primary">Learner Records</h1>
             <p className="text-sm text-gray-500 mt-1">{totalFiltered} learner(s) found</p>
           </div>
           
@@ -112,7 +112,7 @@ export default async function LearnersListPage({
             <YearSelector academicYears={academicYears} selectedYear={selectedYearStr} />
             
             <PrintMenu learners={allLearners} logoPath={settings.logo_path} />
-            <Link href="/admin/learners/new" className="flex-1 sm:flex-none text-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black transition shadow-sm">
+            <Link href="/admin/learners/new" className="min-h-11 flex-1 sm:flex-none text-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black transition shadow-sm">
               + Admit Learner
             </Link>
           </div>

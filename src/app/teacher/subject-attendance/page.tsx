@@ -48,7 +48,7 @@ export default async function SubjectAttendancePage({ searchParams }: { searchPa
     : undefined;
 
   return (
-    <main className="mx-auto max-w-4xl space-y-5 px-4 py-8">
+    <main className="mx-auto w-full max-w-4xl space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-serif text-2xl font-bold text-primary">Subject Class Attendance</h1>

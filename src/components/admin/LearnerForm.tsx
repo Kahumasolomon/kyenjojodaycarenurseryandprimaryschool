@@ -9,44 +9,37 @@ import SearchableSelect from "./SearchableSelect";
 
 const MAX_LEARNER_PHOTO_BYTES = 200 * 1024;
 
-function canvasToPassportFile(source: CanvasImageSource, sourceWidth: number, sourceHeight: number): Promise<File> {
-  return new Promise(async (resolve, reject) => {
-    try {
-      const sourceRatio = sourceWidth / sourceHeight;
-      const targetRatio = 3 / 4;
-      let cropWidth = sourceWidth;
-      let cropHeight = sourceHeight;
-      if (sourceRatio > targetRatio) {
-        cropWidth = sourceHeight * targetRatio;
-      } else {
-        cropHeight = sourceWidth / targetRatio;
-      }
-      const cropX = (sourceWidth - cropWidth) / 2;
-      const cropY = (sourceHeight - cropHeight) / 2;
+async function canvasToPassportFile(source: CanvasImageSource, sourceWidth: number, sourceHeight: number): Promise<File> {
+  const sourceRatio = sourceWidth / sourceHeight;
+  const targetRatio = 3 / 4;
+  let cropWidth = sourceWidth;
+  let cropHeight = sourceHeight;
+  if (sourceRatio > targetRatio) {
+    cropWidth = sourceHeight * targetRatio;
+  } else {
+    cropHeight = sourceWidth / targetRatio;
+  }
+  const cropX = (sourceWidth - cropWidth) / 2;
+  const cropY = (sourceHeight - cropHeight) / 2;
 
-      for (const size of [480, 400, 320]) {
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(size * 3 / 4);
-        canvas.height = size;
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("Photo processing is not available in this browser.");
-        context.imageSmoothingEnabled = true;
-        context.imageSmoothingQuality = "high";
-        context.drawImage(source, cropX, cropY, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
+  for (const size of [480, 400, 320]) {
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(size * 3 / 4);
+    canvas.height = size;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Photo processing is not available in this browser.");
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(source, cropX, cropY, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
 
-        for (const quality of [0.84, 0.76, 0.68, 0.60, 0.52, 0.44]) {
-          const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", quality));
-          if (blob && blob.size <= MAX_LEARNER_PHOTO_BYTES) {
-            resolve(new File([blob], "learner-passport.jpg", { type: "image/jpeg", lastModified: Date.now() }));
-            return;
-          }
-        }
+    for (const quality of [0.84, 0.76, 0.68, 0.60, 0.52, 0.44]) {
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+      if (blob && blob.size <= MAX_LEARNER_PHOTO_BYTES) {
+        return new File([blob], "learner-passport.jpg", { type: "image/jpeg", lastModified: Date.now() });
       }
-      reject(new Error("Could not reduce this image below 200 KB. Please try another photo."));
-    } catch (error) {
-      reject(error);
     }
-  });
+  }
+  throw new Error("Could not reduce this image below 200 KB. Please try another photo.");
 }
 
 async function preparePassportPhoto(file: File): Promise<File> {

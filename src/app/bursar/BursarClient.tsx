@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { school } from "@/lib/content";
 import { useFormState } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createInvoiceAction, recordPaymentAction } from "./actions";
@@ -204,7 +205,7 @@ export default function BursarClient({
       <div className="md:hidden flex justify-between items-center border-b border-slate-200 bg-white p-3 text-slate-900 sticky top-0 z-40">
         <div className="flex items-center gap-3">
           <img src="/logo.png" alt="School Logo" className="h-8 w-auto object-contain" />
-          <span className="font-bold text-sm">Finance Portal</span>
+          <span className="min-w-0"><span className="block font-bold text-sm">Finance Portal</span><span className="block text-[10px] text-slate-500">{school.motto}</span></span>
         </div>
         <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close finance menu" : "Open finance menu"} aria-expanded={isMobileMenuOpen} aria-controls="bursar-mobile-menu" className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700">
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
@@ -241,7 +242,7 @@ export default function BursarClient({
           <img src="/logo.png" alt="School Logo" className="h-10 w-auto object-contain" />
           <div>
             <h1 className="font-bold text-sm">Finance Portal</h1>
-            <p className="text-[10px] text-slate-500">Bursar</p>
+            <p className="text-[10px] text-slate-500">Bursar · {school.motto}</p>
           </div>
         </div>
         <div className="flex-1 space-y-2 p-4">

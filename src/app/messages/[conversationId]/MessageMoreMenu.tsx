@@ -47,7 +47,7 @@ export default function MessageMoreMenu({ messageId, conversationId, content, ca
   return (
     <>
       <details ref={menuRef} className="relative">
-        <summary className="flex min-h-8 cursor-pointer list-none items-center rounded-lg px-2.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 [&::-webkit-details-marker]:hidden">More</summary>
+        <summary className="flex min-h-10 cursor-pointer list-none items-center rounded-lg px-2.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 [&::-webkit-details-marker]:hidden">More</summary>
         <div className="absolute right-0 top-full z-30 mt-1 min-w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
           {canReply && <Link onClick={closeMenu} href={`/messages/${conversationId}?replyTo=${messageId}#composer`} className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-emerald-50">↩ Reply</Link>}
           <button type="button" onClick={() => { closeMenu(); void copyMessage(); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">Copy message</button>

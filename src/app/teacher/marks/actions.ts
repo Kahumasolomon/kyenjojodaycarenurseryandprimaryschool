@@ -75,6 +75,7 @@ export async function saveMarksAction(formData: FormData) {
     !(await canManageClassSubject(teacher, classLevel, subjectId, stream))) return;
 
   const learnerIds = Array.from(new Set(formData.getAll("learnerIds").map(String)));
+  if (learnerIds.length !== 1 || learnerIds[0] !== String(formData.get("learnerId") || "")) return;
   const learners = await prisma.learnerProfile.findMany({
     where: { id: { in: learnerIds }, classLevel, status: "ACTIVE", ...(stream ? { stream } : {}) },
     select: { id: true },
@@ -139,7 +140,7 @@ export async function saveMarksAction(formData: FormData) {
   }
 
   refreshMarks();
-  redirect(`/teacher/marks?classLevel=${encodeURIComponent(classLevel)}&stream=${encodeURIComponent(stream)}&subjectId=${encodeURIComponent(subjectId)}&examId=${encodeURIComponent(examId)}&saved=1`);
+  redirect(`/teacher/marks?classLevel=${encodeURIComponent(classLevel)}&stream=${encodeURIComponent(stream)}&subjectId=${encodeURIComponent(subjectId)}&examId=${encodeURIComponent(examId)}&learnerId=${encodeURIComponent(learnerIds[0])}&saved=1`);
 }
 
 async function canReviewClassMarks(userId: string, classLevel: string, stream: string) {

@@ -149,8 +149,8 @@ export default function LearnerForm({
         <div className="grid grid-cols-4 gap-1 border-b border-gray-200 bg-gray-50 px-2 py-3 text-center text-[10px] font-semibold text-gray-500 sm:px-4 sm:text-xs">
           <span className={step >= 1 ? "text-primary" : ""}>1. Bio</span>
           <span className={step >= 2 ? "text-primary" : ""}>2. Class</span>
-          <span className={step >= 3 ? "text-primary" : ""}>3. Health</span>
-          <span className={step >= 4 ? "text-primary" : ""}>4. Parents</span>
+          <span className={step >= 3 ? "text-primary" : ""}>3. Location</span>
+          <span className={step >= 4 ? "text-primary" : ""}>4. Health & Parents</span>
         </div>
 
         <div className="min-w-0 space-y-6 p-3 sm:p-6">
@@ -179,7 +179,7 @@ export default function LearnerForm({
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Admission Number *</label>
-                <input name="admissionNo" defaultValue={initialData?.admissionNo} required className="w-full rounded border p-2.5 text-sm bg-blue-50/30 border-primary/50 font-bold text-primary" />
+                <input name="admissionNo" defaultValue={initialData?.admissionNo} required className="min-h-11 w-full min-w-0 rounded-lg border border-primary/50 bg-blue-50/30 px-3 py-2.5 text-sm font-bold text-primary" />
                 <p className="text-[10px] text-gray-500 mt-1">Auto-generated, but you can override if needed.</p>
               </div>
               <div>

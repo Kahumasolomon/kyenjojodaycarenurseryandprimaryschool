@@ -76,14 +76,14 @@ export default function Header() {
 
         <div className="flex shrink-0 items-center gap-2">
           {sessionUser && (
-            <Link href={sessionUser.portalPath} className="inline-flex min-h-10 items-center justify-center rounded-lg px-2 py-2 text-xs font-semibold text-primary hover:bg-blue-50 sm:px-3">
+            <Link href={sessionUser.portalPath} className="inline-flex min-h-11 items-center justify-center rounded-lg px-2 py-2 text-xs font-semibold text-primary hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:px-3">
               <span className="sm:hidden">Portal</span>
               <span className="hidden sm:inline">{portalLabel}</span>
             </Link>
           )}
           {sessionUser ? (
             <form action="/api/logout" method="post">
-              <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 sm:px-4 sm:text-sm">Logout</button>
+              <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 sm:px-4 sm:text-sm">Logout</button>
             </form>
           ) : (
             <Link href="/login" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-accent px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-accent-dark sm:px-5 sm:text-sm">
@@ -91,7 +91,7 @@ export default function Header() {
             </Link>
           )}
 
-          <button type="button" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="public-mobile-navigation" onClick={() => setOpen((value) => !value)} className="rounded-lg p-2 text-primary hover:bg-gray-100 lg:hidden">
+          <button type="button" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="public-mobile-navigation" onClick={() => setOpen((value) => !value)} className="flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-primary hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 lg:hidden">
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               {open ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /> : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />}
             </svg>
@@ -112,7 +112,7 @@ export default function Header() {
               );
             })}
             {sessionUser && (
-              <Link href={sessionUser.portalPath} onClick={() => setOpen(false)} className="block rounded-lg px-4 py-3 text-sm font-semibold text-primary hover:bg-blue-50">{portalLabel}</Link>
+              <Link href={sessionUser.portalPath} onClick={() => setOpen(false)} className="block min-h-11 rounded-lg px-4 py-3 text-sm font-semibold text-primary hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{portalLabel}</Link>
             )}
 
           </nav>

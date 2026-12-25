@@ -111,7 +111,7 @@ export default function SubjectAttendanceClient({ assignments, learners, initial
               </div>
               {scanned.length === 0 ? <p className="text-sm text-gray-500">No learners scanned yet.</p> : (
                 <ul className="divide-y">
-                  {scanned.map((learner) => <li key={learner.id} className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2 text-sm">{learner.admissionNo} <span className="ml-2 text-xs font-medium text-green-700">Present</span></li>)}
+                  {scanned.map((learner) => <li key={learner.id} className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2 text-sm"><span className="min-w-0"><span className="block font-medium text-slate-900">{learner.firstName} {learner.lastName}</span><span className="text-xs text-slate-500">{learner.admissionNo}</span></span><span className="ml-2 shrink-0 text-xs font-medium text-green-700">Present</span></li>)}
                 </ul>
               )}
               <form onSubmit={handleSubmit} className="mt-4">

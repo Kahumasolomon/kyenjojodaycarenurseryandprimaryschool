@@ -67,7 +67,7 @@ export default function FeeStructureClient({ initialStructures, terms }: { initi
         {filteredStructures.map((f) => (
           <details key={f.id} className="rounded-xl border border-gray-200 bg-white px-3 py-3 shadow-sm">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0"><span className="block truncate text-sm font-bold text-primary">{f.classLevel} · {f.term}</span><span className="mt-1 block text-xs text-gray-500">{f.boardingStatus} · {f.academicYear?.name || "Current"}</span></span>
+              <span className="min-w-0"><span className="block break-words text-sm font-bold text-primary">{f.classLevel} · {f.term}</span><span className="mt-1 block text-xs text-gray-500">{f.boardingStatus} · {f.academicYear?.name || "Current"}</span></span>
               <span className="shrink-0 text-right text-sm font-bold tabular-nums">{f.amount.toLocaleString()} UGX</span>
             </summary>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">

@@ -284,7 +284,7 @@ export default async function MessagesInboxPage({
                       <span className="min-w-0 break-words text-sm font-semibold text-slate-900">{item.title}</span>
                       <time className="shrink-0 text-[11px] text-slate-400">{shortTime(item.updatedAt)}</time>
                     </span>
-                    <span className="mt-1 block truncate text-xs text-slate-500">
+                    <span className="mt-1 line-clamp-2 break-words text-xs text-slate-500">
                       {item.latest ? `${item.latest.sender.name}: ${item.latest.content}` : "No messages yet"}
                     </span>
                     <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-slate-400">{item.type === "GROUP" ? `${item.memberCount} members · Group chat` : item.type === "ANNOUNCEMENT" ? "School announcement" : "Private chat"}</span>

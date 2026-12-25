@@ -17,7 +17,7 @@ export default function ConfirmActionButton({
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="block min-h-9 w-full rounded-md px-3 text-left text-xs font-medium text-rose-600 hover:bg-rose-50">
+      <button type="button" onClick={() => setOpen(true)} className="block min-h-11 w-full rounded-md px-3 text-left text-xs font-medium text-rose-600 hover:bg-rose-50">
         {children}
       </button>
       <form ref={formRef} action={action} className="hidden">

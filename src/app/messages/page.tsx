@@ -281,7 +281,7 @@ export default async function MessagesInboxPage({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-semibold text-slate-900">{item.title}</span>
+                      <span className="min-w-0 break-words text-sm font-semibold text-slate-900">{item.title}</span>
                       <time className="shrink-0 text-[11px] text-slate-400">{shortTime(item.updatedAt)}</time>
                     </span>
                     <span className="mt-1 block truncate text-xs text-slate-500">
@@ -312,7 +312,7 @@ export default async function MessagesInboxPage({
                   <button className="flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-emerald-50/40 sm:px-5">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">{contact.name.slice(0, 1).toUpperCase()}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-slate-900">{contact.name}</span>
+                      <span className="block break-words text-sm font-semibold text-slate-900">{contact.name}</span>
                       <span className="mt-1 block text-xs text-slate-500">{roleLabel(contact.role, contact.teacherProfile?.isHeadTeacher)}</span>
                     </span>
                     <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">Message</span>
@@ -333,8 +333,8 @@ export default async function MessagesInboxPage({
                   <div key={item.id} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition hover:bg-emerald-50/40 sm:px-5">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-800">G</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-slate-900">{item.title}</span>
-                      <span className="mt-1 block truncate text-xs text-slate-500">{item.latest ? `${item.latest.sender.name}: ${item.latest.content}` : "Group created — start the conversation"}</span>
+                      <span className="block break-words text-sm font-semibold text-slate-900">{item.title}</span>
+                      <span className="mt-1 line-clamp-2 break-words text-xs text-slate-500">{item.latest ? `${item.latest.sender.name}: ${item.latest.content}` : "Group created — start the conversation"}</span>
                       <span className="mt-1 block text-[10px] uppercase tracking-wide text-slate-400">{item.memberCount} members</span>
                     </span>
                     {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-700 px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}

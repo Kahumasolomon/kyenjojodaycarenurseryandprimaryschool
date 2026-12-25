@@ -99,6 +99,32 @@ export default function TeacherAttendanceClient({
         {visibleLearners.length === 0 ? (
           <p className="text-sm text-gray-500">No active learners found in your assigned class.</p>
         ) : (
+          <div className="mb-4 space-y-3 md:hidden">
+            {visibleLearners.map((learner) => {
+              const currentStatus = attendance[learner.id] || "PRESENT";
+              return (
+                <article key={learner.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                  <input type="hidden" name="learnerIds" value={learner.id} />
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900">{learner.firstName} {learner.lastName}</p>
+                      <p className="text-xs text-slate-500">{learner.admissionNo}</p>
+                    </div>
+                    {learner.medicalAlert && <span className="shrink-0 text-xs font-semibold text-red-600" title={learner.medicalAlert}>Medical alert</span>}
+                  </div>
+                  <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
+                    {(["PRESENT", "ABSENT", "LATE"] as const).map((status) => (
+                      <label key={status} className={`flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg border px-1 text-xs font-semibold ${currentStatus === status ? "border-primary bg-primary/5 text-primary" : "border-slate-200 text-slate-600"}`}>
+                        <input type="radio" name={`status_${learner.id}`} value={status} checked={currentStatus === status} onChange={() => setAttendance((prev) => ({ ...prev, [learner.id]: status }))} className="h-4 w-4" />
+                        {status === "PRESENT" ? "Present" : status === "ABSENT" ? "Absent" : "Late"}
+                      </label>
+                    ))}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <div className="hidden md:block">
           <table className="w-full text-left text-sm mb-4">
             <thead className="bg-gray-50 text-xs uppercase text-gray-600">
               <tr>
@@ -158,6 +184,7 @@ export default function TeacherAttendanceClient({
               })}
             </tbody>
           </table>
+          </div>
         )}
         {visibleLearners.length > 0 && (
           <button type="submit" className="rounded bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">

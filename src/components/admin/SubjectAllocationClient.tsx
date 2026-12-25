@@ -150,18 +150,24 @@ export default function SubjectAllocationClient({
           <label className="block text-xs font-semibold text-slate-700">Code (optional)<input value={newCode} onChange={e=>setNewCode(e.target.value)} maxLength={20} placeholder="e.g. AGR" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/></label>
           <button disabled={busy} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Adding..." : "Save subject"}</button>
         </form>}
-        <div className="mt-4">
-          <input value={managerSearch} onChange={e=>setManagerSearch(e.target.value)} placeholder="Find a subject to rename or delete..." className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/>
-        </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {filteredManagerSubjects.map(s => <div key={s.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-100 p-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xs font-bold text-blue-700">{s.name.slice(0,2).toUpperCase()}</div>
-            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-800">{s.name}</p><p className="text-[11px] text-slate-500">{s.code || "No code"}</p></div>
-            <button type="button" onClick={()=>{setEditing(s);setEditName(s.name);setEditCode(s.code || "");}} className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Rename</button>
-            <button type="button" onClick={()=>{setDeleting(s);setAdminPassword("");}} aria-label={`Delete ${s.name} school-wide`} className="rounded-lg px-2.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50">Delete</button>
-          </div>)}
-          {filteredManagerSubjects.length === 0 && <p className="col-span-full rounded-xl bg-slate-50 px-4 py-7 text-center text-sm text-slate-500">No subjects found. Add a new subject above.</p>}
-        </div>
+        <details className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
+            <span>Manage existing subjects</span>
+            <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-600">{subjects.length} subjects · Show list</span>
+          </summary>
+          <div className="mt-3 border-t border-slate-200 pt-3">
+            <input value={managerSearch} onChange={e=>setManagerSearch(e.target.value)} placeholder="Find a subject to rename or delete..." className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {filteredManagerSubjects.map(s => <div key={s.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-100 bg-white p-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xs font-bold text-blue-700">{s.name.slice(0,2).toUpperCase()}</div>
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-800">{s.name}</p><p className="text-[11px] text-slate-500">{s.code || "No code"}</p></div>
+                <button type="button" onClick={()=>{setEditing(s);setEditName(s.name);setEditCode(s.code || "");}} className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Rename</button>
+                <button type="button" onClick={()=>{setDeleting(s);setAdminPassword("");}} aria-label={`Delete ${s.name} school-wide`} className="rounded-lg px-2.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50">Delete</button>
+              </div>)}
+              {filteredManagerSubjects.length === 0 && <p className="col-span-full rounded-xl bg-white px-4 py-7 text-center text-sm text-slate-500">No subjects found. Add a new subject above.</p>}
+            </div>
+          </div>
+        </details>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">

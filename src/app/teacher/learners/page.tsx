@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { getCurrentClassTermThreeState } from "@/lib/academic-terms";
 import { submitClassTermResultsAction } from "./actions";
+import PrintPageButton from "@/components/PrintPageButton";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ type AssignmentCard = {
 export default async function TeacherLearnersPage({
   searchParams,
 }: {
-  searchParams: { classLevel?: string; subjectId?: string; stream?: string; scope?: string; group?: string; error?: string; saved?: string };
+  searchParams: { classLevel?: string; subjectId?: string; stream?: string; scope?: string; group?: string; search?: string; error?: string; saved?: string };
 }) {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") redirect("/login");
@@ -152,12 +153,19 @@ export default async function TeacherLearnersPage({
     redirect("/teacher/learners");
   }
 
+  const learnerSearch = (searchParams.search || "").trim().slice(0, 100);
   const learners = selectedCard
     ? await prisma.learnerProfile.findMany({
         where: {
           status: "ACTIVE",
           classLevel: selectedCard.classLevel,
           ...(selectedCard.stream ? { stream: selectedCard.stream } : {}),
+          ...(learnerSearch ? { OR: [
+            { firstName: { contains: learnerSearch, mode: "insensitive" } },
+            { middleName: { contains: learnerSearch, mode: "insensitive" } },
+            { lastName: { contains: learnerSearch, mode: "insensitive" } },
+            { admissionNo: { contains: learnerSearch, mode: "insensitive" } },
+          ] } : {}),
         },
         select: {
           id: true,
@@ -190,7 +198,8 @@ export default async function TeacherLearnersPage({
     : "My teaching assignments";
 
   return (
-    <main className="mx-auto max-w-6xl space-y-5 px-3 py-5 sm:px-5 sm:py-8">
+    <main className="mx-auto max-w-6xl space-y-5 px-3 py-5 sm:px-5 sm:py-8 print:max-w-none print:p-0">
+      <style>{`@media print { @page { size: A4; margin: 12mm; } body * { visibility: hidden !important; } #teacher-class-list-print, #teacher-class-list-print * { visibility: visible !important; } #teacher-class-list-print { position: absolute; left: 0; top: 0; width: 100%; } }`}</style>
       {searchParams.error === "results-incomplete" && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Some Term 3 end-of-term marks are missing, awaiting approval, or have pending changes. Complete and approve all class subject results before submitting.</p>}
       {searchParams.error === "results-submit-failed" && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">The class results could not be submitted. Refresh and try again.</p>}
       {searchParams.error === "no-current-year" && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">The Admin must set a current academic year before results can be submitted.</p>}
@@ -285,14 +294,28 @@ export default async function TeacherLearnersPage({
           <p className="text-xs leading-5 text-slate-500">Your learner lists follow the class and subject allocations set by Admin. Adding or moving a learner is managed by Admin, and your registers update automatically.</p>
         </>
       ) : (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm print:overflow-visible print:border-0 print:shadow-none">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 sm:px-5">
             <div>
               <h2 className="font-bold text-slate-900">Learner register</h2>
               <p className="text-xs text-slate-500">{selectedCard.classLevel}{selectedCard.stream ? ` · ${selectedCard.stream}` : ""}{selectedCard.subjectName ? ` · ${selectedCard.subjectName}` : ""}</p>
             </div>
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-600">{learners.length} learners</span>
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-600">{learners.length} learners{learnerSearch ? " found" : ""}</span>
           </div>
+          {selectedCard.kind === "class" && isAssignedClassTeacher && (
+            <div className="flex flex-col gap-2 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-end sm:px-5">
+              <form action="/teacher/learners" method="GET" className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
+                <input type="hidden" name="classLevel" value={selectedCard.classLevel} />
+                <input type="hidden" name="stream" value={selectedCard.stream} />
+                <input type="hidden" name="scope" value="class" />
+                <label htmlFor="class-learner-search" className="sr-only">Search learners by name or admission number</label>
+                <input id="class-learner-search" name="search" type="search" defaultValue={learnerSearch} placeholder="Search learner name or admission number" className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-sm" />
+                <button type="submit" className="min-h-11 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white">Search</button>
+                {learnerSearch && <Link href={`/teacher/learners?${new URLSearchParams({classLevel:selectedCard.classLevel,stream:selectedCard.stream,scope:"class"}).toString()}`} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700">Clear</Link>}
+              </form>
+              <PrintPageButton label="Print / Save PDF" />
+            </div>
+          )}
           {selectedCard.kind === "subject" && (
             <div className="flex flex-wrap gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
               <Link href={`/teacher/marks?classLevel=${encodeURIComponent(selectedCard.classLevel)}&subjectId=${encodeURIComponent(selectedCard.subjectId!)}&stream=${encodeURIComponent(selectedCard.stream)}`} className="inline-flex min-h-10 items-center rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">Enter grades</Link>
@@ -320,29 +343,35 @@ export default async function TeacherLearnersPage({
               </div>
             </div>
           )}
-          {learners.length === 0 ? (
-            <p className="p-7 text-center text-sm text-slate-500">No active learners are currently assigned to this class or stream.</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {learners.map((learner, index) => (
-                <div key={learner.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:px-5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700">{index + 1}</span>
-                  <div className="min-w-0 flex-1">
-                    <Link href={`/teacher/learners/${learner.id}`} className="block break-words text-sm font-semibold text-slate-900 hover:text-indigo-700">{[learner.firstName, learner.middleName, learner.lastName].filter(Boolean).join(" ")}</Link>
-                    <p className="mt-0.5 text-xs text-slate-500">{learner.admissionNo}{learner.stream ? ` · ${learner.stream}` : ""}</p>
-                  </div>
-                  {selectedCard.kind === "class" && (
-                    <>
-                      <Link href={`/reports/${learner.id}`} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Report</Link>
-                      {isAssignedClassTeacher && (progressionUnlocked
-                        ? <Link href={`/teacher/progressions?learnerId=${encodeURIComponent(learner.id)}`} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">Promote / repeat</Link>
-                        : <button type="button" disabled title="Available after Term 3 completion and class results submission" className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-400">Promote / repeat</button>)}
-                    </>
-                  )}
-                </div>
-              ))}
+          <div id="teacher-class-list-print">
+            <div className="hidden border-b border-slate-300 px-5 py-3 print:block">
+              <h2 className="text-lg font-bold">{selectedCard.classLevel}{selectedCard.stream ? ` · ${selectedCard.stream}` : ""} — Class List</h2>
+              <p className="text-xs">Learners: {learners.length}{learnerSearch ? ` · Filter: ${learnerSearch}` : ""}</p>
             </div>
-          )}
+            {learners.length === 0 ? (
+              <p className="p-7 text-center text-sm text-slate-500">{learnerSearch ? "No learners match your search." : "No active learners are currently assigned to this class or stream."}</p>
+            ) : (
+              <div className="divide-y divide-slate-100 print:divide-slate-300">
+                {learners.map((learner, index) => (
+                  <div key={learner.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:px-5 print:flex-row print:gap-3 print:py-2">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700 print:bg-white print:text-black">{index + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/teacher/learners/${learner.id}`} className="block break-words text-sm font-semibold text-slate-900 hover:text-indigo-700 print:text-black print:no-underline">{[learner.firstName, learner.middleName, learner.lastName].filter(Boolean).join(" ")}</Link>
+                      <p className="mt-0.5 text-xs text-slate-500 print:text-black">{learner.admissionNo}{learner.stream ? ` · ${learner.stream}` : ""}</p>
+                    </div>
+                    {selectedCard.kind === "class" && (
+                      <div className="flex flex-wrap gap-2 print:hidden">
+                        <Link href={`/reports/${learner.id}`} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">View performance</Link>
+                        {isAssignedClassTeacher && (progressionUnlocked
+                          ? <Link href={`/teacher/progressions?learnerId=${encodeURIComponent(learner.id)}`} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">Promote / repeat</Link>
+                          : <button type="button" disabled title="Available after Term 3 completion and class results submission" className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-400">Promote / repeat</button>)}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
       )}
     </main>

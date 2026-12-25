@@ -132,8 +132,8 @@ export default async function ReportCardPage({ params, searchParams }: { params:
   const backHref = user.role === "TEACHER" ? "/teacher/learners" : user.role === "PARENT" ? "/parent" : "/reports";
 
   return (
-    <main className="min-h-screen bg-slate-100 px-3 py-5 sm:px-6">
-      <div className="mx-auto mb-4 flex max-w-[900px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <main className="min-h-screen bg-slate-100 px-3 py-5 sm:px-6 print:bg-white print:p-0">
+      <div className="mx-auto mb-4 flex max-w-[900px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div>
           <Link href={backHref} className="text-sm font-semibold text-indigo-700 hover:underline">← Back</Link>
           <h1 className="mt-1 text-lg font-bold text-slate-900">{assessment === "End of Term" ? "Official end-of-term report" : "Provisional performance report"}</h1>
@@ -173,6 +173,13 @@ export default async function ReportCardPage({ params, searchParams }: { params:
         .report-a4 th { background: #eef2f7; font-weight: 700; text-align: left; }
         .report-a4 .section-title { font-size: 11px; font-weight: 800; color: #243b68; border-bottom: 1px solid #94a3b8; padding-bottom: 3px; margin-bottom: 6px; }
         @media (max-width: 560px) { .report-a4-inner { padding: 12px; font-size: 8px; } .report-a4 th,.report-a4 td { padding: 2px 3px; } }
+        @media print {
+          @page { size: A4 portrait; margin: 0; }
+          body * { visibility: hidden !important; }
+          #report-card-pdf-document, #report-card-pdf-document * { visibility: visible !important; }
+          #report-card-pdf-document { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; max-width: none; min-height: 0; aspect-ratio: auto; margin: 0; overflow: hidden; box-shadow: none; }
+          #report-card-pdf-document .report-a4-inner { width: 100%; height: 100%; min-height: 0; }
+        }
       `}</style>
 
       <section id="report-card-pdf-document" className="report-a4" aria-label="A4 report card document preview">

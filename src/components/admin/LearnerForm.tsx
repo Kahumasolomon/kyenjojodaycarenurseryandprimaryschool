@@ -145,7 +145,7 @@ export default function LearnerForm({
         }
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: false,
-          video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } },
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 960 } },
         });
         if (cancelled) {
           stream.getTracks().forEach((track) => track.stop());

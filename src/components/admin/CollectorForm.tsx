@@ -46,16 +46,16 @@ export default function CollectorForm({
 
       <div className="grid min-w-0 gap-3 sm:grid-cols-3">
         <div>
-          <label className="block text-sm font-medium">Full Name</label>
-          <input name="name" required defaultValue={collector?.name ?? ""} className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+          <label htmlFor="collector-full-name" className="block text-sm font-semibold">Full Name</label>
+          <input id="collector-full-name" name="name" required defaultValue={collector?.name ?? ""} className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm" />
         </div>
         <div>
-          <label className="block text-sm font-medium">Relationship</label>
-          <input name="relationship" defaultValue={collector?.relationship ?? ""} placeholder="e.g. Mother, Uncle, Driver" className="mt-1 w-full rounded border p-2 text-sm" />
+          <label htmlFor="collector-relationship" className="block text-sm font-semibold">Relationship</label>
+          <input id="collector-relationship" name="relationship" defaultValue={collector?.relationship ?? ""} placeholder="e.g. Mother, Uncle, Driver" className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm" />
         </div>
         <div>
-          <label className="block text-sm font-medium">Phone Number</label>
-          <input name="phone" defaultValue={collector?.phone ?? ""} className="mt-1 w-full rounded border p-2 text-sm" />
+          <label htmlFor="collector-phone" className="block text-sm font-semibold">Phone Number</label>
+          <input id="collector-phone" name="phone" defaultValue={collector?.phone ?? ""} className="mt-1 w-full rounded border p-2 text-sm" />
         </div>
       </div>
 

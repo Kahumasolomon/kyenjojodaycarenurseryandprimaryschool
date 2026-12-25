@@ -7,7 +7,7 @@ import DeleteButton from "@/components/admin/DeleteButton";
 import PrintModal from "@/components/admin/PrintModal";
 import BulkActionBar from "@/components/admin/BulkActionBar";
 
-export default function LearnerListClient({ learners, motto = "", schoolName = "School", logoPath = "/logo.png" }: { learners: any[]; motto?: string; schoolName?: string; logoPath?: string }) {
+export default function LearnerListClient({ learners, motto = "", schoolName = "School", logoPath = "/logo.png", location = "", phone = "", email = "" }: { learners: any[]; motto?: string; schoolName?: string; logoPath?: string; location?: string; phone?: string; email?: string }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const toggleAll = () => {
@@ -72,7 +72,7 @@ export default function LearnerListClient({ learners, motto = "", schoolName = "
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Link href={`/admin/learners/${l.id}/edit`} className="min-h-11 flex-1 text-center rounded-md border border-gray-300 bg-white px-2 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">Edit</Link>
-                  <div className="flex-1 flex justify-center"><PrintModal title="Learner Form" type="filled" learner={l} buttonStyle="icon" motto={motto} schoolName={schoolName} logoPath={logoPath} /></div>
+                  <div className="flex-1 flex justify-center"><PrintModal title="Learner Form" type="filled" learner={l} buttonStyle="icon" motto={motto} schoolName={schoolName} logoPath={logoPath} location={location} phone={phone} email={email} /></div>
                   <Link href={`/admin/learners/${l.id}/id-card`} className="flex-1 text-center rounded-md border border-gray-300 bg-white px-2 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">ID Card</Link>
                   <Link href={`/reports/${l.id}`} className="flex-1 text-center rounded-md border border-gray-300 bg-white px-2 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">Report</Link>
                   <div className="flex-1 flex justify-center"><DeleteButton id={l.id} /></div>

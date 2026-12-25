@@ -46,20 +46,25 @@ export default async function TermInvoiceSchedulesPage() {
         </form>
       </section>
 
-      <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
-        <h2 className="font-bold text-amber-900">Existing learner enrollment setup</h2>
-        <p className="mt-1 text-sm text-amber-800">Older learner records may not yet have a year-specific enrollment. This one-time action adds missing enrollments for active learners in the year marked as current, using each learner's current class. Existing enrollments are left unchanged.</p>
-        <form action={initializeCurrentYearEnrollmentsAction} className="mt-3 flex flex-wrap items-end gap-3">
-          <label className="text-sm font-semibold text-amber-900">
-            Current academic year
-            <select name="academicYearId" required className="mt-1 block min-w-56 rounded border border-amber-300 bg-white p-2.5 font-normal">
-              <option value="">Select current year</option>
-              {years.filter((year) => year.isCurrent).map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}
-            </select>
-          </label>
-          <button type="submit" className="rounded bg-amber-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-800">Initialize missing enrollments</button>
-        </form>
-      </section>
+      <details className="rounded-xl border border-amber-200 bg-amber-50">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-amber-950 [&::-webkit-details-marker]:hidden">
+          <span>Existing learner enrollment setup</span>
+          <span className="shrink-0 rounded-full bg-white/80 px-2.5 py-1 text-xs font-semibold text-amber-800">One-time setup · Expand</span>
+        </summary>
+        <div className="border-t border-amber-200 px-4 py-4">
+          <p className="text-sm text-amber-800">Older learner records may not yet have a year-specific enrollment. This one-time action adds missing enrollments for active learners in the year marked as current, using each learner's current class. Existing enrollments are left unchanged.</p>
+          <form action={initializeCurrentYearEnrollmentsAction} className="mt-3 flex flex-wrap items-end gap-3">
+            <label className="w-full text-sm font-semibold text-amber-900 sm:w-auto">
+              Current academic year
+              <select name="academicYearId" required className="mt-1 block min-h-11 w-full rounded-lg border border-amber-300 bg-white px-3 py-2.5 font-normal sm:min-w-56">
+                <option value="">Select current year</option>
+                {years.filter((year) => year.isCurrent).map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}
+              </select>
+            </label>
+            <button type="submit" className="min-h-11 w-full rounded-lg bg-amber-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-800 sm:w-auto">Initialize missing enrollments</button>
+          </form>
+        </div>
+      </details>
 
       <section className="overflow-hidden rounded-xl border bg-white shadow-sm">
         <div className="border-b px-5 py-4"><h2 className="font-bold">Configured term dates</h2></div>

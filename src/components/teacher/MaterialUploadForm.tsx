@@ -53,7 +53,7 @@ export default function MaterialUploadForm({
       </div>
       <div className="space-y-1">
         <label htmlFor="material-file" className="block text-sm font-semibold">PDF file <span className="font-normal text-slate-500">(maximum 10MB)</span></label>
-        <input id="material-file" name="file" type="file" accept="application/pdf,.pdf" required className="block min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold" />
+        <input id="material-file" name="file" type="file" accept="application/pdf,.pdf" required className="block min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2" />
       </div>
       {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       {state.success && <p role="status" className="text-sm text-green-700">PDF uploaded successfully.</p>}

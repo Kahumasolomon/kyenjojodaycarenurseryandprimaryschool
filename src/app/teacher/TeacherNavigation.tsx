@@ -60,16 +60,41 @@ function NavigationLinks({ onNavigate, canAccessProgressions }: { onNavigate?: (
 export default function TeacherNavigation({ canAccessProgressions }: { canAccessProgressions: boolean }) {
   const [open, setOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuPanelRef = useRef<HTMLElement>(null);
   const pathname = usePathname();
 
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const panel = menuPanelRef.current;
+    const focusable = () =>
+      panel?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+      ) ?? [];
+    focusable()[0]?.focus();
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault();
         setOpen(false);
         menuButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = Array.from(focusable()).filter((item) => item.getClientRects().length > 0);
+      if (!items.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !panel?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !panel?.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
       }
     };
     document.addEventListener("keydown", handleKeyDown);
@@ -96,11 +121,11 @@ export default function TeacherNavigation({ canAccessProgressions }: { canAccess
         <NavigationLinks canAccessProgressions={canAccessProgressions} />
       </aside>
       {open && <div className="fixed inset-0 z-50 lg:hidden">
-        <button type="button" aria-label="Close teacher menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-slate-950/40" />
-        <aside id="teacher-mobile-menu" aria-label="Teacher menu" className="absolute inset-y-0 left-0 flex w-[min(18rem,86vw)] flex-col overflow-y-auto bg-white px-4 py-5 shadow-2xl">
+        <button type="button" aria-label="Close teacher menu" onClick={closeMenu} className="absolute inset-0 bg-slate-950/40" />
+        <aside ref={menuPanelRef} id="teacher-mobile-menu" aria-label="Teacher menu" className="absolute inset-y-0 left-0 flex w-[min(18rem,86vw)] flex-col overflow-y-auto bg-white px-4 py-5 shadow-2xl">
           <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
             <div className="min-w-0"><p className="font-bold text-slate-900">Teacher workspace</p><p className="text-xs text-slate-500">Choose a section</p><p className="mt-1 text-[10px] leading-4 text-indigo-700">{school.motto}</p></div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="flex h-10 w-10 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100">×</button>
+            <button type="button" onClick={closeMenu} aria-label="Close menu" className="flex h-10 w-10 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">×</button>
           </div>
           <NavigationLinks onNavigate={closeMenu} canAccessProgressions={canAccessProgressions} />
         </aside>

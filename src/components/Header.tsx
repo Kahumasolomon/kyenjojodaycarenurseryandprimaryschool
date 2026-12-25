@@ -65,7 +65,9 @@ export default function Header() {
     return () => { active = false; };
   }, []);
 
-  if (pathname?.startsWith("/admin") || pathname?.startsWith("/bursar") || pathname?.startsWith("/teacher")) return null;
+  // The Gatekeeper page owns its own compact school header and sign-out control.
+  // Hide the public-site header there to prevent duplicate school branding and logout controls.
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/bursar") || pathname?.startsWith("/teacher") || pathname?.startsWith("/gatekeeper")) return null;
 
   const portalLabel = sessionUser?.role === "TEACHER" ? "Teacher Portal" :
     sessionUser?.role === "ADMIN" ? "Admin Portal" :

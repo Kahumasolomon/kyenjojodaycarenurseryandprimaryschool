@@ -202,7 +202,7 @@ export default function NotificationBellClient({
         type="button"
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
         aria-expanded={open}
-        aria-controls="notifications-panel"
+        aria-controls={open ? "notifications-panel" : undefined}
         aria-haspopup="dialog"
         onClick={() => setOpen((value) => !value)}
         className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"

@@ -45,7 +45,7 @@ export default function TeacherAssignmentForms({ teacherId, userId, classTeacher
             <option value="">Select class...</option>
             {classes.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
-          <input name="stream" defaultValue={classTeacher?.stream || ""} placeholder="Stream (optional)" className="rounded border p-2" />
+          <input name="stream" defaultValue={classTeacher?.stream || ""} placeholder="Stream (optional)" className="min-h-11 w-full min-w-0 rounded border p-2" />
           <button className="min-h-11 w-full rounded bg-primary px-4 py-2 font-semibold text-white sm:w-auto" type="submit">Save Class Teacher</button>
         </form>
         <Feedback state={classState} />
@@ -64,16 +64,16 @@ export default function TeacherAssignmentForms({ teacherId, userId, classTeacher
         <form action={subjectAction} className="mt-4 grid gap-3 sm:grid-cols-4">
           <input type="hidden" name="teacherId" value={teacherId} />
           <input type="hidden" name="userId" value={userId} />
-          <select name="subjectId" required className="rounded border p-2">
+          <select name="subjectId" required className="min-h-11 w-full min-w-0 rounded border p-2">
             <option value="">Select subject...</option>
             {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
           </select>
-          <select name="classLevel" required className="rounded border p-2">
+          <select name="classLevel" required className="min-h-11 w-full min-w-0 rounded border p-2">
             <option value="">Select class...</option>
             {classes.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
-          <input name="stream" placeholder="Stream (optional)" className="rounded border p-2" />
-          <button className="rounded bg-primary px-4 py-2 font-semibold text-white" type="submit">Add subject</button>
+          <input name="stream" placeholder="Stream (optional)" className="min-h-11 w-full min-w-0 rounded border p-2" />
+          <button className="min-h-11 w-full rounded bg-primary px-4 py-2 font-semibold text-white sm:w-auto" type="submit">Add subject</button>
         </form>
         <Feedback state={subjectState} />
         <div className="mt-4 divide-y">

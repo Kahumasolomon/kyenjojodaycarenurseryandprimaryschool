@@ -8,14 +8,14 @@ export default async function BlankReportPage() {
   const settings = await getPublicSettings();
 
   return (
-    <main className="min-h-screen bg-gray-100 py-10 print:bg-white print:py-0">
-      <div className="mx-auto max-w-4xl px-4 mb-4 flex justify-between items-center print:hidden">
+    <main className="min-h-screen bg-gray-100 py-5 sm:py-10 print:bg-white print:py-0">
+      <div className="mx-auto mb-4 flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 px-3 sm:px-4 print:hidden">
         <Link href="/reports" className="text-sm font-semibold text-primary underline">&larr; Back to Reports</Link>
         <PrintButton />
       </div>
 
-      <div className="mx-auto max-w-4xl bg-white p-10 shadow-lg print:shadow-none print:p-0 print:max-w-none">
-        <div className="border-b-4 border-primary pb-4 mb-6 flex items-center justify-between text-center">
+      <div className="mx-auto w-full max-w-4xl min-w-0 bg-white p-4 shadow-lg sm:p-10 print:max-w-none print:p-0 print:shadow-none">
+        <div className="mb-6 flex flex-wrap items-center justify-center gap-3 border-b-4 border-primary pb-4 text-center sm:justify-between print:flex-nowrap">
           <div className="w-24">
             {settings.logo_path ? (
               <img src={settings.logo_path} alt="Logo" className="h-20 w-20 object-contain mx-auto" />
@@ -26,7 +26,7 @@ export default async function BlankReportPage() {
             )}
           </div>
           <div className="flex-1">
-            <h1 className="text-3xl font-serif font-bold text-primary uppercase">{settings.school_name}</h1>
+            <h1 className="break-words text-2xl font-serif font-bold text-primary uppercase sm:text-3xl">{settings.school_name}</h1>
             <p className="text-sm text-gray-600 mt-1">{settings.location} | {settings.phone}</p>
             <p className="text-sm font-semibold text-accent-dark italic mt-1">&quot;{settings.motto}&quot;</p>
           </div>
@@ -39,12 +39,12 @@ export default async function BlankReportPage() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 mb-8 text-sm">
+        <div className="mb-8 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 print:grid-cols-2">
           <div className="space-y-1">
             <p><span className="font-semibold text-gray-600">Learner Name:</span> <span className="font-bold text-lg border-b border-dashed border-gray-400 inline-block w-48">&nbsp;</span></p>
             <p><span className="font-semibold text-gray-600">Admission No:</span> <span className="border-b border-dashed border-gray-400 inline-block w-32">&nbsp;</span></p>
           </div>
-          <div className="space-y-1 text-right">
+          <div className="space-y-1 text-left sm:text-right">
             <p><span className="font-semibold text-gray-600">Class:</span> <span className="border-b border-dashed border-gray-400 inline-block w-24">&nbsp;</span></p>
             <p><span className="font-semibold text-gray-600">Date of Birth:</span> <span className="border-b border-dashed border-gray-400 inline-block w-24">&nbsp;</span></p>
           </div>
@@ -82,9 +82,9 @@ export default async function BlankReportPage() {
             <div className="border-b border-gray-400 pb-2 h-10 w-full border-dashed"></div>
           </div>
           
-          <div className="flex justify-between items-end pt-8">
+          <div className="flex flex-wrap justify-between gap-6 items-end pt-8 print:flex-nowrap">
             <div className="text-center">
-              <div className="w-48 border-t border-gray-500 mb-1"></div>
+              <div className="w-36 sm:w-48 border-t border-gray-500 mb-1"></div>
               <p className="font-semibold text-gray-700">Class Teacher&apos;s Signature</p>
             </div>
             <div className="text-center">

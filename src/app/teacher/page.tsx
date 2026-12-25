@@ -216,11 +216,8 @@ export default async function TeacherDashboard() {
           <span><span className="block text-base font-bold text-slate-900">Subject performance</span><span className="mt-0.5 block text-xs text-slate-500">{performance.length} subject summaries · latest recorded exam</span></span><span aria-hidden="true" className="text-slate-400">⌄</span>
         </summary>
         <div className="mt-4 space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900 sm:text-xl">Subject performance</h2>
-            <p className="mt-1 text-sm text-slate-500">Class averages and highest-scoring learner from the latest exam with marks you recorded.</p>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-slate-500">Class averages and highest-scoring learner from the latest exam with marks you recorded.</p>
           <Link href="/teacher/marks" className="text-sm font-semibold text-indigo-700 hover:text-indigo-900">Manage grades <span aria-hidden="true">→</span></Link>
         </div>
 
@@ -272,10 +269,7 @@ export default async function TeacherDashboard() {
           <span><span className="block text-base font-bold text-slate-900">My teaching timetable</span><span className="mt-0.5 block text-xs text-slate-500">{timetable.length} scheduled lessons</span></span><span aria-hidden="true" className="text-slate-400">⌄</span>
         </summary>
         <div className="mt-4 space-y-3">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900 sm:text-xl">My teaching timetable</h2>
-          <p className="mt-1 text-sm text-slate-500">Lessons assigned to your teacher name in the school timetable.</p>
-        </div>
+        <p className="text-sm text-slate-500">Lessons assigned to your teacher name in the school timetable.</p>
         {timetable.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-500">
             No timetable lessons are linked to your account name yet. Ask the Admin to check that your name matches the teacher name entered in the timetable.

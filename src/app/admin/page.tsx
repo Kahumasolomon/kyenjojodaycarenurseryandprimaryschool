@@ -117,35 +117,37 @@ export default async function AdminHome() {
         </div>
 
         {/* RECENT GATE ACTIVITY */}
-        <details className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex min-h-10 items-center justify-between gap-3">
-            <summary className="flex min-h-10 min-w-0 flex-1 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-              <span><span className="block text-base font-bold text-gray-800">Recent Gate Activity</span><span className="mt-0.5 block text-xs text-gray-500">{recentGateLogs.length} latest records</span></span>
-              <span aria-hidden="true" className="shrink-0 text-slate-400">⌄</span>
-            </summary>
-            <Link href="/admin/gate" className="shrink-0 text-xs font-semibold text-primary hover:underline">View All</Link>
-          </div>
-          {recentGateLogs.length === 0 ? (
-            <p className="text-sm text-gray-500">No gate activity recorded yet today.</p>
-          ) : (
-            <div className="space-y-3">
-              {recentGateLogs.map((log) => (
-                <div key={log.id} className="flex justify-between items-center bg-gray-50 p-3 rounded-lg border border-gray-100">
-                  <div>
-                    <p className="font-semibold text-sm text-gray-800">{log.learner.firstName} {log.learner.lastName}</p>
-                    <p className="text-xs text-gray-500">Adm: {log.learner.admissionNo}</p>
-                  </div>
-                  <div className="text-right">
-                    <span className={`inline-block px-2 py-1 rounded text-xs font-bold ${log.type === 'ARRIVAL' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                      {log.type}
-                    </span>
-                    <p className="text-xs text-gray-500 mt-1">{log.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
-                  </div>
+        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <details className="min-w-0 flex-1">
+              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                <span><span className="block text-base font-bold text-gray-800">Recent Gate Activity</span><span className="mt-0.5 block text-xs text-gray-500">{recentGateLogs.length} latest records</span></span>
+                <span aria-hidden="true" className="shrink-0 text-slate-400">⌄</span>
+              </summary>
+              {recentGateLogs.length === 0 ? (
+                <p className="pt-3 text-sm text-gray-500">No gate activity recorded yet today.</p>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  {recentGateLogs.map((log) => (
+                    <div key={log.id} className="flex justify-between items-center bg-gray-50 p-3 rounded-lg border border-gray-100">
+                      <div>
+                        <p className="font-semibold text-sm text-gray-800">{log.learner.firstName} {log.learner.lastName}</p>
+                        <p className="text-xs text-gray-500">Adm: {log.learner.admissionNo}</p>
+                      </div>
+                      <div className="text-right">
+                        <span className={`inline-block px-2 py-1 rounded text-xs font-bold ${log.type === 'ARRIVAL' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                          {log.type}
+                        </span>
+                        <p className="text-xs text-gray-500 mt-1">{log.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
-        </details>
+              )}
+            </details>
+            <Link href="/admin/gate" className="shrink-0 pt-2 text-xs font-semibold text-primary hover:underline">View All</Link>
+          </div>
+        </div>
 
       </div>
     </div>

@@ -76,8 +76,9 @@ export default function Header() {
 
         <div className="flex shrink-0 items-center gap-2">
           {sessionUser && (
-            <Link href={sessionUser.portalPath} className="hidden rounded-lg px-3 py-2 text-xs font-semibold text-primary hover:bg-blue-50 sm:inline-flex">
-              {portalLabel}
+            <Link href={sessionUser.portalPath} className="inline-flex min-h-10 items-center justify-center rounded-lg px-2 py-2 text-xs font-semibold text-primary hover:bg-blue-50 sm:px-3">
+              <span className="sm:hidden">Portal</span>
+              <span className="hidden sm:inline">{portalLabel}</span>
             </Link>
           )}
           {sessionUser ? (

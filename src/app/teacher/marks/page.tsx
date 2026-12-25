@@ -16,7 +16,7 @@ type AssignmentOption = {
 export default async function TeacherMarksPage({
   searchParams,
 }: {
-  searchParams: { examId?: string; subjectId?: string; classLevel?: string; stream?: string; classKey?: string; saved?: string };
+  searchParams: { examId?: string; subjectId?: string; classLevel?: string; stream?: string; classKey?: string; saved?: string; learnerId?: string; learnerQuery?: string };
 }) {
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") redirect("/login");
@@ -114,23 +114,31 @@ export default async function TeacherMarksPage({
     );
   }
 
-  const learners = selectedClass && selectedAssignment
+  const learnerQuery = (searchParams.learnerQuery || "").trim();
+  const learners = selectedClass && selectedAssignment && selectedExamId
     ? await prisma.learnerProfile.findMany({
         where: {
           classLevel: selectedClass.classLevel,
           status: "ACTIVE",
           ...(selectedClass.stream ? { stream: selectedClass.stream } : {}),
+          ...(learnerQuery ? { OR: [
+            { firstName: { contains: learnerQuery, mode: "insensitive" } },
+            { lastName: { contains: learnerQuery, mode: "insensitive" } },
+            { admissionNo: { contains: learnerQuery, mode: "insensitive" } },
+          ] } : {}),
         },
         orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+        take: 50,
       })
     : [];
+  const selectedLearner = learners.find((learner) => learner.id === searchParams.learnerId);
 
-  const existingMarks = selectedExamId && selectedSubjectId
+  const existingMarks = selectedExamId && selectedSubjectId && selectedLearner
     ? await prisma.mark.findMany({
         where: {
           examId: selectedExamId,
           subjectId: selectedSubjectId,
-          learnerId: { in: learners.map((learner) => learner.id) },
+          learnerId: selectedLearner.id,
         },
         include: {
           learner: { select: { firstName: true, lastName: true, admissionNo: true } },
@@ -188,47 +196,48 @@ export default async function TeacherMarksPage({
           <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div>
               <h2 className="font-bold text-slate-900">{selectedClass.classLevel}{selectedClass.stream ? ` · ${selectedClass.stream}` : ""} / {selectedAssignment.subjectName}</h2>
-              <p className="mt-1 text-xs text-slate-500">{selectedExam?.name} · {selectedExam?.term} {selectedExam?.year} · {learners.length} active learners</p>
+              <p className="mt-1 text-xs text-slate-500">{selectedExam?.name} · {selectedExam?.term} {selectedExam?.year} · {learners.length} matching learners shown (maximum 50)</p>
             </div>
             <div className="rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700">Scores out of 100</div>
           </section>
 
-          {learners.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-7 text-center text-sm text-slate-500">No active learners are currently linked to this class and stream.</div>
-          ) : (
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              {learners.map((learner, index) => {
+          <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div><h3 className="font-bold text-slate-900">Find one learner</h3><p className="text-xs text-slate-500">Search by learner name or admission number, then select the exact learner before entering a score.</p></div>
+            <form method="GET" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+              <input type="hidden" name="classKey" value={selectedClassKey} /><input type="hidden" name="subjectId" value={selectedSubjectId} /><input type="hidden" name="examId" value={selectedExamId} />
+              <input name="learnerQuery" defaultValue={learnerQuery} placeholder="Learner name or admission number" className="min-h-11 min-w-0 rounded-xl border border-slate-300 px-3 text-sm" />
+              <button className="min-h-11 rounded-xl bg-slate-800 px-4 text-sm font-bold text-white">Search learners</button>
+            </form>
+            {learners.length === 0 ? <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">No active learners match this search in the selected class and stream.</p> : (
+              <div className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2">
+                {learners.map((learner) => {
+                  const selected = learner.id === searchParams.learnerId;
+                  const href = `/teacher/marks?classKey=${encodeURIComponent(selectedClassKey)}&subjectId=${encodeURIComponent(selectedSubjectId)}&examId=${encodeURIComponent(selectedExamId)}&learnerQuery=${encodeURIComponent(learnerQuery)}&learnerId=${encodeURIComponent(learner.id)}`;
+                  return <a key={learner.id} href={href} aria-current={selected ? "true" : undefined} className={`flex min-h-12 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm ${selected ? "border border-indigo-300 bg-indigo-50" : "hover:bg-slate-50"}`}>
+                    <span className="min-w-0"><span className="block truncate font-semibold text-slate-900">{learner.firstName} {learner.lastName}</span><span className="text-xs text-slate-500">Admission no: {learner.admissionNo}</span></span><span className="shrink-0 text-xs font-bold text-indigo-700">{selected ? "Selected" : "Select"}</span>
+                  </a>;
+                })}
+              </div>
+            )}
+          </section>
+          {selectedLearner ? (
+            <div className="overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-sm">
+              <div className="border-b border-indigo-100 bg-indigo-50 px-4 py-3"><p className="text-xs font-bold uppercase tracking-wide text-indigo-700">Selected learner — verify before saving</p><p className="mt-1 font-bold text-slate-900">{selectedLearner.firstName} {selectedLearner.lastName}</p><p className="text-xs text-slate-600">Admission no: {selectedLearner.admissionNo} · {selectedLearner.classLevel}{selectedLearner.stream ? ` · ${selectedLearner.stream}` : ""}</p></div>
+              {(() => {
+                const learner = selectedLearner;
                 const mark = marksByLearner.get(learner.id);
                 const learnerName = `${learner.firstName} ${learner.lastName}`;
-                return (
-                  <article key={learner.id} className="border-b border-slate-100 px-3 py-3 last:border-b-0 sm:px-4">
-                    <div className="grid grid-cols-[2rem_minmax(0,1fr)_5.5rem] items-center gap-2 sm:grid-cols-[2rem_minmax(0,1fr)_6rem] sm:gap-3">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50 text-xs font-semibold text-slate-500">{index + 1}</span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-slate-900">{learnerName}</p>
-                        <p className="text-xs text-slate-500">{learner.admissionNo}</p>
-                      </div>
-                      <div className="w-24 shrink-0">
-                        <label className="sr-only" htmlFor={`score-${learner.id}`}>Score for {learnerName}</label>
-                        <input type="hidden" name="learnerIds" value={learner.id} />
-                        <input id={`score-${learner.id}`} type="number" name={`score_${learner.id}`} defaultValue={mark?.score ?? ""} min="0" max="100" step="1" inputMode="numeric" placeholder="0–100" className="min-h-11 w-full rounded-lg border border-slate-300 px-1 text-center text-base font-semibold tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" />
-                      </div>
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 pl-10">
-                      <p className="text-xs text-slate-500">{mark ? <><span className="font-semibold text-emerald-700">{mark.approvalStatus === "APPROVED" ? (mark.changeRequests.length ? "Change pending approval" : "Approved") : mark.approvalStatus === "PENDING" ? "Pending approval" : "Declined"}: {mark.score}/100</span> · Changes to approved marks require class-teacher approval.</> : "No score saved yet."}</p>
-                      {mark && <MarkDeleteButton markId={mark.id} learnerName={learnerName} />}
-                    </div>
-                  </article>
-                );
-              })}
+                return <article className="px-3 py-4 sm:px-4">
+                  <div className="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-3">
+                    <div className="min-w-0"><p className="text-sm font-semibold text-slate-900">{learnerName}</p><p className="text-xs text-slate-500">{learner.admissionNo}</p></div>
+                    <div className="w-24 shrink-0"><label className="sr-only" htmlFor={`score-${learner.id}`}>Score for {learnerName}</label><input type="hidden" name="learnerIds" value={learner.id} /><input id={`score-${learner.id}`} type="number" name={`score_${learner.id}`} defaultValue={mark?.score ?? ""} min="0" max="100" step="1" inputMode="numeric" placeholder="0–100" className="min-h-11 w-full rounded-lg border border-slate-300 px-1 text-center text-base font-semibold tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" /></div>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-slate-500">{mark ? <><span className="font-semibold text-emerald-700">{mark.approvalStatus === "APPROVED" ? (mark.changeRequests.length ? "Change pending approval" : "Approved") : mark.approvalStatus === "PENDING" ? "Pending approval" : "Declined"}: {mark.score}/100</span> · Changes to approved marks require class-teacher approval.</> : "No score saved yet."}</p>{mark && <MarkDeleteButton markId={mark.id} learnerName={learnerName} />}</div>
+                </article>;
+              })()}
             </div>
-          )}
-          {learners.length > 0 && (
-            <div className="sticky bottom-2 z-10 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
-              <button type="submit" className="min-h-12 w-full rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-700 sm:w-auto">{existingMarks.length ? "Save changes" : "Save grades"}</button>
-              <p className="mt-1 text-center text-[11px] text-slate-500 sm:text-left">Saving updates existing scores for this exam and subject.</p>
-            </div>
-          )}
+          ) : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-8 text-center"><p className="font-semibold text-slate-800">Select one learner to enter or update a score</p><p className="mt-1 text-sm text-slate-500">The score form stays hidden until a learner is selected.</p></div>}
+          {selectedLearner && <div className="sticky bottom-2 z-10 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none"><button type="submit" className="min-h-12 w-full rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-700 sm:w-auto">{existingMarks.length ? "Save changes" : "Save grade"}</button><p className="mt-1 text-center text-[11px] text-slate-500 sm:text-left">Only the selected learner's score will be submitted.</p></div>}
         </form>
       ) : (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-8 text-center">

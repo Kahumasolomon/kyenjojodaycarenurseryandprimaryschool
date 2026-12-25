@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import AdminSidebar from "./AdminSidebar";
 import { school } from "@/lib/content";
 
@@ -13,16 +13,16 @@ export default function AdminShell({
   bell: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);\n  const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <AdminSidebar isOpen={isOpen} setIsOpen={setIsOpen} />
+      <AdminSidebar isOpen={isOpen} setIsOpen={setIsOpen} triggerRef={menuTriggerRef} />
       <div className="min-h-screen lg:pl-64">
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
           <div className="flex min-h-16 items-center justify-between gap-3 px-3 sm:px-5 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
-              <button type="button" onClick={() => setIsOpen(true)} aria-label="Open navigation" aria-expanded={isOpen} aria-controls="admin-navigation"
+              <button ref={menuTriggerRef} type="button" onClick={() => setIsOpen(true)} aria-label="Open navigation" aria-expanded={isOpen} aria-controls="admin-navigation"
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 lg:hidden">
                 <svg aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
               </button>

@@ -70,7 +70,7 @@ export async function getSessionTimeRemainingMs(): Promise<number | null> {
   });
   if (!session || session.user.status !== "ACTIVE") return null;
 
-  const remaining = session.lastActivityAt.getTime() + SESSION_MAX_AGE * 1000 - Date.now();
+  const remaining = Math.min(session.expiresAt.getTime(), session.lastActivityAt.getTime() + SESSION_MAX_AGE * 1000) - Date.now();
   return remaining > 0 ? remaining : null;
 }
 
@@ -87,7 +87,7 @@ export async function refreshSessionActivity(): Promise<boolean> {
     include: { user: { select: { status: true } } },
   });
 
-  if (!session || session.lastActivityAt.getTime() + SESSION_MAX_AGE * 1000 <= now.getTime() || session.user.status !== "ACTIVE") {
+  if (!session || session.expiresAt <= now || session.lastActivityAt.getTime() + SESSION_MAX_AGE * 1000 <= now.getTime() || session.user.status !== "ACTIVE") {
     return false;
   }
 
@@ -121,7 +121,7 @@ export const getCurrentUser = cache(async () => {
     where: { id },
     include: { user: true },
   });
-  if (!session || session.lastActivityAt.getTime() + SESSION_MAX_AGE * 1000 <= Date.now()) return null;
+  if (!session || session.expiresAt.getTime() <= Date.now() || session.lastActivityAt.getTime() + SESSION_MAX_AGE * 1000 <= Date.now()) return null;
   if (session.user.status !== "ACTIVE") return null;
   return session.user;
 });

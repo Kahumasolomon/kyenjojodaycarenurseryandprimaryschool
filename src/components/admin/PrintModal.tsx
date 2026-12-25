@@ -9,7 +9,8 @@ export default function PrintModal({
   learners,
   buttonText = "Print",
   buttonStyle = "primary",
-  logoPath = "/logo.png"
+  logoPath = "/logo.png",
+  motto = ""
 }: {
   title: string;
   type: "blank" | "filled" | "list";
@@ -18,6 +19,7 @@ export default function PrintModal({
   buttonText?: string;
   buttonStyle?: "primary" | "icon";
   logoPath?: string;
+  motto?: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -111,7 +113,7 @@ export default function PrintModal({
                       <td className="w-[60%] align-middle text-center">
                         <h1 className="text-lg font-serif font-bold uppercase leading-tight" style={{ color: '#1E40AF' }}>Kyenjojo Daycare Nursery and Primary School</h1>
                         <p className="text-[8px] text-gray-600 mt-1">P.O. Box XXX, Kyenjojo, Uganda | Tel: 0783763036 / 0780448005</p>
-                        <p className="text-[9px] font-bold italic mt-1" style={{ color: '#A21CAF' }}>"Education is an investment"</p>
+                        {motto && <p className="text-[9px] font-bold italic mt-1" style={{ color: '#A21CAF' }}>“{motto}”</p>}
                         <h2 className="mt-1 text-[10px] font-bold border px-3 py-1 inline-block" style={{ borderColor: '#1E40AF', color: '#1E40AF' }}>{title.toUpperCase()}</h2>
                       </td>
                       <td className="w-[20%] align-middle text-right">

@@ -133,7 +133,7 @@ export default function SubjectAllocationClient({
       setConfirmDefaults(false);
       setNotice(result.success
         ? { message: "Standard subjects checked and added where missing.", type: "success" }
-        : { message: result.error || "Standard subjects could not be loaded.", type: "error" });
+        : { message: "Standard subjects could not be loaded. Please try again.", type: "error" });
       if (result.success) router.refresh();
     } catch {
       setNotice({ message: "Standard subjects could not be loaded. Please try again.", type: "error" });

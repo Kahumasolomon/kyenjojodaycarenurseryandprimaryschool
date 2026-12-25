@@ -28,7 +28,7 @@ export default function DeleteTeacherButton({ teacherId, teacherName }: Props) {
 
   return (
     <>
-      <button type="button" onClick={() => { setError(""); setOpen(true); }} className="text-xs font-semibold text-red-700 underline underline-offset-2 hover:text-red-900">Delete</button>
+      <button type="button" onClick={() => { setError(""); setOpen(true); }} className="inline-flex min-h-10 items-center rounded-md px-2 text-xs font-semibold text-red-700 underline underline-offset-2 hover:bg-red-50 hover:text-red-900 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">Delete</button>
       <ConfirmationModal
         isOpen={open}
         title={`Delete ${teacherName}'s teacher account?`}

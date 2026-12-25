@@ -393,7 +393,25 @@ export default function BursarClient({
                  <PrintListModal data={filteredInvoices.map(inv => ({...inv.learner, billed: inv.amount, paid: inv.amount - inv.balance, balance: inv.balance, sex: inv.learner.sex || "N/A", name: `${inv.learner.firstName} ${inv.learner.lastName}`}))} year={currentYear || "All"} title="Invoices List" />
                </div>
             </div>
-            <div className="overflow-x-auto">
+            <div className="space-y-3 p-3 md:hidden">
+              {filteredInvoices.map(inv => (
+                <article key={inv.id} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <button onClick={() => setSelectedHistoryLearnerId(inv.learnerId)} className="min-w-0 text-left">
+                      <p className="truncate font-bold text-gray-900">{inv.learner.firstName} {inv.learner.lastName}</p>
+                      <p className="text-xs text-gray-500">{inv.learner.admissionNo} · {inv.learner.classLevel}</p>
+                    </button>
+                    {inv.balance <= 0 ? <span className="shrink-0 rounded bg-green-100 px-2 py-1 text-xs font-bold text-green-700">PAID</span> : <span className="shrink-0 rounded bg-red-50 px-2 py-1 text-xs font-bold text-red-600">OWING</span>}
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                    <div><p className="text-xs text-gray-500">{inv.term}</p><p className="font-bold text-gray-900">{inv.amount.toLocaleString()} UGX</p>{inv.balance > 0 && <p className="text-xs font-semibold text-red-600">Balance: {inv.balance.toLocaleString()} UGX</p>}</div>
+                    <div className="flex shrink-0 items-center gap-2">{inv.balance > 0 && <button onClick={() => handlePaySpecificInvoice(inv.learnerId, inv.id)} className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">Record payment</button>}<InvoiceModal invoice={inv} buttonStyle="icon" /></div>
+                  </div>
+                </article>
+              ))}
+              {filteredInvoices.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No invoices found.</p>}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm whitespace-nowrap">
                 <thead className="bg-gray-50 border-b">
                   <tr>
@@ -448,7 +466,24 @@ export default function BursarClient({
             <div className="p-3 border-b bg-gray-50 flex justify-end">
               <PrintListModal data={filteredTransactions.map(t => ({ admissionNo: t.admissionNo, name: t.learnerName, classLevel: t.term, sex: "-", billed: t.amount, paid: t.amount, balance: 0 }))} year={currentYear || "All"} title="Payment Ledger" />
             </div>
-            <div className="overflow-x-auto">
+            <div className="space-y-3 p-3 md:hidden">
+              {filteredTransactions.map(t => (
+                <article key={t.id} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <button onClick={() => { const learner = learners.find(l => l.admissionNo === t.admissionNo); if (learner) setSelectedHistoryLearnerId(learner.id); }} className="min-w-0 text-left">
+                      <p className="truncate font-bold text-gray-900">{t.learnerName}</p><p className="text-xs text-gray-500">{t.admissionNo}</p>
+                    </button>
+                    <p className="shrink-0 font-bold text-green-700">{t.amount.toLocaleString()} UGX</p>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                    <div><p className="text-xs text-gray-500">{new Date(t.date).toLocaleDateString()}</p><span className="mt-1 inline-flex rounded bg-gray-100 px-2 py-1 text-xs font-bold text-gray-700">{t.method}</span></div>
+                    <ReceiptModal paymentId={t.id} buttonStyle="icon" />
+                  </div>
+                </article>
+              ))}
+              {filteredTransactions.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No transactions found.</p>}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm whitespace-nowrap">
                 <thead className="bg-gray-50 border-b">
                   <tr>
@@ -497,7 +532,22 @@ export default function BursarClient({
               <h2 className="font-bold text-red-600">Outstanding Balances ({filteredDebtors.length})</h2>
               <PrintListModal data={filteredDebtors} year={currentYear || "All"} title={`${currentClass || "All Classes"} ${currentSex ? currentSex : "Students"} Debtors`} />
             </div>
-            <div className="overflow-x-auto">
+            <div className="space-y-3 p-3 md:hidden">
+              {filteredDebtors.map(l => (
+                <article key={l.id} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <button onClick={() => handleSmartAction(l.id)} className="min-w-0 text-left"><p className="truncate font-bold text-gray-900">{l.name}</p><p className="text-xs text-gray-500">{l.admissionNo} · {l.classLevel}</p></button>
+                    <button onClick={() => handleSmartAction(l.id)} className="shrink-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{l.balance.toLocaleString()} UGX</button>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                    <div className="min-w-0"><p className="truncate text-sm font-semibold text-gray-700">{l.parentName}</p><p className="text-xs text-gray-500">{l.parentPhone}</p></div>
+                    <a href={`tel:${l.parentPhone}`} className="shrink-0 rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700">Call parent</a>
+                  </div>
+                </article>
+              ))}
+              {filteredDebtors.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No debtors found.</p>}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm whitespace-nowrap">
                 <thead className="border-b">
                   <tr>

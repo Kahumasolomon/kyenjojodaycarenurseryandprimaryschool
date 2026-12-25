@@ -57,7 +57,7 @@ export default function Header() {
         <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-3" onClick={() => setOpen(false)}>
           <img src="/logo.png" alt="School Logo" className="h-9 w-auto shrink-0 object-contain sm:h-12" />
           <span className="min-w-0 leading-tight">
-            <span className="block max-w-[190px] truncate text-xs font-bold text-primary sm:max-w-none sm:text-lg">Kyenjojo Daycare Nursery and Primary School</span>
+            <span className="block max-w-[190px] truncate text-xs font-bold text-primary sm:max-w-none sm:text-lg">{school.name}</span>
             <span className="mt-0.5 block truncate text-[8px] font-semibold uppercase tracking-wider text-accent sm:text-[10px]">{school.motto}</span>
           </span>
         </Link>

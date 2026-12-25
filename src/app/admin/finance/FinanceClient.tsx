@@ -18,9 +18,9 @@ import {
 } from "./actions";
 
 export default function FinanceClient({ 
-  isAdmin, learners, years, terms, currentTermId, feeStructures, allInvoices, allPayments, stats, learnerHistoryMap, logoPath = "/logo.png"
+  isAdmin, learners, years, terms, currentTermId, feeStructures, allInvoices, allPayments, stats, learnerHistoryMap, logoPath = "/logo.png", motto = ""
 }: { 
-  isAdmin: boolean, learners: any[], years: any[], terms: any[], currentTermId: string | null, feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>, logoPath?: string
+  isAdmin: boolean, learners: any[], years: any[], terms: any[], currentTermId: string | null, feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>, logoPath?: string, motto?: string
 }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -231,7 +231,7 @@ export default function FinanceClient({
                   ))}
                 </div>
               )}
-              <PrintListModal data={printData} year={filterYear || "All"} title={`${activeTab} List`} logoPath={logoPath} />
+              <PrintListModal data={printData} year={filterYear || "All"} title={`${activeTab} List`} logoPath={logoPath} motto={motto} />
             </div>
           </div>
 

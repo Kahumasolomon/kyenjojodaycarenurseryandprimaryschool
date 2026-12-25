@@ -18,9 +18,9 @@ import {
 } from "./actions";
 
 export default function FinanceClient({ 
-  isAdmin, learners, years, terms, currentTermId, feeStructures, allInvoices, allPayments, stats, learnerHistoryMap, logoPath = "/logo.png", motto = ""
+  isAdmin, learners, years, terms, currentTermId, feeStructures, allInvoices, allPayments, stats, learnerHistoryMap, logoPath = "/logo.png", motto = "", schoolName = "School", location = "", phone = "", email = ""
 }: { 
-  isAdmin: boolean, learners: any[], years: any[], terms: any[], currentTermId: string | null, feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>, logoPath?: string, motto?: string
+  isAdmin: boolean, learners: any[], years: any[], terms: any[], currentTermId: string | null, feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>, logoPath?: string, motto?: string, schoolName?: string, location?: string, phone?: string, email?: string
 }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -289,7 +289,7 @@ export default function FinanceClient({
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-2">
                   {inv.balance > 0 ? <button onClick={() => handlePaySpecificInvoice(inv.learnerId, inv.id)} className="min-h-9 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-bold text-amber-800">Balance: {inv.balance.toLocaleString()} · Record payment</button> : <span className="text-xs font-medium text-green-700">Balance cleared</span>}
-                  <div className="flex shrink-0 items-center gap-3"><InvoiceModal invoice={inv} buttonStyle="icon" logoPath={logoPath} />{isAdmin && <button onClick={() => setDeleteTarget({ id: inv.id, type: "invoice" })} className="min-h-9 px-2 text-xs font-bold text-red-600">Delete</button>}</div>
+                  <div className="flex shrink-0 items-center gap-3"><InvoiceModal invoice={inv} buttonStyle="icon" logoPath={logoPath} schoolName={schoolName} motto={motto} location={location} phone={phone} email={email} />{isAdmin && <button onClick={() => setDeleteTarget({ id: inv.id, type: "invoice" })} className="min-h-9 px-2 text-xs font-bold text-red-600">Delete</button>}</div>
                 </div>
               </article>
             ))}

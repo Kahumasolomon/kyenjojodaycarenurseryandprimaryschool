@@ -63,7 +63,26 @@ export default function FeeStructureClient({ initialStructures, terms }: { initi
         </button>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="space-y-2 sm:hidden">
+        {filteredStructures.map((f) => (
+          <details key={f.id} className="rounded-xl border border-gray-200 bg-white px-3 py-3 shadow-sm">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0"><span className="block truncate text-sm font-bold text-primary">{f.classLevel} · {f.term}</span><span className="mt-1 block text-xs text-gray-500">{f.boardingStatus} · {f.academicYear?.name || "Current"}</span></span>
+              <span className="shrink-0 text-right text-sm font-bold tabular-nums">{f.amount.toLocaleString()} UGX</span>
+            </summary>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
+              <span className={`rounded px-2 py-1 text-[10px] font-bold ${f.boardingStatus === "BOARDER" ? "bg-purple-100 text-purple-700" : "bg-green-100 text-green-700"}`}>{f.boardingStatus}</span>
+              <div className="flex gap-2">
+                <button onClick={() => setEditingFee(f)} className="min-h-10 rounded-lg bg-blue-50 px-3 text-xs font-bold text-blue-700">Edit</button>
+                <button onClick={() => setDeletingFee(f)} className="min-h-10 rounded-lg bg-red-50 px-3 text-xs font-bold text-red-700">Delete</button>
+              </div>
+            </div>
+          </details>
+        ))}
+        {filteredStructures.length === 0 && <p className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">No fee structures match this search.</p>}
+      </div>
+
+      <div className="hidden bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden sm:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
             <thead className="bg-gray-50 border-b">

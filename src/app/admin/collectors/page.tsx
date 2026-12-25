@@ -26,9 +26,9 @@ export default async function CollectorsPage() {
 
       <SelfDepartureManager learners={learners} />
 
-      <CollectorForm action={createCollectorAction} learners={learners} />
+      <CollectorForm action={createCollectorAction} />
 
-      <CollectorList collectors={collectors} learners={learners} />
+      <CollectorList collectors={collectors} />
     </div>
   );
 }

@@ -188,6 +188,7 @@ export default async function TeacherMarksPage({
       )}
 
       {selectedClass && selectedAssignment && selectedExamId ? (
+        <>
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div><h3 className="font-bold text-slate-900">Find one learner</h3><p className="text-xs text-slate-500">Search by learner name or admission number, then select the exact learner before entering a score.</p></div>
             <form method="GET" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -241,6 +242,7 @@ export default async function TeacherMarksPage({
           ) : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-8 text-center"><p className="font-semibold text-slate-800">Select one learner to enter or update a score</p><p className="mt-1 text-sm text-slate-500">The score form stays hidden until a learner is selected.</p></div>}
           {selectedLearner && <div className="sticky bottom-2 z-10 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none"><button type="submit" className="min-h-12 w-full rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-700 sm:w-auto">{existingMarks.length ? "Save changes" : "Save grade"}</button><p className="mt-1 text-center text-[11px] text-slate-500 sm:text-left">Only the selected learner's score will be submitted.</p></div>}
         </form>
+        </>
       ) : (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-8 text-center">
           <p className="font-semibold text-slate-800">Choose an exam to review learner grades</p>

@@ -21,7 +21,9 @@ function roleStyle(role: string) {
 export default async function UsersAdminPage({ searchParams }: { searchParams: { q?: string; role?: string; page?: string } }) {
   const admin = await requireAdmin();
   const query = (searchParams.q || "").trim();
-  const role = searchParams.role || "ALL";
+  const requestedRole = searchParams.role || "ALL";
+  const roleOptions = ["ADMIN", "TEACHER", "PARENT", "LEARNER", "BURSAR", "GATEKEEPER", "OTHER_STAFF"];
+  const role = requestedRole === "ALL" || roleOptions.includes(requestedRole) ? requestedRole : "ALL";
   const page = Math.max(1, Number.parseInt(searchParams.page || "1", 10) || 1);
   const pageSize = 30;
   const where: any = {};
@@ -67,7 +69,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: {
       </header>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs font-medium text-slate-500">All accounts</p><p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{totalUsers}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs font-medium text-slate-500">Matching accounts</p><p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{totalUsers}</p></div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs font-medium text-slate-500">Active accounts</p><p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">{activeCount}</p></div>
         <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:col-span-1"><p className="text-xs font-medium text-slate-500">Staff accounts · Disabled</p><p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{staffCount} <span className="text-sm font-medium text-slate-400">· {disabledCount}</span></p></div>
       </section>

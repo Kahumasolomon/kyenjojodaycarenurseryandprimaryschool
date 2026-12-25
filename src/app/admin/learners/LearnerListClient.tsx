@@ -28,18 +28,18 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
             <div className="flex items-center gap-3">
               <input type="checkbox" checked={selectedIds.includes(l.id)} onChange={() => toggleOne(l.id)} className="w-5 h-5 text-primary rounded border-gray-300 focus:ring-primary" />
               
-              <Link href={`/admin/learners/${l.id}`} className="flex-1 flex items-center gap-3 hover:opacity-80 transition">
+              <Link href={`/admin/learners/${l.id}`} className="min-w-0 flex-1 flex items-center gap-3 hover:opacity-80 transition">
                 {l.photoUrl ? (
                   <img src={l.photoUrl} alt="Learner" className="h-12 w-12 rounded-full object-cover border" />
                 ) : (
                   <div className="h-12 w-12 rounded-full bg-gray-100 border flex items-center justify-center text-xs text-gray-400">No Img</div>
                 )}
-                <div>
-                  <h3 className="font-bold text-gray-800 text-base leading-tight">
+                <div className="min-w-0">
+                  <h3 className="break-words font-bold text-gray-800 text-base leading-tight">
                     {l.firstName} {l.lastName}
                     {l.medicalAlert && <span className="ml-2 text-red-500 font-bold" title={l.medicalAlert}>⚠️</span>}
                   </h3>
-                  <p className="text-xs text-primary font-semibold mt-0.5 flex items-center gap-2 flex-wrap">
+                  <p className="mt-0.5 flex flex-wrap items-center gap-2 break-words text-xs font-semibold text-primary">
                     {l.admissionNo} • {l.classLevel} {l.stream}
                     {l.boardingStatus === "BOARDER" && <span className="bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded text-[10px]">BOARDER</span>}
                     

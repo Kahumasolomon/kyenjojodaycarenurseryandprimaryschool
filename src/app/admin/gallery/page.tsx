@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { deletePhotoAction } from "./actions";
+import ConfirmSubmitButton from "@/components/admin/ConfirmSubmitButton";
 
 export default async function GalleryListPage() {
   await requireAdmin();
@@ -9,20 +10,17 @@ export default async function GalleryListPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-serif text-2xl font-bold text-primary">Gallery Photos</h1>
-        <Link href="/admin/gallery/new" className="rounded bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-dark">Upload Photo</Link>
+        <Link href="/admin/gallery/new" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">Upload Photo</Link>
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
         {photos.map((p) => (
-          <div key={p.id} className="rounded border border-gray-200 bg-white overflow-hidden">
+          <div key={p.id} className="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white">
             <img src={p.imagePath} alt={p.caption} className="h-40 w-full object-cover" />
             <div className="p-3">
-              <p className="text-sm font-medium">{p.caption}</p>
-              <form action={deletePhotoAction} className="mt-2">
-                <input type="hidden" name="id" value={p.id} />
-                <button type="submit" className="text-xs text-red-600 underline">Delete</button>
-              </form>
+              <p className="break-words text-sm font-medium">{p.caption}</p>
+              <div className="mt-2"><ConfirmSubmitButton action={deletePhotoAction} fields={{ id: p.id }} title="Delete this gallery photo?" message="This photo will be permanently removed from the school gallery." confirmLabel="Delete photo" /></div>
             </div>
           </div>
         ))}

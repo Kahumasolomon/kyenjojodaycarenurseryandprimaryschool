@@ -18,9 +18,9 @@ import {
 } from "./actions";
 
 export default function FinanceClient({ 
-  learners, years, feeStructures, allInvoices, allPayments, stats, learnerHistoryMap
+  isAdmin, learners, years, terms, currentTermId, feeStructures, allInvoices, allPayments, stats, learnerHistoryMap, logoPath = "/logo.png"
 }: { 
-  learners: any[], years: any[], feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>
+  isAdmin: boolean, learners: any[], years: any[], terms: any[], currentTermId: string | null, feeStructures: any[], allInvoices: any[], allPayments: any[], stats: any, learnerHistoryMap: Record<string, any>, logoPath?: string
 }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -40,26 +40,42 @@ export default function FinanceClient({
   const [invState, invAction] = useFormState(createAdminInvoiceAction, { error: null, success: false });
   const [payState, payAction] = useFormState(recordAdminPaymentAction, { error: null, success: false });
 
+  const currentAcademicYearId = years.find((year) => year.isCurrent)?.id || "";
+  const initialInvoiceTerm = terms.find((term) => term.id === currentTermId && term.academicYearId === currentAcademicYearId) ?? terms.find((term) => term.academicYearId === currentAcademicYearId && term.status === "ACTIVE") ?? terms.filter((term) => term.academicYearId === currentAcademicYearId).sort((a, b) => a.termNumber - b.termNumber)[0];
   const [invoiceLearnerId, setInvoiceLearnerId] = useState("");
+  const [invoiceYearId, setInvoiceYearId] = useState(currentAcademicYearId);
+  const [invoiceTerm, setInvoiceTerm] = useState(initialInvoiceTerm?.name || "");
   const [suggestedAmount, setSuggestedAmount] = useState("");
   const [selectedLearnerId, setSelectedLearnerId] = useState("");
   const [learnerInvoices, setLearnerInvoices] = useState<any[]>([]);
   const [preSelectedInvoiceId, setPreSelectedInvoiceId] = useState("");
 
+  const availableInvoiceTerms = terms.filter((term) => term.academicYearId === invoiceYearId).sort((a, b) => a.termNumber - b.termNumber);
   const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
+
+  const refreshSuggestedAmount = (learnerId: string, term: string, yearId: string) => {
+    const learner = learners.find((item) => item.id === learnerId);
+    if (!learner || !term.trim() || !yearId) {
+      setSuggestedAmount("");
+      return;
+    }
+    const boarding = learner.boardingStatus || "DAY";
+    const matchingFees = feeStructures.filter((fee) =>
+      fee.classLevel === learner.classLevel &&
+      fee.term.trim().toLowerCase() === term.trim().toLowerCase() &&
+      (fee.academicYearId === yearId || fee.academicYearId === null)
+    );
+    const fee =
+      matchingFees.find((item) => item.academicYearId === yearId && item.boardingStatus === boarding) ??
+      matchingFees.find((item) => item.academicYearId === null && item.boardingStatus === boarding) ??
+      matchingFees.find((item) => item.academicYearId === yearId && item.boardingStatus === "ALL") ??
+      matchingFees.find((item) => item.academicYearId === null && item.boardingStatus === "ALL");
+    setSuggestedAmount(fee ? fee.amount.toString() : "");
+  };
 
   const handleSelectLearnerForInvoice = (id: string) => {
     setInvoiceLearnerId(id);
-    const learner = learners.find(l => l.id === id);
-    if (learner) {
-      const learnerBoarding = learner.boardingStatus || "DAY";
-      const fee = feeStructures.find(f => 
-        f.classLevel === learner.classLevel && 
-        (f.boardingStatus === learnerBoarding || f.boardingStatus === "ALL")
-      );
-      if (fee) setSuggestedAmount(fee.amount.toString());
-      else setSuggestedAmount("");
-    }
+    refreshSuggestedAmount(id, invoiceTerm, invoiceYearId);
   };
 
   const handleSelectLearnerForPay = (id: string) => {
@@ -78,7 +94,7 @@ export default function FinanceClient({
   const closeModals = () => {
     setShowInvoiceModal(false);
     setShowPayModal(false);
-    setInvoiceLearnerId(""); setSelectedLearnerId(""); setSuggestedAmount(""); setLearnerInvoices([]); setPreSelectedInvoiceId("");
+    setInvoiceLearnerId(""); setInvoiceYearId(currentAcademicYearId); setInvoiceTerm(initialInvoiceTerm?.name || ""); setSelectedLearnerId(""); setSuggestedAmount(""); setLearnerInvoices([]); setPreSelectedInvoiceId("");
   };
 
   const filteredInvoices = useMemo(() => {
@@ -129,19 +145,20 @@ export default function FinanceClient({
     : filteredPayments.map(p => ({...p.invoice.learner, billed: p.amount, paid: p.amount, balance: 0, sex: p.invoice.learner.sex || "-", name: `${p.invoice.learner.firstName} ${p.invoice.learner.lastName}`}));
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 w-full space-y-5 sm:space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Admin Finance</h1>
+          <h1 className="text-2xl font-bold text-gray-800">{isAdmin ? "Admin Finance" : "Bursar Finance"}</h1>
           <p className="text-sm text-gray-500">Monitor transactions and manage fees.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/finance/settings" className="rounded-md border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition">
-            Settings
-          </Link>
+          {isAdmin && <>
+            <Link href="/admin/finance/settings" className="rounded-md border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition">Settings</Link>
+            <Link href="/admin/finance/schedules" className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs sm:text-sm font-bold text-indigo-700 hover:bg-indigo-100 shadow-sm transition">Term Schedule</Link>
+          </>}
           
           {/* BULK INVOICE BUTTON */}
-          <BulkInvoiceModal years={years} classes={classes} />
+          <BulkInvoiceModal terms={terms} classes={classes} />
 
           <button onClick={() => setShowPayModal(true)} className="rounded-md bg-primary px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-primary-dark shadow-sm transition">
             + Payment
@@ -214,7 +231,7 @@ export default function FinanceClient({
                   ))}
                 </div>
               )}
-              <PrintListModal data={printData} year={filterYear || "All"} title={`${activeTab} List`} />
+              <PrintListModal data={printData} year={filterYear || "All"} title={`${activeTab} List`} logoPath={logoPath} />
             </div>
           </div>
 
@@ -254,7 +271,48 @@ export default function FinanceClient({
             </div>
           )}
 
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="space-y-3 md:hidden">
+            {activeTab === "invoices" && filteredInvoices.map((inv) => (
+              <article key={inv.id} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-gray-900">{inv.learner.firstName} {inv.learner.lastName}</p>
+                    <p className="mt-0.5 text-xs text-gray-500">{inv.learner.admissionNo} · {inv.learner.classLevel}</p>
+                  </div>
+                  <span className={inv.balance <= 0 ? "shrink-0 rounded-full bg-green-100 px-2 py-1 text-[10px] font-bold text-green-700" : "shrink-0 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700"}>
+                    {inv.balance <= 0 ? "PAID" : "OWING"}
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-gray-50 p-2.5 text-xs">
+                  <div><p className="text-gray-500">Term · Date</p><p className="mt-0.5 font-semibold text-gray-800">{inv.term} · {new Date(inv.createdAt).toLocaleDateString()}</p></div>
+                  <div className="text-right"><p className="text-gray-500">Invoice amount</p><p className="mt-0.5 font-bold text-gray-900">{inv.amount.toLocaleString()} UGX</p></div>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  {inv.balance > 0 ? <button onClick={() => handlePaySpecificInvoice(inv.learnerId, inv.id)} className="min-h-9 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-bold text-amber-800">Balance: {inv.balance.toLocaleString()} · Record payment</button> : <span className="text-xs font-medium text-green-700">Balance cleared</span>}
+                  <div className="flex shrink-0 items-center gap-3"><InvoiceModal invoice={inv} buttonStyle="icon" logoPath={logoPath} />{isAdmin && <button onClick={() => setDeleteTarget({ id: inv.id, type: "invoice" })} className="min-h-9 px-2 text-xs font-bold text-red-600">Delete</button>}</div>
+                </div>
+              </article>
+            ))}
+            {activeTab === "payments" && filteredPayments.map((p) => (
+              <article key={p.id} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-gray-900">{p.invoice.learner.firstName} {p.invoice.learner.lastName}</p>
+                    <p className="mt-0.5 text-xs text-gray-500">{p.invoice.learner.admissionNo} · {p.invoice.learner.classLevel}</p>
+                  </div>
+                  <p className="shrink-0 text-sm font-bold text-green-700">{p.amount.toLocaleString()} UGX</p>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs">
+                  <span className="text-gray-600">{p.invoice.term} · {new Date(p.createdAt).toLocaleDateString()}</span>
+                  <span className="rounded-full bg-white px-2 py-1 font-semibold text-gray-700">{p.method}</span>
+                </div>
+                <div className="mt-2 flex items-center justify-end gap-3"><ReceiptModal paymentId={p.id} buttonStyle="icon" logoPath={logoPath} />{isAdmin && <button onClick={() => setDeleteTarget({ id: p.id, type: "payment" })} className="min-h-9 px-2 text-xs font-bold text-red-600">Delete</button>}</div>
+              </article>
+            ))}
+            {activeTab === "invoices" && filteredInvoices.length === 0 && <p className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">No invoices found.</p>}
+            {activeTab === "payments" && filteredPayments.length === 0 && <p className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">No payments found.</p>}
+          </div>
+          <div className="hidden md:block bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               {activeTab === "invoices" && (
                 <table className="w-full text-left text-sm whitespace-nowrap">
@@ -266,7 +324,7 @@ export default function FinanceClient({
                       <th className="p-3 text-right">Amount</th>
                       <th className="p-3 text-right">Status</th>
                       <th className="p-3 text-center">Invoice</th>
-                      <th className="p-3 text-right">Delete</th>
+                      {isAdmin && <th className="p-3 text-right">Delete</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -290,14 +348,14 @@ export default function FinanceClient({
                           )}
                         </td>
                         <td className="p-3 text-center">
-                          <InvoiceModal invoice={inv} buttonStyle="icon" />
+                          <InvoiceModal invoice={inv} buttonStyle="icon" logoPath={logoPath} />
                         </td>
-                        <td className="p-3 text-right">
+                        {isAdmin && <td className="p-3 text-right">
                           <button onClick={() => setDeleteTarget({ id: inv.id, type: "invoice" })} className="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 px-2 py-1 rounded">Delete</button>
-                        </td>
+                        </td>}
                       </tr>
                     ))}
-                    {filteredInvoices.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-gray-500">No invoices found.</td></tr>}
+                    {filteredInvoices.length === 0 && <tr><td colSpan={isAdmin ? 7 : 6} className="p-6 text-center text-gray-500">No invoices found.</td></tr>}
                   </tbody>
                 </table>
               )}
@@ -312,7 +370,7 @@ export default function FinanceClient({
                       <th className="p-3">Method</th>
                       <th className="p-3 text-right">Amount</th>
                       <th className="p-3 text-center">Receipt</th>
-                      <th className="p-3 text-right">Delete</th>
+                      {isAdmin && <th className="p-3 text-right">Delete</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -328,14 +386,14 @@ export default function FinanceClient({
                         <td className="p-3"><span className="bg-gray-100 px-2 py-1 rounded text-xs font-bold">{p.method}</span></td>
                         <td className="p-3 text-right font-bold text-green-600">{p.amount.toLocaleString()} UGX</td>
                         <td className="p-3 text-center">
-                          <ReceiptModal paymentId={p.id} buttonStyle="icon" />
+                          <ReceiptModal paymentId={p.id} buttonStyle="icon" logoPath={logoPath} />
                         </td>
-                        <td className="p-3 text-right">
+                        {isAdmin && <td className="p-3 text-right">
                           <button onClick={() => setDeleteTarget({ id: p.id, type: "payment" })} className="text-red-500 hover:text-red-700 font-bold text-xs bg-red-50 px-2 py-1 rounded">Delete</button>
-                        </td>
+                        </td>}
                       </tr>
                     ))}
-                    {filteredPayments.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-gray-500">No payments found.</td></tr>}
+                    {filteredPayments.length === 0 && <tr><td colSpan={isAdmin ? 7 : 6} className="p-6 text-center text-gray-500">No payments found.</td></tr>}
                   </tbody>
                 </table>
               )}
@@ -366,22 +424,25 @@ export default function FinanceClient({
       {/* CREATE INVOICE MODAL */}
       {showInvoiceModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
-            <div className="flex justify-between items-center p-4 border-b bg-gray-50 rounded-t-xl">
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b bg-gray-50 p-4">
               <h3 className="font-bold text-gray-800">Create Invoice</h3>
-              <button onClick={closeModals} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button onClick={closeModals} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
-            <div className="p-6">
+            <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
               <form action={invAction} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
                   <LearnerSearchInput learners={learners} selectedId={invoiceLearnerId} onSelect={handleSelectLearnerForInvoice} />
                   <input type="hidden" name="learnerId" value={invoiceLearnerId} required />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-bold text-gray-600 mb-1">Term</label>
-                    <input name="term" placeholder="e.g. Term 1" required className="w-full rounded border p-3 text-sm" />
+                    <select name="term" value={invoiceTerm} onChange={(event) => { const nextTerm = event.target.value; setInvoiceTerm(nextTerm); refreshSuggestedAmount(invoiceLearnerId, nextTerm, invoiceYearId); }} required className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
+                      <option value="">-- Select Term --</option>
+                      {availableInvoiceTerms.map((term) => <option key={term.id} value={term.name}>{term.name}</option>)}
+                    </select>
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-gray-600 mb-1">Amount (UGX)</label>
@@ -390,8 +451,8 @@ export default function FinanceClient({
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Year</label>
-                  <select name="yearId" className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
-                    <option value="">-- Current Year --</option>
+                  <select name="yearId" required value={invoiceYearId} onChange={(event) => { const nextYearId = event.target.value; const nextTerms = terms.filter((term) => term.academicYearId === nextYearId).sort((a, b) => a.termNumber - b.termNumber); const nextTerm = nextTerms.find((term) => term.status === "ACTIVE") ?? nextTerms[0]; setInvoiceYearId(nextYearId); setInvoiceTerm(nextTerm?.name || ""); refreshSuggestedAmount(invoiceLearnerId, nextTerm?.name || "", nextYearId); }} className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
+                    <option value="">-- Select Academic Year --</option>
                     {years.map(y => <option key={y.id} value={y.id}>{y.name}</option>)}
                   </select>
                 </div>
@@ -407,12 +468,12 @@ export default function FinanceClient({
       {/* RECORD PAYMENT MODAL */}
       {showPayModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-visible">
-            <div className="flex justify-between items-center p-4 border-b bg-gray-50 rounded-t-xl">
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b bg-gray-50 p-4">
               <h3 className="font-bold text-gray-800">Record Payment</h3>
-              <button onClick={closeModals} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button onClick={closeModals} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
-            <div className="p-6">
+            <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
               <form action={payAction} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Search Learner</label>
@@ -461,10 +522,10 @@ export default function FinanceClient({
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
             <div className="flex justify-between items-center p-4 border-b bg-gray-50">
               <h3 className="font-bold text-gray-800">Financial History</h3>
-              <button onClick={() => setSelectedHistoryLearnerId(null)} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button onClick={() => setSelectedHistoryLearnerId(null)} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
-            <div className="p-6 overflow-y-auto space-y-6">
-              <div className="flex items-center gap-4 border-b pb-4">
+            <div className="overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6">
+              <div className="flex flex-wrap items-center gap-3 border-b pb-4 sm:gap-4">
                 {selectedHistoryLearner.photoUrl ? (
                   <img src={selectedHistoryLearner.photoUrl} alt="Learner" className="h-16 w-16 rounded-full object-cover border" />
                 ) : (

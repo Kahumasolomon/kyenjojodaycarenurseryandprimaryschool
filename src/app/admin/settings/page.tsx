@@ -7,8 +7,8 @@ export default async function SettingsPage() {
   const initialValues = await getAllSettings();
 
   return (
-    <div className="max-w-2xl">
-      <h1 className="font-serif text-2xl font-bold text-primary">School settings</h1>
+    <div className="mx-auto w-full max-w-2xl min-w-0 px-3 py-5 sm:px-6 sm:py-8">
+      <h1 className="break-words font-serif text-2xl font-bold text-primary">School settings</h1>
       <p className="mt-1 text-sm text-gray-600">
         Anything you enter here appears on the public website. Empty fields fall back to a clearly labelled placeholder.
       </p>

@@ -25,7 +25,7 @@ const FALLBACK: PublicSettings = {
   youtube: "",
   tiktok: "",
   facebook: "",
-  logo_path: "",
+  logo_path: "/logo.png",
 };
 
 export async function getAllSettings(): Promise<Record<string, string>> {

@@ -69,6 +69,8 @@ export const getCurrentUser = cache(async () => {
   });
   if (!session) return null;
   if (session.expiresAt < new Date()) return null;
+  // Stop existing sessions from continuing to access the portal after an account is disabled.
+  if (session.user.status !== "ACTIVE") return null;
   return session.user;
 });
 
@@ -76,4 +78,25 @@ export async function requireAdmin() {
   const user = await getCurrentUser();
   if (!user || user.role !== "ADMIN") redirect("/admin/login");
   return user;
+}
+
+export async function requireFinanceAccess() {
+  const user = await getCurrentUser();
+  if (!user || (user.role !== "ADMIN" && user.role !== "BURSAR")) redirect("/login");
+  return user;
+}
+
+export async function requireGateAccess() {
+  const user = await getCurrentUser();
+  if (user?.role === "ADMIN" || user?.role === "GATEKEEPER") return user;
+
+  if (user?.role === "TEACHER") {
+    const profile = await prisma.teacherProfile.findUnique({
+      where: { userId: user.id },
+      select: { isHeadTeacher: true },
+    });
+    if (profile?.isHeadTeacher) return user;
+  }
+
+  redirect("/login");
 }

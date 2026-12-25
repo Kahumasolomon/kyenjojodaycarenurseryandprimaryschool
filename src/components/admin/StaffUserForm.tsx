@@ -17,31 +17,33 @@ export default function StaffUserForm({ action }: { action: (prev: StaffState, f
   }, [state?.success, router]);
 
   return (
-    <form action={formAction} className="space-y-4 bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+    <form action={formAction} className="space-y-4 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-6">
       <div>
-        <label className="block text-sm font-medium mb-1">Full Name</label>
-        <input name="name" required className="w-full rounded border p-2.5 text-sm" />
+        <label htmlFor="staff-user-name" className="mb-1 block text-sm font-semibold">Full Name</label>
+        <input id="staff-user-name" name="name" required className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
       </div>
       <div>
-        <label className="block text-sm font-medium mb-1">Email Address</label>
-        <input name="email" type="email" required className="w-full rounded border p-2.5 text-sm" />
+        <label htmlFor="staff-user-email" className="mb-1 block text-sm font-semibold">Email Address</label>
+        <input id="staff-user-email" name="email" type="email" required className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
       </div>
       <div>
-        <label className="block text-sm font-medium mb-1">Password</label>
-        <input name="password" type="text" required minLength={6} className="w-full rounded border p-2.5 text-sm" />
+        <label htmlFor="staff-user-password" className="mb-1 block text-sm font-semibold">Password</label>
+        <input id="staff-user-password" name="password" type="password" autoComplete="new-password" required minLength={8} className="w-full rounded border p-2.5 text-sm" />
       </div>
       <div>
-        <label className="block text-sm font-medium mb-1">Role</label>
-        <select name="role" required className="w-full rounded border p-2.5 text-sm">
+        <label htmlFor="staff-user-role" className="mb-1 block text-sm font-semibold">Role</label>
+        <select id="staff-user-role" name="role" required className="w-full rounded border p-2.5 text-sm">
           <option value="">Select Role...</option>
           <option value="BURSAR">Bursar (Finance)</option>
           <option value="ADMIN">Administrator</option>
           <option value="TEACHER">Teacher</option>
+          <option value="GATEKEEPER">Gatekeeper</option>
+          <option value="OTHER_STAFF">Other Staff · Messages only</option>
         </select>
       </div>
 
-      {state?.error && <p className="text-sm text-red-600 font-bold bg-red-50 p-2 rounded">{state.error}</p>}
-      <button type="submit" className="w-full bg-gray-900 text-white px-4 py-2.5 rounded font-bold hover:bg-black transition">
+      {state?.error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{state.error}</p>}
+      <button type="submit" className="min-h-11 w-full rounded-xl bg-gray-900 px-4 py-2.5 font-bold text-white transition hover:bg-black">
         Create Account
       </button>
     </form>

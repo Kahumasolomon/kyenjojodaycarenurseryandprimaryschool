@@ -1,0 +1,43 @@
+name: Verify application build
+
+on:
+  push:
+    branches:
+      - feature/teacher-responsibilities-and-attendance
+      - feature/learner-progression-workflow
+      - feature/academic-calendar-and-progression-safeguards
+      - feature/school-wide-ux-redesign
+  pull_request:
+    branches:
+      - main
+      - feature/teacher-responsibilities-and-attendance
+      - feature/learner-progression-workflow
+      - feature/academic-calendar-and-progression-safeguards
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client and build Next.js
+        run: pnpm build
+
+# Build verification only; never creates Preview or Production deployments.
+# Includes the academic calendar and progression safeguards branch.

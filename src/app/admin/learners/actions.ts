@@ -6,10 +6,36 @@ import { hashPassword } from "@/lib/auth";
 import { logAction } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { put } from "@vercel/blob";
-import crypto from "crypto";
+import { isConfiguredStream } from "@/lib/streams";
 
 export type LearnerState = { error: string | null; success: boolean };
+
+function validateAdmissionContacts(formData: FormData): string | null {
+  const fields = ["fatherPhone", "motherPhone", "emergencyPhone", "lc1Contact"];
+  const entered = fields.map((field) => String(formData.get(field) || "").trim()).filter(Boolean);
+  const primary = ["fatherPhone", "motherPhone", "emergencyPhone"]
+    .some((field) => String(formData.get(field) || "").trim());
+  if (!primary) return "Enter at least one parent or emergency contact number.";
+  if (entered.some((phone) => !/^\\d{10}$/.test(phone))) {
+    return "Every entered contact number must contain exactly 10 digits.";
+  }
+  return null;
+}
+
+function validateLearnerPhotoUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol !== "https:" ||
+      !url.hostname.endsWith(".public.blob.vercel-storage.com") ||
+      !url.pathname.startsWith("/learners/") ||
+      url.pathname.includes("..")
+    ) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
 
 export async function createLearnerAction(_prev: LearnerState, formData: FormData): Promise<LearnerState> {
   const admin = await requireAdmin();
@@ -38,19 +64,17 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
   if (!firstName || !lastName || !classLevel) {
     return { error: "First Name, Last Name, and Class are required.", success: false };
   }
+  const contactError = validateAdmissionContacts(formData);
+  if (contactError) return { error: contactError, success: false };
+  const stream = String(formData.get("stream") || "").trim();
+  if (stream && !(await isConfiguredStream(classLevel, stream))) {
+    return { error: "Choose a stream created by Admin for the selected class.", success: false };
+  }
 
-  let photoUrl = null;
-  const file = formData.get("photo") as File | null;
-  if (file && file.size > 0) {
-    if (file.size > 5 * 1024 * 1024) return { error: "Photo must be under 5MB.", success: false };
-    try {
-      const ext = file.name.split('.').pop() || "jpg";
-      const filename = `learners/${crypto.randomBytes(8).toString("hex")}.${ext}`;
-      const blob = await put(filename, file, { access: 'public' });
-      photoUrl = blob.url;
-    } catch (err) {
-      return { error: "Failed to upload photo.", success: false };
-    }
+  const photoUrlInput = String(formData.get("photoUrl") || "").trim();
+  const photoUrl = photoUrlInput ? validateLearnerPhotoUrl(photoUrlInput) : null;
+  if (photoUrlInput && !photoUrl) {
+    return { error: "The uploaded photo link is invalid. Please upload the photo again.", success: false };
   }
 
   const dobRaw = String(formData.get("dateOfBirth") || "");
@@ -61,10 +85,20 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
 
   const admDateRaw = String(formData.get("admissionDate") || "");
   const admissionDate = admDateRaw ? new Date(admDateRaw) : new Date();
+  const admissionCalendarYear = await prisma.academicYear.findFirst({
+    where: { startDate: { lte: admissionDate }, endDate: { gte: admissionDate } },
+    include: { terms: true },
+  });
+  const admissionCalendarTerm = admissionCalendarYear?.terms.find((term) =>
+    term.startDate && term.endDate && term.startDate <= admissionDate && term.endDate >= admissionDate
+  );
 
   const data = {
     admissionNo, firstName, lastName, classLevel, photoUrl, dateOfBirth, admissionDate, applicationDate,
+    admissionAcademicYearId: admissionCalendarYear?.id || null,
+    admissionTermId: admissionCalendarTerm?.id || null,
     boardingStatus: String(formData.get("boardingStatus") || "DAY"),
+    canGoHomeAlone: formData.get("canGoHomeAlone") === "on",
     status: String(formData.get("status") || "ACTIVE"),
     medicalAlert: String(formData.get("medicalAlert") || ""),
     house: String(formData.get("house") || ""),
@@ -72,7 +106,7 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
     sex: String(formData.get("sex") || ""),
     religion: String(formData.get("religion") || ""),
     nationality: String(formData.get("nationality") || ""),
-    stream: String(formData.get("stream") || ""),
+    stream,
     busRoute: String(formData.get("busRoute") || ""),
     country: String(formData.get("country") || ""),
     district: String(formData.get("district") || ""),
@@ -99,7 +133,21 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
   };
 
   try {
-    await prisma.learnerProfile.create({ data });
+    await prisma.$transaction(async (tx) => {
+      const learner = await tx.learnerProfile.create({ data });
+      const currentYear = await tx.academicYear.findFirst({ where: { isCurrent: true }, select: { id: true } });
+      if (currentYear) {
+        await tx.enrollment.create({
+          data: {
+            learnerId: learner.id,
+            academicYearId: currentYear.id,
+            classLevel,
+            stream: data.stream || null,
+            status: data.status,
+          },
+        });
+      }
+    });
     await logAction(admin.id, "ADMIT_LEARNER", `Admitted ${firstName} ${lastName} (${admissionNo})`);
   } catch (error: any) {
     if (error.code === 'P2002') {
@@ -119,19 +167,29 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
 
   const firstName = String(formData.get("firstName") || "").trim();
   const lastName = String(formData.get("lastName") || "").trim();
+  const admissionNo = String(formData.get("admissionNo") || "").trim();
+  if (!firstName || !lastName || !admissionNo) return { error: "Admission number, first name, and last name are required.", success: false };
+  const existingLearner = await prisma.learnerProfile.findUnique({ where: { id }, select: { classLevel: true, stream: true } });
+  if (!existingLearner) return { error: "Learner record not found.", success: false };
+  const requestedClassLevel = String(formData.get("classLevel") || "").trim();
+  const requestedStream = String(formData.get("stream") || "").trim();
+  if (requestedClassLevel && requestedClassLevel !== existingLearner.classLevel) {
+    return { error: "Class changes must go through the Learner Progression workflow so parent response and approval history are preserved.", success: false };
+  }
+  const contactError = validateAdmissionContacts(formData);
+  if (contactError) return { error: contactError, success: false };
+  if (requestedStream && requestedStream !== (existingLearner.stream || "") && !(await isConfiguredStream(existingLearner.classLevel, requestedStream))) {
+    return { error: "Choose a stream created by Admin for this learner's current class.", success: false };
+  }
   
-  let photoUrl = formData.get("existingPhoto") as string || null;
-  const file = formData.get("photo") as File | null;
-  if (file && file.size > 0) {
-    if (file.size > 5 * 1024 * 1024) return { error: "Photo must be under 5MB.", success: false };
-    try {
-      const ext = file.name.split('.').pop() || "jpg";
-      const filename = `learners/${crypto.randomBytes(8).toString("hex")}.${ext}`;
-      const blob = await put(filename, file, { access: 'public' });
-      photoUrl = blob.url;
-    } catch (err) {
-      return { error: "Failed to upload photo.", success: false };
-    }
+  const photoUrlInput = String(formData.get("photoUrl") || "").trim();
+  const existingPhoto = String(formData.get("existingPhoto") || "").trim();
+  const isNewPhoto = Boolean(photoUrlInput && photoUrlInput !== existingPhoto);
+  const photoUrl = isNewPhoto
+    ? validateLearnerPhotoUrl(photoUrlInput)
+    : existingPhoto || null;
+  if (isNewPhoto && !photoUrl) {
+    return { error: "The uploaded photo link is invalid. Please upload the photo again.", success: false };
   }
 
   const dobRaw = String(formData.get("dateOfBirth") || "");
@@ -142,20 +200,30 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
 
   const admDateRaw = String(formData.get("admissionDate") || "");
   const admissionDate = admDateRaw ? new Date(admDateRaw) : new Date();
+  const admissionCalendarYear = await prisma.academicYear.findFirst({
+    where: { startDate: { lte: admissionDate }, endDate: { gte: admissionDate } },
+    include: { terms: true },
+  });
+  const admissionCalendarTerm = admissionCalendarYear?.terms.find((term) =>
+    term.startDate && term.endDate && term.startDate <= admissionDate && term.endDate >= admissionDate
+  );
 
   const data = {
     firstName, lastName, photoUrl, dateOfBirth, admissionDate, applicationDate,
+    admissionAcademicYearId: admissionCalendarYear?.id || null,
+    admissionTermId: admissionCalendarTerm?.id || null,
     boardingStatus: String(formData.get("boardingStatus") || "DAY"),
+    canGoHomeAlone: formData.get("canGoHomeAlone") === "on",
     status: String(formData.get("status") || "ACTIVE"),
     medicalAlert: String(formData.get("medicalAlert") || ""),
     house: String(formData.get("house") || ""),
-    admissionNo: String(formData.get("admissionNo") || ""),
-    classLevel: String(formData.get("classLevel") || ""),
+    admissionNo,
+    classLevel: existingLearner.classLevel,
     middleName: String(formData.get("middleName") || ""),
     sex: String(formData.get("sex") || ""),
     religion: String(formData.get("religion") || ""),
     nationality: String(formData.get("nationality") || ""),
-    stream: String(formData.get("stream") || ""),
+    stream: requestedStream,
     busRoute: String(formData.get("busRoute") || ""),
     country: String(formData.get("country") || ""),
     district: String(formData.get("district") || ""),
@@ -182,7 +250,27 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
   };
 
   try {
-    await prisma.learnerProfile.update({ where: { id }, data });
+    await prisma.$transaction(async (tx) => {
+      await tx.learnerProfile.update({ where: { id }, data });
+      const currentYear = await tx.academicYear.findFirst({ where: { isCurrent: true }, select: { id: true } });
+      if (currentYear) {
+        await tx.enrollment.upsert({
+          where: { learnerId_academicYearId: { learnerId: id, academicYearId: currentYear.id } },
+          create: {
+            learnerId: id,
+            academicYearId: currentYear.id,
+            classLevel: data.classLevel,
+            stream: data.stream || null,
+            status: data.status,
+          },
+          update: {
+            classLevel: data.classLevel,
+            stream: data.stream || null,
+            status: data.status,
+          },
+        });
+      }
+    });
     await logAction(admin.id, "EDIT_LEARNER", `Edited ${firstName} ${lastName} (${data.admissionNo})`);
   } catch (error: any) {
     if (error.code === 'P2002') return { error: "Admission Number already exists.", success: false };

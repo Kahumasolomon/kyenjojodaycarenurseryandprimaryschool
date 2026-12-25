@@ -1,77 +1,52 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import AdminSidebar from "./AdminSidebar";
+import { school } from "@/lib/content";
 
-export default function AdminShell({ 
-  user, 
-  bell, 
-  children 
-}: { 
-  user: any, 
-  bell: React.ReactNode, 
-  children: React.ReactNode 
+export default function AdminShell({
+  user,
+  bell,
+  children,
+}: {
+  user: any;
+  bell: React.ReactNode;
+  children: React.ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex overflow-hidden">
-      
-      {/* Sidebar (Slide-out) */}
-      <AdminSidebar isOpen={isOpen} setIsOpen={setIsOpen} />
-
-      {/* Main Content Wrapper */}
-      <div className="flex-1 flex flex-col lg:pl-64 w-full h-screen overflow-hidden">
-        
-        {/* MOBILE TOP HEADER (Single row, clean) */}
-        <header className="lg:hidden bg-white border-b px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-sm">
-          <div className="flex items-center gap-3">
-            <button 
-              onClick={() => setIsOpen(true)} 
-              className="p-2 text-gray-600 bg-gray-100 rounded-md hover:bg-gray-200 transition"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
-            <img src="/logo.png" alt="Logo" className="h-8 w-auto object-contain" />
-            <span className="font-bold text-primary text-sm hidden sm:block">Admin</span>
-          </div>
-          
-          <div className="flex items-center gap-3">
-            {bell}
-            <form action="/admin/logout" method="post">
-              <button type="submit" className="text-xs font-bold text-red-600 bg-red-50 px-3 py-1.5 rounded-md hover:bg-red-100 transition">
-                Logout
+    <div className="min-h-screen bg-slate-50">
+      <AdminSidebar isOpen={isOpen} setIsOpen={setIsOpen} triggerRef={menuTriggerRef} />
+      <div className="min-h-screen lg:pl-64">
+        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
+          <div className="flex min-h-16 items-center justify-between gap-3 px-3 sm:px-5 lg:px-8">
+            <div className="flex min-w-0 items-center gap-3">
+              <button ref={menuTriggerRef} type="button" onClick={() => setIsOpen(true)} aria-label="Open navigation" aria-expanded={isOpen} aria-controls="admin-navigation"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 lg:hidden">
+                <svg aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
               </button>
-            </form>
-          </div>
-        </header>
-
-        {/* DESKTOP TOP HEADER */}
-        <header className="hidden lg:flex items-center justify-between px-8 py-4 bg-white border-b border-gray-200 sticky top-0 z-30">
-          <h1 className="text-lg font-semibold text-gray-800">School Management System</h1>
-          <div className="flex items-center gap-6">
-            {bell}
-            <div className="flex items-center gap-3 border-l border-gray-200 pl-6">
-              <div className="text-right">
-                <div className="text-sm font-bold text-gray-800">{user.name}</div>
-                <div className="text-xs text-gray-500">{user.role}</div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-slate-900 sm:text-base">School management</p>
+                <p className="text-[11px] text-slate-500 sm:text-xs">{school.motto}</p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+              {bell}
+              <div className="hidden border-l border-slate-200 pl-4 text-right sm:block">
+                <p className="max-w-40 truncate text-sm font-semibold text-slate-800">{user.name}</p>
+                <p className="text-xs text-slate-500">Administrator</p>
               </div>
               <form action="/admin/logout" method="post">
-                <button type="submit" className="rounded-md bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-600 hover:bg-red-100 transition">
-                  Sign Out
-                </button>
+                <button type="submit" className="min-h-11 rounded-xl px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 sm:px-4 sm:text-sm">Sign out</button>
               </form>
             </div>
           </div>
         </header>
-
-        {/* PAGE CONTENT (Scrollable area) */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-8">
+        <main className="mx-auto w-full max-w-[1600px] px-3 py-5 sm:px-5 sm:py-6 lg:px-8">
           {children}
         </main>
-
       </div>
     </div>
   );

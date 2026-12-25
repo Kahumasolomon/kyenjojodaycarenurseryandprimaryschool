@@ -12,7 +12,7 @@ export default async function PTAPage() {
   return (
     <main id="main">
       <PageHeader title="Parents & Teachers Association (PTA)" description="Working together for the success of our learners." />
-      <div className="mx-auto max-w-7xl px-4 py-10">
+      <div className="mx-auto w-full max-w-7xl min-w-0 px-3 py-7 sm:px-4 sm:py-10">
         {ptaMembers.length === 0 ? (
           <p className="text-sm text-gray-600">PTA leadership profiles will be published soon.</p>
         ) : (
@@ -26,7 +26,7 @@ export default async function PTAPage() {
                     {member.name.charAt(0)}
                   </div>
                 )}
-                <h3 className="text-sm font-semibold text-primary">{member.name}</h3>
+                <h3 className="break-words text-sm font-semibold text-primary">{member.name}</h3>
                 <p className="text-xs text-accent-dark font-medium mb-2">{member.title}</p>
                 {member.bio && <p className="text-xs text-gray-600">{member.bio}</p>}
               </article>

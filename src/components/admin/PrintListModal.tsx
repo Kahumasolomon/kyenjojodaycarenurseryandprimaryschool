@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 
-export default function PrintListModal({ data, year, title }: { data: any[], year: string, title: string }) {
+export default function PrintListModal({ data, year, title, logoPath = "/logo.png" }: { data: any[], year: string, title: string, logoPath?: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const documentRef = useRef<HTMLDivElement>(null);
@@ -11,6 +11,13 @@ export default function PrintListModal({ data, year, title }: { data: any[], yea
     if (!documentRef.current) return;
     setIsGenerating(true);
     try {
+      await Promise.all(Array.from(documentRef.current.querySelectorAll("img")).map(async (img) => {
+        if (!img.complete) await new Promise<void>((resolve) => {
+          img.addEventListener("load", () => resolve(), { once: true });
+          img.addEventListener("error", () => resolve(), { once: true });
+        });
+        if (img.decode) await img.decode().catch(() => undefined);
+      }));
       const html2pdf = (await import("html2pdf.js")).default;
       const opt = {
         margin:       10, // 10mm margin
@@ -38,18 +45,18 @@ export default function PrintListModal({ data, year, title }: { data: any[], yea
 
       {isOpen && (
         <div className="fixed inset-0 z-[100] flex flex-col bg-gray-900/60 backdrop-blur-sm">
-          <div className="flex justify-between items-center bg-white px-4 py-3 shadow-sm border-b">
+          <div className="flex flex-col gap-3 border-b bg-white px-3 py-3 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-4">
             <h2 className="text-lg font-bold text-gray-800">Print Preview: {title} (A4 Landscape)</h2>
-            <div className="flex gap-2">
-              <button onClick={() => setIsOpen(false)} className="px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 rounded-md">Cancel</button>
-              <button onClick={handleDownload} disabled={isGenerating} className="bg-gray-900 text-white px-5 py-2 rounded-md font-bold hover:bg-black disabled:opacity-50">
+            <div className="grid grid-cols-2 gap-2 sm:flex">
+              <button onClick={() => setIsOpen(false)} className="min-h-11 rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-400">Cancel</button>
+              <button onClick={handleDownload} disabled={isGenerating} className="min-h-11 rounded-lg bg-gray-900 px-4 py-2 font-bold text-white transition hover:bg-black focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                 {isGenerating ? "Saving..." : "Download PDF"}
               </button>
             </div>
           </div>
           
-          <div className="flex-1 overflow-auto p-4 flex justify-center">
-            <div 
+          <div className="min-h-0 flex-1 overflow-auto p-3 sm:p-4">
+            <div
               ref={documentRef} 
               className="bg-white p-4 shadow-xl text-sm w-full"
               style={{ 
@@ -57,10 +64,13 @@ export default function PrintListModal({ data, year, title }: { data: any[], yea
                 WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' 
               }}
             >
-              <div className="text-center mb-4 border-b-2 border-gray-800 pb-3">
+              <div className="mb-4 flex items-center justify-center gap-4 border-b-2 border-gray-800 pb-3">
+                <img src={logoPath || "/logo.png"} alt="School logo" className="h-16 w-16 object-contain" crossOrigin="anonymous" />
+                <div className="text-center">
                 <h1 className="text-xl font-bold text-gray-900 uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
                 <p className="text-sm font-semibold">{title} - Year: {year || "All"}</p>
                 <p className="text-xs text-gray-500 mt-1">Generated on: {new Date().toLocaleString()}</p>
+                </div>
               </div>
 
               <table className="w-full text-left border-collapse text-xs">

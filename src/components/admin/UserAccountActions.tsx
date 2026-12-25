@@ -38,36 +38,41 @@ export default function UserAccountActions({ userId, name, email, status, isCurr
     if (busy || !mode) return;
     setBusy(true);
     setError("");
-    const data = new FormData();
-    data.set("userId", userId);
-    data.set("adminPassword", adminPassword);
-    let result;
-    if (mode === "edit") {
-      data.set("name", nextName);
-      data.set("email", nextEmail);
-      result = await updateUserAccountAction(data);
-    } else if (mode === "password") {
-      data.set("newPassword", newPassword);
-      result = await resetPasswordAction(data);
-    } else {
-      data.set("nextStatus", status === "ACTIVE" ? "DISABLED" : "ACTIVE");
-      result = await changeUserStatusAction(data);
+    try {
+      const data = new FormData();
+      data.set("userId", userId);
+      data.set("adminPassword", adminPassword);
+      let result;
+      if (mode === "edit") {
+        data.set("name", nextName);
+        data.set("email", nextEmail);
+        result = await updateUserAccountAction(data);
+      } else if (mode === "password") {
+        data.set("newPassword", newPassword);
+        result = await resetPasswordAction(data);
+      } else {
+        data.set("nextStatus", status === "ACTIVE" ? "DISABLED" : "ACTIVE");
+        result = await changeUserStatusAction(data);
+      }
+      if (!result.success) {
+        setError(result.error || "The change could not be completed.");
+        return;
+      }
+      setMode(null);
+      router.refresh();
+    } catch {
+      setError("The request could not be completed. Please try again.");
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
-    if (!result.success) {
-      setError(result.error || "The change could not be completed.");
-      return;
-    }
-    setMode(null);
-    router.refresh();
   }
 
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={isCurrentUser} onClick={() => open("edit")} className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Edit details</button>
-        <button type="button" disabled={isCurrentUser} onClick={() => open("password")} className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Reset password</button>
-        <button type="button" disabled={isCurrentUser} onClick={() => open("status")} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${status === "ACTIVE" ? "border-rose-200 text-rose-700 hover:bg-rose-50" : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"}`}>{status === "ACTIVE" ? "Deactivate" : "Reactivate"}</button>
+        <button type="button" disabled={isCurrentUser} onClick={() => open("edit")} className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40">Edit details</button>
+        <button type="button" disabled={isCurrentUser} onClick={() => open("password")} className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40">Reset password</button>
+        <button type="button" disabled={isCurrentUser} onClick={() => open("status")} className={`min-h-11 rounded-lg border px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 ${status === "ACTIVE" ? "border-rose-200 text-rose-700 hover:bg-rose-50" : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"}`}>{status === "ACTIVE" ? "Deactivate" : "Reactivate"}</button>
       </div>
 
       {mode && (
@@ -80,7 +85,7 @@ export default function UserAccountActions({ userId, name, email, status, isCurr
                   {mode === "edit" ? "Edit account details" : mode === "password" ? "Reset account password" : status === "ACTIVE" ? "Deactivate account?" : "Reactivate account?"}
                 </h2>
               </div>
-              <button type="button" disabled={busy} onClick={() => setMode(null)} aria-label="Close" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">✕</button>
+              <button type="button" disabled={busy} onClick={() => setMode(null)} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-lg p-2 text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">✕</button>
             </div>
 
             {mode === "status" && (

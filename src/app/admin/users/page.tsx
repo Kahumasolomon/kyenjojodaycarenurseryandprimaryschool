@@ -1,70 +1,116 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { resetPasswordAction } from "./actions";
+import UserAccountActions from "@/components/admin/UserAccountActions";
 
 export const dynamic = "force-dynamic";
 
+function roleLabel(role: string) {
+  return role === "BURSAR" ? "Bursar" : role === "GATEKEEPER" ? "Gatekeeper" : role === "ADMIN" ? "Administrator" : role === "TEACHER" ? "Teacher" : role === "PARENT" ? "Parent" : role === "LEARNER" ? "Learner" : role === "OTHER_STAFF" ? "Other Staff" : role;
+}
+
+function roleStyle(role: string) {
+  if (role === "ADMIN") return "bg-indigo-100 text-indigo-800";
+  if (role === "TEACHER") return "bg-sky-100 text-sky-800";
+  if (role === "PARENT") return "bg-emerald-100 text-emerald-800";
+  if (role === "BURSAR") return "bg-amber-100 text-amber-800";
+  if (role === "GATEKEEPER") return "bg-violet-100 text-violet-800";
+  return "bg-slate-100 text-slate-700";
+}
+
 export default async function UsersAdminPage() {
-  await requireAdmin();
-  
+  const admin = await requireAdmin();
   const users = await prisma.user.findMany({
+    include: {
+      teacherProfile: {
+        include: {
+          classTeacherAssignment: true,
+          subjectAssignments: { include: { subject: { select: { name: true } } } },
+        },
+      },
+      guardianProfile: {
+        include: {
+          learners: { include: { learner: { select: { id: true, firstName: true, lastName: true, admissionNo: true, classLevel: true } } } },
+        },
+      },
+      learnerProfile: { select: { admissionNo: true, firstName: true, lastName: true, classLevel: true, status: true } },
+    },
     orderBy: [{ role: "asc" }, { name: "asc" }],
   });
 
+  const activeCount = users.filter((u) => u.status === "ACTIVE").length;
+  const disabledCount = users.length - activeCount;
+  const staffCount = users.filter((u) => ["ADMIN", "TEACHER", "BURSAR", "GATEKEEPER", "OTHER_STAFF"].includes(u.role)).length;
+
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
+    <main className="mx-auto w-full max-w-6xl space-y-5 px-3 py-5 sm:px-5 sm:py-7">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-primary">User Management</h1>
-          <p className="text-sm text-gray-600">Manage all system accounts, roles, and reset passwords.</p>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-indigo-600">System administration</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Users & security</h1>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Manage school sign-in accounts while keeping their teacher, parent and learner records connected.</p>
         </div>
-        <Link 
-          href="/admin/users/new" 
-          className="rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black transition shadow-sm"
-        >
-          + Create User
-        </Link>
+        <Link href="/admin/users/new" className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-slate-900 px-5 text-sm font-bold text-white shadow-sm hover:bg-slate-800 sm:w-auto">+ Create staff account</Link>
+      </header>
+
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs font-medium text-slate-500">All accounts</p><p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{users.length}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs font-medium text-slate-500">Active accounts</p><p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">{activeCount}</p></div>
+        <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:col-span-1"><p className="text-xs font-medium text-slate-500">Staff accounts · Disabled</p><p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{staffCount} <span className="text-sm font-medium text-slate-400">· {disabledCount}</span></p></div>
+      </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><h2 className="font-bold text-slate-900">School accounts</h2><p className="text-xs text-slate-500">Edit, reset access or deactivate an account. Roles are managed in their relevant staff or family records.</p></div>
+        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{users.length} accounts</span>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-gray-50 border-b border-gray-200 text-xs uppercase text-gray-600">
-            <tr>
-              <th className="px-4 py-3">Role</th>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Reset Password</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-200">
-            {users.map((u) => (
-              <tr key={u.id} className="hover:bg-gray-50 transition">
-                <td className="px-4 py-3 font-semibold text-xs">
-                  <span className={`px-2 py-1 rounded-md ${
-                    u.role === 'ADMIN' ? 'bg-primary text-white' : 
-                    u.role === 'BURSAR' ? 'bg-orange-100 text-orange-800' :
-                    u.role === 'TEACHER' ? 'bg-blue-100 text-blue-800' : 
-                    u.role === 'PARENT' ? 'bg-green-100 text-green-800' : 
-                    'bg-gray-100 text-gray-800'
-                  }`}>
-                    {u.role}
-                  </span>
-                </td>
-                <td className="px-4 py-3 font-medium text-gray-800">{u.name}</td>
-                <td className="px-4 py-3 text-gray-600">{u.email}</td>
-                <td className="px-4 py-3">
-                  <form action={resetPasswordAction} className="flex gap-2">
-                    <input type="hidden" name="userId" value={u.id} />
-                    <input name="newPassword" type="text" placeholder="New Password" required minLength={6} className="w-32 rounded border px-2 py-1.5 text-xs" />
-                    <button type="submit" className="bg-gray-800 text-white text-xs px-3 py-1.5 rounded hover:bg-gray-700 transition">Save</button>
-                  </form>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <section className="grid gap-3">
+        {users.map((u) => {
+          const teacher = u.teacherProfile;
+          const guardian = u.guardianProfile;
+          const learner = u.learnerProfile;
+          let linkage = "System account";
+          if (teacher) {
+            const classText = teacher.classTeacherAssignment
+              ? `Class teacher · ${teacher.classTeacherAssignment.classLevel}${teacher.classTeacherAssignment.stream ? " · " + teacher.classTeacherAssignment.stream : ""}`
+              : "No class-teacher class";
+            const subjects = teacher.subjectAssignments.map((a) => `${a.classLevel}: ${a.subject.name}`);
+            linkage = [classText, ...subjects].join(" · ");
+          } else if (guardian) {
+            linkage = guardian.learners.length
+              ? "Linked learners: " + guardian.learners.map((item) => `${item.learner.firstName} ${item.learner.lastName} (${item.learner.classLevel})`).join(", ")
+              : "Parent account · no learners linked";
+          } else if (learner) {
+            linkage = `Learner record · ${learner.admissionNo} · ${learner.classLevel}`;
+          }
+
+          return (
+            <article key={u.id} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${roleStyle(u.role)}`}>{roleLabel(u.role)}</span>
+                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${u.status === "ACTIVE" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{u.status === "ACTIVE" ? "Active" : "Disabled"}</span>
+                  </div>
+                  <h3 className="mt-2 break-words text-base font-bold text-slate-900">{u.name}</h3>
+                  <p className="break-all text-sm text-slate-600">{u.email}</p>
+                  <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">{linkage}</p>
+                  {u.id === admin.id && <p className="mt-2 text-xs font-semibold text-indigo-700">Your current administrator account</p>}
+                </div>
+                <div className="sm:max-w-[360px] sm:shrink-0">
+                  <UserAccountActions userId={u.id} name={u.name} email={u.email} status={u.status} isCurrentUser={u.id === admin.id} />
+                </div>
+              </div>
+            </article>
+          );
+        })}
+        {users.length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No user accounts found.</div>}
+      </section>
+
+      <aside className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+        <p className="font-bold">Important account safety</p>
+        <p className="mt-1">Deactivating blocks sign-in and signs out existing sessions, but preserves school history and links. You can reactivate the account later. Editing a name or email updates the shared account used across the relevant portals. Every sensitive change requires your administrator password and is recorded in the audit log.</p>
+      </aside>
+    </main>
   );
 }

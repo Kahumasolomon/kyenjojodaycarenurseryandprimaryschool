@@ -17,27 +17,30 @@ export async function genericLoginAction(_prev: LoginState, formData: FormData):
   let user;
   try {
     user = await prisma.user.findUnique({ where: { email } });
-  } catch (error: any) {
-    return { error: `DB Error: ${error.message}` };
+  } catch {
+    return { error: "We could not sign you in right now. Please try again shortly." };
   }
 
   if (!user) return { error: "Invalid email or password." };
 
   const valid = await verifyPassword(password, user.passwordHash);
-  if (!valid) return { error: "Invalid email or password." };
+  if (!valid || user.status !== "ACTIVE") {
+    return { error: "Invalid email or password, or the account is inactive. Please contact the school office." };
+  }
 
   const h = headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
   const ua = h.get("user-agent") ?? null;
-  
+
   await createSession(user.id, ip, ua);
 
-  // Redirect based on role
   if (user.role === "ADMIN") redirect("/admin");
   if (user.role === "BURSAR") redirect("/bursar");
+  if (user.role === "GATEKEEPER") redirect("/gatekeeper");
   if (user.role === "TEACHER") redirect("/teacher");
   if (user.role === "PARENT") redirect("/parent");
-  if (user.role === "LEARNER") redirect("/learner"); 
-  
+  if (user.role === "LEARNER") redirect("/learner");
+  if (user.role === "OTHER_STAFF") redirect("/messages");
+
   redirect("/");
 }

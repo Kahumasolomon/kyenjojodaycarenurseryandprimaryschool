@@ -16,14 +16,16 @@ export async function createFeeStructureAction(_prev: FeeActionState, formData: 
   await requireAdmin();
   
   const classLevel = String(formData.get("classLevel") || "");
-  const term = String(formData.get("term") || "").trim();
+  const academicTermId = String(formData.get("academicTermId") || "").trim();
   const amount = parseInt(String(formData.get("amount") || "0"), 10);
   const boardingStatus = String(formData.get("boardingStatus") || "DAY");
-  const yearId = String(formData.get("yearId") || "");
-
-  if (!classLevel || !term || isNaN(amount) || amount <= 0) {
-    return { error: "Please fill all fields with a valid amount.", success: false };
+  if (!classLevel || !academicTermId || isNaN(amount) || amount <= 0) {
+    return { error: "Choose a class and configured academic term, then enter a valid amount.", success: false };
   }
+  const academicTerm = await prisma.academicTerm.findUnique({ where: { id: academicTermId }, select: { id: true, name: true, academicYearId: true } });
+  if (!academicTerm) return { error: "The selected academic term is no longer available.", success: false };
+  const term = academicTerm.name;
+  const yearId = academicTerm.academicYearId;
 
   const existing = await prisma.feeStructure.findFirst({
     where: { 
@@ -40,7 +42,7 @@ export async function createFeeStructureAction(_prev: FeeActionState, formData: 
 
   try {
     await prisma.feeStructure.create({
-      data: { classLevel, term, amount, boardingStatus, academicYearId: yearId || null }
+      data: { classLevel, term, amount, boardingStatus, academicYearId: yearId }
     });
     revalidatePath("/admin/finance/settings");
     revalidatePath("/admin/finance");

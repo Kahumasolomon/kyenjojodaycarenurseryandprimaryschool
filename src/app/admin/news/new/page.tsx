@@ -10,8 +10,8 @@ export default async function NewNewsPage() {
     .slice(0, 16);
 
   return (
-    <div className="max-w-2xl">
-      <h1 className="mb-4 font-serif text-2xl font-bold text-primary">Add news item</h1>
+    <div className="mx-auto w-full max-w-2xl px-3 py-4 sm:px-5 sm:py-6">
+      <h1 className="mb-4 break-words font-serif text-2xl font-bold text-primary">Add news item</h1>
       <NewsForm
         action={createNewsAction}
         initial={{ title: "", summary: "", body: "", publishedAt: local, isPlaceholder: false }}

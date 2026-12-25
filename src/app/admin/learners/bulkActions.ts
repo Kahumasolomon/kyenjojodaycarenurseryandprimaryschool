@@ -6,43 +6,7 @@ import { revalidatePath } from "next/cache";
 
 export async function bulkPromoteAction(learnerIds: string[], targetClass: string) {
   await requireAdmin();
-  if (!learnerIds.length || !targetClass) return;
-
-  // 1. Save History
-  try {
-    const currentYear = new Date().getFullYear().toString();
-    let academicYear = await prisma.academicYear.findFirst({ where: { isCurrent: true } });
-    if (!academicYear) {
-      academicYear = await prisma.academicYear.create({ data: { name: currentYear, isCurrent: true } });
-    }
-
-    const learners = await prisma.learnerProfile.findMany({ where: { id: { in: learnerIds } } });
-
-    for (const l of learners) {
-      await prisma.enrollment.upsert({
-        where: { learnerId_academicYearId: { learnerId: l.id, academicYearId: academicYear.id } },
-        update: { classLevel: l.classLevel, stream: l.stream },
-        create: { learnerId: l.id, academicYearId: academicYear.id, classLevel: l.classLevel, stream: l.stream }
-      });
-    }
-  } catch (e) {
-    console.error("History save skipped (table missing):", e);
-  }
-
-  // 2. Update Current Class
-  if (targetClass === "GRADUATE") {
-    await prisma.learnerProfile.updateMany({
-      where: { id: { in: learnerIds } },
-      data: { status: "GRADUATED" },
-    });
-  } else {
-    await prisma.learnerProfile.updateMany({
-      where: { id: { in: learnerIds } },
-      data: { classLevel: targetClass, status: "ACTIVE" },
-    });
-  }
-
-  revalidatePath("/admin/learners");
+  throw new Error("Direct class changes are disabled. Use the learner progression approval workflow.");
 }
 
 export async function bulkTransferAction(learnerIds: string[]) {

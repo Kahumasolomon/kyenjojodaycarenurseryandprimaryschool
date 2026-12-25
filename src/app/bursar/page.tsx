@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import BursarClient from "./BursarClient";
+import NotificationBell from "@/components/NotificationBell";
+import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,9 @@ export default async function BursarDashboard({
   const sexFilter = searchParams.sex || "";
 
   const years = await prisma.academicYear.findMany({ orderBy: { name: "desc" } });
+  const terms = await prisma.academicTerm.findMany({ include: { academicYear: { select: { name: true } } }, orderBy: [{ academicYearId: "desc" }, { termNumber: "asc" }] });
+  const currentYear = years.find((year) => year.isCurrent);
+  const currentTerm = currentYear ? await getCurrentAcademicTerm(currentYear.id) : null;
   const feeStructures = await prisma.feeStructure.findMany();
 
   const where: any = {};
@@ -139,10 +144,13 @@ export default async function BursarDashboard({
   const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 
   return (
+    <>
     <BursarClient 
       user={user} 
       learners={processedLearners} 
-      years={years} 
+      years={years}
+      terms={terms}
+      currentTermId={currentTerm?.id || null}
       currentYear={yearFilter} 
       currentClass={classFilter}
       currentSex={sexFilter}
@@ -153,6 +161,8 @@ export default async function BursarDashboard({
       transactions={transactions}
       classPerformance={classPerformance}
       learnerHistoryMap={learnerHistoryMap}
+      notificationBell={<NotificationBell />}
     />
+    </>
   );
 }

@@ -10,16 +10,31 @@ export async function createHomeworkAction(_prev: HomeworkState, formData: FormD
   const user = await getCurrentUser();
   if (!user || user.role !== "TEACHER") return { error: "Unauthorized", success: false };
 
-  const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id } });
-  if (!teacher || !teacher.assignedClass) return { error: "No class assigned to you.", success: false };
+  const teacher = await prisma.teacherProfile.findUnique({
+    where: { userId: user.id },
+    include: { subjectAssignments: true, classTeacherAssignment: true },
+  });
+  if (!teacher) return { error: "Teacher profile not found.", success: false };
 
-  const subject = String(formData.get("subject") || "").trim();
+  const assignmentKey = String(formData.get("assignmentKey") || "");
+  const [classLevel, subjectId] = assignmentKey.split("|");
   const title = String(formData.get("title") || "").trim();
   const description = String(formData.get("description") || "").trim();
   const dueDateRaw = String(formData.get("dueDate") || "");
 
-  if (!subject || !title || !description || !dueDateRaw) {
-    return { error: "All fields are required.", success: false };
+  if (!classLevel || !subjectId || !title || !description || !dueDateRaw) {
+    return { error: "Choose a subject and class, then complete all fields.", success: false };
+  }
+
+  const classSubject = await prisma.classSubject.findFirst({
+    where: { classLevel, subjectId },
+    include: { subject: true },
+  });
+  if (!classSubject) return { error: "That subject is not allocated to the selected class.", success: false };
+
+  const subjectAssigned = teacher.subjectAssignments.some((item) => item.classLevel === classLevel && item.subjectId === subjectId);
+  if (!teacher.isHeadTeacher && !subjectAssigned) {
+    return { error: "You must be assigned to teach this exact subject in this class before posting homework.", success: false };
   }
 
   const dueDate = new Date(dueDateRaw);
@@ -27,11 +42,12 @@ export async function createHomeworkAction(_prev: HomeworkState, formData: FormD
 
   try {
     await prisma.homework.create({
-      data: { classLevel: teacher.assignedClass, subject, title, description, dueDate, teacherId: teacher.id },
+      data: { classLevel, subject: classSubject.subject.name, title, description, dueDate, teacherId: teacher.id },
     });
-  } catch (error) {
+  } catch {
     return { error: "Could not save homework.", success: false };
   }
+
   revalidatePath("/teacher/homework");
   return { error: null, success: true };
 }

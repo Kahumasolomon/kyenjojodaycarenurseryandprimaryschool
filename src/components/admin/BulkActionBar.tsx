@@ -1,119 +1,48 @@
 "use client";
 
 import { useState } from "react";
-import { bulkPromoteAction, bulkTransferAction, bulkDeleteAction, bulkStatusAction } from "@/app/admin/learners/bulkActions";
-
-const nextClassMap: Record<string, string> = {
-  "Daycare": "Baby Class", "Baby Class": "Middle Class", "Middle Class": "Top Class",
-  "Top Class": "P1", "P1": "P2", "P2": "P3", "P3": "P4", "P4": "P5", "P5": "P6", "P6": "P7", "P7": "GRADUATE"
-};
+import { bulkTransferAction, bulkDeleteAction, bulkStatusAction } from "@/app/admin/learners/bulkActions";
+import ConfirmationModal from "@/components/admin/ConfirmationModal";
 
 export default function BulkActionBar({ selectedIds, allLearners, clearSelection }: { selectedIds: string[], allLearners: any[], clearSelection: () => void }) {
+  void allLearners;
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [showTransfer, setShowTransfer] = useState(false);
-  const [showPromote, setShowPromote] = useState(false);
   const [showStatus, setShowStatus] = useState(false);
-  const [targetClass, setTargetClass] = useState("");
   const [newStatus, setNewStatus] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
 
   if (selectedIds.length === 0) return null;
 
-  const selectedLearners = allLearners.filter(l => selectedIds.includes(l.id));
-  const uniqueClasses = [...new Set(selectedLearners.map(l => l.classLevel))];
-  const isMixedClasses = uniqueClasses.length > 1;
-  const currentClass = uniqueClasses[0];
-  const nextClass = nextClassMap[currentClass];
-
-  const promotionOptions = [];
-  if (currentClass) {
-    promotionOptions.push({ label: `${currentClass} (Repeat)`, value: currentClass });
-    if (nextClass) promotionOptions.push({ label: nextClass === "GRADUATE" ? "Graduate (P7)" : `${nextClass} (Promote)`, value: nextClass });
-  }
-
-  const handlePromote = async () => { if (!targetClass) return; await bulkPromoteAction(selectedIds, targetClass); setShowPromote(false); clearSelection(); };
-  const handleTransfer = async () => { await bulkTransferAction(selectedIds); setShowTransfer(false); clearSelection(); };
-  const handleStatus = async () => { if (!newStatus) return; await bulkStatusAction(selectedIds, newStatus); setShowStatus(false); clearSelection(); };
-  const handleDelete = async () => { await bulkDeleteAction(selectedIds); setShowConfirmDelete(false); clearSelection(); };
+  const runAction = async (action: () => Promise<unknown>, close: () => void) => {
+    if (pending) return;
+    setPending(true); setError("");
+    try { await action(); close(); clearSelection(); }
+    catch { setError("The action could not be completed. Please refresh and try again."); }
+    finally { setPending(false); }
+  };
+  const handleTransfer = () => { void runAction(() => bulkTransferAction(selectedIds), () => setShowTransfer(false)); };
+  const handleStatus = () => { if (!newStatus) return; void runAction(() => bulkStatusAction(selectedIds, newStatus), () => setShowStatus(false)); };
+  const handleDelete = () => { void runAction(() => bulkDeleteAction(selectedIds), () => setShowConfirmDelete(false)); };
 
   return (
     <>
-      <div className="fixed bottom-0 left-0 w-full sm:bottom-6 sm:left-1/2 sm:-translate-x-1/2 sm:w-auto z-40 bg-white sm:bg-gray-900 border-t sm:border sm:border-gray-700 text-gray-800 sm:text-white px-4 py-3 sm:rounded-xl shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] sm:shadow-2xl flex flex-col sm:flex-row items-center justify-between sm:justify-start gap-3 sm:gap-4 animate-in slide-in-from-bottom-full sm:slide-in-from-bottom-4">
-        <div className="flex items-center justify-between w-full sm:w-auto">
-          <span className="text-sm font-bold whitespace-nowrap">{selectedIds.length} Selected</span>
-          <button onClick={clearSelection} className="sm:hidden text-gray-400 hover:text-gray-600 p-1">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-          </button>
+      <div className="fixed inset-x-0 bottom-0 z-40 flex w-full flex-col items-center justify-between gap-2 border-t bg-white px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-gray-800 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:w-auto sm:-translate-x-1/2 sm:flex-row sm:gap-4 sm:rounded-xl sm:border sm:border-gray-700 sm:bg-gray-900 sm:px-4 sm:py-3 sm:shadow-2xl">
+        <div className="flex w-full items-center justify-between sm:w-auto"><span className="whitespace-nowrap text-sm font-bold">{selectedIds.length} Selected</span><button type="button" onClick={clearSelection} className="p-1 text-gray-500 sm:hidden" aria-label="Clear selection">✕</button></div>
+        <div className="flex w-full gap-2 overflow-x-auto pb-1 sm:w-auto sm:pb-0">
+          <button type="button" onClick={() => setShowStatus(true)} className="min-h-11 flex-1 whitespace-nowrap rounded-md bg-gray-100 px-3 py-2 text-xs font-semibold text-gray-700 sm:flex-none">Status</button>
+          <a href="/admin/progressions" className="flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-md bg-indigo-50 px-3 py-2 text-center text-xs font-semibold text-indigo-700 sm:flex-none">Progression review</a>
+          <button type="button" onClick={() => setShowTransfer(true)} className="flex-1 whitespace-nowrap rounded-md bg-gray-100 px-3 py-2 text-xs font-semibold text-gray-700 sm:flex-none">Transfer</button>
+          <button type="button" onClick={() => setShowConfirmDelete(true)} className="min-h-11 flex-1 whitespace-nowrap rounded-md bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 sm:flex-none">Delete</button>
         </div>
-        <div className="hidden sm:block h-6 w-px bg-gray-700"></div>
-        <div className="flex gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-          <button onClick={() => setShowStatus(true)} className="flex-1 sm:flex-none rounded-md bg-gray-100 sm:bg-white/10 px-3 py-2 text-xs font-semibold text-gray-700 sm:text-white hover:bg-gray-200 sm:hover:bg-white/20 transition whitespace-nowrap">Status</button>
-          <button onClick={() => setShowPromote(true)} disabled={isMixedClasses} className="flex-1 sm:flex-none rounded-md bg-gray-100 sm:bg-white/10 px-3 py-2 text-xs font-semibold text-gray-700 sm:text-white hover:bg-gray-200 sm:hover:bg-white/20 transition disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap">Promote</button>
-          <button onClick={() => setShowTransfer(true)} className="flex-1 sm:flex-none rounded-md bg-gray-100 sm:bg-white/10 px-3 py-2 text-xs font-semibold text-gray-700 sm:text-white hover:bg-gray-200 sm:hover:bg-white/20 transition whitespace-nowrap">Transfer</button>
-          <button onClick={() => setShowConfirmDelete(true)} className="flex-1 sm:flex-none rounded-md bg-red-50 sm:bg-red-600 px-3 py-2 text-xs font-semibold text-red-600 sm:text-white hover:bg-red-100 sm:hover:bg-red-700 transition whitespace-nowrap">Delete</button>
-        </div>
-        <button onClick={clearSelection} className="hidden sm:block ml-2 text-gray-400 hover:text-white">
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
+        <button type="button" onClick={clearSelection} className="hidden text-gray-400 hover:text-white sm:block" aria-label="Clear selection">✕</button>
       </div>
 
-      {showPromote && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
-            <h3 className="text-lg font-bold text-gray-900 mb-2">Promote {selectedIds.length} Learners</h3>
-            {isMixedClasses ? <p className="text-sm text-red-600 font-bold mb-4 bg-red-50 p-2 rounded">Error: Select learners from one class only.</p> : <p className="text-sm text-gray-500 mb-4">Current Class: <strong>{currentClass}</strong></p>}
-            <select value={targetClass} onChange={(e) => setTargetClass(e.target.value)} className="w-full rounded border p-2 mb-4" disabled={isMixedClasses}>
-              <option value="">Select Target Class...</option>
-              {promotionOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-            </select>
-            <div className="flex gap-2">
-              <button onClick={() => setShowPromote(false)} className="flex-1 rounded border p-2 text-sm font-semibold">Cancel</button>
-              <button onClick={handlePromote} disabled={!targetClass || isMixedClasses} className="flex-1 rounded bg-gray-900 p-2 text-sm font-semibold text-white disabled:opacity-50">Confirm</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showStatus && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
-            <h3 className="text-lg font-bold text-gray-900 mb-2">Change Status</h3>
-            <select value={newStatus} onChange={(e) => setNewStatus(e.target.value)} className="w-full rounded border p-2 mb-4">
-              <option value="">Select Status...</option>
-              <option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="TRANSFERRED">Transferred</option><option value="GRADUATED">Graduated</option>
-            </select>
-            <div className="flex gap-2">
-              <button onClick={() => setShowStatus(false)} className="flex-1 rounded border p-2 text-sm font-semibold">Cancel</button>
-              <button onClick={handleStatus} disabled={!newStatus} className="flex-1 rounded bg-gray-900 p-2 text-sm font-semibold text-white disabled:opacity-50">Update</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showTransfer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 text-center">
-            <h3 className="text-lg font-bold text-gray-900 mb-2">Transfer {selectedIds.length} Learners?</h3>
-            <p className="text-sm text-gray-500 mb-6">This will mark them as <strong>TRANSFERRED</strong>. Data remains safe.</p>
-            <div className="flex gap-2">
-              <button onClick={() => setShowTransfer(false)} className="flex-1 rounded border p-2 text-sm font-semibold">Cancel</button>
-              <button onClick={handleTransfer} className="flex-1 rounded bg-gray-900 p-2 text-sm font-semibold text-white">Yes, Transfer</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showConfirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 text-center">
-            <h3 className="text-lg font-bold text-gray-900 mb-2">Delete {selectedIds.length} Learners?</h3>
-            <p className="text-sm text-gray-500 mb-6">This cannot be undone.</p>
-            <div className="flex gap-2">
-              <button onClick={() => setShowConfirmDelete(false)} className="flex-1 rounded border p-2 text-sm font-semibold">Cancel</button>
-              <button onClick={handleDelete} className="flex-1 rounded bg-red-600 p-2 text-sm font-semibold text-white">Yes, Delete</button>
-            </div>
-          </div>
-        </div>
-      )}
+      
+      {showStatus && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><section role="dialog" aria-modal="true" className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl"><h3 className="mb-3 text-lg font-bold">Change learner status</h3><select value={newStatus} onChange={e => setNewStatus(e.target.value)} className="mb-4 w-full rounded border p-2"><option value="">Select status...</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="TRANSFERRED">Transferred</option><option value="GRADUATED">Graduated</option></select>{error && <p role="alert" className="mb-3 text-sm text-red-700">{error}</p>}<div className="flex gap-2"><button type="button" onClick={() => setShowStatus(false)} disabled={pending} className="flex-1 rounded border p-2 text-sm font-semibold">Cancel</button><button type="button" onClick={handleStatus} disabled={!newStatus || pending} className="flex-1 rounded bg-gray-900 p-2 text-sm font-semibold text-white">{pending ? "Please wait…" : "Update"}</button></div></section></div>}
+      {showTransfer && <ConfirmationModal isOpen title={`Transfer ${selectedIds.length} learners?`} message="Their status will be changed to TRANSFERRED. Their school records will remain saved." confirmLabel="Confirm transfer" isPending={pending} onCancel={() => setShowTransfer(false)} onConfirm={handleTransfer} />}
+      <ConfirmationModal isOpen={showConfirmDelete} title={`Delete ${selectedIds.length} selected learners?`} message="This permanently deletes the selected learner records and may affect related records. This action cannot be undone." confirmLabel="Delete learners" isPending={pending} onCancel={() => setShowConfirmDelete(false)} onConfirm={handleDelete} />
     </>
   );
 }

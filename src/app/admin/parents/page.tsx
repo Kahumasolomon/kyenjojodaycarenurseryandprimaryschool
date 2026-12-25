@@ -1,189 +1,110 @@
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
 import Link from "next/link";
-import { ParentMessageForm, ParentComplaintForm } from "@/components/parent/ParentForms";
+import { requireAdmin } from "@/lib/session";
+import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export default async function ParentDashboard() {
-  const user = await getCurrentUser();
-  if (!user || user.role !== "PARENT") redirect("/login");
+export default async function AdminParentsPage() {
+  await requireAdmin();
 
-  const guardian = await prisma.guardianProfile.findUnique({
-    where: { userId: user.id },
+  const guardians = await prisma.guardianProfile.findMany({
     include: {
+      user: { select: { id: true, name: true, email: true, status: true } },
       learners: {
         include: {
           learner: {
-            include: { 
-              invoices: { include: { payments: true } },
-              marks: { include: { subject: true, exam: true } },
-              gateLogs: { 
-                include: { collector: true }, // <-- ADDED: So we can show who collected the child
-                orderBy: { timestamp: "desc" }, 
-                take: 5 
-              }
-            }
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              admissionNo: true,
+              classLevel: true,
+              stream: true,
+            },
           },
         },
       },
     },
   });
 
-  if (!guardian) return <div className="p-10 text-center text-red-600">Profile not found.</div>;
-
-  const messages = await prisma.message.findMany({
-    where: { OR: [{ senderId: user.id }, { receiverId: user.id }] },
-    include: { sender: true, receiver: true },
-    orderBy: { createdAt: "desc" },
-  });
-
-  const complaints = await prisma.complaint.findMany({
-    where: { parentId: user.id },
-    orderBy: { createdAt: "desc" },
-  });
-
-  // Smart filtering: Only Admins and the specific teacher for their child's class
-  const childClassLevels = guardian.learners.map(l => l.learner.classLevel);
-
-  const staff = await prisma.user.findMany({
-    where: {
-      OR: [
-        { role: "ADMIN" },
-        {
-          role: "TEACHER",
-          teacherProfile: {
-            assignedClass: { in: childClassLevels }
-          }
-        }
-      ]
-    },
-    select: { id: true, name: true, role: true } 
-  });
+  guardians.sort((a, b) => (a.user?.name || "").localeCompare(b.user?.name || ""));
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10">
-      <div className="flex justify-between items-center mb-8">
+    <div className="mx-auto max-w-6xl">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-primary">Welcome, {user.name}</h1>
-          <p className="text-sm text-gray-600">Parent Portal</p>
+          <h1 className="font-serif text-2xl font-bold text-primary">Parent & Guardian Accounts</h1>
+          <p className="mt-1 text-sm text-gray-600">Create parent logins and check which learners are linked to each account.</p>
         </div>
-        <form action="/api/logout" method="post">
-           <button type="submit" className="rounded bg-gray-200 px-3 py-1 text-sm text-gray-800 hover:bg-gray-300">Sign out</button>
-        </form>
+        <Link href="/admin/parents/new" className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
+          + Add Parent Account
+        </Link>
       </div>
 
-      <div className="space-y-8">
-        {/* CHILDREN PROFILES */}
-        {guardian.learners.map((link) => {
-          const learner = link.learner;
-          return (
-            <div key={learner.id} className="rounded-lg border border-primary/20 bg-white shadow-sm overflow-hidden">
-              <div className="bg-primary text-white px-4 py-3 flex justify-between items-center">
-                <div>
-                  <h2 className="text-lg font-semibold">{learner.firstName} {learner.lastName}</h2>
-                  <p className="text-xs text-white/80">Adm No: {learner.admissionNo} | Class: {learner.classLevel} {learner.stream}</p>
+      {guardians.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">
+          <h2 className="font-semibold text-gray-800">No parent accounts yet</h2>
+          <p className="mt-1 text-sm text-gray-500">Create a parent account and link it to the correct learner or learners.</p>
+          <Link href="/admin/parents/new" className="mt-4 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
+            Create first parent account
+          </Link>
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {guardians.map((guardian) => (
+            <article key={guardian.id} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="break-words font-semibold text-gray-900">{guardian.user ? <Link href={`/admin/parents/${guardian.id}`} className="hover:text-primary hover:underline">{guardian.user.name}</Link> : "Unlinked parent profile"}</h2>
+                  <p className="break-all text-sm text-gray-600">{guardian.user?.email || "No login account linked"}</p>
                 </div>
-                <Link href={`/reports/${learner.id}`} className="bg-accent text-primary-dark font-bold px-3 py-1.5 rounded text-sm hover:bg-accent-light transition">
-                  View Report Card
+                <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${guardian.user?.status === "ACTIVE" ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-600"}`}>
+                  {guardian.user?.status || "No account"}
+                </span>
+              </div>
+
+              <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-gray-100 pt-3 text-sm">
+                <div>
+                  <dt className="text-xs text-gray-500">Phone</dt>
+                  <dd className="font-medium text-gray-800">{guardian.phone || "Not provided"}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-gray-500">Relationship</dt>
+                  <dd className="font-medium text-gray-800">{guardian.relationship || "Not specified"}</dd>
+                </div>
+              </dl>
+
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
+                <span className="text-xs text-gray-500">Manage this parent account</span>
+                <Link href={`/admin/parents/${guardian.id}`} className="inline-flex min-h-9 items-center rounded-md border border-primary px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/5">
+                  Edit Account
                 </Link>
               </div>
-              <div className="p-4 grid gap-6 md:grid-cols-2">
-                <div className="space-y-4">
-                  <div>
-                    <h3 className="font-semibold text-gray-800 mb-3 border-b pb-2">Fees</h3>
-                    {learner.invoices.length === 0 ? <p className="text-sm text-gray-500">No invoices.</p> : (
-                      <div className="space-y-2">
-                        {learner.invoices.map(inv => {
-                          const totalPaid = inv.payments.reduce((sum, p) => sum + p.amount, 0);
-                          const balance = inv.amount - totalPaid;
-                          return (
-                            <div key={inv.id} className="flex justify-between bg-gray-50 p-2 rounded text-sm">
-                              <span>{inv.term}</span>
-                              <span className={balance <= 0 ? "text-green-600 font-bold" : "text-red-600 font-bold"}>
-                                {balance <= 0 ? "Paid" : `${balance.toLocaleString()} UGX`}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-                
-                {/* GATE ACTIVITY (SAFE COLLECTION VIEW) */}
-                <div className="space-y-4">
-                  <div>
-                    <h3 className="font-semibold text-gray-800 mb-3 border-b pb-2">Gate Activity</h3>
-                    {learner.gateLogs.length === 0 ? <p className="text-sm text-gray-500">No gate activity yet.</p> : (
-                      <div className="space-y-2">
-                        {learner.gateLogs.map(log => (
-                          <div key={log.id} className="flex flex-col bg-gray-50 p-2 rounded text-sm">
-                            <div className="flex justify-between">
-                              <span className={log.type === "ARRIVAL" ? "text-green-700 font-semibold" : "text-red-700 font-semibold"}>
-                                {log.type}
-                              </span>
-                              <span className="text-gray-600">{log.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                            </div>
-                            {log.type === "DEPARTURE" && log.collector && (
-                              <div className="text-[10px] text-gray-500 mt-1 border-t pt-1">
-                                Collected by: <span className="font-semibold text-gray-700">{log.collector.name}</span> 
-                                {log.vehiclePlate && ` (${log.vehiclePlate})`}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          );
-        })}
 
-        {/* COMMUNICATION & COMPLAINTS */}
-        <div className="grid gap-6 md:grid-cols-2 mt-8 border-t pt-8">
-          
-          <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
-            <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Send a Message</h2>
-            <ParentMessageForm staff={staff} />
-
-            <h3 className="font-semibold text-sm mt-6 mb-2">My Messages</h3>
-            <div className="space-y-2">
-              {messages.map(m => (
-                <div key={m.id} className={`p-2 rounded text-xs ${m.senderId === user.id ? 'bg-blue-50' : 'bg-gray-50'}`}>
-                  <p className="text-[10px] text-gray-500 mb-1">
-                    {m.senderId === user.id ? `To: ${m.receiver.name}` : `From: ${m.sender.name}`} | {m.createdAt.toLocaleDateString()}
-                  </p>
-                  <p>{m.content}</p>
+              <details className="mt-3 border-t border-gray-100 pt-3">
+                <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-xs font-bold uppercase tracking-wide text-gray-500 [&::-webkit-details-marker]:hidden">
+                  <span>Linked learners · {guardian.learners.length}</span>
+                  <span className="text-[11px] font-semibold normal-case tracking-normal text-primary">View learners</span>
+                </summary>
+                <div className="mt-2">
+                  {guardian.learners.length ? (
+                    <ul className="grid gap-2 sm:grid-cols-2">
+                      {guardian.learners.map(({ learner }) => (
+                        <li key={learner.id} className="min-w-0 rounded-lg bg-gray-50 px-3 py-2 text-sm">
+                          <p className="break-words font-medium text-gray-800"><Link href={`/admin/learners/${learner.id}`} className="hover:text-primary hover:underline">{learner.firstName} {learner.lastName}</Link></p>
+                          <p className="text-xs text-gray-500">Adm: {learner.admissionNo} · {learner.classLevel}{learner.stream ? ` · ${learner.stream}` : ""}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-amber-700">No learner linked yet.</p>
+                  )}
                 </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
-            <h2 className="font-semibold text-gray-800 mb-3 border-b pb-2 text-lg">Lodge a Complaint</h2>
-            <ParentComplaintForm />
-
-            <h3 className="font-semibold text-sm mt-6 mb-2">My Complaints</h3>
-            <div className="space-y-2">
-              {complaints.map(c => (
-                <div key={c.id} className="bg-gray-50 p-2 rounded text-xs border">
-                  <div className="flex justify-between font-bold mb-1">
-                    <span>{c.ticketNo}</span>
-                    <span className={c.status === "OPEN" ? "text-yellow-600" : "text-green-600"}>{c.status}</span>
-                  </div>
-                  <p className="font-semibold mb-1">{c.subject}</p>
-                  <p className="text-gray-600">{c.description}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+              </details>
+            </article>
+          ))}
         </div>
-
-      </div>
-    </main>
+      )}
+    </div>
   );
 }

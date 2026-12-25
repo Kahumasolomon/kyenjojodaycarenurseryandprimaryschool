@@ -10,7 +10,9 @@ import {
 } from "./actions";
 import CurrencyInput from "@/components/admin/CurrencyInput";
 
-export default function FeeStructureClient({ initialStructures, years }: { initialStructures: any[], years: any[] }) {
+const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
+
+export default function FeeStructureClient({ initialStructures, terms }: { initialStructures: any[], terms: any[] }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   
@@ -21,8 +23,6 @@ export default function FeeStructureClient({ initialStructures, years }: { initi
   const [createState, createAction] = useFormState(createFeeStructureAction, { error: null, success: false });
   const [updateState, updateAction] = useFormState(updateFeeStructureAction, { error: null, success: false });
   const [deleteState, deleteAction] = useFormState(deleteFeeStructureAction, { error: null, success: false });
-
-  const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 
   useEffect(() => {
     if (createState.success) { setIsAddOpen(false); router.refresh(); }
@@ -47,7 +47,7 @@ export default function FeeStructureClient({ initialStructures, years }: { initi
       return a.term.localeCompare(b.term);
     });
     return result;
-  }, [initialStructures, search, classes]);
+  }, [initialStructures, search]);
 
   return (
     <div className="space-y-6">
@@ -63,7 +63,26 @@ export default function FeeStructureClient({ initialStructures, years }: { initi
         </button>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="space-y-2 sm:hidden">
+        {filteredStructures.map((f) => (
+          <details key={f.id} className="rounded-xl border border-gray-200 bg-white px-3 py-3 shadow-sm">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0"><span className="block break-words text-sm font-bold text-primary">{f.classLevel} · {f.term}</span><span className="mt-1 block text-xs text-gray-500">{f.boardingStatus} · {f.academicYear?.name || "Current"}</span></span>
+              <span className="shrink-0 text-right text-sm font-bold tabular-nums">{f.amount.toLocaleString()} UGX</span>
+            </summary>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
+              <span className={`rounded px-2 py-1 text-[10px] font-bold ${f.boardingStatus === "BOARDER" ? "bg-purple-100 text-purple-700" : "bg-green-100 text-green-700"}`}>{f.boardingStatus}</span>
+              <div className="flex gap-2">
+                <button onClick={() => setEditingFee(f)} className="min-h-10 rounded-lg bg-blue-50 px-3 text-xs font-bold text-blue-700">Edit</button>
+                <button onClick={() => setDeletingFee(f)} className="min-h-10 rounded-lg bg-red-50 px-3 text-xs font-bold text-red-700">Delete</button>
+              </div>
+            </div>
+          </details>
+        ))}
+        {filteredStructures.length === 0 && <p className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">No fee structures match this search.</p>}
+      </div>
+
+      <div className="hidden bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden sm:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
             <thead className="bg-gray-50 border-b">
@@ -102,10 +121,10 @@ export default function FeeStructureClient({ initialStructures, years }: { initi
       {/* ADD MODAL */}
       {isAddOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-y-auto rounded-xl bg-white shadow-2xl animate-in zoom-in-95">
             <div className="flex justify-between items-center p-4 border-b bg-gray-50">
               <h3 className="font-bold text-gray-800">Add New Fee</h3>
-              <button onClick={() => setIsAddOpen(false)} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button type="button" aria-label="Close add fee form" onClick={() => setIsAddOpen(false)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl text-gray-500 hover:bg-gray-100">&times;</button>
             </div>
             <div className="p-6">
               <form action={createAction} className="space-y-4">
@@ -116,8 +135,11 @@ export default function FeeStructureClient({ initialStructures, years }: { initi
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-600 mb-1">Term</label>
-                  <input name="term" required placeholder="e.g. Term 1" className="w-full rounded border p-2.5 text-sm focus:ring-2 focus:ring-primary" />
+                  <label className="block text-xs font-bold text-gray-600 mb-1">Academic year and term</label>
+                  <select name="academicTermId" required defaultValue="" className="w-full rounded border p-2.5 text-sm focus:ring-2 focus:ring-primary">
+                    <option value="">Select academic term</option>
+                    {terms.map((term) => <option key={term.id} value={term.id}>{term.academicYear.name} · {term.name}</option>)}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">Boarding Status</label>
@@ -131,13 +153,6 @@ export default function FeeStructureClient({ initialStructures, years }: { initi
                   <label className="block text-xs font-bold text-gray-600 mb-1">Amount (UGX)</label>
                   <CurrencyInput name="amount" required />
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-600 mb-1">Academic Year</label>
-                  <select name="yearId" className="w-full rounded border p-2.5 text-sm focus:ring-2 focus:ring-primary">
-                    <option value="">Current Year</option>
-                    {years.map(y => <option key={y.id} value={y.id}>{y.name}</option>)}
-                  </select>
-                </div>
                 {createState.error && <p className="text-red-600 font-bold text-sm bg-red-50 p-2 rounded">{createState.error}</p>}
                 <button type="submit" className="w-full bg-primary text-white font-bold py-3 rounded-lg hover:bg-primary-dark transition mt-2">Save Fee Structure</button>
               </form>
@@ -149,10 +164,10 @@ export default function FeeStructureClient({ initialStructures, years }: { initi
       {/* EDIT MODAL */}
       {editingFee && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-y-auto rounded-xl bg-white shadow-2xl animate-in zoom-in-95">
             <div className="flex justify-between items-center p-4 border-b bg-gray-50">
               <h3 className="font-bold text-gray-800">Edit Fee Structure</h3>
-              <button onClick={() => setEditingFee(null)} className="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+              <button type="button" aria-label="Close edit fee form" onClick={() => setEditingFee(null)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl text-gray-500 hover:bg-gray-100">&times;</button>
             </div>
             <div className="p-6">
               <form action={updateAction} className="space-y-4">
@@ -179,10 +194,10 @@ export default function FeeStructureClient({ initialStructures, years }: { initi
       {/* DELETE MODAL */}
       {deletingFee && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-y-auto rounded-xl bg-white shadow-2xl animate-in zoom-in-95">
             <div className="flex justify-between items-center p-4 border-b bg-red-50">
               <h3 className="font-bold text-red-800">Delete Fee Structure</h3>
-              <button onClick={() => setDeletingFee(null)} className="text-red-400 hover:text-red-600 text-xl">&times;</button>
+              <button type="button" aria-label="Close delete fee confirmation" onClick={() => setDeletingFee(null)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl text-red-500 hover:bg-red-100">&times;</button>
             </div>
             <div className="p-6">
               <form action={deleteAction} className="space-y-4">

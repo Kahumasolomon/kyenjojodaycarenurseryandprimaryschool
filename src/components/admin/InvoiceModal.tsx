@@ -2,12 +2,19 @@
 
 import { useState, useRef } from "react";
 
-export default function InvoiceModal({ invoice, buttonStyle = "icon" }: { invoice: any, buttonStyle?: "icon" | "primary" }) {
+export default function InvoiceModal({ invoice, buttonStyle = "icon", logoPath = "/logo.png" }: { invoice: any, buttonStyle?: "icon" | "primary", logoPath?: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const documentRef = useRef<HTMLDivElement>(null);
 
   const handleDownload = async () => {
     if (!documentRef.current) return;
+    await Promise.all(Array.from(documentRef.current.querySelectorAll("img")).map(async (img) => {
+      if (!img.complete) await new Promise<void>((resolve) => {
+        img.addEventListener("load", () => resolve(), { once: true });
+        img.addEventListener("error", () => resolve(), { once: true });
+      });
+      if (img.decode) await img.decode().catch(() => undefined);
+    }));
     const html2pdf = (await import("html2pdf.js")).default;
     const opt = {
       margin:       10, // 10mm margin
@@ -24,26 +31,26 @@ export default function InvoiceModal({ invoice, buttonStyle = "icon" }: { invoic
   return (
     <>
       {buttonStyle === "icon" ? (
-        <button onClick={() => setIsOpen(true)} className="rounded-md bg-indigo-50 text-indigo-600 px-2.5 py-1.5 text-xs font-bold hover:bg-indigo-100 transition">Invoice</button>
+        <button onClick={() => setIsOpen(true)} type="button" className="min-h-10 rounded-md bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100">Invoice</button>
       ) : (
-        <button onClick={() => setIsOpen(true)} className="bg-gray-900 text-white px-4 py-2 rounded text-sm font-bold hover:bg-black transition">View Invoice</button>
+        <button onClick={() => setIsOpen(true)} type="button" className="min-h-11 rounded bg-gray-900 px-4 py-2 text-sm font-bold text-white transition hover:bg-black">View Invoice</button>
       )}
 
       {isOpen && (
-        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/70 p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden">
-            <div className="flex justify-between items-center p-4 border-b">
-              <h3 className="font-bold text-gray-800">Invoice Preview (B5)</h3>
-              <div className="flex gap-2">
-                <button onClick={() => setIsOpen(false)} className="px-3 py-1 text-sm font-semibold text-gray-500 hover:bg-gray-100 rounded">Close</button>
-                <button onClick={handleDownload} className="bg-primary text-white px-4 py-1.5 rounded text-sm font-bold hover:bg-primary-dark">Download PDF</button>
+        <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/70 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center sm:p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="document-preview-title" className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-2xl sm:max-h-[calc(100dvh-2rem)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b p-3 sm:p-4">
+              <h3 id="document-preview-title" className="min-w-0 break-words font-bold text-gray-800">Invoice Preview (B5)</h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => setIsOpen(false)} className="min-h-10 rounded px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100">Close</button>
+                <button type="button" onClick={handleDownload} className="min-h-10 rounded bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary-dark">Download PDF</button>
               </div>
             </div>
             
-            <div className="p-6 bg-gray-100 overflow-auto max-h-[80vh] flex justify-center">
+            <div className="flex-1 overflow-auto bg-gray-100 p-3 sm:p-6">
               <div 
                 ref={documentRef} 
-                className="bg-white p-4 text-sm w-full" 
+                className="mx-auto w-full bg-white p-3 text-sm sm:p-4" 
                 style={{ 
                   maxWidth: '160mm', // Safe width for B5
                   WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' 
@@ -54,7 +61,7 @@ export default function InvoiceModal({ invoice, buttonStyle = "icon" }: { invoic
                     <h1 className="text-lg font-bold text-gray-900 uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
                     <p className="text-xs text-gray-600">P.O. Box XXX, Kyenjojo | Tel: 0783763036</p>
                   </div>
-                  <img src="/logo.png" alt="Logo" className="h-14 w-auto" />
+                  <img src={logoPath || "/logo.png"} alt="School logo" className="h-14 w-auto" crossOrigin="anonymous" />
                 </div>
 
                 <div className="flex justify-between mb-4">

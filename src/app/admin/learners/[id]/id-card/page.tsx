@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/session";
 import { generateQRCode } from "@/lib/qr";
 import Link from "next/link";
 import IDCardDownloader from "@/components/admin/IDCardDownloader";
+import { school } from "@/lib/content";
 
 export default async function LearnerIDCardPage({ params }: { params: { id: string } }) {
   await requireAdmin();
@@ -11,8 +12,8 @@ export default async function LearnerIDCardPage({ params }: { params: { id: stri
   const learner = await prisma.learnerProfile.findUnique({ where: { id: params.id } });
   if (!learner) notFound();
 
-  const qrUrl = `https://kyenjojodaycarenurseryandprimaryschool.online/admin/learners/${learner.id}/edit`;
-  const qrDataUrl = await generateQRCode(qrUrl);
+  // The QR payload is the same Admission Number used for gate and attendance lookups.
+  const qrDataUrl = await generateQRCode(learner.admissionNo);
 
   return (
     <main className="min-h-screen bg-gray-100 py-10 flex flex-col items-center">
@@ -45,8 +46,8 @@ export default async function LearnerIDCardPage({ params }: { params: { id: stri
                         </div>
                       </td>
                       <td style={{ verticalAlign: 'middle', paddingLeft: '8px' }}>
-                        <h1 style={{ fontSize: '11px', fontWeight: 'bold', color: '#ffffff', margin: 0, textTransform: 'uppercase' }}>Kyenjojo Daycare & Nursery</h1>
-                        <p style={{ fontSize: '7px', color: '#F0ABFC', margin: 0, marginTop: '2px' }}>Education is an investment</p>
+                        <h1 style={{ fontSize: '9px', fontWeight: 'bold', color: '#ffffff', margin: 0, lineHeight: 1.2, overflowWrap: 'break-word', textTransform: 'uppercase' }}>{school.name}</h1>
+                        <p style={{ fontSize: '7px', color: '#F0ABFC', margin: 0, marginTop: '3px' }}>{school.motto}</p>
                       </td>
                     </tr>
                   </tbody>
@@ -82,7 +83,7 @@ export default async function LearnerIDCardPage({ params }: { params: { id: stri
               {/* QR Column */}
               <td style={{ width: '80px', padding: '8px', verticalAlign: 'middle', textAlign: 'center' }}>
                 <img src={qrDataUrl} alt="QR" style={{ width: '65px', height: '65px', margin: '0 auto' }} crossOrigin="anonymous" />
-                <p style={{ fontSize: '6px', color: '#6b7280', margin: 0, marginTop: '2px' }}>Scan to Verify</p>
+                <p style={{ fontSize: '6px', color: '#6b7280', margin: 0, marginTop: '2px' }}>Scan Admission Number</p>
               </td>
             </tr>
             

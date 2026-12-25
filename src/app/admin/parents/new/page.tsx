@@ -8,8 +8,8 @@ export default async function NewParentPage() {
   const learners = await prisma.learnerProfile.findMany({ orderBy: { firstName: "asc" } });
 
   return (
-    <div className="max-w-2xl">
-      <h1 className="mb-4 font-serif text-2xl font-bold text-primary">Add Parent Account</h1>
+    <div className="mx-auto w-full max-w-2xl px-3 py-4 sm:px-5 sm:py-6">
+      <h1 className="mb-4 break-words font-serif text-2xl font-bold text-primary">Add Parent Account</h1>
       <ParentForm action={createParentAction} learners={learners} />
     </div>
   );

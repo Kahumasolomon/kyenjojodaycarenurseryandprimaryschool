@@ -75,7 +75,7 @@ export async function saveEarlyYearsReportCommentAction(formData: FormData) {
 
   const commentType = String(formData.get("commentType") || "");
   const comment = String(formData.get("comment") || "").trim();
-  const context = await getEarlyYearsReportContext(formData);
+  const context = await getReportVerificationContext(formData);
   if (!context || !["classTeacher", "headTeacher"].includes(commentType) || comment.length > 700) return;
 
   const allowed = await canEditReportComment(user.id, user.role, commentType, context.classLevel, context.stream);
@@ -115,7 +115,7 @@ export async function issueEarlyYearsReportVerificationAction(formData: FormData
   const user = await getCurrentUser();
   if (!user || !["ADMIN", "TEACHER"].includes(user.role)) redirect("/login");
 
-  const context = await getEarlyYearsReportContext(formData);
+  const context = await getReportVerificationContext(formData);
   if (!context || context.term.status !== "COMPLETED") return;
   if (user.role === "TEACHER") {
     const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true } });
@@ -195,7 +195,7 @@ export async function revokeEarlyYearsReportVerificationAction(formData: FormDat
     if (!teacher?.isHeadTeacher) return;
   }
 
-  const context = await getEarlyYearsReportContext(formData);
+  const context = await getReportVerificationContext(formData);
   if (!context) return;
   const record = await prisma.reportCardRecord.findUnique({
     where: { learnerId_academicTermId: { learnerId: context.learner.id, academicTermId: context.term.id } },

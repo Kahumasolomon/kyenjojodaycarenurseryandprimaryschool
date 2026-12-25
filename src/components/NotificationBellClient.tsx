@@ -127,6 +127,9 @@ export default function NotificationBellClient({
   const panel = open && mounted ? createPortal(
     <div
       ref={panelRef}
+      id="notifications-panel"
+      role="dialog"
+      aria-labelledby="notifications-panel-title"
       className="fixed z-[1000] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl"
       style={{
         top: position.top,
@@ -138,7 +141,7 @@ export default function NotificationBellClient({
     >
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-4 py-3">
         <div>
-          <p className="text-sm font-bold text-slate-900">Notifications</p>
+          <p id="notifications-panel-title" className="text-sm font-bold text-slate-900">Notifications</p>
           <p className="text-xs text-slate-500">{unreadCount} unread</p>
         </div>
         <div className="flex items-center gap-3">
@@ -199,6 +202,8 @@ export default function NotificationBellClient({
         type="button"
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
         aria-expanded={open}
+        aria-controls="notifications-panel"
+        aria-haspopup="dialog"
         onClick={() => setOpen((value) => !value)}
         className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
       >

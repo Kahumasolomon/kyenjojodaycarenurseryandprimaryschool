@@ -43,6 +43,7 @@ export default async function AdminMarksPage({ searchParams }: { searchParams: {
         <p className="mt-1 text-xs text-slate-500">{marks.length} matching mark record(s)</p>
       </div>
       <form method="GET" className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+        <input type="hidden" name="q" value={query} />
         <label className="min-w-48 flex-1 text-xs font-semibold text-slate-700">Class
           <select name="classLevel" defaultValue={classLevel} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">{classes.map((item) => <option key={item.classLevel} value={item.classLevel}>{item.classLevel}</option>)}</select>
         </label>

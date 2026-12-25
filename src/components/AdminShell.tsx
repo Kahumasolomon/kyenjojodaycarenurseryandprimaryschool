@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import AdminSidebar from "./AdminSidebar";
+import AdminBackButton from "@/components/admin/AdminBackButton";
 import { school } from "@/lib/content";
 
 export default function AdminShell({
@@ -45,6 +46,7 @@ export default function AdminShell({
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1600px] px-3 py-5 sm:px-5 sm:py-6 lg:px-8">
+          <AdminBackButton />
           {children}
         </main>
       </div>

@@ -1,10 +1,11 @@
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import AdminMarkEditor from "@/components/admin/AdminMarkEditor";
+import LiveSearchInput from "@/components/shared/LiveSearchInput";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminMarksPage({ searchParams }: { searchParams: { classLevel?: string } }) {
+export default async function AdminMarksPage({ searchParams }: { searchParams: { classLevel?: string; q?: string } }) {
   await requireAdmin();
   const classes = await prisma.learnerProfile.findMany({
     distinct: ["classLevel"],
@@ -14,8 +15,13 @@ export default async function AdminMarksPage({ searchParams }: { searchParams: {
   const classLevel = classes.some((item) => item.classLevel === searchParams.classLevel)
     ? searchParams.classLevel!
     : classes[0]?.classLevel || "";
+  const query = (searchParams.q || "").trim();
   const marks = classLevel ? await prisma.mark.findMany({
-    where: { learner: { classLevel } },
+    where: { learner: { classLevel, ...(query ? { OR: [
+      { firstName: { contains: query, mode: "insensitive" } },
+      { lastName: { contains: query, mode: "insensitive" } },
+      { admissionNo: { contains: query, mode: "insensitive" } },
+    ] } : {}) } },
     include: {
       learner: { select: { firstName: true, lastName: true, admissionNo: true, stream: true } },
       subject: { select: { name: true } },
@@ -32,13 +38,18 @@ export default async function AdminMarksPage({ searchParams }: { searchParams: {
         <h1 className="mt-1 text-2xl font-bold text-slate-900">Manage learner marks</h1>
         <p className="mt-1 text-sm text-slate-500">Admin edits are approved immediately and recorded in the audit history.</p>
       </header>
+      <div className="rounded-2xl border border-slate-200 bg-white p-3">
+        <LiveSearchInput placeholder="Search learner name or admission number" ariaLabel="Search learner marks" className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" />
+        <p className="mt-1 text-xs text-slate-500">{marks.length} matching mark record(s)</p>
+      </div>
       <form method="GET" className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+        <input type="hidden" name="q" value={query} />
         <label className="min-w-48 flex-1 text-xs font-semibold text-slate-700">Class
           <select name="classLevel" defaultValue={classLevel} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">{classes.map((item) => <option key={item.classLevel} value={item.classLevel}>{item.classLevel}</option>)}</select>
         </label>
         <button className="min-h-11 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white">Load marks</button>
       </form>
-      <p className="text-xs text-slate-500">Showing up to 500 recorded marks for {classLevel}.</p>
+      <p className="text-xs text-slate-500">Showing up to 500 recorded marks for {classLevel}{query ? ` matching “${query}”` : ""}.</p>
       <div className="space-y-2">
         {marks.map((mark) => (
           <article key={mark.id} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-4">
@@ -49,7 +60,7 @@ export default async function AdminMarksPage({ searchParams }: { searchParams: {
             <AdminMarkEditor markId={mark.id} score={mark.score} />
           </article>
         ))}
-        {marks.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">No marks have been recorded for this class yet.</p>}
+        {marks.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">No marks match this learner search in the selected class.</p>}
       </div>
     </main>
   );

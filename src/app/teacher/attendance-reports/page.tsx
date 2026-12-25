@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import AttendancePdfDownloadButton from "./AttendancePdfDownloadButton";
 import { getPublicSettings } from "@/lib/settings";
+import LiveSearchInput from "@/components/shared/LiveSearchInput";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ type SearchParams = {
   classLevel?: string;
   subjectId?: string;
   stream?: string;
+  q?: string;
 };
 
 function validDate(value?: string) {
@@ -62,6 +64,12 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
   const selectedClass = searchParams.classLevel || "";
   const selectedSubject = searchParams.subjectId || "";
   const selectedStream = searchParams.stream || "";
+  const learnerQuery = (searchParams.q || "").trim();
+  const learnerSearchFilter = learnerQuery ? { OR: [
+    { firstName: { contains: learnerQuery, mode: "insensitive" as const } },
+    { lastName: { contains: learnerQuery, mode: "insensitive" as const } },
+    { admissionNo: { contains: learnerQuery, mode: "insensitive" as const } },
+  ] } : {};
   const dateRange = dayRange(date);
   const academicTermForDate = await prisma.academicTerm.findFirst({
     where: { startDate: { lte: new Date(`${date}T12:00:00.000Z`) }, endDate: { gte: new Date(`${date}T12:00:00.000Z`) } },
@@ -116,6 +124,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
             status: "ACTIVE",
             classLevel,
             ...(stream ? { stream } : {}),
+            ...learnerSearchFilter,
           },
         },
         include: { learner: { select: { admissionNo: true, firstName: true, lastName: true, stream: true } } },
@@ -136,6 +145,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
           subject: { select: { name: true } },
           teacher: { include: { user: { select: { name: true } } } },
           records: {
+            where: learnerQuery ? { learner: learnerSearchFilter } : undefined,
             include: { learner: { select: { admissionNo: true, firstName: true, lastName: true } } },
             orderBy: { learner: { firstName: "asc" } },
           },
@@ -172,6 +182,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
       </div>
 
       <form method="GET" className="report-controls grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-2 sm:p-4 lg:grid-cols-5">
+        <input type="hidden" name="q" value={searchParams.q || ""} />
         <label className="text-sm font-semibold text-slate-700">Report type
           <select name="report" defaultValue={report} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal">
             <option value="class">Class attendance</option>
@@ -202,6 +213,10 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
         </div>
       </form>
 
+      <div className="report-controls rounded-xl border border-slate-200 bg-white p-3">
+        <LiveSearchInput placeholder="Search learner name or admission number in this report" ariaLabel="Search attendance report learners" className="min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm" />
+        <p className="mt-1 text-xs text-slate-500">{report === "class" ? classRecords.length : lessonSessions.reduce((count, session) => count + session.records.length, 0)} learner record(s) shown</p>
+      </div>
       <div className="text-center text-xs font-semibold text-slate-500 report-controls">A4 document preview · Download creates a clean PDF without portal navigation</div>
       <section id="attendance-pdf-document" className="attendance-report space-y-5 border border-slate-200 shadow-sm">
         <div className="border-b border-slate-200 pb-4 text-center">

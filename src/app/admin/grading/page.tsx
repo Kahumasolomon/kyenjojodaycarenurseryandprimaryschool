@@ -22,17 +22,17 @@ export default async function GradingPage() {
   });
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-3">
+    <div className="mx-auto grid w-full max-w-5xl gap-5 px-3 py-4 sm:gap-6 sm:px-5 sm:py-6 md:grid-cols-3">
       <div className="md:col-span-1">
         <GradingForm action={createGradeAction} />
       </div>
       <div className="space-y-4 md:col-span-2">
-        <h1 className="font-serif text-2xl font-bold text-primary">Grading System Setup</h1>
-        <p className="text-sm text-gray-600">Manage separate grading bands for Day Care–Top Class and P1–P7. Use the school-approved PLE boundaries for P1–P7. Every addition, edit or deletion requires the active Admin's password.</p>
+        <h1 className="break-words font-serif text-2xl font-bold text-primary">Grading System Setup</h1>
+        <p className="text-sm leading-relaxed text-gray-600">Manage separate grading bands for Day Care–Top Class and P1–P7. Use the school-approved PLE boundaries for P1–P7. Every addition, edit or deletion requires the active Admin's password.</p>
         <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
           {coverage.map((item) => <p key={item.classGroup}><strong>{item.classGroup === "PRIMARY" ? "P1–P7" : "Day Care–Top Class"}:</strong> {item.configured === 0 ? "No grading bands configured." : item.gaps.length ? `Missing score ranges: ${item.gaps.join(", ")}.` : "Score coverage is complete from 0 to 100."}</p>)}
         </div>
-        <div className="overflow-hidden rounded border border-gray-200 bg-white">
+        <div className="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white">
           <div className="hidden grid-cols-5 gap-3 border-b bg-gray-50 px-4 py-3 text-xs font-semibold uppercase text-gray-600 sm:grid">
             <span>Class group</span><span>Score range</span><span>Grade</span><span>Comment</span><span className="text-right">Manage</span>
           </div>

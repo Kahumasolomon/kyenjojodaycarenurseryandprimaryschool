@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { getPublicSettings, OFFICIAL_REPORT_MOTTO } from "@/lib/settings";
+import { getPublicSettings } from "@/lib/settings";
 import ReportCardPdfDownloadButton from "../ReportCardPdfDownloadButton";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 import { isPrimaryClass } from "@/lib/ple-grading";
@@ -190,7 +190,7 @@ export default async function ReportCardPage({ params, searchParams }: { params:
             </div>
             <div className="min-w-0 flex-1 text-center">
               <h2 className="text-[17px] font-extrabold uppercase leading-tight tracking-wide text-[#243b68]">{settings.school_name}</h2>
-              <p className="mt-1 text-[9px] italic text-slate-600">“{OFFICIAL_REPORT_MOTTO}”</p>
+              <p className="mt-1 text-[9px] italic text-slate-600">“{settings.motto}”</p>
               <p className="mt-1 text-[9px] text-slate-700">{[settings.location, settings.phone, settings.email, settings.whatsapp ? `WhatsApp: ${settings.whatsapp}` : ""].filter(Boolean).join(" · ")}</p>
             </div>
           </header>

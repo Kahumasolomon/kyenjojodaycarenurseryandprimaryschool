@@ -70,7 +70,7 @@ export default function CollectorList({
                 </div>
               </div>
               <div className="mt-3 flex items-center justify-end gap-4 border-t border-gray-100 pt-2">
-                <button type="button" onClick={() => setEditingId(collector.id)} className="min-h-9 px-2 text-xs font-semibold text-primary underline underline-offset-2">Edit</button>
+                <button type="button" onClick={() => setEditingId(collector.id)} className="min-h-11 rounded-lg px-3 text-xs font-semibold text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">Edit</button>
                 <ConfirmSubmitButton
                   action={deleteCollectorAction}
                   fields={{ id: collector.id }}
@@ -115,7 +115,7 @@ export default function CollectorList({
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-3 whitespace-nowrap">
-                      <button type="button" onClick={() => setEditingId(collector.id)} className="text-xs font-semibold text-primary underline underline-offset-2">Edit</button>
+                      <button type="button" onClick={() => setEditingId(collector.id)} className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-semibold text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">Edit</button>
                       <ConfirmSubmitButton
                         action={deleteCollectorAction}
                         fields={{ id: collector.id }}

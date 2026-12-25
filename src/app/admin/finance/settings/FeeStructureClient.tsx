@@ -10,6 +10,8 @@ import {
 } from "./actions";
 import CurrencyInput from "@/components/admin/CurrencyInput";
 
+const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
+
 export default function FeeStructureClient({ initialStructures, terms }: { initialStructures: any[], terms: any[] }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -21,8 +23,6 @@ export default function FeeStructureClient({ initialStructures, terms }: { initi
   const [createState, createAction] = useFormState(createFeeStructureAction, { error: null, success: false });
   const [updateState, updateAction] = useFormState(updateFeeStructureAction, { error: null, success: false });
   const [deleteState, deleteAction] = useFormState(deleteFeeStructureAction, { error: null, success: false });
-
-  const classes = ["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"];
 
   useEffect(() => {
     if (createState.success) { setIsAddOpen(false); router.refresh(); }

@@ -51,75 +51,63 @@ export default async function AcademicYearsPage({ searchParams }: { searchParams
           "year-not-found":"The academic year could not be found.",
           "year-dates-required":"Set the academic-year start and end dates before activating a term or switching the current year."
         } as Record<string,string>)[searchParams.error] || "The calendar update could not be saved. Check the dates and try again."}</p>}
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-          <div className="overflow-x-auto overscroll-x-contain">
-          <table className="w-full min-w-[680px] text-left text-sm">
-            <thead className="bg-gray-50 border-b text-xs uppercase text-gray-600">
-              <tr>
-                <th className="px-4 py-3">Year</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {years.map((y) => (
-                <Fragment key={y.id}>
-                <tr key={y.id}>
-                  <td className="px-4 py-3">
-                    <div className="font-bold text-gray-800">{y.name}</div>
-                    <form action={updateAcademicYearDatesAction} className="mt-2 grid gap-2 sm:grid-cols-2">
-                      <input type="hidden" name="yearId" value={y.id} />
-                      <label className="text-[11px] font-medium text-gray-500">Year starts<input type="date" name="startDate" required defaultValue={y.startDate ? y.startDate.toISOString().slice(0,10) : ""} className="mt-1 min-h-9 w-full rounded border px-2 text-xs" /></label>
-                      <label className="text-[11px] font-medium text-gray-500">Year ends<input type="date" name="endDate" required defaultValue={y.endDate ? y.endDate.toISOString().slice(0,10) : ""} className="mt-1 min-h-9 w-full rounded border px-2 text-xs" /></label>
-                      <button className="rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold sm:col-span-2">Save year dates</button>
+        <div className="space-y-3">
+          {years.map((y) => (
+            <details key={y.id} open={y.isCurrent} className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold text-gray-900">{y.name}</span>
+                  <span className="mt-0.5 block text-xs text-gray-500">{y.terms.length} terms · {y.isCurrent ? "Current academic year" : "Inactive year"}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-2">
+                  {y.isCurrent ? <span className="rounded-full bg-green-100 px-2 py-1 text-[10px] font-bold text-green-800">CURRENT</span> : <span className="text-xs text-gray-400">View details</span>}
+                  <span aria-hidden="true" className="text-lg text-gray-500">⌄</span>
+                </span>
+              </summary>
+              <div className="space-y-4 border-t border-gray-100 p-3 sm:p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wide text-gray-500">Academic year dates</h3>
+                  {!y.isCurrent && (
+                    <form action={setCurrentYearAction}>
+                      <input type="hidden" name="id" value={y.id} />
+                      <button type="submit" className="min-h-9 rounded-lg border border-indigo-200 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-50">Set as Current</button>
                     </form>
-                  </td>
-                  <td className="px-4 py-3">
-                    {y.isCurrent ? (
-                      <span className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold">CURRENT</span>
-                    ) : (
-                      <span className="text-gray-400 text-xs">Inactive</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    {!y.isCurrent && (
-                      <form action={setCurrentYearAction}>
-                        <input type="hidden" name="id" value={y.id} />
-                        <button type="submit" className="text-xs font-bold text-blue-600 hover:underline">Set as Current</button>
-                      </form>
-                    )}
-                  </td>
-                </tr>
-                {y.terms.map((term) => (
-                  <tr key={term.id}>
-                    <td colSpan={3} className="px-4 py-3">
-                      <form action={updateAcademicTermAction} className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-4">
-                        <input type="hidden" name="termId" value={term.id} />
-                        <div className="self-center text-sm font-semibold text-slate-800">{term.name}</div>
-                        <label className="text-xs text-slate-600">Start date<input type="date" name="startDate" defaultValue={term.startDate ? term.startDate.toISOString().slice(0, 10) : ""} className="mt-1 min-h-10 w-full rounded border px-2 text-sm" /></label>
-                        <label className="text-xs text-slate-600">End date<input type="date" name="endDate" defaultValue={term.endDate ? term.endDate.toISOString().slice(0, 10) : ""} className="mt-1 min-h-10 w-full rounded border px-2 text-sm" /></label>
-                        <div className="flex gap-2">
-                          {term.status === "COMPLETED" ? <><input type="hidden" name="status" value="COMPLETED" /><span className="flex min-h-10 flex-1 items-center rounded border bg-slate-100 px-2 text-xs font-semibold text-slate-600">Completed · locked</span></> : (
-                            <select name="status" defaultValue={term.status} className="min-h-10 min-w-0 flex-1 rounded border px-2 text-xs">
-                              <option value="UPCOMING">Upcoming</option><option value="ACTIVE">Active</option><option value="COMPLETED">Completed</option>
-                            </select>
-                          )}
-                          <button className="rounded bg-slate-900 px-3 text-xs font-semibold text-white">Save</button>
-                        </div>
-                        <p className="text-xs text-slate-500 sm:col-span-4">Status: {term.status === "COMPLETED" ? "COMPLETED" : term.id === currentTerm?.id ? "ACTIVE · determined by calendar dates" : term.status.replaceAll("_", " ")}{term.completedAt ? " · Completed " + term.completedAt.toLocaleDateString("en-GB") : ""}</p>
-                      </form>
-                    </td>
-                  </tr>
-                ))}
-                </Fragment>
-              ))}
-              {years.length === 0 && (
-                <tr><td colSpan={3} className="px-4 py-8 text-center text-gray-500">No academic years created yet.</td></tr>
-              )}
-            </tbody>
-          </table>
-          </div>
-        </div>
+                  )}
+                </div>
+                <form action={updateAcademicYearDatesAction} className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
+                  <input type="hidden" name="yearId" value={y.id} />
+                  <label className="text-xs font-medium text-gray-600">Year starts<input type="date" name="startDate" required defaultValue={y.startDate ? y.startDate.toISOString().slice(0,10) : ""} className="mt-1 min-h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm" /></label>
+                  <label className="text-xs font-medium text-gray-600">Year ends<input type="date" name="endDate" required defaultValue={y.endDate ? y.endDate.toISOString().slice(0,10) : ""} className="mt-1 min-h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm" /></label>
+                  <button className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold sm:col-span-2">Save year dates</button>
+                </form>
+                <div className="space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wide text-gray-500">Terms</h3>
+                  {y.terms.map((term) => (
+                    <form key={term.id} action={updateAcademicTermAction} className="grid gap-3 rounded-xl border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-4">
+                      <input type="hidden" name="termId" value={term.id} />
+                      <div className="flex items-center justify-between gap-2 sm:col-span-2 lg:col-span-4">
+                        <span className="text-sm font-bold text-slate-800">{term.name}</span>
+                        <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${term.status === "COMPLETED" ? "bg-slate-100 text-slate-600" : term.id === currentTerm?.id ? "bg-green-100 text-green-800" : "bg-amber-50 text-amber-800"}`}>{term.status === "COMPLETED" ? "COMPLETED" : term.id === currentTerm?.id ? "CURRENT" : term.status.replaceAll("_", " ")}</span>
+                      </div>
+                      <label className="text-xs text-slate-600">Start date<input type="date" name="startDate" defaultValue={term.startDate ? term.startDate.toISOString().slice(0, 10) : ""} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm" /></label>
+                      <label className="text-xs text-slate-600">End date<input type="date" name="endDate" defaultValue={term.endDate ? term.endDate.toISOString().slice(0, 10) : ""} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm" /></label>
+                      <div className="flex min-w-0 gap-2">
+                        {term.status === "COMPLETED" ? <><input type="hidden" name="status" value="COMPLETED" /><span className="flex min-h-11 flex-1 items-center rounded-lg border bg-slate-100 px-3 text-xs font-semibold text-slate-600">Completed · locked</span></> : (
+                          <select name="status" defaultValue={term.status} className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-2 text-sm">
+                            <option value="UPCOMING">Upcoming</option><option value="ACTIVE">Active</option><option value="COMPLETED">Completed</option>
+                          </select>
+                        )}
+                        <button className="min-h-11 rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white">Save</button>
+                      </div>
+                      <p className="text-xs leading-5 text-slate-500 sm:col-span-2 lg:col-span-4">Status: {term.status === "COMPLETED" ? "COMPLETED" : term.id === currentTerm?.id ? "ACTIVE · determined by calendar dates" : term.status.replaceAll("_", " ")}{term.completedAt ? " · Completed " + term.completedAt.toLocaleDateString("en-GB") : ""}</p>
+                    </form>
+                  ))}
+                </div>
+              </div>
+            </details>
+          ))}
+          {years.length === 0 && <div className="rounded-xl border border-dashed border-gray-300 bg-white px-4 py-8 text-center text-sm text-gray-500">No academic years created yet.</div>}
+        </div>>
       </div>
       </div>
     </div>

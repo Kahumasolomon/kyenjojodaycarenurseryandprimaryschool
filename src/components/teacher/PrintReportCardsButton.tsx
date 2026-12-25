@@ -51,11 +51,11 @@ export default function PrintReportCardsButton({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" disabled={disabled} onClick={async () => { await waitForImages(); window.print(); }}
-        className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50">
+        className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
         Print report cards
       </button>
       <button type="button" disabled={disabled || downloading} onClick={downloadPdf}
-        className="min-h-11 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+        className="min-h-11 w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
         {downloading ? "Preparing class PDF…" : "Download class PDF"}
       </button>
       {error && <p role="alert" className="w-full text-xs text-rose-700">{error}</p>}

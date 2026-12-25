@@ -347,9 +347,15 @@ export default async function MessagesInboxPage({
             )}
 
             {canCreateGroup && (
-              <div className="border-t border-slate-100 bg-slate-50/70 p-4 sm:p-5">
-                <h3 className="font-semibold text-slate-900">Create a group</h3>
-                <p className="mt-1 text-xs text-slate-500">Name the group and select at least two contacts. You will be added automatically.</p>
+              <details className="border-t border-slate-100 bg-slate-50/70">
+                <summary className="cursor-pointer list-none px-4 py-4 text-sm font-semibold text-slate-900 marker:hidden sm:px-5">
+                  <span className="flex items-center justify-between gap-3">
+                    <span>Create a group</span>
+                    <span className="text-xs font-medium text-slate-500">Add a group conversation</span>
+                  </span>
+                </summary>
+                <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+                  <p className="text-xs text-slate-500">Name the group and select at least two contacts. You will be added automatically.</p>
                 <form action={createGroupConversationAction} className="mt-4 space-y-4">
                   <label className="block text-xs font-semibold text-slate-600">
                     Group name
@@ -370,8 +376,9 @@ export default async function MessagesInboxPage({
                     </div>
                   </div>
                   <button className="min-h-11 w-full rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 sm:w-auto">Create group</button>
-                </form>
-              </div>
+                  </form>
+                </div>
+              </details>
             )}
           </div>
         )}
@@ -419,15 +426,22 @@ export default async function MessagesInboxPage({
       </section>
 
       {activeView === "groups" && canAnnounce && (
-        <section className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5">
-          <h2 className="font-semibold text-slate-900">School announcement</h2>
-          <p className="mt-1 text-xs text-slate-600">Share an important update with active school staff and parent accounts.</p>
-          <form action={createSchoolAnnouncementAction} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_2fr_auto] sm:items-start">
+        <details className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/60">
+          <summary className="cursor-pointer list-none px-4 py-4 text-sm font-semibold text-slate-900 marker:hidden sm:px-5">
+            <span className="flex items-center justify-between gap-3">
+              <span>School announcement</span>
+              <span className="text-xs font-medium text-slate-600">Publish an update</span>
+            </span>
+          </summary>
+          <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+            <p className="text-xs text-slate-600">Share an important update with active school staff and parent accounts.</p>
+            <form action={createSchoolAnnouncementAction} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_2fr_auto] sm:items-start">
             <input name="title" required maxLength={100} placeholder="Announcement title" className="min-h-11 rounded-xl border border-amber-200 bg-white px-3 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100" />
             <textarea name="content" required maxLength={4000} rows={2} placeholder="Write the announcement…" className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100" />
-            <button className="min-h-11 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white hover:bg-amber-700">Publish</button>
-          </form>
-        </section>
+              <button className="min-h-11 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white hover:bg-amber-700">Publish</button>
+            </form>
+          </div>
+        </details>
       )}
     </main>
   );

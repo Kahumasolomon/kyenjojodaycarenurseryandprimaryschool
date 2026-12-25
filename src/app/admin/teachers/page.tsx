@@ -2,11 +2,21 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import DeleteTeacherButton from "@/components/admin/DeleteTeacherButton";
+import LiveSearchInput from "@/components/shared/LiveSearchInput";
 
-export default async function TeachersListPage() {
+export const dynamic = "force-dynamic";
+
+export default async function TeachersListPage({ searchParams }: { searchParams: { q?: string } }) {
   await requireAdmin();
+  const query = (searchParams.q || "").trim();
   const teachers = await prisma.user.findMany({
-    where: { role: "TEACHER" },
+    where: {
+      role: "TEACHER",
+      ...(query ? { OR: [
+        { name: { contains: query, mode: "insensitive" } },
+        { email: { contains: query, mode: "insensitive" } },
+      ] } : {}),
+    },
     include: { teacherProfile: { include: { classTeacherAssignment: true } } },
     orderBy: { name: "asc" }
   });
@@ -18,6 +28,11 @@ export default async function TeachersListPage() {
         <Link href="/admin/teachers/new" className="inline-flex w-full items-center justify-center rounded bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-dark sm:w-auto">
           Add Teacher
         </Link>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+        <LiveSearchInput placeholder="Search teacher name or email" ariaLabel="Search teacher accounts" className="min-h-11 w-full rounded-lg border border-gray-300 px-3 text-sm" />
+        <p className="mt-1 text-xs text-gray-500">{teachers.length} teacher account(s) {query ? "matching your search" : "found"}</p>
       </div>
 
       <div className="mt-4 grid gap-3 md:hidden">
@@ -42,7 +57,7 @@ export default async function TeachersListPage() {
             </div>
           </article>
         ))}
-        {teachers.length === 0 && <div className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">No teacher accounts found.</div>}
+        {teachers.length === 0 && <div className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">No teacher accounts match this search.</div>}
       </div>
 
       <div className="mt-4 hidden w-full min-w-0 rounded border border-gray-200 bg-white md:block">
@@ -74,16 +89,11 @@ export default async function TeachersListPage() {
                   </td>
                 </tr>
               ))}
-              {teachers.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-gray-500">No teacher accounts found.</td>
-                </tr>
-              )}
+              {teachers.length === 0 && <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-500">No teacher accounts match this search.</td></tr>}
             </tbody>
           </table>
         </div>
       </div>
-
     </div>
   );
 }

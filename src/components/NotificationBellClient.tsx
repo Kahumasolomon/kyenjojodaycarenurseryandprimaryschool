@@ -149,11 +149,11 @@ export default function NotificationBellClient({
             type="button"
             onClick={toggleSound}
             aria-pressed={soundEnabled}
-            className="min-h-10 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="min-h-11 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             {soundEnabled ? "Sound on" : "Sound off"}
           </button>
-          <Link href="/notifications" onClick={() => setOpen(false)} className="inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-semibold text-indigo-700 hover:underline focus:outline-none focus:ring-2 focus:ring-indigo-500">View all</Link>
+          <Link href="/notifications" onClick={() => setOpen(false)} className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-indigo-700 hover:underline focus:outline-none focus:ring-2 focus:ring-indigo-500">View all</Link>
         </div>
       </div>
       {recent.length ? (
@@ -182,7 +182,7 @@ export default function NotificationBellClient({
                   {!item.isRead && (
                     <form action={markNotificationReadAction} className="mt-2" onSubmit={() => setOpen(false)}>
                       <input type="hidden" name="notificationId" value={item.id} />
-                      <button className="inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-semibold text-slate-500 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">Mark as read</button>
+                      <button className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-slate-500 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">Mark as read</button>
                     </form>
                   )}
                 </div>
@@ -205,7 +205,7 @@ export default function NotificationBellClient({
         aria-controls={open ? "notifications-panel" : undefined}
         aria-haspopup="dialog"
         onClick={() => setOpen((value) => !value)}
-        className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
       >
         <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />

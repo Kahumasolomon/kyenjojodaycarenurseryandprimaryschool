@@ -95,6 +95,10 @@ export default function Header() {
               </Link>
             );
           })}
+          <Link href="/policies" aria-current={pathname?.startsWith("/policies") ? "page" : undefined}
+            className={"text-sm font-semibold transition-colors hover:text-accent " + (pathname?.startsWith("/policies") ? "text-accent underline decoration-2 underline-offset-8" : "text-gray-700")}>
+            Policies
+          </Link>
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -134,6 +138,10 @@ export default function Header() {
                 </Link>
               );
             })}
+            <Link href="/policies" onClick={() => setOpen(false)} aria-current={pathname?.startsWith("/policies") ? "page" : undefined}
+              className={"block min-h-11 rounded-lg px-4 py-3 text-sm font-semibold hover:bg-gray-50 " + (pathname?.startsWith("/policies") ? "bg-blue-50 text-primary" : "text-gray-800 hover:text-accent")}>
+              Policies & Protection
+            </Link>
             {sessionUser && (
               <Link href={sessionUser.portalPath} onClick={() => setOpen(false)} className="block min-h-11 rounded-lg px-4 py-3 text-sm font-semibold text-primary hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{portalLabel}</Link>
             )}

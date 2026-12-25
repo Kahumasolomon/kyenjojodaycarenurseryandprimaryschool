@@ -58,6 +58,22 @@ export async function createSession(userId: string, ip: string | null, userAgent
  * The database expiry is authoritative; the browser cookie is also renewed
  * for the same 30-minute sliding window.
  */
+export async function getSessionTimeRemainingMs(): Promise<number | null> {
+  const raw = cookies().get(COOKIE)?.value;
+  if (!raw) return null;
+  const id = unsign(raw);
+  if (!id) return null;
+
+  const session = await prisma.session.findUnique({
+    where: { id },
+    include: { user: { select: { status: true } } },
+  });
+  if (!session || session.user.status !== "ACTIVE") return null;
+
+  const remaining = session.expiresAt.getTime() - Date.now();
+  return remaining > 0 ? remaining : null;
+}
+
 export async function refreshSessionActivity(): Promise<boolean> {
   const raw = cookies().get(COOKIE)?.value;
   if (!raw) return false;

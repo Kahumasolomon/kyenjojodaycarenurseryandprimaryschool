@@ -14,7 +14,7 @@ type PrintFilters = {
   year?: string;
 };
 
-export default function PrintMenu({ filters, logoPath = "/logo.png", motto = "", schoolName = "School" }: { filters: PrintFilters; logoPath?: string; motto?: string; schoolName?: string }) {
+export default function PrintMenu({ filters, logoPath = "/logo.png", motto = "", schoolName = "School", location = "", phone = "", email = "" }: { filters: PrintFilters; logoPath?: string; motto?: string; schoolName?: string; location?: string; phone?: string; email?: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [learners, setLearners] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -56,7 +56,7 @@ export default function PrintMenu({ filters, logoPath = "/logo.png", motto = "",
             <div className="space-y-1 px-2 py-1">
               <div className="flex items-center justify-between rounded bg-gray-50 p-1.5">
                 <span className="pl-1 text-xs font-semibold text-gray-700">Blank Form</span>
-                <PrintModal title="Blank Admission Form" type="blank" buttonText="Open" buttonStyle="icon" logoPath={logoPath} motto={motto} schoolName={schoolName} />
+                <PrintModal title="Blank Admission Form" type="blank" buttonText="Open" buttonStyle="icon" logoPath={logoPath} motto={motto} schoolName={schoolName} location={location} phone={phone} email={email} />
               </div>
               <div className="flex items-center justify-between rounded bg-gray-50 p-1.5">
                 <span className="pl-1 text-xs font-semibold text-gray-700">Filtered List</span>

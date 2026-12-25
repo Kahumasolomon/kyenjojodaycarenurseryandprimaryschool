@@ -52,11 +52,11 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
   ]);
   const pendingCount = progressions.filter((item) => ["PENDING_REVIEW", "PENDING_PARENT_RESPONSE", "PARENT_RESPONDED"].includes(item.status)).length;
 
-  return <div className="mx-auto max-w-6xl space-y-5 print:max-w-none print:space-y-3">
+  return <div className="mx-auto w-full max-w-6xl space-y-5 px-3 py-4 sm:px-5 sm:py-6 print:max-w-none print:space-y-3 print:px-0 print:py-0">
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Kyenjojo Daycare Nursery and Primary School</p>
-        <h1 className="text-2xl font-bold text-slate-900">Learner progression register</h1>
+        <h1 className="break-words text-2xl font-bold text-slate-900">Learner progression register</h1>
         <p className="mt-1 text-sm text-slate-600">Review class-teacher recommendations, parent responses and final decisions. Approved decisions create the target-year enrolment.</p>
         <p className="mt-1 text-xs text-slate-500">Generated: {new Date().toLocaleString("en-GB")}</p>
       </div>
@@ -69,7 +69,7 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
     {searchParams.error === "decision-reason-required" && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Enter a reason before approving without parent agreement or rejecting the recommendation.</p>}
     {searchParams.error === "override-reason-required" && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">A parent disagreed. Enter the override reason to explain why the school is approving a different decision.</p>}
     {["early-approvals-pending","approval-password-invalid","approval-already-recorded","correction-approval-conflict"].includes(searchParams.error || "") && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{searchParams.error === "early-approvals-pending" ? "Early promotion needs confirmation from the Class Teacher, Admin and Head Teacher before the final decision." : searchParams.error === "approval-already-recorded" ? "Your approval has already been recorded." : searchParams.error === "correction-approval-conflict" ? "The correction changed while approvals were being recorded. Refresh and review its current status." : "Your password could not be verified. No approval was recorded."}</p>}
-    <div className="grid grid-cols-3 gap-2 text-center">
+    <div className="grid grid-cols-1 gap-2 text-center sm:grid-cols-3">
       <div className="rounded-lg border bg-white p-3"><p className="text-xs text-slate-500">Matching cases</p><p className="text-xl font-bold">{progressions.length}</p></div>
       <div className="rounded-lg border bg-white p-3"><p className="text-xs text-slate-500">Awaiting action</p><p className="text-xl font-bold">{pendingCount}</p></div>
       <div className="rounded-lg border bg-white p-3"><p className="text-xs text-slate-500">Completed</p><p className="text-xl font-bold">{progressions.length - pendingCount}</p></div>
@@ -91,7 +91,7 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
       <select name="class" defaultValue={searchParams.class || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All classes</option>{["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"].map((value) => <option key={value} value={value}>{value}</option>)}</select>
       <select name="stream" defaultValue={searchParams.stream || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All streams</option>{streams.filter((item) => item.sourceStream).map((item) => <option key={item.sourceStream} value={item.sourceStream!}>{item.sourceStream}</option>)}</select>
       <select name="sort" defaultValue={searchParams.sort || "newest"} className="rounded-lg border px-3 py-2 text-sm"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="learner">Learner name</option></select>
-      <div className="flex gap-2"><button className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Apply filters</button><Link href="/admin/progressions" className="rounded-lg border px-4 py-2 text-sm font-semibold">Clear</Link></div>
+      <div className="flex flex-col gap-2 sm:flex-row"><button className="min-h-11 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Apply filters</button><Link href="/admin/progressions" className="inline-flex min-h-11 items-center justify-center rounded-lg border px-4 py-2 text-sm font-semibold">Clear</Link></div>
     </form>
 
     {progressions.length === 0 && <p className="rounded-xl border bg-white p-5 text-sm text-slate-600">No progression recommendations match these filters.</p>}

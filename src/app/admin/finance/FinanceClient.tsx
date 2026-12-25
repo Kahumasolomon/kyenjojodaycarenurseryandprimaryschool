@@ -145,7 +145,7 @@ export default function FinanceClient({
     : filteredPayments.map(p => ({...p.invoice.learner, billed: p.amount, paid: p.amount, balance: 0, sex: p.invoice.learner.sex || "-", name: `${p.invoice.learner.firstName} ${p.invoice.learner.lastName}`}));
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 w-full space-y-5 sm:space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">{isAdmin ? "Admin Finance" : "Bursar Finance"}</h1>
@@ -436,7 +436,7 @@ export default function FinanceClient({
                   <LearnerSearchInput learners={learners} selectedId={invoiceLearnerId} onSelect={handleSelectLearnerForInvoice} />
                   <input type="hidden" name="learnerId" value={invoiceLearnerId} required />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-bold text-gray-600 mb-1">Term</label>
                     <select name="term" value={invoiceTerm} onChange={(event) => { const nextTerm = event.target.value; setInvoiceTerm(nextTerm); refreshSuggestedAmount(invoiceLearnerId, nextTerm, invoiceYearId); }} required className="w-full rounded border p-3 text-sm focus:ring-2 focus:ring-primary">
@@ -524,8 +524,8 @@ export default function FinanceClient({
               <h3 className="font-bold text-gray-800">Financial History</h3>
               <button onClick={() => setSelectedHistoryLearnerId(null)} aria-label="Close dialog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-2xl text-gray-500 hover:bg-gray-100 hover:text-gray-700">&times;</button>
             </div>
-            <div className="p-6 overflow-y-auto space-y-6">
-              <div className="flex items-center gap-4 border-b pb-4">
+            <div className="overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6">
+              <div className="flex flex-wrap items-center gap-3 border-b pb-4 sm:gap-4">
                 {selectedHistoryLearner.photoUrl ? (
                   <img src={selectedHistoryLearner.photoUrl} alt="Learner" className="h-16 w-16 rounded-full object-cover border" />
                 ) : (

@@ -11,9 +11,15 @@ export default async function LearningMaterials({ classLevel }: { classLevel: st
   if (materials.length === 0) return null;
 
   return (
-    <section className="mt-4">
-      <h3 className="mb-3 border-b pb-2 font-semibold text-gray-800">Learning Materials</h3>
-      <div className="space-y-2">
+    <details className="mt-4 rounded-xl border border-slate-200 bg-white">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
+        <span>Learning Materials</span>
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{materials.length} available</span>
+          <span aria-hidden="true" className="text-slate-400">⌄</span>
+        </span>
+      </summary>
+      <div className="space-y-2 border-t border-slate-100 p-3 sm:p-4">
         {materials.map((item) => (
           <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded border border-blue-100 bg-blue-50 p-3 text-sm">
             <div className="min-w-0">
@@ -33,6 +39,6 @@ export default async function LearningMaterials({ classLevel }: { classLevel: st
           </article>
         ))}
       </div>
-    </section>
+    </details>
   );
 }

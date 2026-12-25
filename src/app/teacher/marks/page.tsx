@@ -188,6 +188,25 @@ export default async function TeacherMarksPage({
       )}
 
       {selectedClass && selectedAssignment && selectedExamId ? (
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div><h3 className="font-bold text-slate-900">Find one learner</h3><p className="text-xs text-slate-500">Search by learner name or admission number, then select the exact learner before entering a score.</p></div>
+            <form method="GET" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+              <input type="hidden" name="classKey" value={selectedClassKey} /><input type="hidden" name="subjectId" value={selectedSubjectId} /><input type="hidden" name="examId" value={selectedExamId} />
+              <input name="learnerQuery" defaultValue={learnerQuery} placeholder="Learner name or admission number" className="min-h-11 min-w-0 rounded-xl border border-slate-300 px-3 text-sm" />
+              <button className="min-h-11 rounded-xl bg-slate-800 px-4 text-sm font-bold text-white">Search learners</button>
+            </form>
+          {learners.length === 0 ? <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">No active learners match this search in the selected class and stream.</p> : (
+            <div className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2">
+              {learners.map((learner) => {
+                const selected = learner.id === searchParams.learnerId;
+                const href = `/teacher/marks?classKey=${encodeURIComponent(selectedClassKey)}&subjectId=${encodeURIComponent(selectedSubjectId)}&examId=${encodeURIComponent(selectedExamId)}&learnerQuery=${encodeURIComponent(learnerQuery)}&learnerId=${encodeURIComponent(learner.id)}`;
+                return <a key={learner.id} href={href} aria-current={selected ? "true" : undefined} className={`flex min-h-12 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm ${selected ? "border border-indigo-300 bg-indigo-50" : "hover:bg-slate-50"}`}>
+                  <span className="min-w-0"><span className="block truncate font-semibold text-slate-900">{learner.firstName} {learner.lastName}</span><span className="text-xs text-slate-500">Admission no: {learner.admissionNo}</span></span><span className="shrink-0 text-xs font-bold text-indigo-700">{selected ? "Selected" : "Select"}</span>
+                </a>;
+              })}
+            </div>
+          )}
+        </section>
         <form action={saveMarksAction} className="space-y-3">
           <input type="hidden" name="examId" value={selectedExamId} />
           <input type="hidden" name="subjectId" value={selectedSubjectId} />
@@ -203,11 +222,7 @@ export default async function TeacherMarksPage({
 
           <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div><h3 className="font-bold text-slate-900">Find one learner</h3><p className="text-xs text-slate-500">Search by learner name or admission number, then select the exact learner before entering a score.</p></div>
-            <form method="GET" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <input type="hidden" name="classKey" value={selectedClassKey} /><input type="hidden" name="subjectId" value={selectedSubjectId} /><input type="hidden" name="examId" value={selectedExamId} />
-              <input name="learnerQuery" defaultValue={learnerQuery} placeholder="Learner name or admission number" className="min-h-11 min-w-0 rounded-xl border border-slate-300 px-3 text-sm" />
-              <button className="min-h-11 rounded-xl bg-slate-800 px-4 text-sm font-bold text-white">Search learners</button>
-            </form>
+
             {learners.length === 0 ? <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">No active learners match this search in the selected class and stream.</p> : (
               <div className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2">
                 {learners.map((learner) => {

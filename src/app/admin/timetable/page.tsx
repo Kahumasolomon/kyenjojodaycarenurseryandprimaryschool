@@ -110,8 +110,8 @@ export default async function AdminTimetablePage() {
                           <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">{slot.dayOfWeek}</span>
                           <span className="text-xs font-medium tabular-nums text-slate-500">{displayTime(slot.startTime)} – {displayTime(slot.endTime)}</span>
                         </div>
-                        <h4 className="mt-2 font-semibold text-slate-900">{slot.subject}</h4>
-                        <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                        <h4 className="mt-2 break-words font-semibold text-slate-900">{slot.subject}</h4>
+                        <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 break-words text-xs text-slate-500">
                           <span aria-hidden="true">👤</span>
                           {slot.teacher || "Teacher not assigned"}
                         </p>

@@ -107,7 +107,7 @@ export default async function AcademicYearsPage({ searchParams }: { searchParams
             </details>
           ))}
           {years.length === 0 && <div className="rounded-xl border border-dashed border-gray-300 bg-white px-4 py-8 text-center text-sm text-gray-500">No academic years created yet.</div>}
-        </div>>
+        </div>
       </div>
       </div>
     </div>

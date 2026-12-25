@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import PrintReportCardsButton from "@/components/teacher/PrintReportCardsButton";
 import { shareClassReportLinksWithParentsAction } from "@/app/reports/actions";
-import { getPublicSettings } from "@/lib/settings";
+import { getPublicSettings, OFFICIAL_REPORT_MOTTO } from "@/lib/settings";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 import { getGradingClassGroup, isPrimaryClass } from "@/lib/ple-grading";
 import QRCode from "qrcode";
@@ -109,7 +109,7 @@ export default async function TeacherReportCardsPage({
     learners.length && selectedTerm
       ? prisma.learnerProgression.findMany({ where: { learnerId: { in: learners.map((learner) => learner.id) }, OR: [{ sourceAcademicYearId: selectedTerm.academicYearId }, { targetAcademicYearId: selectedTerm.academicYearId }] }, select: { learnerId: true, sourceAcademicYearId: true, targetAcademicYearId: true, status: true, finalClassLevel: true } })
       : Promise.resolve([]),
-    learners.length && selectedTerm && !primaryReport && examName === "End of Term"
+    learners.length && selectedTerm && examName === "End of Term"
       ? prisma.reportCardRecord.findMany({ where: { learnerId: { in: learners.map((learner) => learner.id) }, academicTermId: selectedTerm.id }, select: { learnerId: true, classTeacherComment: true, headTeacherComment: true, verificationToken: true, verificationStatus: true, revokedAt: true } })
       : Promise.resolve([]),
   ]);
@@ -204,7 +204,7 @@ export default async function TeacherReportCardsPage({
                 <div className="border-b border-slate-200 pb-3 text-center">
                   <img src={settings.logo_path || "/logo.png"} alt="School logo" className="mx-auto mb-2 h-16 w-16 object-contain" crossOrigin="anonymous" />
                   <h2 className="text-lg font-extrabold uppercase tracking-wide text-slate-900">{settings.school_name}</h2>
-                  {settings.motto && <p className="mt-1 text-[10px] italic text-slate-600">“{settings.motto}”</p>}
+                  <p className="mt-1 text-[10px] italic text-slate-600">“{OFFICIAL_REPORT_MOTTO}”</p>
                   <p className="mt-1 text-[10px] text-slate-500">{[settings.location, settings.phone, settings.email].filter(Boolean).join(" · ")}</p>
                   <p className="mt-1 text-sm font-semibold text-slate-700">{examName === "End of Term" ? "Official End-of-Term Report" : "Provisional Performance Report"}</p>
                   <p className="mt-1 text-xs text-slate-500">{examName} · {term} {year}</p>
@@ -267,10 +267,10 @@ export default async function TeacherReportCardsPage({
                       <div><p className="uppercase text-slate-500">Next term begins</p><p className="font-semibold">{nextTerm?.startDate?.toLocaleDateString("en-GB") || "Not configured"}</p></div>
                       <div><p className="uppercase text-slate-500">Next term ends</p><p className="font-semibold">{nextTerm?.endDate?.toLocaleDateString("en-GB") || "Not configured"}</p></div>
                     </section>
-                    {qrDataUrl && <section className="mt-3 flex items-center justify-between gap-3 rounded border border-slate-200 p-2"><div><p className="text-[9px] font-bold text-[#243b68]">Official report verification</p><p className="mt-1 text-[8px] text-slate-600">Scan to verify the school record. This QR does not replace physical signatures or the school stamp.</p></div><img src={qrDataUrl} alt="Report verification QR code" className="h-16 w-16 shrink-0" /></section>}
-                    {reportRecord?.verificationStatus === "REVOKED" && <p className="mt-2 text-[8px] font-bold text-rose-700">Previous report verification was revoked.</p>}
                   </>
                 )}
+                {examName === "End of Term" && qrDataUrl && <section className="mt-3 flex items-center justify-between gap-3 rounded border border-slate-200 p-2"><div><p className="text-[9px] font-bold text-[#243b68]">Official report verification</p><p className="mt-1 text-[8px] text-slate-600">Scan to verify the school record. This QR does not replace physical signatures or the school stamp.</p></div><img src={qrDataUrl} alt="Report verification QR code" className="h-16 w-16 shrink-0" /></section>}
+                {examName === "End of Term" && reportRecord?.verificationStatus === "REVOKED" && <p className="mt-2 text-[8px] font-bold text-rose-700">Previous report verification was revoked.</p>}
                 <div className="mt-6 grid grid-cols-1 gap-4 text-xs text-slate-600 sm:grid-cols-2 sm:gap-6"><p className="border-t border-slate-400 pt-2">Class Teacher's Signature</p><p className="border-t border-slate-400 pt-2">Head Teacher's Signature / School Stamp</p></div>
               </article>
             );

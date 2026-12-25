@@ -5,10 +5,10 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { isPrimaryClass } from "@/lib/ple-grading";
 import { createDirectConversationMessage } from "@/lib/messaging";
+import { isPrimaryClass } from "@/lib/ple-grading";
 
-async function getEarlyYearsReportContext(formData: FormData) {
+async function getReportVerificationContext(formData: FormData) {
   const learnerId = String(formData.get("learnerId") || "");
   const academicTermId = String(formData.get("academicTermId") || "");
   if (!learnerId || !academicTermId) return null;
@@ -53,8 +53,12 @@ async function getEarlyYearsReportContext(formData: FormData) {
       : progression?.sourceStream)
     ?? learner.stream;
 
-  if (isPrimaryClass(classLevel)) return null;
   return { learner, term, classLevel, stream };
+}
+
+async function getEarlyYearsReportContext(formData: FormData) {
+  const context = await getReportVerificationContext(formData);
+  return context && !isPrimaryClass(context.classLevel) ? context : null;
 }
 
 async function canEditReportComment(userId: string, role: string, commentType: string, classLevel: string, stream: string | null) {
@@ -117,7 +121,7 @@ export async function issueEarlyYearsReportVerificationAction(formData: FormData
   const user = await getCurrentUser();
   if (!user || !["ADMIN", "TEACHER"].includes(user.role)) redirect("/login");
 
-  const context = await getEarlyYearsReportContext(formData);
+  const context = await getReportVerificationContext(formData);
   if (!context || context.term.status !== "COMPLETED") return;
   if (user.role === "TEACHER") {
     const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true } });
@@ -197,7 +201,7 @@ export async function revokeEarlyYearsReportVerificationAction(formData: FormDat
     if (!teacher?.isHeadTeacher) return;
   }
 
-  const context = await getEarlyYearsReportContext(formData);
+  const context = await getReportVerificationContext(formData);
   if (!context) return;
   const record = await prisma.reportCardRecord.findUnique({
     where: { learnerId_academicTermId: { learnerId: context.learner.id, academicTermId: context.term.id } },

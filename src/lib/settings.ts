@@ -1,5 +1,7 @@
 import { prisma } from "./db";
 
+export const OFFICIAL_REPORT_MOTTO = "Education is an investment";
+
 export type PublicSettings = {
   school_name: string;
   motto: string;
@@ -16,7 +18,7 @@ export type PublicSettings = {
 
 const FALLBACK: PublicSettings = {
   school_name: "Lords Care Junior School",
-  motto: "We Trust God For Success",
+  motto: OFFICIAL_REPORT_MOTTO,
   location: "Kyenjojo, Uganda",
   phone: "",
   email: "",

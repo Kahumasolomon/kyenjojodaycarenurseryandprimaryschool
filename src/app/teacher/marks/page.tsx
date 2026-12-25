@@ -212,6 +212,7 @@ export default async function TeacherMarksPage({
           <input type="hidden" name="subjectId" value={selectedSubjectId} />
           <input type="hidden" name="classLevel" value={selectedClass.classLevel} />
           <input type="hidden" name="stream" value={selectedClass.stream} />
+          {selectedLearner && <input type="hidden" name="learnerId" value={selectedLearner.id} />}
           <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div>
               <h2 className="font-bold text-slate-900">{selectedClass.classLevel}{selectedClass.stream ? ` · ${selectedClass.stream}` : ""} / {selectedAssignment.subjectName}</h2>
@@ -220,22 +221,7 @@ export default async function TeacherMarksPage({
             <div className="rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700">Scores out of 100</div>
           </section>
 
-          <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div><h3 className="font-bold text-slate-900">Find one learner</h3><p className="text-xs text-slate-500">Search by learner name or admission number, then select the exact learner before entering a score.</p></div>
-
-            {learners.length === 0 ? <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">No active learners match this search in the selected class and stream.</p> : (
-              <div className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2">
-                {learners.map((learner) => {
-                  const selected = learner.id === searchParams.learnerId;
-                  const href = `/teacher/marks?classKey=${encodeURIComponent(selectedClassKey)}&subjectId=${encodeURIComponent(selectedSubjectId)}&examId=${encodeURIComponent(selectedExamId)}&learnerQuery=${encodeURIComponent(learnerQuery)}&learnerId=${encodeURIComponent(learner.id)}`;
-                  return <a key={learner.id} href={href} aria-current={selected ? "true" : undefined} className={`flex min-h-12 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm ${selected ? "border border-indigo-300 bg-indigo-50" : "hover:bg-slate-50"}`}>
-                    <span className="min-w-0"><span className="block truncate font-semibold text-slate-900">{learner.firstName} {learner.lastName}</span><span className="text-xs text-slate-500">Admission no: {learner.admissionNo}</span></span><span className="shrink-0 text-xs font-bold text-indigo-700">{selected ? "Selected" : "Select"}</span>
-                  </a>;
-                })}
-              </div>
-            )}
-          </section>
-          {selectedLearner ? (
+                    {selectedLearner ? (
             <div className="overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-sm">
               <div className="border-b border-indigo-100 bg-indigo-50 px-4 py-3"><p className="text-xs font-bold uppercase tracking-wide text-indigo-700">Selected learner — verify before saving</p><p className="mt-1 font-bold text-slate-900">{selectedLearner.firstName} {selectedLearner.lastName}</p><p className="text-xs text-slate-600">Admission no: {selectedLearner.admissionNo} · {selectedLearner.classLevel}{selectedLearner.stream ? ` · ${selectedLearner.stream}` : ""}</p></div>
               {(() => {

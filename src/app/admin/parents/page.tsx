@@ -91,7 +91,7 @@ export default async function AdminParentsPage() {
                     <ul className="grid gap-2 sm:grid-cols-2">
                       {guardian.learners.map(({ learner }) => (
                         <li key={learner.id} className="min-w-0 rounded-lg bg-gray-50 px-3 py-2 text-sm">
-                          <p className="truncate font-medium text-gray-800"><Link href={`/admin/learners/${learner.id}`} className="hover:text-primary hover:underline">{learner.firstName} {learner.lastName}</Link></p>
+                          <p className="break-words font-medium text-gray-800"><Link href={`/admin/learners/${learner.id}`} className="hover:text-primary hover:underline">{learner.firstName} {learner.lastName}</Link></p>
                           <p className="text-xs text-gray-500">Adm: {learner.admissionNo} · {learner.classLevel}{learner.stream ? ` · ${learner.stream}` : ""}</p>
                         </li>
                       ))}

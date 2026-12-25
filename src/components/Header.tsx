@@ -63,9 +63,15 @@ export default function Header() {
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex">
-          {navItems.map((item) => (
-            <Link key={item.href} href={item.href} className="text-sm font-semibold text-gray-700 transition-colors hover:text-accent">{item.label}</Link>
-          ))}
+          {navItems.map((item) => {
+            const active = pathname === item.href || (item.href !== "/" && pathname?.startsWith(item.href + "/"));
+            return (
+              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
+                className={"text-sm font-semibold transition-colors hover:text-accent " + (active ? "text-accent underline decoration-2 underline-offset-8" : "text-gray-700")}>
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -95,9 +101,15 @@ export default function Header() {
       {open && (
         <div className="absolute w-full border-t border-gray-100 bg-white shadow-lg lg:hidden">
           <nav id="public-mobile-navigation" aria-label="Mobile primary" className="space-y-1 px-3 py-3">
-            {navItems.map((item) => (
-              <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className="block min-h-11 rounded-lg px-4 py-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 hover:text-accent">{item.label}</Link>
-            ))}
+            {navItems.map((item) => {
+              const active = pathname === item.href || (item.href !== "/" && pathname?.startsWith(item.href + "/"));
+              return (
+                <Link key={item.href} href={item.href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
+                  className={"block min-h-11 rounded-lg px-4 py-3 text-sm font-semibold hover:bg-gray-50 " + (active ? "bg-blue-50 text-primary" : "text-gray-800 hover:text-accent")}>
+                  {item.label}
+                </Link>
+              );
+            })}
             {sessionUser && (
               <Link href={sessionUser.portalPath} onClick={() => setOpen(false)} className="block rounded-lg px-4 py-3 text-sm font-semibold text-primary hover:bg-blue-50">{portalLabel}</Link>
             )}

@@ -3,10 +3,10 @@
 import { useEffect } from "react";
 
 const IDLE_LIMIT_MS = 30 * 60 * 1000;
-const HEARTBEAT_THROTTLE_MS = 45 * 1000;
+const HEARTBEAT_THROTTLE_MS = 5 * 1000;
 const CHANNEL_NAME = "school-session-activity";
 
-export default function SessionActivityMonitor({ enabled }: { enabled: boolean }) {
+export default function SessionActivityMonitor({ enabled, loginPath }: { enabled: boolean; loginPath: string }) {
   useEffect(() => {
     if (!enabled) return;
 
@@ -15,10 +15,6 @@ export default function SessionActivityMonitor({ enabled }: { enabled: boolean }
     let channel: BroadcastChannel | undefined;
     let lastActivityAt = Date.now();
     let lastHeartbeatAt = 0;
-
-    const loginPath = window.location.pathname.startsWith("/admin")
-      ? "/admin/login"
-      : "/login";
 
     const expireSession = () => {
       if (disposed) return;

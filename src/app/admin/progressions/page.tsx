@@ -92,6 +92,7 @@ export default async function AdminProgressionsPage({ searchParams }: { searchPa
       <p className="mt-1 text-xs text-slate-500">{progressions.length} matching progression case(s)</p>
     </div>
     <form method="get" className="print:hidden grid gap-2 rounded-xl border bg-white p-3 sm:grid-cols-4">
+      <input type="hidden" name="q" value={searchParams.q || ""} />
       <select name="year" defaultValue={searchParams.year || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All target years</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select>
       <select name="status" defaultValue={searchParams.status || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All statuses</option>{["PENDING_REVIEW", "PENDING_PARENT_RESPONSE", "PARENT_RESPONDED", "RETURNED", "APPROVED", "REJECTED"].map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}</select>
       <select name="response" defaultValue={searchParams.response || ""} className="rounded-lg border px-3 py-2 text-sm"><option value="">All parent responses</option><option value="DISAGREE">Parent disagreement</option></select>

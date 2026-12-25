@@ -16,7 +16,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
       </div>
       <div>
         <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">Confirm new password</label>
-        <input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} required className="mt-1 w-full rounded border border-gray-300 px-3 py-2" />
+        <input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} required className="mt-1 min-h-12 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
       </div>
       {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
       <button type="submit" disabled={!token} className="min-h-12 w-full rounded-xl bg-primary px-4 py-3 font-semibold text-white hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">Update password</button>

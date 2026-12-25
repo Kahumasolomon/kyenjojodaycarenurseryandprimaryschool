@@ -9,7 +9,8 @@ export default function DefaultSubjectsButton() {
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
   const router = useRouter();
 
-  const handleLoadDefaults = async () => {\n    if (loading) return;
+  const handleLoadDefaults = async () => {
+    if (loading) return;
     if (!confirm("This will automatically add English, Math, Science, SST, and RE to your subjects list. Continue?")) return;
     
     setLoading(true);

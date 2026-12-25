@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { school, navItems } from "@/lib/content";
+import SessionActivityMonitor from "@/components/SessionActivityMonitor";
 
 type SessionUser = {
   name: string;
@@ -67,7 +68,7 @@ export default function Header() {
 
   // The Gatekeeper page owns its own compact school header and sign-out control.
   // Hide the public-site header there to prevent duplicate school branding and logout controls.
-  if (pathname?.startsWith("/admin") || pathname?.startsWith("/bursar") || pathname?.startsWith("/teacher") || pathname?.startsWith("/gatekeeper")) return null;
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/bursar") || pathname?.startsWith("/teacher") || pathname?.startsWith("/gatekeeper")) return <SessionActivityMonitor enabled={!!sessionUser} />;
 
   const portalLabel = sessionUser?.role === "TEACHER" ? "Teacher Portal" :
     sessionUser?.role === "ADMIN" ? "Admin Portal" :
@@ -77,6 +78,8 @@ export default function Header() {
     sessionUser?.role === "LEARNER" ? "Learner Portal" : "Parent Portal";
 
   return (
+    <>
+    <SessionActivityMonitor enabled={!!sessionUser} />
     <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-4">
         <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-3" onClick={() => setOpen(false)}>
@@ -152,5 +155,6 @@ export default function Header() {
         </div>
       )}
     </header>
+    </>
   );
 }

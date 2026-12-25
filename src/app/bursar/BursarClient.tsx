@@ -220,7 +220,7 @@ export default function BursarClient({
             </div>
             <div className="flex-1 space-y-2">
               {navItems.map(item => (
-                <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); setGlobalSearch(""); setViewMode("all"); }} className={`min-h-11 w-full rounded-lg px-4 py-3 text-left text-sm font-bold transition focus:outline-none focus:ring-2 focus:ring-indigo-500 ${activeTab === item.id ? 'bg-indigo-50 text-indigo-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'}`}>
+                <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); setGlobalSearch(""); setViewMode("all"); }} aria-current={activeTab === item.id ? "page" : undefined} className={`min-h-11 w-full rounded-lg px-4 py-3 text-left text-sm font-bold transition focus:outline-none focus:ring-2 focus:ring-indigo-500 ${activeTab === item.id ? 'bg-indigo-50 text-indigo-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'}`}>
                   {item.label}
                 </button>
               ))}

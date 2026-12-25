@@ -78,10 +78,10 @@ export default function FilterBar() {
           {activeFilters.map((f) => (
             <span key={f.key} className="inline-flex items-center gap-1 bg-white border border-blue-200 text-blue-800 text-xs px-2.5 py-1 rounded-md shadow-sm font-medium">
               {f.label}
-              <button onClick={() => removeFilter(f.key)} className="text-blue-400 hover:text-red-500 hover:bg-red-50 rounded-full p-0.5 transition"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+              <button onClick={() => removeFilter(f.key)} aria-label={`Remove ${f.label} filter`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-blue-400 transition hover:bg-red-50 hover:text-red-500 focus:outline-none focus:ring-2 focus:ring-blue-500"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
             </span>
           ))}
-          <button onClick={clearFilters} className="text-xs font-bold text-red-500 hover:text-red-700 hover:underline ml-auto">Clear All</button>
+          <button onClick={clearFilters} className="ml-auto inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-bold text-red-500 hover:text-red-700 hover:underline focus:outline-none focus:ring-2 focus:ring-red-500">Clear All</button>
         </div>
       )}
 
@@ -89,43 +89,43 @@ export default function FilterBar() {
         <form id="learner-filter-fields" onSubmit={handleSearch} className="space-y-4 border-t border-gray-100 p-3 animate-in slide-in-from-top-2 fade-in duration-200 sm:p-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
             <div className="col-span-2 sm:col-span-1">
-              <label className="mb-1 block text-xs font-semibold text-gray-600">Name or Adm No</label>
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. John" className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none transition" />
+              <label htmlFor="learner-filter-q" className="mb-1 block text-xs font-semibold text-gray-600">Name or Adm No</label>
+              <input id="learner-filter-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. John" className="min-h-11 w-full min-w-0 rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none transition" />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Class</label>
-              <select value={cls} onChange={(e) => setCls(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
+              <label htmlFor="learner-filter-class" className="mb-1 block text-xs font-semibold text-gray-600">Class</label>
+              <select id="learner-filter-class" value={cls} onChange={(e) => setCls(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
                 <option value="">All Classes</option>
                 <option value="Daycare">Daycare</option><option value="Baby Class">Baby Class</option><option value="Middle Class">Middle Class</option><option value="Top Class">Top Class</option><option value="P1">P1</option><option value="P2">P2</option><option value="P3">P3</option><option value="P4">P4</option><option value="P5">P5</option><option value="P6">P6</option><option value="P7">P7</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Status</label>
-              <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
+              <label htmlFor="learner-filter-status" className="mb-1 block text-xs font-semibold text-gray-600">Status</label>
+              <select id="learner-filter-status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
                 <option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="TRANSFERRED">Transferred</option><option value="GRADUATED">Graduated</option><option value="ALL">All Statuses</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Sex</label>
-              <select value={sex} onChange={(e) => setSex(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
+              <label htmlFor="learner-filter-sex" className="mb-1 block text-xs font-semibold text-gray-600">Sex</label>
+              <select id="learner-filter-sex" value={sex} onChange={(e) => setSex(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
                 <option value="">All</option><option value="Male">Male</option><option value="Female">Female</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Fees Status</label>
-              <select value={fees} onChange={(e) => setFees(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
+              <label htmlFor="learner-filter-fees" className="mb-1 block text-xs font-semibold text-gray-600">Fees Status</label>
+              <select id="learner-filter-fees" value={fees} onChange={(e) => setFees(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
                 <option value="">All</option><option value="cleared">Cleared</option><option value="owing">Owing Balance</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Attendance</label>
-              <select value={att} onChange={(e) => setAtt(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
+              <label htmlFor="learner-filter-attendance" className="mb-1 block text-xs font-semibold text-gray-600">Attendance</label>
+              <select id="learner-filter-attendance" value={att} onChange={(e) => setAtt(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
                 <option value="">All</option><option value="present">Present</option><option value="absent">Absent</option><option value="left">Departed</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Date</label>
-              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none" />
+              <label htmlFor="learner-filter-date" className="mb-1 block text-xs font-semibold text-gray-600">Date</label>
+              <input id="learner-filter-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-primary outline-none" />
             </div>
           </div>
           <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">

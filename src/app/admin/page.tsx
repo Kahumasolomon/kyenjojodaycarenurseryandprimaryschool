@@ -118,10 +118,13 @@ export default async function AdminHome() {
 
         {/* RECENT GATE ACTIVITY */}
         <details className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-            <span><span className="block text-base font-bold text-gray-800">Recent Gate Activity</span><span className="mt-0.5 block text-xs text-gray-500">{recentGateLogs.length} latest records</span></span>
-            <span className="flex items-center gap-3 text-xs font-semibold text-primary"><Link href="/admin/gate" className="hover:underline">View All</Link><span aria-hidden="true" className="text-slate-400">⌄</span></span>
-          </summary>
+          <div className="flex min-h-10 items-center justify-between gap-3">
+            <summary className="flex min-h-10 min-w-0 flex-1 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+              <span><span className="block text-base font-bold text-gray-800">Recent Gate Activity</span><span className="mt-0.5 block text-xs text-gray-500">{recentGateLogs.length} latest records</span></span>
+              <span aria-hidden="true" className="shrink-0 text-slate-400">⌄</span>
+            </summary>
+            <Link href="/admin/gate" className="shrink-0 text-xs font-semibold text-primary hover:underline">View All</Link>
+          </div>
           {recentGateLogs.length === 0 ? (
             <p className="text-sm text-gray-500">No gate activity recorded yet today.</p>
           ) : (

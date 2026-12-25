@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 
-export default function PrintLedgerModal({ data, year, title, logoPath = "/logo.png" }: { data: any[], year: string, title: string, logoPath?: string }) {
+export default function PrintLedgerModal({ data, year, title, logoPath = "/logo.png", motto = "" }: { data: any[], year: string, title: string, logoPath?: string, motto?: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const documentRef = useRef<HTMLDivElement>(null);
@@ -68,6 +68,7 @@ export default function PrintLedgerModal({ data, year, title, logoPath = "/logo.
                 <img src={logoPath || "/logo.png"} alt="School logo" className="h-16 w-16 object-contain" crossOrigin="anonymous" />
                 <div className="text-center">
                 <h1 className="text-2xl font-bold text-gray-900 uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
+                {motto && <p className="mt-1 text-xs italic text-gray-600">“{motto}”</p>}
                 <p className="text-sm font-semibold">{title} - Year: {year || "All"}</p>
                 <p className="text-xs text-gray-500 mt-1">Generated on: {new Date().toLocaleString()}</p>
                 </div>

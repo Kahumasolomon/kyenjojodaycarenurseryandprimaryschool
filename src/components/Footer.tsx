@@ -72,11 +72,12 @@ export default async function Footer() {
       </div>
       
       <div className="mx-auto mt-8 flex max-w-7xl flex-col items-start justify-between gap-3 border-t border-blue-900/50 px-4 pt-6 text-xs text-blue-300 sm:mt-12 sm:flex-row sm:items-center sm:pt-8">
-        <p>© {new Date().getFullYear()} Kyenjojo Daycare Nursery and Primary School. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} {school.name}. All rights reserved.</p>
         <div className="flex gap-4 mt-4 sm:mt-0">
           <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
           <Link href="/child-protection" className="hover:text-white">Child Protection</Link>
         </div>
+        <p className="text-xs text-blue-300 sm:text-right">Powered by <a href="tel:+2567520741038" className="font-semibold text-white underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-primary-dark" aria-label="Call Solo on +256 752 0741038">Solo</a></p>
       </div>
     </footer>
   );

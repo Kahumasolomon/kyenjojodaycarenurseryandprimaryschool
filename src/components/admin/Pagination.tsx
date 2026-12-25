@@ -22,10 +22,10 @@ export default function Pagination({
   };
 
   return (
-    <div className="flex items-center justify-between border-t border-gray-200 bg-white px-4 py-3 sm:px-6 mt-6 rounded-xl shadow-sm">
-      <div className="flex flex-1 justify-between sm:hidden">
+    <div className="mt-6 flex flex-col gap-3 rounded-xl border-t border-gray-200 bg-white px-3 py-3 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="flex w-full items-center justify-between gap-2 sm:hidden">
         {currentPage > 1 ? (
-          <Link href={getPageUrl(currentPage - 1)} className="relative inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+          <Link href={getPageUrl(currentPage - 1)} className="relative inline-flex min-h-11 items-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
             Previous
           </Link>
         ) : (
@@ -34,12 +34,12 @@ export default function Pagination({
           </span>
         )}
         
-        <span className="text-sm text-gray-700 flex items-center font-medium">
+        <span className="flex shrink-0 items-center text-center text-xs font-medium text-gray-700 sm:text-sm">
           Page {currentPage} of {totalPages}
         </span>
 
         {currentPage < totalPages ? (
-          <Link href={getPageUrl(currentPage + 1)} className="relative ml-3 inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+          <Link href={getPageUrl(currentPage + 1)} className="relative ml-0 inline-flex min-h-11 items-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
             Next
           </Link>
         ) : (

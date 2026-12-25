@@ -74,6 +74,7 @@ export default async function Footer() {
       <div className="mx-auto mt-8 flex max-w-7xl flex-col items-start justify-between gap-3 border-t border-blue-900/50 px-4 pt-6 text-xs text-blue-300 sm:mt-12 sm:flex-row sm:items-center sm:pt-8">
         <p>© {new Date().getFullYear()} {school.name}. All rights reserved.</p>
         <div className="flex gap-4 mt-4 sm:mt-0">
+          <Link href="/policies" className="hover:text-white">Policies & Protection</Link>
           <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
           <Link href="/child-protection" className="hover:text-white">Child Protection</Link>
         </div>

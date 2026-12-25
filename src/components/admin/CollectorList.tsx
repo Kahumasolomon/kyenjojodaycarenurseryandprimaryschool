@@ -16,16 +16,14 @@ type CollectorRow = {
   phone: string | null;
   learners: {
     learnerId: string;
-    learner: Pick<LearnerProfile, "id" | "firstName" | "lastName">;
+    learner: Pick<LearnerProfile, "id" | "firstName" | "lastName" | "admissionNo" | "classLevel" | "stream">;
   }[];
 };
 
 export default function CollectorList({
   collectors,
-  learners,
 }: {
   collectors: CollectorRow[];
-  learners: LearnerProfile[];
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const editingCollector = collectors.find(collector => collector.id === editingId);
@@ -36,7 +34,6 @@ export default function CollectorList({
         <CollectorForm
           key={editingCollector.id}
           action={updateCollectorAction}
-          learners={learners}
           collector={editingCollector}
           onCancel={() => setEditingId(null)}
         />

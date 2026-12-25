@@ -77,8 +77,9 @@ export default function ReceiptModal({ paymentId, buttonText = "Print Receipt", 
                 >
                   <div className="flex justify-between border-b-2 border-gray-800 pb-3 mb-4">
                     <div>
-                      <h1 className="text-lg font-bold text-gray-900 uppercase">Kyenjojo Daycare Nursery and Primary School</h1>
-                      <p className="text-xs text-gray-600">P.O. Box XXX, Kyenjojo | Tel: 0783763036</p>
+                      <h1 className="text-lg font-bold text-gray-900 uppercase">{paymentData.schoolName}</h1>
+                      <p className="text-xs text-gray-600">{[paymentData.location, paymentData.phone, paymentData.email].filter(Boolean).join(" | ")}</p>
+                      {paymentData.motto && <p className="mt-1 text-xs italic text-gray-600">“{paymentData.motto}”</p>}
                     </div>
                     <img src={logoPath || "/logo.png"} alt="School logo" className="h-14 w-auto" crossOrigin="anonymous" />
                   </div>

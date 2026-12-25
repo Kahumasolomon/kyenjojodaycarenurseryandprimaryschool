@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import PrintReportCardsButton from "@/components/teacher/PrintReportCardsButton";
 import { shareClassReportLinksWithParentsAction } from "@/app/reports/actions";
-import { getPublicSettings, OFFICIAL_REPORT_MOTTO } from "@/lib/settings";
+import { getPublicSettings } from "@/lib/settings";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 import { getGradingClassGroup, isPrimaryClass } from "@/lib/ple-grading";
 import QRCode from "qrcode";
@@ -204,7 +204,7 @@ export default async function TeacherReportCardsPage({
                 <div className="border-b border-slate-200 pb-3 text-center">
                   <img src={settings.logo_path || "/logo.png"} alt="School logo" className="mx-auto mb-2 h-16 w-16 object-contain" crossOrigin="anonymous" />
                   <h2 className="text-lg font-extrabold uppercase tracking-wide text-slate-900">{settings.school_name}</h2>
-                  <p className="mt-1 text-[10px] italic text-slate-600">“{OFFICIAL_REPORT_MOTTO}”</p>
+                  <p className="mt-1 text-[10px] italic text-slate-600">“{settings.motto}”</p>
                   <p className="mt-1 text-[10px] text-slate-500">{[settings.location, settings.phone, settings.email].filter(Boolean).join(" · ")}</p>
                   <p className="mt-1 text-sm font-semibold text-slate-700">{examName === "End of Term" ? "Official End-of-Term Report" : "Provisional Performance Report"}</p>
                   <p className="mt-1 text-xs text-slate-500">{examName} · {term} {year}</p>

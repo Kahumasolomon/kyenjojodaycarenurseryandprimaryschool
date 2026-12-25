@@ -3,7 +3,6 @@
 import { useState, useMemo, useEffect } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { school } from "@/lib/content";
 import { useFormState } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createInvoiceAction, recordPaymentAction } from "./actions";
@@ -12,9 +11,9 @@ import InvoiceModal from "@/components/admin/InvoiceModal";
 import PrintListModal from "@/components/admin/PrintListModal";
 
 export default function BursarClient({ 
-  user, learners, years, terms, currentTermId, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap, notificationBell
+  user, learners, years, terms, currentTermId, currentYear, currentClass, currentSex, classes, stats, allInvoices, feeStructures, transactions, classPerformance, learnerHistoryMap, notificationBell, motto = "", logoPath = "/logo.png", schoolName = "School", location = "", phone = "", email = ""
 }: { 
-  user: any, learners: any[], years: any[], terms: any[], currentTermId: string | null, currentYear: string, currentClass: string, currentSex: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }>, learnerHistoryMap: Record<string, any>, notificationBell: ReactNode 
+  motto?: string, logoPath?: string, schoolName?: string, location?: string, phone?: string, email?: string, user: any, learners: any[], years: any[], terms: any[], currentTermId: string | null, currentYear: string, currentClass: string, currentSex: string, classes: string[], stats: any, allInvoices: any[], feeStructures: any[], transactions: any[], classPerformance: Record<string, { billed: number, paid: number, balance: number }>, learnerHistoryMap: Record<string, any>, notificationBell: ReactNode 
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -205,7 +204,7 @@ export default function BursarClient({
       <div className="md:hidden flex justify-between items-center border-b border-slate-200 bg-white p-3 text-slate-900 sticky top-0 z-40">
         <div className="flex items-center gap-3">
           <img src="/logo.png" alt="School Logo" className="h-8 w-auto object-contain" />
-          <span className="min-w-0"><span className="block font-bold text-sm">Finance Portal</span><span className="block text-[10px] text-slate-500">{school.motto}</span></span>
+          <span className="min-w-0"><span className="block font-bold text-sm">Finance Portal</span><span className="block text-[10px] text-slate-500">{motto}</span></span>
         </div>
         <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Close finance menu" : "Open finance menu"} aria-expanded={isMobileMenuOpen} aria-controls="bursar-mobile-menu" className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700">
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
@@ -242,7 +241,7 @@ export default function BursarClient({
           <img src="/logo.png" alt="School Logo" className="h-10 w-auto object-contain" />
           <div>
             <h1 className="font-bold text-sm">Finance Portal</h1>
-            <p className="text-[10px] text-slate-500">Bursar · {school.motto}</p>
+            <p className="text-[10px] text-slate-500">Bursar · {motto}</p>
           </div>
         </div>
         <div className="flex-1 space-y-2 p-4">
@@ -391,7 +390,7 @@ export default function BursarClient({
                  {viewMode !== "all" && (
                    <button onClick={() => setViewMode("all")} className="text-xs font-bold text-primary hover:underline px-2">Show All</button>
                  )}
-                 <PrintListModal data={filteredInvoices.map(inv => ({...inv.learner, billed: inv.amount, paid: inv.amount - inv.balance, balance: inv.balance, sex: inv.learner.sex || "N/A", name: `${inv.learner.firstName} ${inv.learner.lastName}`}))} year={currentYear || "All"} title="Invoices List" />
+                 <PrintListModal data={filteredInvoices.map(inv => ({...inv.learner, billed: inv.amount, paid: inv.amount - inv.balance, balance: inv.balance, sex: inv.learner.sex || "N/A", name: `${inv.learner.firstName} ${inv.learner.lastName}`}))} year={currentYear || "All"} title="Invoices List" motto={motto} schoolName={schoolName} logoPath={logoPath} />
                </div>
             </div>
             <div className="space-y-3 p-3 md:hidden">
@@ -406,7 +405,7 @@ export default function BursarClient({
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
                     <div><p className="text-xs text-gray-500">{inv.term}</p><p className="font-bold text-gray-900">{inv.amount.toLocaleString()} UGX</p>{inv.balance > 0 && <p className="text-xs font-semibold text-red-600">Balance: {inv.balance.toLocaleString()} UGX</p>}</div>
-                    <div className="flex shrink-0 items-center gap-2">{inv.balance > 0 && <button onClick={() => handlePaySpecificInvoice(inv.learnerId, inv.id)} className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">Record payment</button>}<InvoiceModal invoice={inv} buttonStyle="icon" /></div>
+                    <div className="flex shrink-0 items-center gap-2">{inv.balance > 0 && <button onClick={() => handlePaySpecificInvoice(inv.learnerId, inv.id)} className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">Record payment</button>}<InvoiceModal invoice={inv} buttonStyle="icon" logoPath={logoPath} schoolName={schoolName} motto={motto} location={location} phone={phone} email={email} /></div>
                   </div>
                 </article>
               ))}
@@ -451,7 +450,7 @@ export default function BursarClient({
                         )}
                       </td>
                       <td className="p-3 text-right">
-                        <InvoiceModal invoice={inv} buttonStyle="icon" />
+                        <InvoiceModal invoice={inv} buttonStyle="icon" logoPath={logoPath} schoolName={schoolName} motto={motto} location={location} phone={phone} email={email} />
                       </td>
                     </tr>
                   ))}
@@ -465,7 +464,7 @@ export default function BursarClient({
         {activeTab === "transactions" && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <div className="p-3 border-b bg-gray-50 flex justify-end">
-              <PrintListModal data={filteredTransactions.map(t => ({ admissionNo: t.admissionNo, name: t.learnerName, classLevel: t.term, sex: "-", billed: t.amount, paid: t.amount, balance: 0 }))} year={currentYear || "All"} title="Payment Ledger" />
+              <PrintListModal data={filteredTransactions.map(t => ({ admissionNo: t.admissionNo, name: t.learnerName, classLevel: t.term, sex: "-", billed: t.amount, paid: t.amount, balance: 0 }))} year={currentYear || "All"} title="Payment Ledger" motto={motto} schoolName={schoolName} logoPath={logoPath} />
             </div>
             <div className="space-y-3 p-3 md:hidden">
               {filteredTransactions.map(t => (
@@ -478,7 +477,7 @@ export default function BursarClient({
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
                     <div><p className="text-xs text-gray-500">{new Date(t.date).toLocaleDateString()}</p><span className="mt-1 inline-flex rounded bg-gray-100 px-2 py-1 text-xs font-bold text-gray-700">{t.method}</span></div>
-                    <ReceiptModal paymentId={t.id} buttonStyle="icon" />
+                    <ReceiptModal paymentId={t.id} buttonStyle="icon" logoPath={logoPath} />
                   </div>
                 </article>
               ))}
@@ -517,7 +516,7 @@ export default function BursarClient({
                       </td>
                       <td className="p-3"><span className="bg-gray-100 px-2 py-1 rounded text-xs font-bold">{t.method}</span></td>
                       <td className="p-3 text-right font-bold text-green-600">{t.amount.toLocaleString()} UGX</td>
-                      <td className="p-3 text-right"><ReceiptModal paymentId={t.id} buttonStyle="icon" /></td>
+                      <td className="p-3 text-right"><ReceiptModal paymentId={t.id} buttonStyle="icon" logoPath={logoPath} /></td>
                     </tr>
                   ))}
                   {filteredTransactions.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-gray-500">No transactions found.</td></tr>}
@@ -531,7 +530,7 @@ export default function BursarClient({
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden animate-in fade-in">
             <div className="p-4 border-b bg-gray-50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <h2 className="font-bold text-red-600">Outstanding Balances ({filteredDebtors.length})</h2>
-              <PrintListModal data={filteredDebtors} year={currentYear || "All"} title={`${currentClass || "All Classes"} ${currentSex ? currentSex : "Students"} Debtors`} />
+              <PrintListModal data={filteredDebtors} year={currentYear || "All"} title={`${currentClass || "All Classes"} ${currentSex ? currentSex : "Students"} Debtors`} motto={motto} schoolName={schoolName} logoPath={logoPath} />
             </div>
             <div className="space-y-3 p-3 md:hidden">
               {filteredDebtors.map(l => (
@@ -700,7 +699,7 @@ export default function BursarClient({
               {payState?.success && payState.receiptId && (
                 <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-lg flex flex-col items-center gap-2 text-center">
                   <p className="text-green-800 font-bold">Payment Recorded!</p>
-                  <ReceiptModal paymentId={payState.receiptId} buttonText="Print Receipt Now" />
+                  <ReceiptModal paymentId={payState.receiptId} buttonText="Print Receipt Now" logoPath={logoPath} />
                 </div>
               )}
             </div>

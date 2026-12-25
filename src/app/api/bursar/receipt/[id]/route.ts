@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
+import { getPublicSettings } from "@/lib/settings";
 
 export async function GET(req: Request, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
@@ -24,7 +25,14 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     const totalPaid = allPayments._sum.amount || 0;
     const balance = payment.invoice.amount - totalPaid;
 
+    const settings = await getPublicSettings();
+
     return NextResponse.json({
+      schoolName: settings.school_name,
+      motto: settings.motto,
+      location: settings.location,
+      phone: settings.phone,
+      email: settings.email,
       receiptNo: `RCPT-${payment.id.slice(0, 6).toUpperCase()}`,
       date: new Date(payment.createdAt).toLocaleDateString(),
       learnerName: `${payment.invoice.learner.firstName} ${payment.invoice.learner.lastName}`,

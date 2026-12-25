@@ -207,6 +207,7 @@ export default async function AttendanceReportsPage({ searchParams }: { searchPa
         <div className="border-b border-slate-200 pb-4 text-center">
           <img src={settings.logo_path || "/logo.png"} alt="School logo" className="mx-auto mb-2 h-20 w-20 object-contain" crossOrigin="anonymous" />
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">{settings.school_name}</p>
+          {settings.motto && <p className="mt-1 text-xs italic text-slate-600">“{settings.motto}”</p>}
           <p className="mt-1 text-xs text-slate-500">{[settings.location, settings.phone, settings.email].filter(Boolean).join(" · ")}</p>
           <h2 className="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">{title}</h2>
           <p className="mt-1 text-sm text-slate-600">{displayDate(date)}</p>

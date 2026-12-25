@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
 import ReceiptModal from "@/components/admin/ReceiptModal";
+import { getPublicSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,7 @@ export default async function BursarPaymentsPage() {
   const user = await getCurrentUser();
   if (!user || (user.role !== "BURSAR" && user.role !== "ADMIN")) redirect("/login");
 
+  const settings = await getPublicSettings();
   const payments = await prisma.feePayment.findMany({
     include: { invoice: { include: { learner: true } } },
     orderBy: { createdAt: "desc" }
@@ -32,7 +34,7 @@ export default async function BursarPaymentsPage() {
               <span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-900">{p.invoice.learner.firstName} {p.invoice.learner.lastName}</span><span className="mt-0.5 block text-xs text-slate-500">{new Date(p.createdAt).toLocaleDateString()} · {p.invoice.term}</span></span>
               <span className="shrink-0 text-right"><span className="block text-sm font-bold tabular-nums text-emerald-700">{p.amount.toLocaleString()} UGX</span><span className="text-[11px] text-slate-500">{p.method}</span></span>
             </summary>
-            <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-xs text-slate-600"><span>Receipt</span><ReceiptModal paymentId={p.id} buttonStyle="icon" /></div>
+            <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-xs text-slate-600"><span>Receipt</span><ReceiptModal paymentId={p.id} buttonStyle="icon" logoPath={settings.logo_path} /></div>
           </details>
         ))}
         {payments.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-gray-500">No payments recorded yet.</p>}
@@ -60,7 +62,7 @@ export default async function BursarPaymentsPage() {
                 <td className="px-4 py-3"><span className="bg-gray-100 px-2 py-1 rounded text-xs font-bold">{p.method}</span></td>
                 <td className="px-4 py-3 text-right text-green-600 font-bold">{p.amount.toLocaleString()} UGX</td>
                 <td className="px-4 py-3 text-right">
-                  <ReceiptModal paymentId={p.id} buttonStyle="icon" />
+                  <ReceiptModal paymentId={p.id} buttonStyle="icon" logoPath={settings.logo_path} />
                 </td>
               </tr>
             ))}

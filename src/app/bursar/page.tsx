@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import BursarClient from "./BursarClient";
 import NotificationBell from "@/components/NotificationBell";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
+import { getPublicSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export default async function BursarDashboard({
     redirect("/login");
   }
 
+  const settings = await getPublicSettings();
   const yearFilter = searchParams.year || "";
   const classFilter = searchParams.class || "";
   const sexFilter = searchParams.sex || "";
@@ -146,6 +148,12 @@ export default async function BursarDashboard({
   return (
     <>
     <BursarClient 
+      schoolName={settings.school_name}
+      motto={settings.motto}
+      location={settings.location}
+      phone={settings.phone}
+      email={settings.email}
+      logoPath={settings.logo_path}
       user={user} 
       learners={processedLearners} 
       years={years}

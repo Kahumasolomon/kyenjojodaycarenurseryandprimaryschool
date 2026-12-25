@@ -92,7 +92,7 @@ export default async function LearnerProfilePage({ params }: { params: { id: str
                 <Link href={`/admin/learners/${learner.id}/edit`} className="min-h-11 rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black transition shadow-sm">
                   Edit Profile
                 </Link>
-                <PrintModal title="Learner Form" type="filled" learner={learner} buttonStyle="primary" buttonText="Print Form" logoPath={settings.logo_path} />
+                <PrintModal title="Learner Form" type="filled" learner={learner} buttonStyle="primary" buttonText="Print Form" logoPath={settings.logo_path} motto={settings.motto} schoolName={settings.school_name} location={settings.location} phone={settings.phone} email={settings.email} />
                 <Link href={`/admin/learners/${learner.id}/id-card`} className="min-h-11 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition shadow-sm">
                   ID Card
                 </Link>

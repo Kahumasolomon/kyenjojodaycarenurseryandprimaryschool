@@ -20,13 +20,13 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
   };
 
   return (
-    <div className="pb-24">
+    <div className="w-full min-w-0 pb-24">
       {/* MOBILE VIEW */}
       <div className="md:hidden space-y-3">
         {learners.map((l) => (
-          <div key={l.id} className={`bg-white rounded-xl shadow-sm border p-4 flex flex-col gap-3 transition ${selectedIds.includes(l.id) ? 'border-primary ring-1 ring-primary' : 'border-gray-200'}`}>
-            <div className="flex items-center gap-3">
-              <input type="checkbox" checked={selectedIds.includes(l.id)} onChange={() => toggleOne(l.id)} className="w-5 h-5 text-primary rounded border-gray-300 focus:ring-primary" />
+          <div key={l.id} className={`min-w-0 bg-white rounded-xl shadow-sm border p-4 flex flex-col gap-3 transition ${selectedIds.includes(l.id) ? 'border-primary ring-1 ring-primary' : 'border-gray-200'}`}>
+            <div className="flex min-w-0 items-center gap-3">
+              <input type="checkbox" checked={selectedIds.includes(l.id)} onChange={() => toggleOne(l.id)} className="h-5 w-5 shrink-0 rounded border-gray-300 text-primary focus:ring-primary" />
               
               <Link href={`/admin/learners/${l.id}`} className="min-w-0 flex-1 flex items-center gap-3 hover:opacity-80 transition">
                 {l.photoUrl ? (
@@ -52,7 +52,7 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
             </div>
 
             <details className="group">
-              <summary className="text-xs font-semibold text-gray-500 cursor-pointer list-none flex items-center justify-between bg-gray-50 p-2 rounded">
+              <summary className="flex min-h-11 list-none cursor-pointer items-center justify-between rounded bg-gray-50 p-2 text-xs font-semibold text-gray-500">
                 <span>View Details & Actions</span>
                 <svg className="w-4 h-4 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
               </summary>
@@ -60,18 +60,18 @@ export default function LearnerListClient({ learners }: { learners: any[] }) {
                 <div className="bg-gray-50 rounded-lg p-2 flex flex-col gap-1 text-xs mb-3">
                   <span className="text-gray-500 font-medium">Login Status:</span>
                   {l.user ? (
-                    <span className="text-green-600 font-bold truncate">{l.user.email}</span>
+                    <span className="break-all font-bold text-green-600">{l.user.email}</span>
                   ) : (
                     <form action={createLearnerLoginAction} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
                       <input type="hidden" name="id" value={l.id} />
-                      <input name="email" type="email" aria-label={`Login email for ${l.firstName} ${l.lastName}`} placeholder="Login email" required className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-xs" />
+                      <input name="email" type="email" aria-label={`Login email for ${l.firstName} ${l.lastName}`} placeholder="Login email" required className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-xs" />
                       <input name="password" type="password" aria-label={`Temporary password for ${l.firstName} ${l.lastName}`} placeholder="Temporary password" required className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-xs" />
-                      <button type="submit" className="min-h-10 rounded-lg bg-gray-800 px-3 text-xs font-semibold text-white hover:bg-gray-700">Create login</button>
+                      <button type="submit" className="min-h-11 rounded-lg bg-gray-800 px-3 text-xs font-semibold text-white hover:bg-gray-700">Create login</button>
                     </form>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Link href={`/admin/learners/${l.id}/edit`} className="flex-1 text-center rounded-md border border-gray-300 bg-white px-2 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">Edit</Link>
+                  <Link href={`/admin/learners/${l.id}/edit`} className="min-h-11 flex-1 text-center rounded-md border border-gray-300 bg-white px-2 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">Edit</Link>
                   <div className="flex-1 flex justify-center"><PrintModal title="Learner Form" type="filled" learner={l} buttonStyle="icon" /></div>
                   <Link href={`/admin/learners/${l.id}/id-card`} className="flex-1 text-center rounded-md border border-gray-300 bg-white px-2 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">ID Card</Link>
                   <Link href={`/reports/${l.id}`} className="flex-1 text-center rounded-md border border-gray-300 bg-white px-2 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">Report</Link>

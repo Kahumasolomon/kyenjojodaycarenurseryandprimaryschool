@@ -60,7 +60,11 @@ export default async function AdminFinancePage() {
 
   return (
     <FinanceClient 
+      schoolName={settings.school_name}
       motto={settings.motto}
+      location={settings.location}
+      phone={settings.phone}
+      email={settings.email}
       isAdmin={financeUser.role === "ADMIN"}
       logoPath={settings.logo_path}
       learners={learners}

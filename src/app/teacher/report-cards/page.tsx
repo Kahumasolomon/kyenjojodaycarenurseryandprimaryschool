@@ -151,7 +151,8 @@ export default async function TeacherReportCardsPage({
         </div>
       </header>
 
-      <form method="GET" className="print-hide grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3">\n        {teacher.isHeadTeacher && <label className="text-xs font-semibold text-slate-700">Class<select name="classLevel" defaultValue={selectedClass} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">{availableClasses.map((item) => <option key={item.classLevel} value={item.classLevel}>{item.classLevel}</option>)}</select></label>}
+      <form method="GET" className="print-hide grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+        {teacher.isHeadTeacher && <label className="text-xs font-semibold text-slate-700">Class<select name="classLevel" defaultValue={selectedClass} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">{availableClasses.map((item) => <option key={item.classLevel} value={item.classLevel}>{item.classLevel}</option>)}</select></label>}
         <label className="text-xs font-semibold text-slate-700">Academic year & term
           <select name="academicTermId" defaultValue={selectedTerm?.id || ""} required className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm">
             {terms.map((item) => <option key={item.id} value={item.id}>{item.academicYear.name} · {item.name}{item.status === "ACTIVE" ? " · Active" : item.status === "COMPLETED" ? " · Completed" : ""}</option>)}

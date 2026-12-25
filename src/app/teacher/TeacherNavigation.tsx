@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { school } from "@/lib/content";
 
 const groups = [
   { title: "Overview", links: [
@@ -98,7 +99,7 @@ export default function TeacherNavigation({ canAccessProgressions }: { canAccess
         <button type="button" aria-label="Close teacher menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-slate-950/40" />
         <aside id="teacher-mobile-menu" aria-label="Teacher menu" className="absolute inset-y-0 left-0 flex w-[min(18rem,86vw)] flex-col overflow-y-auto bg-white px-4 py-5 shadow-2xl">
           <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
-            <div><p className="font-bold text-slate-900">Teacher workspace</p><p className="text-xs text-slate-500">Choose a section</p></div>
+            <div className="min-w-0"><p className="font-bold text-slate-900">Teacher workspace</p><p className="text-xs text-slate-500">Choose a section</p><p className="mt-1 text-[10px] leading-4 text-indigo-700">{school.motto}</p></div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="flex h-10 w-10 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100">×</button>
           </div>
           <NavigationLinks onNavigate={closeMenu} canAccessProgressions={canAccessProgressions} />

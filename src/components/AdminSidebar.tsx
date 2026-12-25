@@ -44,8 +44,14 @@ const menuGroups = [
   ]},
 ];
 
-export default function AdminSidebar({ isOpen, setIsOpen }: { isOpen: boolean; setIsOpen: (value: boolean) => void }) {
+export default function AdminSidebar({ isOpen, setIsOpen, triggerRef }: { isOpen: boolean; setIsOpen: (value: boolean) => void; triggerRef: React.RefObject<HTMLButtonElement | null> }) {
   const pathname = usePathname();
+  const sidebarRef = useRef<HTMLElement>(null);
+
+  const closeMenu = (restoreFocus = true) => {
+    setIsOpen(false);
+    if (restoreFocus) triggerRef.current?.focus();
+  };
 
   useEffect(() => {
     if (!isOpen || window.matchMedia("(min-width: 1024px)").matches) return;

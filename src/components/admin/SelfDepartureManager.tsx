@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { updateSelfDeparturePermissionAction } from "@/app/admin/collectors/actions";
 
 type LearnerRow = {
@@ -14,37 +15,65 @@ type LearnerRow = {
   canGoHomeAlone: boolean;
 };
 
-export default function SelfDepartureManager({ learners }: { learners: LearnerRow[] }) {
+type SearchResponse = {
+  learners: LearnerRow[];
+  totalCount: number;
+  approvedCount: number;
+};
+
+export default function SelfDepartureManager() {
+  const router = useRouter();
   const [query, setQuery] = useState("");
-  const [classFilter, setClassFilter] = useState("ALL");
   const [permissionFilter, setPermissionFilter] = useState("ALL");
+  const [learners, setLearners] = useState<LearnerRow[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [approvedCount, setApprovedCount] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const classes = useMemo(
-    () => Array.from(new Set(learners.map((learner) => learner.classLevel))).sort((a, b) =>
-      a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
-    ),
-    [learners]
-  );
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const params = new URLSearchParams({ mode: "departure", permissionFilter: permissionFilter, permission: permissionFilter });
+        if (query.trim().length >= 2) params.set("q", query.trim());
+        const response = await fetch(`/api/admin/learner-search?${params.toString()}`, {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error("Learner search could not be completed.");
+        const data = await response.json() as SearchResponse;
+        setLearners(data.learners);
+        setTotalCount(data.totalCount);
+        setApprovedCount(data.approvedCount);
+      } catch (reason) {
+        if (!controller.signal.aborted) {
+          setError(reason instanceof Error ? reason.message : "Learner search could not be completed.");
+          setLearners([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }, 250);
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [query, permissionFilter]);
 
-  const filtered = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    return learners
-      .filter((learner) => {
-        const fullName = [learner.firstName, learner.middleName, learner.lastName].filter(Boolean).join(" ").toLowerCase();
-        const matchesSearch = !term || fullName.includes(term) || learner.admissionNo.toLowerCase().includes(term);
-        const matchesClass = classFilter === "ALL" || learner.classLevel === classFilter;
-        const matchesPermission = permissionFilter === "ALL" ||
-          (permissionFilter === "APPROVED" ? learner.canGoHomeAlone : !learner.canGoHomeAlone);
-        return matchesSearch && matchesClass && matchesPermission;
-      })
-      .sort((a, b) =>
-        a.classLevel.localeCompare(b.classLevel, undefined, { numeric: true, sensitivity: "base" }) ||
-        a.firstName.localeCompare(b.firstName) ||
-        a.lastName.localeCompare(b.lastName)
-      );
-  }, [learners, query, classFilter, permissionFilter]);
-
-  const approvedCount = learners.filter((learner) => learner.canGoHomeAlone).length;
+  async function updatePermission(formData: FormData) {
+    await updateSelfDeparturePermissionAction(formData);
+    router.refresh();
+    const learnerId = String(formData.get("learnerId") || "");
+    setLearners((current) => current.map((learner) =>
+      learner.id === learnerId
+        ? { ...learner, canGoHomeAlone: String(formData.get("approved")) === "true" }
+        : learner
+    ));
+    setApprovedCount((count) => count + (String(formData.get("approved")) === "true" ? 1 : -1));
+  }
 
   return (
     <section className="overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-sm">
@@ -57,31 +86,24 @@ export default function SelfDepartureManager({ learners }: { learners: LearnerRo
             </p>
           </div>
           <div className="mt-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-emerald-900 sm:mt-0">
-            {approvedCount} of {learners.length} approved
+            {approvedCount} of {totalCount} approved
           </div>
         </div>
       </div>
 
-      <div className="grid gap-3 border-b border-gray-100 p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px]">
+      <div className="grid gap-3 border-b border-gray-100 p-4 sm:grid-cols-[minmax(0,1fr)_200px]">
         <label className="block">
           <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Search learners</span>
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Name or admission number"
+            placeholder="Name, admission number or class"
             className="min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Class</span>
-          <select value={classFilter} onChange={(event) => setClassFilter(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100">
-            <option value="ALL">All classes</option>
-            {classes.map((className) => <option key={className} value={className}>{className}</option>)}
-          </select>
-        </label>
-        <label className="block">
           <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Permission</span>
-          <select value={permissionFilter} onChange={(event) => setPermissionFilter(event.target.value)} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm">
+          <select value={permissionFilter} onChange={(event) => setPermissionFilter(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm">
             <option value="ALL">All learners</option>
             <option value="APPROVED">Approved only</option>
             <option value="NOT_APPROVED">Not approved</option>
@@ -90,7 +112,12 @@ export default function SelfDepartureManager({ learners }: { learners: LearnerRo
       </div>
 
       <div className="divide-y divide-gray-100">
-        {filtered.map((learner) => (
+        {loading && <p className="px-4 py-5 text-sm text-gray-500">Searching learners…</p>}
+        {!loading && error && <p role="alert" className="px-4 py-5 text-sm text-red-700">{error}</p>}
+        {!loading && !error && query.trim().length < 2 && (
+          <p className="px-4 py-5 text-sm text-gray-500">Enter at least 2 characters to find a learner. No full learner list is loaded.</p>
+        )}
+        {!loading && !error && query.trim().length >= 2 && learners.map((learner) => (
           <div key={learner.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div className="min-w-0">
               <div className="font-semibold text-gray-900">
@@ -106,14 +133,14 @@ export default function SelfDepartureManager({ learners }: { learners: LearnerRo
                 : "rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800"}>
                 {learner.canGoHomeAlone ? "Approved" : "Not approved"}
               </span>
-              <form action={updateSelfDeparturePermissionAction}>
+              <form action={updatePermission}>
                 <input type="hidden" name="learnerId" value={learner.id} />
                 <input type="hidden" name="approved" value={learner.canGoHomeAlone ? "false" : "true"} />
                 <button
                   type="submit"
                   className={learner.canGoHomeAlone
-                    ? "min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
-                    : "min-h-11 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"}
+                    ? "min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                    : "min-h-11 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800"}
                 >
                   {learner.canGoHomeAlone ? "Revoke approval" : "Approve"}
                 </button>
@@ -121,10 +148,11 @@ export default function SelfDepartureManager({ learners }: { learners: LearnerRo
             </div>
           </div>
         ))}
-        {filtered.length === 0 && (
-          <div className="px-4 py-10 text-center text-sm text-gray-500">
-            No learners match these filters.
-          </div>
+        {!loading && !error && query.trim().length >= 2 && learners.length === 0 && (
+          <div className="px-4 py-10 text-center text-sm text-gray-500">No learners match this search and permission filter.</div>
+        )}
+        {!loading && query.trim().length >= 2 && learners.length === 30 && (
+          <p className="border-t border-gray-100 bg-gray-50 px-4 py-3 text-xs text-gray-600">Showing the first 30 matches. Refine the search to find a specific learner.</p>
         )}
       </div>
       <div className="border-t border-gray-100 bg-gray-50 px-4 py-3 text-xs text-gray-600">

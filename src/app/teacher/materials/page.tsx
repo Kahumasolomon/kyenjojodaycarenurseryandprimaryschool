@@ -71,13 +71,16 @@ export default async function TeacherMaterialsPage() {
         {materials.length === 0 ? <p className="rounded border bg-white p-4 text-sm text-gray-500">You have not uploaded any materials yet.</p> : (
           <div className="space-y-3">
             {materials.map((item) => (
-              <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded border bg-white p-4">
-                <div>
-                  <h3 className="font-semibold">{item.title}</h3>
+              <article key={item.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+                <div className="min-w-0 flex-1">
+                  <h3 className="break-words font-semibold">{item.title}</h3>
                   <p className="text-xs text-gray-600">{item.classLevel}{item.subject ? " · " + item.subject : " · General"} · PDF · {item.createdAt.toLocaleDateString()}</p>
-                  {item.description && <p className="mt-1 text-sm text-gray-600">{item.description}</p>}
+                  {item.description && <p className="mt-1 break-words text-sm text-gray-600">{item.description}</p>}
                 </div>
-                <div className="flex items-center gap-2"><a href={item.fileUrl} target="_blank" rel="noreferrer" className="rounded bg-primary px-3 py-2 text-sm font-semibold text-white">Download PDF</a><MaterialDeleteButton materialId={item.id} /></div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a href={item.fileUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white">Download PDF</a>
+                  <MaterialDeleteButton materialId={item.id} />
+                </div>
               </article>
             ))}
           </div>

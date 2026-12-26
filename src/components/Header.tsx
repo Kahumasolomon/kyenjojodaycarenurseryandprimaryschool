@@ -12,6 +12,13 @@ type SessionUser = {
   portalPath: string;
 };
 
+const parentNavItems = [
+  { label: "Messages", href: "/messages" },
+  { label: "My children", href: "/parent" },
+  { label: "Progression", href: "/parent/progressions" },
+  { label: "Change password", href: "/parent/change-password" },
+];
+
 export default function Header() {
   const [open, setOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -19,6 +26,7 @@ export default function Header() {
   const pathname = usePathname();
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
+  const visibleNavItems = sessionUser?.role === "PARENT" ? parentNavItems : navItems;
 
   useEffect(() => {
     if (!open || window.matchMedia("(min-width: 1024px)").matches) return;
@@ -91,7 +99,7 @@ export default function Header() {
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const active = pathname === item.href || (item.href !== "/" && pathname?.startsWith(item.href + "/"));
             return (
               <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
@@ -100,10 +108,10 @@ export default function Header() {
               </Link>
             );
           })}
-          <Link href="/policies" aria-current={pathname?.startsWith("/policies") ? "page" : undefined}
+          {!sessionUser && <Link href="/policies" aria-current={pathname?.startsWith("/policies") ? "page" : undefined}
             className={"text-sm font-semibold transition-colors hover:text-accent " + (pathname?.startsWith("/policies") ? "text-accent underline decoration-2 underline-offset-8" : "text-gray-700")}>
             Policies
-          </Link>
+          </Link>}
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -143,10 +151,10 @@ export default function Header() {
                 </Link>
               );
             })}
-            <Link href="/policies" onClick={() => setOpen(false)} aria-current={pathname?.startsWith("/policies") ? "page" : undefined}
+            {!sessionUser && <Link href="/policies" onClick={() => setOpen(false)} aria-current={pathname?.startsWith("/policies") ? "page" : undefined}
               className={"block min-h-11 rounded-lg px-4 py-3 text-sm font-semibold hover:bg-gray-50 " + (pathname?.startsWith("/policies") ? "bg-blue-50 text-primary" : "text-gray-800 hover:text-accent")}>
               Policies & Protection
-            </Link>
+            </Link>}
             {sessionUser && (
               <Link href={sessionUser.portalPath} onClick={() => setOpen(false)} className="block min-h-11 rounded-lg px-4 py-3 text-sm font-semibold text-primary hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{portalLabel}</Link>
             )}

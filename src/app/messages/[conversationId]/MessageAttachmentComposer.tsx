@@ -149,88 +149,36 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
   }
 
   return (
-    <div className="mb-2">
-      <div className="flex min-w-0 items-center gap-2">
-        <input
-          ref={fileInput}
-          type="file"
-          accept={ACCEPT}
-          disabled={busy || recording || Boolean(voiceDraft)}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void sendFile(file, "file");
-          }}
-          className="sr-only"
-          id={"message-file-" + conversationId}
-        />
-        <input
-          ref={cameraInput}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          disabled={busy || recording || Boolean(voiceDraft)}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void sendFile(file, "file");
-          }}
-          className="sr-only"
-          id={"message-camera-" + conversationId}
-        />
-        {!recording && !voiceDraft && (
-          <label htmlFor={"message-camera-" + conversationId} title="Take a photo" className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-lg shadow-sm hover:bg-slate-100 ${busy ? "pointer-events-none opacity-50" : ""}`}>📷</label>
-        )}
-        {!recording && !voiceDraft && (
-          <button type="button" onClick={() => void startRecording()} disabled={busy} aria-label="Record voice message" title="Record voice message" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lg text-slate-700 shadow-sm hover:bg-slate-100 disabled:opacity-50">🎙</button>
-        )}
-        {!recording && !voiceDraft && (
-          <details className="relative shrink-0">
-            <summary
-              aria-label="Add an attachment"
-              title="Add an attachment"
-              className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full bg-white text-xl text-slate-600 shadow-sm hover:bg-slate-100 [&::-webkit-details-marker]:hidden"
-            >
-              +
-            </summary>
-            <div className="absolute bottom-14 left-0 z-30 min-w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
-              <label
-                htmlFor={"message-file-" + conversationId}
-                className={"flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-xs font-semibold text-slate-700 hover:bg-emerald-50 " + (busy ? "pointer-events-none opacity-50" : "")}
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-lg">▤</span>
-                <span>Document, photo or file</span>
-              </label>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void startRecording()}
-                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-xs font-semibold text-slate-700 hover:bg-emerald-50 disabled:opacity-50"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-lg">🎙</span>
-                <span>Record voice message</span>
-              </button>
+    <div className="relative flex shrink-0 items-center gap-0.5">
+      <input ref={fileInput} type="file" accept={ACCEPT} disabled={busy || recording || Boolean(voiceDraft)} onChange={(event) => { const file = event.target.files?.[0]; if (file) void sendFile(file, "file"); }} className="sr-only" id={"message-file-" + conversationId} />
+      <input ref={cameraInput} type="file" accept="image/*" capture="environment" disabled={busy || recording || Boolean(voiceDraft)} onChange={(event) => { const file = event.target.files?.[0]; if (file) void sendFile(file, "file"); }} className="sr-only" id={"message-camera-" + conversationId} />
+      {recording ? (
+        <div className="flex items-center gap-2 rounded-full bg-rose-50 px-2 py-1.5">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-rose-600" />
+          <span className="text-xs font-semibold tabular-nums text-rose-700" role="status">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>
+          <button type="button" onClick={stopRecording} className="text-xs font-bold text-emerald-700">Done</button>
+          <button type="button" onClick={cancelVoiceNote} className="text-xs font-semibold text-slate-500">Cancel</button>
+        </div>
+      ) : voiceDraft && voicePreviewUrl ? (
+        <div className="flex items-center gap-1">
+          <audio controls src={voicePreviewUrl} className="h-8 w-20" />
+          <button type="button" disabled={busy} onClick={() => void sendFile(voiceDraft, "voice")} aria-label="Send voice note" className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white">➤</button>
+          <button type="button" disabled={busy} onClick={clearVoiceDraft} aria-label="Discard voice note" className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500">×</button>
+        </div>
+      ) : (
+        <>
+          <details className="relative">
+            <summary aria-label="Attach a file" title="Attach a file" className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full text-lg text-slate-500 hover:bg-slate-100 [&::-webkit-details-marker]:hidden">📎</summary>
+            <div className="absolute bottom-11 right-0 z-30 min-w-44 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+              <label htmlFor={"message-file-" + conversationId} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-xs font-semibold text-slate-700 hover:bg-emerald-50"><span>📎</span><span>Document or file</span></label>
             </div>
           </details>
-        )}
-        {recording ? (
-          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2">
-            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-rose-600" />
-            <span className="min-w-0 flex-1 text-xs font-semibold text-rose-700" role="status">
-              Recording · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-            </span>
-            <button type="button" onClick={stopRecording} className="min-h-11 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white">Done</button>
-            <button type="button" onClick={cancelVoiceNote} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-600">Cancel</button>
-          </div>
-        ) : voiceDraft && voicePreviewUrl ? (
-          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2">
-            <audio controls src={voicePreviewUrl} className="h-9 min-w-0 flex-1" />
-            <button type="button" disabled={busy} onClick={() => void sendFile(voiceDraft, "voice")} aria-label="Send voice note" title="Send voice note" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xl text-white hover:bg-emerald-700 disabled:opacity-50">➤</button>
-            <button type="button" disabled={busy} onClick={clearVoiceDraft} aria-label="Discard voice note" title="Discard voice note" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-lg text-slate-600 disabled:opacity-50">×</button>
-          </div>
-        ) : null}
-        {busy && <span className="shrink-0 text-xs text-slate-500" role="status">Uploading…</span>}
-      </div>
-      <p className="mt-1 pl-1 text-[10px] text-slate-400">Private attachments · 24-hour availability · 20 MB maximum</p>
-      {error && <p role="alert" className="mt-1 text-xs text-rose-700">{error}</p>}
+          <label htmlFor={"message-camera-" + conversationId} title="Take a photo" className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-lg text-slate-500 hover:bg-slate-100">📷</label>
+          <button type="button" onClick={() => void startRecording()} disabled={busy} aria-label="Record voice message" title="Record voice message" className="flex h-8 w-8 items-center justify-center rounded-full text-lg text-slate-500 hover:bg-slate-100 disabled:opacity-50">🎙</button>
+        </>
+      )}
+      {busy && <span className="absolute -top-6 right-0 whitespace-nowrap rounded bg-white px-2 py-1 text-[10px] text-slate-500 shadow" role="status">Uploading…</span>}
+      {error && <span role="alert" className="absolute -top-12 right-0 z-40 max-w-[80vw] rounded-lg bg-rose-50 px-2 py-1 text-[10px] text-rose-700">{error}</span>}
     </div>
   );
 }

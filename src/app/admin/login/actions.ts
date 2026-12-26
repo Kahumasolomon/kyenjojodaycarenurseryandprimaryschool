@@ -33,5 +33,6 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   const ua = h.get("user-agent") ?? null;
   
   await createSession(user.id, ip, ua);
+  if (formData.get("mobileFirst") === "1") redirect("/messages");
   redirect("/admin");
 }

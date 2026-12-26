@@ -214,14 +214,14 @@ export default async function MessagesInboxPage({
   ];
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
+    <main className="mx-auto min-h-[calc(100dvh-64px)] w-full max-w-5xl bg-[#f4f7f5] px-3 py-5 sm:min-h-0 sm:px-6 sm:py-6">
       <RefreshWhileVisible intervalMs={8000} />
-      <header className="mb-4 flex items-center justify-between gap-3">
+      <header className="mb-5 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{user.role === "PARENT" ? "Messages" : "Chats"}</h1>
+          <h1 className="text-[26px] font-bold tracking-tight text-slate-950 sm:text-3xl">{user.role === "PARENT" ? "Messages" : "Chats"}</h1>
           <p className="mt-1 text-sm text-slate-500">{user.role === "PARENT" ? "Tap a name to open your conversation." : "Your school conversations in one place."}</p>
         </div>
-        <Link href="/messages?view=contacts" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-emerald-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800">
+        <Link href="/messages?view=contacts" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-emerald-700 px-4 text-sm font-semibold text-white shadow-[0_5px_14px_rgba(4,120,87,0.18)] transition hover:bg-emerald-800">
           <span aria-hidden="true" className="text-lg leading-none">＋</span> {user.role === "PARENT" ? "New message" : "New chat"}
         </Link>
       </header>
@@ -243,7 +243,7 @@ export default async function MessagesInboxPage({
         {user.role === "ADMIN" && <Link href="/messages?view=concerns" aria-current={activeView === "concerns" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "concerns" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>School tickets</Link>}
       </nav>}
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-[24px] border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.045)]">
         <div className="border-b border-slate-100 p-4 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -277,8 +277,8 @@ export default async function MessagesInboxPage({
           chatItems.length ? (
             <div className="divide-y divide-slate-100">
               {chatItems.map((item) => (
-                <Link key={item.id} href={`/messages/${item.id}`} className="flex min-h-[78px] items-center gap-3 px-4 py-3 transition hover:bg-emerald-50/40 focus:bg-emerald-50/40 focus:outline-none sm:px-5">
-                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-base font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : item.type === "GROUP" ? "bg-violet-100 text-violet-800" : "bg-emerald-100 text-emerald-800"}`}>
+                <Link key={item.id} href={`/messages/${item.id}`} className="flex min-h-[84px] items-center gap-3 px-4 py-3.5 transition hover:bg-emerald-50/55 focus:bg-emerald-50/55 focus:outline-none sm:px-5">
+                  <span className={`flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full text-base font-bold ring-1 ring-black/[0.035] ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : item.type === "GROUP" ? "bg-violet-100 text-violet-800" : "bg-gradient-to-br from-emerald-100 to-teal-100 text-emerald-800"}`}>
                     {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -286,7 +286,7 @@ export default async function MessagesInboxPage({
                       <span className="min-w-0 break-words text-sm font-semibold text-slate-900">{item.title}</span>
                       <time className="shrink-0 text-[11px] text-slate-400">{shortTime(item.updatedAt)}</time>
                     </span>
-                    <span className="mt-1 line-clamp-2 break-words text-xs text-slate-500">
+                    <span className="mt-1 line-clamp-2 break-words text-[13px] leading-snug text-slate-500">
                       {item.latest ? `${item.latest.sender.name}: ${item.latest.content}` : "No messages yet"}
                     </span>
                     <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-slate-400">{item.type === "GROUP" ? `${item.memberCount} members · Group chat` : item.type === "ANNOUNCEMENT" ? "School announcement" : "Private chat"}</span>

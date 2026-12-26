@@ -34,6 +34,11 @@ export async function genericLoginAction(_prev: LoginState, formData: FormData):
 
   await createSession(user.id, ip, ua);
 
+  // Mobile users enter the shared communication workspace first. Gatekeeper
+  // and Learner retain their dedicated workflows and existing access rules.
+  const mobileFirst = formData.get("mobileFirst") === "1";
+  if (mobileFirst && user.role !== "GATEKEEPER" && user.role !== "LEARNER") redirect("/messages");
+
   if (user.role === "ADMIN") redirect("/admin");
   if (user.role === "BURSAR") redirect("/bursar");
   if (user.role === "GATEKEEPER") redirect("/gatekeeper");

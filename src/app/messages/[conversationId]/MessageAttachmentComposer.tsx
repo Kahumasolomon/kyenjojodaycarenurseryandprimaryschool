@@ -166,7 +166,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
             <summary
               aria-label="Add an attachment"
               title="Add an attachment"
-              className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full border border-slate-200 bg-white text-2xl font-light text-slate-700 shadow-sm hover:bg-slate-50 [&::-webkit-details-marker]:hidden"
+              className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full bg-white text-xl text-slate-600 shadow-sm hover:bg-slate-100 [&::-webkit-details-marker]:hidden"
             >
               +
             </summary>

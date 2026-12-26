@@ -12,12 +12,31 @@ type SessionUser = {
   portalPath: string;
 };
 
-const parentNavItems = [
-  { label: "Messages", href: "/messages" },
-  { label: "My children", href: "/parent" },
-  { label: "Progression", href: "/parent/progressions" },
-  { label: "Change password", href: "/parent/change-password" },
-];
+const roleNavItems: Record<SessionUser["role"], { label: string; href: string }[]> = {
+  ADMIN: [
+    { label: "Messages", href: "/messages" },
+    { label: "Admin Portal", href: "/admin" },
+  ],
+  TEACHER: [
+    { label: "Messages", href: "/messages" },
+    { label: "Teacher Portal", href: "/teacher" },
+    { label: "Homework", href: "/teacher/homework" },
+    { label: "Learning materials", href: "/teacher/materials" },
+  ],
+  PARENT: [
+    { label: "Messages", href: "/messages" },
+    { label: "My children", href: "/parent" },
+    { label: "Progression", href: "/parent/progressions" },
+    { label: "Change password", href: "/parent/change-password" },
+  ],
+  BURSAR: [
+    { label: "Messages", href: "/messages" },
+    { label: "Finance Portal", href: "/bursar" },
+  ],
+  OTHER_STAFF: [{ label: "Messages", href: "/messages" }],
+  GATEKEEPER: [{ label: "Gatekeeper Portal", href: "/gatekeeper" }],
+  LEARNER: [{ label: "Learner Portal", href: "/learner" }],
+};
 
 export default function Header() {
   const [open, setOpen] = useState(false);
@@ -26,7 +45,7 @@ export default function Header() {
   const pathname = usePathname();
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
-  const visibleNavItems = sessionUser?.role === "PARENT" ? parentNavItems : navItems;
+  const visibleNavItems = sessionUser ? roleNavItems[sessionUser.role] : navItems;
 
   useEffect(() => {
     if (!open || window.matchMedia("(min-width: 1024px)").matches) return;

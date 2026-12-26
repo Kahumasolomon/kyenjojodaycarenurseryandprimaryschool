@@ -418,11 +418,11 @@ export default async function ConversationPage({ params, searchParams }: { param
                   <Link href={`/messages/${conversationId}#composer`} className="shrink-0 text-xs font-semibold text-slate-500 hover:text-slate-800">Cancel</Link>
                 </div>
               </>}
-              {user.role === "PARENT" && parentLearnerContext?.learners.length ? <MessageLearnerPicker learners={parentLearnerContext.learners} /> : null}
-              <div className="flex items-end gap-2">
-                <textarea name="content" required maxLength={4000} rows={1} aria-label="Write a message" placeholder="Type a message…" className="min-h-[48px] max-h-32 min-w-0 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100" />
+              {user.role === "PARENT" && parentLearnerContext?.learners.length ? <div className="mb-2 flex justify-end"><MessageLearnerPicker learners={parentLearnerContext.learners} /></div> : null}
+              <div className="flex min-h-[52px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1.5 shadow-sm transition focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-100">
+                <textarea name="content" required maxLength={4000} rows={1} aria-label="Write a message" placeholder="Message" className="min-h-[38px] max-h-24 min-w-0 flex-1 resize-none self-center border-0 bg-transparent px-2 py-2 text-sm leading-5 text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0" />
                 <MessageAttachmentComposer conversationId={conversationId} replyToId={replyTarget?.id ?? null} />
-                <button type="submit" aria-label="Send message" title="Send message" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xl text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"><span aria-hidden="true">➤</span></button>
+                <button type="submit" aria-label="Send message" title="Send message" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-lg text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"><span aria-hidden="true">➤</span></button>
               </div>
             </form>
           ) : (

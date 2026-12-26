@@ -42,7 +42,6 @@ export default async function LearnerDashboard() {
           <p className="mt-1 text-[10px] font-medium text-white/75">{school.motto}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-          <Link href="/messages" aria-label="Open messages" className="inline-flex min-h-10 items-center rounded-xl bg-white/20 px-3 py-2 text-xs font-semibold text-white hover:bg-white/30 sm:text-sm">Messages</Link>
           <div className="bg-white rounded-full p-1">
             <NotificationBell />
           </div>

@@ -35,7 +35,10 @@ const roleNavItems: Record<SessionUser["role"], { label: string; href: string }[
   ],
   OTHER_STAFF: [{ label: "Messages", href: "/messages" }],
   GATEKEEPER: [{ label: "Gatekeeper Portal", href: "/gatekeeper" }],
-  LEARNER: [{ label: "Learner Portal", href: "/learner" }],
+  LEARNER: [
+    { label: "Messages", href: "/messages" },
+    { label: "Learner Portal", href: "/learner" },
+  ],
 };
 
 export default function Header() {
@@ -177,7 +180,6 @@ export default function Header() {
             {sessionUser && (
               <Link href={sessionUser.portalPath} onClick={() => setOpen(false)} className="block min-h-11 rounded-lg px-4 py-3 text-sm font-semibold text-primary hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{portalLabel}</Link>
             )}
-
           </nav>
         </div>
       )}

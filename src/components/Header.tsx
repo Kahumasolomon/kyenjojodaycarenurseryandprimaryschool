@@ -35,10 +35,7 @@ const roleNavItems: Record<SessionUser["role"], { label: string; href: string }[
   ],
   OTHER_STAFF: [{ label: "Messages", href: "/messages" }],
   GATEKEEPER: [{ label: "Gatekeeper Portal", href: "/gatekeeper" }],
-  LEARNER: [
-    { label: "Messages", href: "/messages" },
-    { label: "Learner Portal", href: "/learner" },
-  ],
+  LEARNER: [{ label: "Learner Portal", href: "/learner" }],
 };
 
 export default function Header() {

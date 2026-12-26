@@ -10,6 +10,7 @@ const ACCEPT = ".pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,
 export default function MessageAttachmentComposer({ conversationId, replyToId }: { conversationId: string; replyToId?: string | null }) {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const chunks = useRef<BlobPart[]>([]);
@@ -77,6 +78,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
     } finally {
       setBusy(false);
       if (fileInput.current) fileInput.current.value = "";
+      if (cameraInput.current) cameraInput.current.value = "";
     }
   }
 
@@ -161,12 +163,31 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
           className="sr-only"
           id={"message-file-" + conversationId}
         />
+        <input
+          ref={cameraInput}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          disabled={busy || recording || Boolean(voiceDraft)}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void sendFile(file, "file");
+          }}
+          className="sr-only"
+          id={"message-camera-" + conversationId}
+        />
+        {!recording && !voiceDraft && (
+          <label htmlFor={"message-camera-" + conversationId} title="Take a photo" className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-lg shadow-sm hover:bg-slate-100 ${busy ? "pointer-events-none opacity-50" : ""}`}>📷</label>
+        )}
+        {!recording && !voiceDraft && (
+          <button type="button" onClick={() => void startRecording()} disabled={busy} aria-label="Record voice message" title="Record voice message" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lg text-slate-700 shadow-sm hover:bg-slate-100 disabled:opacity-50">🎙</button>
+        )}
         {!recording && !voiceDraft && (
           <details className="relative shrink-0">
             <summary
               aria-label="Add an attachment"
               title="Add an attachment"
-              className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full border border-slate-200 bg-white text-2xl font-light text-slate-700 shadow-sm hover:bg-slate-50 [&::-webkit-details-marker]:hidden"
+              className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full bg-white text-xl text-slate-600 shadow-sm hover:bg-slate-100 [&::-webkit-details-marker]:hidden"
             >
               +
             </summary>

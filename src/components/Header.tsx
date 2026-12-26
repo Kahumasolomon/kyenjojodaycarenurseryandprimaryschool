@@ -100,7 +100,7 @@ export default function Header() {
   const portalLabel = sessionUser?.role === "TEACHER" ? "Teacher Portal" :
     sessionUser?.role === "ADMIN" ? "Admin Portal" :
     sessionUser?.role === "BURSAR" ? "Bursar Portal" :
-    sessionUser?.role === "GATEKEEPER" ? "Gatekeeper Messages" :
+    sessionUser?.role === "GATEKEEPER" ? "Gatekeeper Portal" :
     sessionUser?.role === "OTHER_STAFF" ? "Messages" :
     sessionUser?.role === "LEARNER" ? "Learner Portal" : "Parent Portal";
 

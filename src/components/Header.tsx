@@ -142,7 +142,7 @@ export default function Header() {
       {open && (
         <div className="absolute w-full border-t border-gray-100 bg-white shadow-lg lg:hidden">
           <nav ref={mobileNavRef} id="public-mobile-navigation" aria-label="Mobile primary" className="space-y-1 px-3 py-3">
-            {navItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const active = pathname === item.href || (item.href !== "/" && pathname?.startsWith(item.href + "/"));
               return (
                 <Link key={item.href} href={item.href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}

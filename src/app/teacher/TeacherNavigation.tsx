@@ -7,8 +7,8 @@ import { school } from "@/lib/content";
 
 const groups = [
   { title: "Overview", links: [
-    { href: "/teacher", label: "Dashboard" },
     { href: "/messages", label: "Messages" },
+    { href: "/teacher", label: "Dashboard" },
   ]},
   { title: "My teaching", links: [
     { href: "/teacher/learners", label: "My classes & subjects" },

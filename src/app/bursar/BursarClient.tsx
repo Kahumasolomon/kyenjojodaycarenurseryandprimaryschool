@@ -219,6 +219,7 @@ export default function BursarClient({
               <button onClick={() => setIsMobileMenuOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100">&times;</button>
             </div>
             <div className="flex-1 space-y-2">
+              <Link href="/messages" onClick={() => setIsMobileMenuOpen(false)} className="flex min-h-11 w-full items-center rounded-lg bg-indigo-50 px-4 py-3 text-sm font-bold text-indigo-800 hover:bg-indigo-100">Messages</Link>
               {navItems.map(item => (
                 <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); setGlobalSearch(""); setViewMode("all"); }} aria-current={activeTab === item.id ? "page" : undefined} className={`min-h-11 w-full rounded-lg px-4 py-3 text-left text-sm font-bold transition focus:outline-none focus:ring-2 focus:ring-indigo-500 ${activeTab === item.id ? 'bg-indigo-50 text-indigo-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'}`}>
                   {item.label}

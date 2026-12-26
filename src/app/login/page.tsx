@@ -17,7 +17,8 @@ export default function LoginPage() {
       <p className="mt-1 text-sm text-gray-600">
         Sign in to access your dashboard.
       </p>
-      <form action={formAction} className="mt-6 space-y-4">
+      <form action={formAction} onSubmit={(event) => { const field = event.currentTarget.elements.namedItem("mobileFirst") as HTMLInputElement | null; if (field) field.value = window.matchMedia("(max-width: 1023px)").matches ? "1" : "0"; }} className="mt-6 space-y-4">
+        <input type="hidden" name="mobileFirst" value="0" />
         <div>
           <label htmlFor="login-email" className="block text-sm font-semibold text-gray-700">Email</label>
           <input id="login-email" name="email" type="email" autoComplete="username" required className="mt-1 min-h-12 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />

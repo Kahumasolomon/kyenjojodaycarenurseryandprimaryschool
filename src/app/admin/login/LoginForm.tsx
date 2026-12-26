@@ -9,7 +9,8 @@ export default function LoginForm() {
   const [state, formAction] = useFormState(loginAction, initial);
 
   return (
-    <form action={formAction} className="mt-6 space-y-4">
+    <form action={formAction} onSubmit={(event) => { const field = event.currentTarget.elements.namedItem("mobileFirst") as HTMLInputElement | null; if (field) field.value = window.matchMedia("(max-width: 1023px)").matches ? "1" : "0"; }} className="mt-6 space-y-4">
+      <input type="hidden" name="mobileFirst" value="0" />
       <div>
         <label htmlFor="email" className="block text-sm font-medium text-gray-700">
           Email

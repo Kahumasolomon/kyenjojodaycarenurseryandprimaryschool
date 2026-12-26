@@ -12,6 +12,32 @@ type SessionUser = {
   portalPath: string;
 };
 
+const roleNavItems: Record<SessionUser["role"], { label: string; href: string }[]> = {
+  ADMIN: [
+    { label: "Messages", href: "/messages" },
+    { label: "Admin Portal", href: "/admin" },
+  ],
+  TEACHER: [
+    { label: "Messages", href: "/messages" },
+    { label: "Teacher Portal", href: "/teacher" },
+    { label: "Homework", href: "/teacher/homework" },
+    { label: "Learning materials", href: "/teacher/materials" },
+  ],
+  PARENT: [
+    { label: "Messages", href: "/messages" },
+    { label: "My children", href: "/parent" },
+    { label: "Progression", href: "/parent/progressions" },
+    { label: "Change password", href: "/parent/change-password" },
+  ],
+  BURSAR: [
+    { label: "Messages", href: "/messages" },
+    { label: "Finance Portal", href: "/bursar" },
+  ],
+  OTHER_STAFF: [{ label: "Messages", href: "/messages" }],
+  GATEKEEPER: [{ label: "Gatekeeper Portal", href: "/gatekeeper" }],
+  LEARNER: [{ label: "Learner Portal", href: "/learner" }],
+};
+
 export default function Header() {
   const [open, setOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -19,6 +45,7 @@ export default function Header() {
   const pathname = usePathname();
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
+  const visibleNavItems = sessionUser ? roleNavItems[sessionUser.role] : navItems;
 
   useEffect(() => {
     if (!open || window.matchMedia("(min-width: 1024px)").matches) return;
@@ -73,7 +100,7 @@ export default function Header() {
   const portalLabel = sessionUser?.role === "TEACHER" ? "Teacher Portal" :
     sessionUser?.role === "ADMIN" ? "Admin Portal" :
     sessionUser?.role === "BURSAR" ? "Bursar Portal" :
-    sessionUser?.role === "GATEKEEPER" ? "Gatekeeper Messages" :
+    sessionUser?.role === "GATEKEEPER" ? "Gatekeeper Portal" :
     sessionUser?.role === "OTHER_STAFF" ? "Messages" :
     sessionUser?.role === "LEARNER" ? "Learner Portal" : "Parent Portal";
 
@@ -100,10 +127,10 @@ export default function Header() {
               </Link>
             );
           })}
-          <Link href="/policies" aria-current={pathname?.startsWith("/policies") ? "page" : undefined}
+          {!sessionUser && <Link href="/policies" aria-current={pathname?.startsWith("/policies") ? "page" : undefined}
             className={"text-sm font-semibold transition-colors hover:text-accent " + (pathname?.startsWith("/policies") ? "text-accent underline decoration-2 underline-offset-8" : "text-gray-700")}>
             Policies
-          </Link>
+          </Link>}
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -134,7 +161,7 @@ export default function Header() {
       {open && (
         <div className="absolute w-full border-t border-gray-100 bg-white shadow-lg lg:hidden">
           <nav ref={mobileNavRef} id="public-mobile-navigation" aria-label="Mobile primary" className="space-y-1 px-3 py-3">
-            {navItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const active = pathname === item.href || (item.href !== "/" && pathname?.startsWith(item.href + "/"));
               return (
                 <Link key={item.href} href={item.href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
@@ -143,14 +170,13 @@ export default function Header() {
                 </Link>
               );
             })}
-            <Link href="/policies" onClick={() => setOpen(false)} aria-current={pathname?.startsWith("/policies") ? "page" : undefined}
+            {!sessionUser && <Link href="/policies" onClick={() => setOpen(false)} aria-current={pathname?.startsWith("/policies") ? "page" : undefined}
               className={"block min-h-11 rounded-lg px-4 py-3 text-sm font-semibold hover:bg-gray-50 " + (pathname?.startsWith("/policies") ? "bg-blue-50 text-primary" : "text-gray-800 hover:text-accent")}>
               Policies & Protection
-            </Link>
+            </Link>}
             {sessionUser && (
               <Link href={sessionUser.portalPath} onClick={() => setOpen(false)} className="block min-h-11 rounded-lg px-4 py-3 text-sm font-semibold text-primary hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{portalLabel}</Link>
             )}
-
           </nav>
         </div>
       )}

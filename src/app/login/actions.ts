@@ -34,6 +34,11 @@ export async function genericLoginAction(_prev: LoginState, formData: FormData):
 
   await createSession(user.id, ip, ua);
 
+  // Roles with existing Messages access enter the shared communication workspace first.
+  // Learner access is kept unchanged until its communication permissions are defined.
+  const mobileFirst = formData.get("mobileFirst") === "1";
+  if (mobileFirst && user.role !== "GATEKEEPER" && user.role !== "LEARNER") redirect("/messages");
+
   if (user.role === "ADMIN") redirect("/admin");
   if (user.role === "BURSAR") redirect("/bursar");
   if (user.role === "GATEKEEPER") redirect("/gatekeeper");

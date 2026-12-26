@@ -118,7 +118,7 @@ export default function Header() {
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex">
-          {visibleNavItems.map((item) => {
+          {navItems.map((item) => {
             const active = pathname === item.href || (item.href !== "/" && pathname?.startsWith(item.href + "/"));
             return (
               <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}

@@ -7,8 +7,8 @@ import { school } from "@/lib/content";
 
 const menuGroups = [
   { title: "Overview", items: [
+    { name: "Messages", href: "/messages" },
     { name: "Dashboard", href: "/admin" },
-    { name: "Messages", href: "/admin/messages" },
     { name: "Gate scanner", href: "/admin/gate" },
   ]},
   { title: "School & academics", items: [

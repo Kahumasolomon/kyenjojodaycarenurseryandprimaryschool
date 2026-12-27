@@ -23,6 +23,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
   const [seconds, setSeconds] = useState(0);
   const [voiceDraft, setVoiceDraft] = useState<File | null>(null);
   const [voicePreviewUrl, setVoicePreviewUrl] = useState<string | null>(null);
+  const [voiceDraftVisible, setVoiceDraftVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const retry = () => {
@@ -45,17 +46,25 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
     if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
     previewUrl.current = null;
     setVoicePreviewUrl(null);
+    setVoiceDraftVisible(false);
     setVoiceDraft(null);
   }
 
   async function sendFile(file: File, kind: "file" | "voice"): Promise<boolean> {
     if (file.size > MAX_FILE_BYTES) {
-      setError("Files must be 20 MB or smaller.");
+      const message = "Voice messages and attachments must be 20 MB or smaller.";
+      if (kind === "voice") {
+        setVoiceDraftVisible(false);
+        window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "failed", error: message, previewUrl: voicePreviewUrl } }));
+      } else setError(message);
       return false;
     }
     setBusy(true);
     setError(null);
-    if (kind === "voice") window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "sending", progress: 0 } }));
+    if (kind === "voice") {
+      setVoiceDraftVisible(false);
+      window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "sending", progress: 0 } }));
+    }
     try {
       const safeFileName = file.name.replace(/[\/\\]/g, "_");
       await upload(
@@ -88,11 +97,14 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
       return true;
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
-      const friendlyError = /file storage is not configured/i.test(message)
-        ? "The preview upload service has no Blob token. The school administrator needs to reconnect the preview storage token."
-        : message || "The attachment could not be sent. Your recording is still saved here; please retry.";
-      setError(friendlyError);
-      if (kind === "voice") window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "failed", error: friendlyError } }));
+      const friendlyError = /content type mismatch|contentType.*not allowed/i.test(message)
+        ? "This browser's recording format was not accepted. The audio format has been retained for retry."
+        : /file storage is not configured/i.test(message)
+          ? "Voice-message storage is not connected for this preview. Your recording is retained."
+          : message || "The voice message could not be sent. Your recording is retained.";
+      if (kind === "voice") {
+        window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "failed", error: friendlyError, previewUrl: voicePreviewUrl } }));
+      } else setError(friendlyError);
       return false;
     } finally {
       setBusy(false);
@@ -121,7 +133,10 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
       };
       activeRecorder.onstop = () => {
         const cancelled = cancelRecording.current;
-        const type = activeRecorder.mimeType || "audio/webm";
+        const recordedType = activeRecorder.mimeType || "audio/webm";
+        // Some browsers label an audio-only WebM recording as video/webm.
+        // The stream was created with audio tracks only, so classify it as audio/webm.
+        const type = recordedType.toLowerCase().startsWith("video/webm") ? "audio/webm" : recordedType;
         media.getTracks().forEach((track) => track.stop());
         stream.current = null;
         recorder.current = null;
@@ -137,6 +152,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
           previewUrl.current = url;
           setVoiceDraft(voiceFile);
           setVoicePreviewUrl(url);
+          setVoiceDraftVisible(true);
           // Keep the recording as a draft so the sender can listen before choosing to send.
         }
         chunks.current = [];
@@ -175,7 +191,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
           ref={fileInput}
           type="file"
           accept={ACCEPT}
-          disabled={busy || recording || Boolean(voiceDraft)}
+          disabled={busy || recording || voiceDraftVisible}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void sendFile(file, "file");
@@ -188,7 +204,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
           type="file"
           accept="image/*"
           capture="environment"
-          disabled={busy || recording || Boolean(voiceDraft)}
+          disabled={busy || recording || voiceDraftVisible}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void sendFile(file, "file");
@@ -196,12 +212,12 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
           className="sr-only"
           id={"message-camera-" + conversationId}
         />
-        {!recording && !voiceDraft && (
+        {!recording && !voiceDraftVisible && (
           <button type="button" onClick={() => cameraInput.current?.click()} disabled={busy} aria-label="Take a photo" title="Take a photo" className={`flex ${compact ? "h-9 w-9" : "h-10 w-10"} shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-[#1E40AF] disabled:opacity-40`}>
             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>
           </button>
         )}
-        {!recording && !voiceDraft && (hasText ? (
+        {!recording && !voiceDraftVisible && (hasText ? (
           <button type="submit" form="composer" aria-label="Send message" title="Send message" disabled={busy} className={`flex ${compact ? "h-9 w-9" : "h-11 w-11"} shrink-0 items-center justify-center rounded-full bg-[#1E40AF] text-white shadow-sm transition hover:bg-[#1E3A8A] disabled:opacity-50`}>
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
           </button>
@@ -210,7 +226,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
           </button>
         ))}
-        {!recording && !voiceDraft && (
+        {!recording && !voiceDraftVisible && (
           <button type="button" onClick={() => fileInput.current?.click()} disabled={busy} aria-label="Attach a document or file" title="Attach a document or file" className={`flex ${compact ? "h-9 w-9" : "h-10 w-10"} shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-[#1E40AF] disabled:opacity-40`}>
             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21.4 11.1-8.9 8.9a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
           </button>
@@ -228,7 +244,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
             <button type="button" onClick={stopRecording} className="min-h-10 rounded-full bg-[#1E40AF] px-4 text-xs font-semibold text-white shadow-sm hover:bg-[#1E3A8A]">Stop</button>
             <button type="button" onClick={cancelVoiceNote} aria-label="Cancel recording" title="Cancel recording" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-lg text-slate-600 hover:bg-slate-100">×</button>
           </div>
-        ) : voiceDraft && voicePreviewUrl ? (
+        ) : voiceDraftVisible && voiceDraft && voicePreviewUrl ? (
           <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-2 shadow-sm">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#1E40AF]" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
@@ -242,8 +258,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
         ) : null}
       </div>
       {!compact && <p className="mt-1 pl-1 text-[10px] text-slate-400">Private attachments · 24-hour availability · 20 MB maximum</p>}
-      {error && !voiceDraft && <p role="alert" className="mt-1 text-xs text-rose-700">{error}</p>}
-      {error && voiceDraft && <p role="alert" className="mt-1 text-xs text-rose-700">Voice note not sent. Your recording is still here; listen again if needed, then choose Retry.</p>}
+      {error && <p role="alert" className="mt-1 text-xs text-rose-700">{error}</p>}
     </div>
   );
 }

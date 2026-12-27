@@ -16,12 +16,14 @@ export default function ConversationMoreMenu({
   conversationId,
   isAdmin,
   isGroup,
+  canManageGroup,
   isSystemManaged,
   currentTitle,
 }: {
   conversationId: string;
   isAdmin: boolean;
   isGroup: boolean;
+  canManageGroup: boolean;
   isSystemManaged: boolean;
   currentTitle: string;
 }) {
@@ -67,7 +69,7 @@ export default function ConversationMoreMenu({
           <Link onClick={closeMenu} href="/messages" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">All chats</Link>
           <Link onClick={closeMenu} href="/messages?view=contacts" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Contacts</Link>
           <Link onClick={closeMenu} href="/messages?view=groups" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Groups</Link>
-          {isAdmin && isGroup && !isSystemManaged && (
+          {canManageGroup && isGroup && !isSystemManaged && (
             <>
               <div className="my-1 border-t border-slate-100" />
               <button type="button" onClick={() => { closeMenu(); setRenameOpen(true); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Rename group</button>
@@ -80,7 +82,7 @@ export default function ConversationMoreMenu({
         </div>
       </details>
 
-      {renameOpen && isAdmin && isGroup && !isSystemManaged && (
+      {renameOpen && canManageGroup && isGroup && !isSystemManaged && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
           <section role="dialog" aria-modal="true" aria-labelledby="rename-group-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
             <h2 id="rename-group-title" className="text-lg font-bold text-slate-900">Rename group</h2>

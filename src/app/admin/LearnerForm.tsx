@@ -25,7 +25,8 @@ export default function LearnerForm({
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoProgress, setPhotoProgress] = useState(0);
   const [photoStatus, setPhotoStatus] = useState("");
-  const [photoError, setPhotoError] = useState("");\n  const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const [photoUploading, setPhotoUploading] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
 

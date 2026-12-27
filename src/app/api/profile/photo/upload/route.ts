@@ -1,4 +1,5 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { head } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 
@@ -32,14 +33,16 @@ export async function POST(request: Request) {
           addRandomSuffix: true,
           allowedContentTypes: ALLOWED_TYPES,
           maximumSizeInBytes: MAX_PROFILE_PHOTO_BYTES,
+          tokenPayload: JSON.stringify({ userId: user.id }),
         };
       },
-      onUploadCompleted: async ({ blob }) => {
-        const user = await getCurrentUser();
-        if (!user || !blob.pathname.startsWith(`profile-photos/${user.id}/`)) {
+      onUploadCompleted: async ({ blob, tokenPayload }) => {
+        const payload = JSON.parse(tokenPayload || "null") as { userId?: string } | null;
+        if (!payload?.userId || !blob.pathname.startsWith(`profile-photos/${payload.userId}/`)) {
           throw new Error("Profile photo ownership could not be verified.");
         }
-        if (blob.size > MAX_PROFILE_PHOTO_BYTES || !ALLOWED_TYPES.includes(blob.contentType.split(";")[0].toLowerCase())) {
+        const metadata = await head(blob.pathname);
+        if (metadata.size > MAX_PROFILE_PHOTO_BYTES || !ALLOWED_TYPES.includes(blob.contentType.split(";")[0].toLowerCase())) {
           throw new Error("Profile photos must be JPEG images no larger than 100 KB.");
         }
       },

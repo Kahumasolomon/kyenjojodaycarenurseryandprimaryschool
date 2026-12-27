@@ -70,16 +70,22 @@ export async function POST(request: Request) {
         };
       },
       onUploadCompleted: async ({ blob, tokenPayload }) => {
-        const payload = JSON.parse(tokenPayload || "null") as { userId?: string } | null;
-        if (!payload?.userId || !blob.pathname.startsWith(`profile-photos/${payload.userId}/`)) {
-          throw new Error("Profile photo ownership could not be verified.");
+        log("blob-completion-started");
+        try {
+          const payload = JSON.parse(tokenPayload || "null") as { userId?: string } | null;
+          if (!payload?.userId || !blob.pathname.startsWith(`profile-photos/${payload.userId}/`)) {
+            throw new Error("Profile photo ownership could not be verified.");
+          }
+          // The signed upload token already enforces JPEG and the 100 KB cap.
+          // Avoid an additional storage HEAD request in the completion path.
+          if (!ALLOWED_TYPES.includes(blob.contentType.split(";")[0].toLowerCase())) {
+            throw new Error("Profile photos must be JPEG images no larger than 100 KB.");
+          }
+          log("blob-completion-verified");
+        } catch (error) {
+          log("blob-completion-rejected", { errorName: error instanceof Error ? error.name : "UnknownError" });
+          throw error;
         }
-        // The signed upload token already enforces JPEG and the 100 KB cap.
-        // Avoid an additional storage HEAD request in the completion path.
-        if (!ALLOWED_TYPES.includes(blob.contentType.split(";")[0].toLowerCase())) {
-          throw new Error("Profile photos must be JPEG images no larger than 100 KB.");
-        }
-        log("blob-completion-verified");
       },
     });
     log("handle-upload-finished");

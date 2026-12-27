@@ -6,7 +6,7 @@ import { cleanupPreviousProfilePhotoAction, saveProfilePhotoAction } from "./act
 import PhotoCropper from "@/components/shared/PhotoCropper";
 
 const UPLOAD_PERMISSION_TIMEOUT_MS = 20_000;
-const UPLOAD_TIMEOUT_MS = 90_000;
+const UPLOAD_TIMEOUT_MS = 150_000;
 
 export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
   userId: string; name: string; currentPhotoUrl: string | null;
@@ -58,7 +58,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
     setError("");
 
     const uploadStartedAt = performance.now();
-    const MAX_UPLOAD_ATTEMPTS = 2;
+    const MAX_UPLOAD_ATTEMPTS = 3;
     let transferStartedAt: number | null = null;
 
     try {
@@ -113,13 +113,13 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
 
           if (attempt < MAX_UPLOAD_ATTEMPTS && retryable) {
             setProgress(0);
-            setStage("Connection interrupted. Retrying photo upload (attempt 2 of 2)…");
+            setStage(`Connection interrupted. Retrying photo upload (attempt ${attempt + 1} of ${MAX_UPLOAD_ATTEMPTS})…`);
             await new Promise((resolve) => window.setTimeout(resolve, 1200));
             continue;
           }
 
           if (retryable) {
-            throw new Error("The connection to photo storage was interrupted. The upload was tried twice. Please try again in a moment. Your current profile photo has not changed.");
+            throw new Error("The connection to photo storage was interrupted. The upload was tried three times. Please try again in a moment. Your current profile photo has not changed.");
           }
           throw attemptError;
         }

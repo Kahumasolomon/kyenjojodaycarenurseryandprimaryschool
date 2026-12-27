@@ -60,7 +60,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       where: { id: conversationId, members: { some: { userId: user.id } } },
       include: {
         members: { include: { user: { select: { id: true, name: true, role: true } } } },
-        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } }, deliveries: { select: { recipientId: true, deliveredAt: true, readAt: true } }, reactions: { select: { userId: true, emoji: true } } } },
+        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } }, deliveries: { select: { recipientId: true, deliveredAt: true, readAt: true } }, reactions: { select: { userId: true, emoji: true } }, announcementRevisions: { orderBy: { createdAt: "desc" }, include: { editor: { select: { name: true } } } } } },
       },
     }),
     prisma.conversationMember.findMany({
@@ -345,7 +345,7 @@ export default async function ConversationPage({ params, searchParams }: { param
               const allRecipientsDelivered = recipients.length > 0 && deliveredCount === recipients.length;
               return (
                 <div key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}>
-                  <div className={`group max-w-[90%] rounded-[20px] px-3.5 py-2.5 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[75%] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
+                  <div data-message-bubble="true" className={`group max-w-[90%] rounded-[20px] px-3.5 py-2.5 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[75%] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
                     {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-[#1E3A8A]">{message.sender.name}</p>}
                     {message.learner && <p className="mb-1 text-[10px] font-semibold text-indigo-700">About: {user.role === "ADMIN" ? <Link href={"/admin/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : user.role === "TEACHER" ? <Link href={"/teacher/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : <>{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</>}</p>}
                     {message.replyTo && (
@@ -418,6 +418,10 @@ export default async function ConversationPage({ params, searchParams }: { param
                           canReply={canPost}
                           isAdmin={user.role === "ADMIN"}
                           contacts={forwardContacts}
+                          isAnnouncement={conversation.type === "ANNOUNCEMENT"}
+                          canEditAnnouncement={user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true}
+                          announcementTitle={conversation.title ?? "School announcement"}
+                          editHistory={message.announcementRevisions.map((revision) => ({ id: revision.id, previousTitle: revision.previousTitle, previousContent: revision.previousContent, createdAt: revision.createdAt.toISOString(), editorName: revision.editor.name }))}
                         />
                       </div>
                     )}

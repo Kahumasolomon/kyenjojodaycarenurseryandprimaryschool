@@ -177,41 +177,23 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
           id={"message-camera-" + conversationId}
         />
         {!recording && !voiceDraft && (
-          <label htmlFor={"message-camera-" + conversationId} title="Take a photo" className={`flex ${compact ? "h-8 w-8 text-base" : "h-10 w-10 text-lg"} shrink-0 cursor-pointer items-center justify-center rounded-full bg-transparent shadow-sm hover:bg-slate-100 ${busy ? "pointer-events-none opacity-50" : ""}`}>📷</label>
+          <button type="button" onClick={() => cameraInput.current?.click()} disabled={busy} aria-label="Take a photo" title="Take a photo" className={`flex ${compact ? "h-9 w-9" : "h-10 w-10"} shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-[#1E40AF] disabled:opacity-40`}>
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          </button>
         )}
         {!recording && !voiceDraft && (hasText ? (
-          <button type="submit" form="composer" aria-label="Send message" title="Send message" disabled={busy} className={`flex ${compact ? "h-9 w-9" : "h-11 w-11"} shrink-0 items-center justify-center rounded-full bg-[#1E40AF] text-lg text-white shadow-sm transition hover:bg-[#1E3A8A] disabled:opacity-50`}>➤</button>
+          <button type="submit" form="composer" aria-label="Send message" title="Send message" disabled={busy} className={`flex ${compact ? "h-9 w-9" : "h-11 w-11"} shrink-0 items-center justify-center rounded-full bg-[#1E40AF] text-white shadow-sm transition hover:bg-[#1E3A8A] disabled:opacity-50`}>
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+          </button>
         ) : (
-          <button type="button" onClick={() => void startRecording()} disabled={busy} aria-label="Record voice message" title="Record voice message" className={`flex ${compact ? "h-9 w-9" : "h-11 w-11"} shrink-0 items-center justify-center rounded-full bg-[#1E40AF] text-base text-white shadow-sm hover:bg-[#1E3A8A] disabled:opacity-50`}>🎙</button>
+          <button type="button" onClick={() => void startRecording()} disabled={busy} aria-label="Record voice message" title="Record voice message" className={`flex ${compact ? "h-9 w-9" : "h-11 w-11"} shrink-0 items-center justify-center rounded-full bg-[#1E40AF] text-white shadow-sm hover:bg-[#1E3A8A] disabled:opacity-50`}>
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
+          </button>
         ))}
         {!recording && !voiceDraft && (
-          <details className="relative shrink-0">
-            <summary
-              aria-label="Add an attachment"
-              title="Add an attachment"
-              className={`flex ${compact ? "h-8 w-8 text-lg" : "h-11 w-11 text-xl"} cursor-pointer list-none items-center justify-center rounded-full bg-transparent text-slate-600 shadow-sm hover:bg-slate-100 [&::-webkit-details-marker]:hidden`}
-            >
-              +
-            </summary>
-            <div className="absolute bottom-14 left-0 z-30 min-w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
-              <label
-                htmlFor={"message-file-" + conversationId}
-                className={"flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-xs font-semibold text-slate-700 hover:bg-emerald-50 " + (busy ? "pointer-events-none opacity-50" : "")}
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-lg">▤</span>
-                <span>Document, photo or file</span>
-              </label>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void startRecording()}
-                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-xs font-semibold text-slate-700 hover:bg-emerald-50 disabled:opacity-50"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-lg">🎙</span>
-                <span>Record voice message</span>
-              </button>
-            </div>
-          </details>
+          <button type="button" onClick={() => fileInput.current?.click()} disabled={busy} aria-label="Attach a document or file" title="Attach a document or file" className={`flex ${compact ? "h-9 w-9" : "h-10 w-10"} shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-[#1E40AF] disabled:opacity-40`}>
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21.4 11.1-8.9 8.9a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+          </button>
         )}
         {recording ? (
           <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2">

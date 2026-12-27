@@ -45,7 +45,7 @@ export default function MessageMoreMenu({
       if (event.key === "Escape") closeMenu();
     }
     function closeOnScroll() {
-      if (menuRef.current?.open) closeMenu();
+      closeMenu();
     }
     document.addEventListener("pointerdown", dismissMenu);
     document.addEventListener("keydown", handleKeyDown);
@@ -91,14 +91,18 @@ export default function MessageMoreMenu({
     bubble.addEventListener("contextmenu", contextMenu);
     bubble.addEventListener("pointerdown", pointerDown);
     bubble.addEventListener("pointermove", cancelPress);
-    bubble.addEventListener("pointerup", () => cancelPress());
-    bubble.addEventListener("pointercancel", () => cancelPress());
-    bubble.addEventListener("pointerleave", () => cancelPress());
+    const pointerEnd = () => cancelPress();
+    bubble.addEventListener("pointerup", pointerEnd);
+    bubble.addEventListener("pointercancel", pointerEnd);
+    bubble.addEventListener("pointerleave", pointerEnd);
     return () => {
       cancelPress();
       bubble.removeEventListener("contextmenu", contextMenu);
       bubble.removeEventListener("pointerdown", pointerDown);
       bubble.removeEventListener("pointermove", cancelPress);
+      bubble.removeEventListener("pointerup", pointerEnd);
+      bubble.removeEventListener("pointercancel", pointerEnd);
+      bubble.removeEventListener("pointerleave", pointerEnd);
     };
   }, []);
 

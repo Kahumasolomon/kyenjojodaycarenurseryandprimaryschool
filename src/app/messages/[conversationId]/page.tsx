@@ -499,7 +499,6 @@ export default async function ConversationPage({ params, searchParams }: { param
               {user.role === "PARENT" && parentLearnerContext?.learners.length ? <MessageLearnerPicker learners={parentLearnerContext.learners} /> : null}
               <div className="flex items-center gap-2">
                 <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full border border-slate-200/70 bg-white px-2 py-1.5 shadow-sm transition focus-within:border-slate-300">
-                  <button type="button" aria-label="Emoji" title="Emoji" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lg text-slate-500 hover:bg-slate-100">☺</button>
                   <MessageTextInput conversationId={conversationId} replyToId={replyTarget?.id ?? null} />
                 </div>
               </div>

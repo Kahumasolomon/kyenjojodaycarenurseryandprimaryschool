@@ -981,6 +981,13 @@ export async function moderateConversationAttachmentAction(formData: FormData) {
       },
     }),
   ]);
+  const participants = await prisma.conversationMember.findMany({
+    where: { conversationId: attachment.message.conversationId },
+    select: { userId: true },
+  });
+  await Promise.all(participants.filter((member) => member.userId !== user.id).map((member) =>
+    sendNotification(member.userId, "Shared attachment hidden", "A shared file was hidden by school moderation. Reason: " + reason, "/messages/" + attachment.message.conversationId)
+  ));
   revalidatePath("/messages");
   revalidatePath("/messages/" + attachment.message.conversationId);
 }

@@ -3,12 +3,14 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { bulkManageConversationsAction } from "./actions";
+import ConfirmationModal from "@/components/admin/ConfirmationModal";
 
 export default function ConversationBulkSelection({ children, count }: { children: ReactNode; count: number }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const [selecting, setSelecting] = useState(false);
   const [selectedCount, setSelectedCount] = useState(0);
+  const [confirmOperation, setConfirmOperation] = useState<"archive" | "remove" | null>(null);
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -48,13 +50,14 @@ export default function ConversationBulkSelection({ children, count }: { childre
           <button type="button" onClick={() => toggleAll(true)} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-[#1E40AF] hover:bg-blue-50">Select all</button>
           {selectedCount > 0 && <>
             <button type="button" onClick={() => void apply("archive")} className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700">Archive {selectedCount}</button>
-            <button type="button" onClick={() => { if (window.confirm(`Remove ${selectedCount} selected conversation(s) from your chat list only? Other members and their chat history will not be affected.`)) void apply("remove"); }} className="min-h-9 rounded-lg bg-rose-700 px-3 text-xs font-semibold text-white">Delete {selectedCount}</button>
+            <button type="button" onClick={() => setConfirmOperation("remove")} className="min-h-9 rounded-lg bg-rose-700 px-3 text-xs font-semibold text-white transition hover:bg-rose-800">Delete {selectedCount}</button>
           </>}
         </div>}
       </div>
       <div>
         {children}
       </div>
+      <ConfirmationModal isOpen={confirmOperation === "remove"} title={"Remove " + selectedCount + " selected chats?"} message="These conversations will be removed only from your chat list. Other members will keep the group or chat and its message history. If someone sends a new message later, the conversation will appear in your inbox again." confirmLabel="Remove from my inbox" onCancel={() => setConfirmOperation(null)} onConfirm={() => { setConfirmOperation(null); void apply("remove"); }} />
       <style jsx>{`
         [data-conversation-select="true"] { display: none; }
         [data-selecting="true"] [data-conversation-select="true"] { display: block; }

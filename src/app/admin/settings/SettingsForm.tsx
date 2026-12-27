@@ -78,6 +78,7 @@ export default function SettingsForm({
 
   return (
     <form action={action} className="mt-5 space-y-3">
+      {logoCropFile && <PhotoCropper file={logoCropFile} maxBytes={5 * 1024 * 1024} maxDimension={1800} aspectRatio={16 / 9} outputType="image/png" label="school logo" onCancel={() => setLogoCropFile(null)} onPrepared={(file) => { setLogoCropFile(null); void uploadPreparedLogo(file); }} />}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="mb-4">
           <h2 className="text-sm font-bold text-slate-900">School identity</h2>
@@ -153,7 +154,8 @@ export default function SettingsForm({
                 className="sr-only"
               />
               <p className="mt-2 text-xs text-slate-500">Adjust and crop the logo before it is compressed and uploaded (maximum 5 MB).</p>\n              {uploadingLogo && <div className="mt-2" role="status"><div className="flex justify-between text-xs text-slate-600"><span>Uploading logo</span><span>{logoProgress}%</span></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-indigo-600" style={{ width: logoProgress + "%" }} /></div></div>}
-              {logoError && <p role="alert" className="mt-2 text-sm text-rose-700">{logoError}</p>}\n              {preparedLogo && logoError && <button type="button" onClick={() => void uploadPreparedLogo(preparedLogo)} disabled={uploadingLogo} className="mt-2 min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 disabled:opacity-50">Retry logo upload</button>}
+              {logoError && <p role="alert" className="mt-2 text-sm text-rose-700">{logoError}</p>}
+              {preparedLogo && logoError && <button type="button" onClick={() => void uploadPreparedLogo(preparedLogo)} disabled={uploadingLogo} className="mt-2 min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 disabled:opacity-50">Retry logo upload</button>}\n              {preparedLogo && logoError && <button type="button" onClick={() => void uploadPreparedLogo(preparedLogo)} disabled={uploadingLogo} className="mt-2 min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 disabled:opacity-50">Retry logo upload</button>}
               {logoPath && !logoError && <p className="mt-2 break-all text-xs text-emerald-700">Logo selected. Save school settings to publish it.</p>}
             </div>
           </div>

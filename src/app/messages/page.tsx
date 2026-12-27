@@ -18,7 +18,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type View = "chats" | "unread" | "announcements" | "archived" | "contacts" | "groups" | "concerns";
+type View = "chats" | "unread" | "announcements" | "media" | "archived" | "contacts" | "groups" | "concerns";
 
 function shortTime(date: Date) {
   const today = new Date();
@@ -42,7 +42,7 @@ export default async function MessagesInboxPage({
   if (user.role === "GATEKEEPER") redirect("/gatekeeper");
 
   const requestedView = searchParams?.view;
-  const allowedViews: View[] = ["chats", "unread", "announcements", "archived", "contacts", "groups"];
+  const allowedViews: View[] = ["chats", "unread", "announcements", "media", "archived", "contacts", "groups"];
   const activeView: View = requestedView === "concerns" && user.role === "ADMIN"
     ? "concerns"
     : allowedViews.includes(requestedView as View) ? requestedView as View : "chats";
@@ -203,6 +203,27 @@ export default async function MessagesInboxPage({
       ? !item.archivedAt && item.type === "ANNOUNCEMENT"
       : activeView === "archived" ? Boolean(item.archivedAt) : !item.archivedAt)
     .sort((a, b) => Number(b.isPinned) - Number(a.isPinned) || b.updatedAt.getTime() - a.updatedAt.getTime());
+  const mediaItems = activeView === "media" ? await prisma.conversationAttachment.findMany({
+    where: {
+      deletedAt: null,
+      expiresAt: { gt: new Date() },
+      message: {
+        hiddenForUsers: { none: { userId: user.id } },
+        conversation: { members: { some: { userId: user.id, hiddenAt: null } } },
+      },
+    },
+    include: {
+      message: {
+        select: {
+          id: true, content: true, createdAt: true, conversationId: true,
+          sender: { select: { name: true } },
+          conversation: { select: { title: true, type: true } },
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  }) : [];
   const groupItems = user.role === "ADMIN"
     ? adminGroups.filter((item) => !query || item.title?.toLocaleLowerCase().includes(query) || (item.messages[0]?.content ?? "").toLocaleLowerCase().includes(query)).map((item) => ({
         id: item.id,
@@ -219,6 +240,7 @@ export default async function MessagesInboxPage({
     { key: "unread", label: "Unread", count: allConversations.filter((item) => !item.archivedAt && item.unread > 0).length },
     { key: "groups", label: "Groups", count: allConversations.filter((item) => !item.archivedAt && item.type === "GROUP").length },
     { key: "announcements", label: "Announcements", count: allConversations.filter((item) => !item.archivedAt && item.type === "ANNOUNCEMENT").length },
+    { key: "media", label: "Media", count: mediaItems.length },
     { key: "archived", label: "Archived", count: allConversations.filter((item) => Boolean(item.archivedAt)).length },
     { key: "contacts", label: "Contacts", count: contacts.length },
     ...(user.role === "ADMIN" ? [{ key: "concerns" as const, label: "Tickets", count: complaints.length }] : []),
@@ -258,11 +280,11 @@ export default async function MessagesInboxPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold text-slate-800">
-                {activeView === "chats" ? "Chats" : activeView === "unread" ? "Unread messages" : activeView === "announcements" ? "Announcements" : activeView === "archived" ? "Archived chats" : activeView === "contacts" ? "Your contacts" : activeView === "groups" ? "Your groups" : "School tickets"}
+                {activeView === "chats" ? "Chats" : activeView === "unread" ? "Unread messages" : activeView === "announcements" ? "Announcements" : activeView === "archived" ? "Archived chats" : activeView === "media" ? "Shared media" : activeView === "contacts" ? "Your contacts" : activeView === "groups" ? "Your groups" : "School tickets"}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                {activeView === "chats"
-                  ? (user.role === "PARENT" ? "Tap any conversation to read and reply." : "Tap a conversation to open it.")
+                {["chats", "unread", "announcements", "archived", "media"].includes(activeView)
+                  ? (activeView === "media" ? "Photos, voice notes and documents shared in your conversations." : user.role === "PARENT" ? "Tap any conversation to read and reply." : "Tap a conversation to open it.")
                   : activeView === "contacts"
                     ? "Choose someone from the school to start a private chat."
                     : activeView === "groups" ? "Shared conversations with the people in your school community." : "Admin manages school tickets here and can open the related conversation."}
@@ -319,6 +341,22 @@ export default async function MessagesInboxPage({
           )
         )}
 
+        {activeView === "media" && (
+          mediaItems.length ? (
+            <div className="divide-y divide-slate-100">
+              {mediaItems.map((attachment) => (
+                <a key={attachment.id} href={"/api/messages/attachments/" + attachment.id} target="_blank" rel="noreferrer" className="flex min-h-[72px] items-center gap-3 px-4 py-3 hover:bg-blue-50/40 sm:px-5">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-lg">{attachment.mimeType.startsWith("audio/") ? "🎙" : attachment.mimeType.startsWith("image/") ? "📷" : "📄"}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-slate-800">{attachment.originalName}</span>
+                    <span className="mt-1 block truncate text-xs text-slate-500">{attachment.message.conversation.title || "Private conversation"} · {attachment.message.sender.name}</span>
+                  </span>
+                  <span className="text-xs font-semibold text-[#1E40AF]">Open</span>
+                </a>
+              ))}
+            </div>
+          ) : <p className="px-5 py-10 text-center text-sm text-slate-500">No shared media or documents yet.</p>
+        )}
         {activeView === "contacts" && (
           filteredContacts.length ? (
             <div className="divide-y divide-slate-100">

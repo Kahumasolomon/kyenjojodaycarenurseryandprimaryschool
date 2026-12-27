@@ -153,6 +153,7 @@ export async function POST(request: Request) {
               mimeType,
               sizeBytes: metadata.size,
               expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+              storageScope: process.env.VERCEL_ENV === "preview" ? "PREVIEW" : "PRODUCTION",
             },
           });
           await tx.conversation.update({

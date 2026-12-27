@@ -499,7 +499,7 @@ export default async function ConversationPage({ params, searchParams }: { param
               {user.role === "PARENT" && parentLearnerContext?.learners.length ? <MessageLearnerPicker learners={parentLearnerContext.learners} /> : null}
               <div className="flex items-center gap-2">
                 <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full border border-slate-200/70 bg-white px-2 py-1.5 shadow-sm transition focus-within:border-slate-300">
-                  <MessageTextInput conversationId={conversationId} replyToId={replyTarget?.id ?? null} />
+                  <MessageTextInput conversationId={conversationId} replyToId={replyTarget?.id ?? null} sendError={searchParams?.sendError} sent={searchParams?.sent === "1"} />
                 </div>
               </div>
             </form>

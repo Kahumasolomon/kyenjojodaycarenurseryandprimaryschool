@@ -84,7 +84,7 @@ export default function MessageMoreMenu({
   useEffect(() => {
     if (!menuOpen) return;
     const placeMenu = () => {
-      const trigger = summaryRef.current;
+      const trigger = summaryRef.current?.closest<HTMLElement>("[data-message-bubble]");
       if (!trigger) return;
       const rect = trigger.getBoundingClientRect();
       const margin = 12;

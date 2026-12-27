@@ -138,7 +138,7 @@ export default async function MessagesInboxPage({
 
   const adminGroups = user.role === "ADMIN"
     ? await prisma.conversation.findMany({
-        where: { type: "GROUP" },
+        where: { type: "GROUP", members: { some: { userId: user.id, hiddenAt: null } } },
         include: {
           members: true,
           messages: {

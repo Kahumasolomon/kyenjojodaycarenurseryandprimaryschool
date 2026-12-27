@@ -14,7 +14,7 @@ import ConversationListActions from "./ConversationListActions";
 import ConversationBulkSelection from "./ConversationBulkSelection";
 import ConversationSelectionCheckbox from "./ConversationSelectionCheckbox";
 import AdminGroupActions from "./AdminGroupActions";
-import { openComplaintConversationAction, resolveComplaintAction } from "@/app/admin/messages/actions";
+import { openComplaintConversationAction, resolveComplaintAction, deleteComplaintAction } from "@/app/admin/messages/actions";
 import {
   createGroupConversationAction,
   createSchoolAnnouncementAction,
@@ -503,12 +503,22 @@ export default async function MessagesInboxPage({
                       <input type="hidden" name="id" value={complaint.id} />
                       <button className="inline-flex min-h-9 items-center rounded-lg bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">{complaint.recipient ? "Open & take over" : "Open School Office chat"}</button>
                     </form>
-                    {user.role !== "PARENT" && complaint.status === "OPEN" && (
+                    {complaint.status === "OPEN" && (
                       <form action={resolveComplaintAction}>
                         <input type="hidden" name="id" value={complaint.id} />
                         <button className="min-h-9 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">Mark resolved</button>
                       </form>
                     )}
+                    <details className="relative">
+                      <summary className="min-h-9 cursor-pointer list-none rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">Delete ticket</summary>
+                      <div className="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-rose-200 bg-white p-3 shadow-xl">
+                        <p className="text-xs leading-relaxed text-slate-600">Permanently remove this ticket record? Its conversation history and other school records will be kept.</p>
+                        <form action={deleteComplaintAction} className="mt-3">
+                          <input type="hidden" name="id" value={complaint.id} />
+                          <button className="min-h-10 w-full rounded-lg bg-rose-600 px-3 text-xs font-semibold text-white hover:bg-rose-700">Confirm delete ticket</button>
+                        </form>
+                      </div>
+                    </details>
                     <span className="text-[11px] text-slate-400">{complaint.createdAt.toLocaleDateString()}</span>
                   </div>
                 </article>

@@ -24,6 +24,10 @@ export const dynamic = "force-dynamic";
 
 type View = "chats" | "unread" | "announcements" | "media" | "archived" | "contacts" | "groups" | "concerns";
 
+function displayMessageText(value: string) {
+  return value.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").replace(/\\r/g, "\n");
+}
+
 function shortTime(date: Date) {
   const today = new Date();
   return date.toDateString() === today.toDateString()
@@ -221,7 +225,7 @@ export default async function MessagesInboxPage({
     if (!query) return true;
     return (
       item.title.toLocaleLowerCase().includes(query) ||
-      (item.latest?.content ?? "").toLocaleLowerCase().includes(query) || matchingMessageConversationIds.has(item.id)
+      displayMessageText(item.latest?.content ?? "").toLocaleLowerCase().includes(query) || matchingMessageConversationIds.has(item.id)
     );
   });
   const filteredContacts = contacts.filter((contact) =>
@@ -350,7 +354,7 @@ export default async function MessagesInboxPage({
                         <span className="min-w-0 break-words text-sm font-semibold text-slate-900">{item.title}</span>
                         <time className="shrink-0 text-[11px] text-slate-400">{shortTime(item.updatedAt)}</time>
                       </span>
-                      <span className="mt-1 line-clamp-2 break-words text-[13px] leading-snug text-slate-500">{item.latest ? item.latest.sender.name + ": " + (item.latest.kind === "ANNOUNCEMENT" ? "📢 " + (item.latest.announcementTitle || "Announcement") + " · " : "") + item.latest.content : "No messages yet"}</span>
+                      <span className="mt-1 line-clamp-2 break-words text-[13px] leading-snug text-slate-500">{item.latest ? item.latest.sender.name + ": " + (item.latest.kind === "ANNOUNCEMENT" ? "📢 " + (item.latest.announcementTitle || "Announcement") + " · " : "") + displayMessageText(item.latest.content) : "No messages yet"}</span>
                       <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-slate-400">{item.type === "GROUP" ? item.memberCount + " members · Group chat" + (item.hasAnnouncements ? " · Official announcement" : "") : item.type === "ANNOUNCEMENT" ? "School announcement" : "Private chat"}</span>
                     </span>
                   </Link>
@@ -421,11 +425,11 @@ export default async function MessagesInboxPage({
               <div className="divide-y divide-slate-100">
                 {groupItems.map((item) => (
                   <div key={item.id} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition hover:bg-blue-50/40 sm:px-5">
-                    <input data-conversation-select="true" type="checkbox" value={item.id} aria-label={"Select " + item.title} className="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#1E40AF]" />
+                    <input data-conversation-select="true" type="checkbox" value={item.id} aria-label={"Select " + item.title} onChange={(event) => { event.currentTarget.dispatchEvent(new CustomEvent("conversation-selection-change", { bubbles: true })); }} className="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#1E40AF]" />
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-800">G</span>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-sm font-semibold text-slate-900">{item.title}</span>
-                      <span className="mt-1 line-clamp-2 break-words text-xs text-slate-500">{item.latest ? `${item.latest.sender.name}: ${item.latest.content}` : "Group created — start the conversation"}</span>
+                      <span className="mt-1 line-clamp-2 break-words text-xs text-slate-500">{item.latest ? `${item.latest.sender.name}: ${displayMessageText(item.latest.content)}` : "Group created — start the conversation"}</span>
                       <span className="mt-1 block text-[10px] uppercase tracking-wide text-slate-400">{item.memberCount} members</span>
                     </span>
                     {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#1E40AF] px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}

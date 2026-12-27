@@ -116,8 +116,8 @@ export default function MessageMoreMenu({
 
   return (
     <>
-      <details ref={menuRef} className="relative" onToggle={() => setMenuOpen(Boolean(menuRef.current?.open))}>
-        <summary ref={summaryRef as React.RefObject<HTMLElement>} aria-label="Message actions (or press and hold a message)" title="Message actions" className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full text-lg font-bold text-slate-500 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 [&::-webkit-details-marker]:hidden">⋮</summary>
+      <details ref={menuRef} className="contents" onToggle={() => setMenuOpen(Boolean(menuRef.current?.open))}>
+        <summary ref={summaryRef as React.RefObject<HTMLElement>} aria-label="Message actions" title="Message actions" className="hidden">Message actions</summary>
         {menuOpen && menuPosition && typeof document !== "undefined" && createPortal(
           <div ref={menuPanelRef} style={{ position: "fixed", top: menuPosition.top, left: menuPosition.left, maxHeight: menuPosition.maxHeight }} className="z-[1000] min-w-[248px] max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-2 shadow-[0_18px_55px_rgba(15,23,42,0.22)] ring-1 ring-black/5">
 

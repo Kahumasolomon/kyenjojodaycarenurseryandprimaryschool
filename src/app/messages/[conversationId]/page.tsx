@@ -52,7 +52,7 @@ export default async function ConversationPage({ params, searchParams }: { param
 
   const currentMembership = await prisma.conversationMember.findUnique({
     where: { conversationId_userId: { conversationId, userId: user.id } },
-    select: { clearedAt: true },
+    select: { clearedAt: true, postingRestrictedUntil: true, postingRestrictionReason: true },
   });
   if (!currentMembership) notFound();
 
@@ -117,7 +117,9 @@ export default async function ConversationPage({ params, searchParams }: { param
     candidate.role === "OTHER_STAFF" || await canAddUserToGroup(user.id, candidate.id) ? candidate : null
   ))).filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate)) : [];
   const availableGroupContacts = groupContacts.filter((candidate) => !conversation.members.some((member) => member.userId === candidate.id));
-  const infoMembers = conversation.members.map((member) => ({ id: member.userId, name: member.user.name, role: member.user.role, isCreator: member.userId === conversation.createdById }));
+  const infoMembers = conversation.members.map((member) => ({ id: member.userId, name: member.user.name, role: member.user.role, isCreator: member.userId === conversation.createdById, postingRestrictedUntil: member.postingRestrictedUntil?.toISOString() ?? null, postingRestrictedById: member.postingRestrictedById }));
+  const canModerateGroup = conversation.type === "GROUP" && (user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true);
+  const activeRestrictions = conversation.type === "GROUP" ? conversation.members.filter((member) => member.postingRestrictedUntil && member.postingRestrictedUntil > new Date()) : [];
   const otherMembers = conversation.members.filter((member) => member.userId !== user.id);
   const title = conversation.type === "DIRECT"
     ? (otherMembers[0]?.user.name ?? "Private conversation")
@@ -324,7 +326,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                 </details>
               )}
             </div>
-            <ConversationInfoPanel conversationId={conversationId} title={title} isGroup={conversation.type === "GROUP"} members={infoMembers} availableUsers={availableGroupContacts} canManage={canManageGroup} currentUserId={user.id} />
+            <ConversationInfoPanel conversationId={conversationId} title={title} isGroup={conversation.type === "GROUP"} members={infoMembers} availableUsers={availableGroupContacts} canManage={canManageGroup} canModerate={canModerateGroup} isAdmin={user.role === "ADMIN"} currentUserId={user.id} />
             <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} currentTitle={title} />
           </header>
 
@@ -343,6 +345,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                       : "Your message could not be sent. Please try again."}
               </div>
             )}
+            {activeRestrictions.map((member) => <div key={member.userId} role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">A temporary group posting restriction is active for {member.user.name} until {member.postingRestrictedUntil?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Private messages are unaffected.</div>)}
             <BulkMessageManager conversationId={conversationId} items={selectableMessages} isAdmin={user.role === "ADMIN"} />
             {messages.length ? messages.map((message) => {
               const own = message.senderId === user.id;

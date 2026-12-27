@@ -93,6 +93,9 @@ export default function Header() {
     return () => { active = false; };
   }, [pathname]);
 
+  // Messaging has its own compact, role-aware mobile shell and sign-out menu.
+  if (pathname?.startsWith("/messages")) return <SessionActivityMonitor enabled={!!sessionUser} loginPath={sessionUser?.role === "ADMIN" ? "/admin/login" : "/login"} />;
+
   // The Gatekeeper page owns its own compact school header and sign-out control.
   // Hide the public-site header there to prevent duplicate school branding and logout controls.
   if (pathname?.startsWith("/admin") || pathname?.startsWith("/bursar") || pathname?.startsWith("/teacher") || pathname?.startsWith("/gatekeeper")) return <SessionActivityMonitor enabled={!!sessionUser} loginPath={sessionUser?.role === "ADMIN" ? "/admin/login" : "/login"} />;

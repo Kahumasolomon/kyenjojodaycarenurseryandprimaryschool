@@ -157,7 +157,6 @@ export default function SettingsForm({
               {uploadingLogo && <div className="mt-2" role="status"><div className="flex justify-between text-xs text-slate-600"><span>Uploading logo</span><span>{logoProgress}%</span></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-indigo-600" style={{ width: logoProgress + "%" }} /></div></div>}
               {logoError && <p role="alert" className="mt-2 text-sm text-rose-700">{logoError}</p>}
               {preparedLogo && logoError && <button type="button" onClick={() => void uploadPreparedLogo(preparedLogo)} disabled={uploadingLogo} className="mt-2 min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 disabled:opacity-50">Retry logo upload</button>}
-              {preparedLogo && logoError && <button type="button" onClick={() => void uploadPreparedLogo(preparedLogo)} disabled={uploadingLogo} className="mt-2 min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 disabled:opacity-50">Retry logo upload</button>}
               {logoPath && !logoError && <p className="mt-2 break-all text-xs text-emerald-700">Logo selected. Save school settings to publish it.</p>}
             </div>
           </div>

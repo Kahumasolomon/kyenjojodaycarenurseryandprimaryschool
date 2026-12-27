@@ -238,6 +238,62 @@ export async function createSchoolAnnouncementAction(formData: FormData) {
   }
 }
 
+
+/** Update the original published announcement and preserve its previous version. */
+export async function editSchoolAnnouncementAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || !(await isAnnouncementPublisher(user.id, user.role))) return;
+
+  const messageId = String(formData.get("messageId") || "");
+  const title = String(formData.get("title") || "").trim();
+  const content = String(formData.get("content") || "").trim();
+  if (!messageId || !title || title.length > 100 || !content || content.length > MAX_MESSAGE_LENGTH) return;
+
+  const announcement = await prisma.conversationMessage.findFirst({
+    where: {
+      id: messageId,
+      deletedAt: null,
+      conversation: {
+        type: "ANNOUNCEMENT",
+        members: { some: { userId: user.id } },
+      },
+    },
+    select: {
+      id: true,
+      content: true,
+      conversationId: true,
+      conversation: { select: { title: true, members: { select: { userId: true } } } },
+    },
+  });
+  if (!announcement) return;
+  if (announcement.content === content && announcement.conversation.title === title) return;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.announcementRevision.create({
+      data: {
+        messageId: announcement.id,
+        editorId: user.id,
+        previousTitle: announcement.conversation.title ?? "School announcement",
+        previousContent: announcement.content,
+      },
+    });
+    await tx.conversationMessage.update({
+      where: { id: announcement.id },
+      data: { content, editedAt: new Date() },
+    });
+    await tx.conversation.update({
+      where: { id: announcement.conversationId },
+      data: { title, updatedAt: new Date() },
+    });
+  });
+
+  await Promise.all(announcement.conversation.members
+    .filter(({ userId }) => userId !== user.id)
+    .map(({ userId }) => sendNotification(userId, "Announcement updated", title, `/messages/${announcement.conversationId}`)));
+  revalidatePath("/messages");
+  revalidatePath(`/messages/${announcement.conversationId}`);
+}
+
 /** Only current members may post; announcement threads are read-only for recipients. */
 export async function sendConversationMessageAction(formData: FormData) {
   const user = await getCurrentUser();

@@ -32,8 +32,8 @@ export const ensureSchoolCommunicationGroups = unstable_cache(async () => {
     prisma.learnerProfile.findMany({ where: { status: "ACTIVE" }, select: { classLevel: true, stream: true }, distinct: ["classLevel", "stream"] }),
     prisma.classTeacherAssignment.findMany({ select: { classLevel: true, stream: true, teacher: { select: { userId: true } } } }),
     prisma.teacherSubjectAssignment.findMany({ select: { classLevel: true, stream: true, teacher: { select: { userId: true } } } }),
-    prisma.learnerGuardian.findMany({ where: { learner: { status: "ACTIVE" } }, select: { learner: { select: { classLevel: true, stream: true } }, guardian: { select: { userId: true, user: { select: { role: true, status: true } } } } } }),
-    prisma.teacherProfile.findMany({ where: { isHeadTeacher: true, user: { status: "ACTIVE" } }, select: { userId: true } }),
+    prisma.learnerGuardian.findMany({ where: { learner: { is: { status: "ACTIVE" } } }, select: { learner: { select: { classLevel: true, stream: true } }, guardian: { select: { userId: true, user: { select: { role: true, status: true } } } } } }),
+    prisma.teacherProfile.findMany({ where: { isHeadTeacher: true, user: { is: { status: "ACTIVE" } } }, select: { userId: true } }),
     prisma.user.findMany({ where: { status: "ACTIVE", role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "OTHER_STAFF"] } }, select: { id: true } }),
   ]);
   const classes = new Map<string, { classLevel: string; stream: string }>();

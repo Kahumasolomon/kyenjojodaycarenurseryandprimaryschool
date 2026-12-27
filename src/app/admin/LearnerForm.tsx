@@ -18,7 +18,14 @@ export default function LearnerForm({
 }) {
   const [state, formAction] = useFormState(action, { error: null, success: false });
   const [step, setStep] = useState(1);
-  const [showConfirm, setShowConfirm] = useState(false);\n  const [cropFile, setCropFile] = useState<File | null>(null);\n  const [preparedPhoto, setPreparedPhoto] = useState<File | null>(null);\n  const [photoUrl, setPhotoUrl] = useState<string>(initialData?.photoUrl || "");\n  const [photoPreview, setPhotoPreview] = useState<string | null>(null);\n  const [photoProgress, setPhotoProgress] = useState(0);\n  const [photoStatus, setPhotoStatus] = useState("");\n  const [photoError, setPhotoError] = useState("");
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [preparedPhoto, setPreparedPhoto] = useState<File | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string>(initialData?.photoUrl || "");
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoProgress, setPhotoProgress] = useState(0);
+  const [photoStatus, setPhotoStatus] = useState("");
+  const [photoError, setPhotoError] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
 
@@ -29,7 +36,26 @@ export default function LearnerForm({
     }
   }, [state?.success, router]);
 
-  const nextStep = () => setStep((s) => Math.min(s + 1, 4));\n\n  async function uploadLearnerPhoto(file: File) {\n    setPreparedPhoto(file);\n    setPhotoError("");\n    setPhotoStatus("Uploading cropped photo");\n    setPhotoProgress(0);\n    try {\n      const blob = await upload("learners/" + Date.now() + "-learner-photo.jpg", file, {\n        access: "public", handleUploadUrl: "/api/learners/photo/upload", contentType: "image/jpeg",\n        onUploadProgress: (event) => setPhotoProgress(Math.round(event.percentage)),\n      });\n      setPhotoUrl(blob.url);\n      setPhotoStatus("Photo uploaded — save the learner form to apply it");\n      setPreparedPhoto(null);\n    } catch (error) {\n      setPhotoStatus("Upload failed");\n      setPhotoError(error instanceof Error ? error.message : "Photo upload failed. Try again.");\n    }\n  }
+  const nextStep = () => setStep((s) => Math.min(s + 1, 4));
+
+  async function uploadLearnerPhoto(file: File) {
+    setPreparedPhoto(file);
+    setPhotoError("");
+    setPhotoStatus("Uploading cropped photo");
+    setPhotoProgress(0);
+    try {
+      const blob = await upload("learners/" + Date.now() + "-learner-photo.jpg", file, {
+        access: "public", handleUploadUrl: "/api/learners/photo/upload", contentType: "image/jpeg",
+        onUploadProgress: (event) => setPhotoProgress(Math.round(event.percentage)),
+      });
+      setPhotoUrl(blob.url);
+      setPhotoStatus("Photo uploaded — save the learner form to apply it");
+      setPreparedPhoto(null);
+    } catch (error) {
+      setPhotoStatus("Upload failed");
+      setPhotoError(error instanceof Error ? error.message : "Photo upload failed. Try again.");
+    }
+  }
   const prevStep = () => setStep((s) => Math.max(s - 1, 1));
 
   const dob = initialData?.dateOfBirth ? new Date(initialData.dateOfBirth).toISOString().split('T')[0] : "";
@@ -65,7 +91,8 @@ export default function LearnerForm({
         className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
       >
         {initialData?.id && <input type="hidden" name="id" value={initialData.id} />}
-        {initialData?.photoUrl && <input type="hidden" name="existingPhoto" value={initialData.photoUrl} />}\n        <input type="hidden" name="photoUrl" value={photoUrl} />
+        {initialData?.photoUrl && <input type="hidden" name="existingPhoto" value={initialData.photoUrl} />}
+        <input type="hidden" name="photoUrl" value={photoUrl} />
 
         <div className="bg-gray-50 px-4 py-3 border-b border-gray-200 flex justify-between items-center text-xs font-semibold text-gray-500">
           <span aria-current={step === 1 ? "step" : undefined} className={step >= 1 ? "text-primary" : ""}>1. Bio</span>

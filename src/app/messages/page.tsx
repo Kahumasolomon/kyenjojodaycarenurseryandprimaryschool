@@ -216,7 +216,7 @@ export default async function MessagesInboxPage({
   ];
 
   return (
-    <main className="mx-auto min-h-[calc(100dvh-64px)] w-full max-w-6xl bg-[#f8f7f4] px-3 py-3 sm:min-h-0 sm:px-6 sm:py-5">
+    <main className="mx-auto min-h-[100dvh] w-full max-w-6xl bg-[#f8f7f4] px-3 py-3 sm:min-h-0 sm:px-6 sm:py-5">
       <RefreshWhileVisible intervalMs={8000} />
       <header className="mb-4 flex items-center justify-between gap-3">
         <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF"} />

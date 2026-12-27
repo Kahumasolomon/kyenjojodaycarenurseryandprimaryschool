@@ -159,7 +159,7 @@ export default function MessageMoreMenu({
             <div className="border-b border-slate-100 p-3">
               <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
                 <span className="text-slate-400">⌕</span>
-                <input autoFocus type="search" value={forwardQuery} onChange={(event) => setForwardQuery(event.target.value)} placeholder="Search contacts as you type…" aria-label="Search forwarding contacts" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400" />
+                <input autoFocus type="search" value={forwardQuery} onChange={(event) => setForwardQuery(event.target.value)} placeholder="Search contacts as you type…" aria-label="Search forwarding contacts" className="min-w-0 flex-1 border-0 bg-transparent text-sm !outline-none !ring-0 !shadow-none focus:!border-0 focus:!outline-none focus:!ring-0 focus:!shadow-none focus-visible:!outline-none focus-visible:!ring-0 placeholder:text-slate-400" />
               </label>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-2">

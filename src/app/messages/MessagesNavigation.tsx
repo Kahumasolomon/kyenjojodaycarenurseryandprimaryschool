@@ -14,6 +14,7 @@ const roleLinks: Record<Role, { label: string; href: string }[]> = {
     { label: "Teachers", href: "/admin/teachers" },
     { label: "Parents", href: "/admin/parents" },
     { label: "Users & security", href: "/admin/users" },
+    { label: "Audit log", href: "/admin/audit" },
     { label: "Conversation oversight", href: "/messages/oversight" },
     { label: "Central School Upload", href: "/admin/documents" },
     { label: "Attendance reports", href: "/admin/attendance-reports" },

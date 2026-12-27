@@ -5,6 +5,7 @@ import { canAddUserToGroup, canMessageUser } from "@/lib/messaging";
 import { canAccessConversation } from "@/lib/conversations";
 import Link from "next/link";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
+import MessagesNavigation from "./MessagesNavigation";
 import AdminGroupActions from "./AdminGroupActions";
 import { openComplaintConversationAction, resolveComplaintAction } from "@/app/admin/messages/actions";
 import {
@@ -36,6 +37,7 @@ export default async function MessagesInboxPage({
 }) {
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") redirect("/login");
+  if (user.role === "GATEKEEPER") redirect("/gatekeeper");
 
   const requestedView = searchParams?.view;
   const activeView: View =
@@ -214,14 +216,15 @@ export default async function MessagesInboxPage({
   ];
 
   return (
-    <main className="mx-auto min-h-[calc(100dvh-64px)] w-full max-w-5xl bg-[#f4f7f5] px-3 py-5 sm:min-h-0 sm:px-6 sm:py-6">
+    <main className="mx-auto min-h-[calc(100dvh-64px)] w-full max-w-6xl bg-[#f8f7f4] px-3 py-3 sm:min-h-0 sm:px-6 sm:py-5">
       <RefreshWhileVisible intervalMs={8000} />
-      <header className="mb-5 flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-[26px] font-bold tracking-tight text-slate-950 sm:text-3xl">{user.role === "PARENT" ? "Messages" : "Chats"}</h1>
-          <p className="mt-1 text-sm text-slate-500">{user.role === "PARENT" ? "Tap a name to open your conversation." : "Your school conversations in one place."}</p>
+      <header className="mb-4 flex items-center justify-between gap-3">
+        <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF"} />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[24px] font-bold tracking-tight text-[#1E40AF] sm:text-3xl">Communication</h1>
+          <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">Your school conversations</p>
         </div>
-        <Link href="/messages?view=contacts" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-emerald-700 px-4 text-sm font-semibold text-white shadow-[0_5px_14px_rgba(4,120,87,0.18)] transition hover:bg-emerald-800">
+        <Link href="/messages?view=contacts" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[#1E40AF] px-4 text-sm font-semibold text-white shadow-[0_5px_14px_rgba(30,64,175,0.18)] transition hover:bg-[#1E3A8A]">
           <span aria-hidden="true" className="text-lg leading-none">＋</span> {user.role === "PARENT" ? "New message" : "New chat"}
         </Link>
       </header>
@@ -237,17 +240,17 @@ export default async function MessagesInboxPage({
       )}
 
       {user.role !== "PARENT" && <nav aria-label="Chat options" className="mb-3 flex items-center gap-2 overflow-x-auto pb-1">
-        <Link href="/messages" aria-current={activeView === "chats" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "chats" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>All chats</Link>
+        <Link href="/messages" aria-current={activeView === "chats" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "chats" ? "bg-blue-50 text-[#1E40AF]" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>All chats</Link>
         <Link href="/messages?view=contacts" aria-current={activeView === "contacts" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "contacts" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>Contacts</Link>
         <Link href="/messages?view=groups" aria-current={activeView === "groups" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "groups" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>Groups</Link>
         {user.role === "ADMIN" && <Link href="/messages?view=concerns" aria-current={activeView === "concerns" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "concerns" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>School tickets</Link>}
       </nav>}
 
-      <section className="overflow-hidden rounded-[24px] border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.045)]">
-        <div className="border-b border-slate-100 p-4 sm:px-5">
+      <section className="overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.035)]">
+        <div className="border-b border-slate-100 px-3 py-3 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-semibold text-slate-900">
+              <h2 className="font-semibold text-slate-800">
                 {activeView === "chats" ? "Chats" : activeView === "contacts" ? "Your contacts" : activeView === "groups" ? "Your groups" : "School tickets"}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
@@ -277,8 +280,8 @@ export default async function MessagesInboxPage({
           chatItems.length ? (
             <div className="divide-y divide-slate-100">
               {chatItems.map((item) => (
-                <Link key={item.id} href={`/messages/${item.id}`} className="flex min-h-[84px] items-center gap-3 px-4 py-3.5 transition hover:bg-emerald-50/55 focus:bg-emerald-50/55 focus:outline-none sm:px-5">
-                  <span className={`flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full text-base font-bold ring-1 ring-black/[0.035] ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : item.type === "GROUP" ? "bg-violet-100 text-violet-800" : "bg-gradient-to-br from-emerald-100 to-teal-100 text-emerald-800"}`}>
+                <Link key={item.id} href={`/messages/${item.id}`} className="flex min-h-[84px] items-center gap-3 px-4 py-3.5 transition hover:bg-blue-50/60 focus:bg-blue-50/60 focus:outline-none sm:px-5">
+                  <span className={`flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full text-base font-bold ring-1 ring-black/[0.035] ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : item.type === "GROUP" ? "bg-violet-100 text-violet-800" : "bg-gradient-to-br from-blue-50 to-indigo-100 text-[#1E40AF]"}`}>
                     {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -291,7 +294,7 @@ export default async function MessagesInboxPage({
                     </span>
                     <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-slate-400">{item.type === "GROUP" ? `${item.memberCount} members · Group chat` : item.type === "ANNOUNCEMENT" ? "School announcement" : "Private chat"}</span>
                   </span>
-                  {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-700 px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}
+                  {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#1E40AF] px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}
                 </Link>
               ))}
             </div>
@@ -300,7 +303,7 @@ export default async function MessagesInboxPage({
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-2xl text-emerald-700">✉</div>
               <h3 className="mt-4 font-semibold text-slate-900">No chats yet</h3>
               <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">{user.role === "PARENT" ? "Tap New message to contact the school." : "Start a conversation from Contacts, or open Groups to create a shared chat."}</p>
-              <Link href="/messages?view=contacts" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white hover:bg-emerald-800">{user.role === "PARENT" ? "New message" : "Find contacts"}</Link>
+              <Link href="/messages?view=contacts" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#1E40AF] px-5 text-sm font-semibold text-white hover:bg-[#1E3A8A]">{user.role === "PARENT" ? "New message" : "Find contacts"}</Link>
             </div>
           )
         )}

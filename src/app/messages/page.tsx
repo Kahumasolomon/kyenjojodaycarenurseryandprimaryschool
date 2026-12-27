@@ -164,7 +164,7 @@ export default async function MessagesInboxPage({
     user.role === "TEACHER"
       ? await prisma.teacherProfile.findUnique({
           where: { userId: user.id },
-          select: { isHeadTeacher: true },
+          select: { isHeadTeacher: true, classTeacherAssignment: { select: { id: true } } },
         })
       : null;
   const canAnnounce = user.role === "ADMIN" || teacherProfile?.isHeadTeacher === true;
@@ -217,7 +217,7 @@ export default async function MessagesInboxPage({
     <main className="mx-auto min-h-[100dvh] w-full max-w-6xl bg-[#f8f7f4] px-3 py-3 sm:min-h-0 sm:px-6 sm:py-5">
       <RefreshWhileVisible intervalMs={8000} />
       <header className="mb-4 flex items-center justify-between gap-3">
-        <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF"} />
+        <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF"} canAccessProgressions={!!teacherProfile?.isHeadTeacher || !!teacherProfile?.classTeacherAssignment} />
         <div className="min-w-0 flex-1">
           <h1 className="text-[24px] font-bold tracking-tight text-[#1E40AF] sm:text-3xl">Communication</h1>
           <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">Your school conversations</p>

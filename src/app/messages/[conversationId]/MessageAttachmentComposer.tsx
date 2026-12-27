@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ACCEPT = ".pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.gif,audio/*";
 
-export default function MessageAttachmentComposer({ conversationId, replyToId, compact = false }: { conversationId: string; replyToId?: string | null; compact?: boolean }) {
+export default function MessageAttachmentComposer({ conversationId, replyToId, compact = false, hasText = false }: { conversationId: string; replyToId?: string | null; compact?: boolean; hasText?: boolean }) {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -179,9 +179,11 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
         {!recording && !voiceDraft && (
           <label htmlFor={"message-camera-" + conversationId} title="Take a photo" className={`flex ${compact ? "h-8 w-8 text-base" : "h-10 w-10 text-lg"} shrink-0 cursor-pointer items-center justify-center rounded-full bg-transparent shadow-sm hover:bg-slate-100 ${busy ? "pointer-events-none opacity-50" : ""}`}>📷</label>
         )}
-        {!recording && !voiceDraft && (
-          <button type="button" onClick={() => void startRecording()} disabled={busy} aria-label="Record voice message" title="Record voice message" className={`flex ${compact ? "h-8 w-8 text-base" : "h-10 w-10 text-lg"} shrink-0 items-center justify-center rounded-full bg-transparent text-slate-600 shadow-sm hover:bg-slate-100 disabled:opacity-50`}>🎙</button>
-        )}
+        {!recording && !voiceDraft && (hasText ? (
+          <button type="submit" form="composer" aria-label="Send message" title="Send message" disabled={busy} className={`flex ${compact ? "h-9 w-9" : "h-11 w-11"} shrink-0 items-center justify-center rounded-full bg-[#1E40AF] text-lg text-white shadow-sm transition hover:bg-[#1E3A8A] disabled:opacity-50`}>➤</button>
+        ) : (
+          <button type="button" onClick={() => void startRecording()} disabled={busy} aria-label="Record voice message" title="Record voice message" className={`flex ${compact ? "h-9 w-9" : "h-11 w-11"} shrink-0 items-center justify-center rounded-full bg-[#1E40AF] text-base text-white shadow-sm hover:bg-[#1E3A8A] disabled:opacity-50`}>🎙</button>
+        ))}
         {!recording && !voiceDraft && (
           <details className="relative shrink-0">
             <summary

@@ -295,7 +295,7 @@ export default async function MessagesInboxPage({
       <RefreshWhileVisible intervalMs={8000} />
       <OversightNotice acknowledgedAt={user.oversightNoticeAcknowledgedAt} />
       <MarkConversationsDelivered conversationIds={visibleMemberships.map((membership) => membership.conversationId)} />
-      <header className="mb-4 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-40 -mx-3 mb-3 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-[#f8f7f4]/95 px-3 py-2 shadow-sm backdrop-blur sm:static sm:mx-0 sm:mb-4 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:shadow-none sm:backdrop-blur-none">
         <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF" | "SUB_ADMIN"} canAccessProgressions={!!teacherProfile?.isHeadTeacher || !!teacherProfile?.classTeacherAssignment} canOversee={canOversee} />
         <div className="min-w-0 flex-1">
           <h1 className="text-[24px] font-bold tracking-tight text-[#1E40AF] sm:text-3xl">Communication</h1>
@@ -316,12 +316,12 @@ export default async function MessagesInboxPage({
         </div>
       )}
 
-      <nav aria-label="Chat options" className="mb-3 flex items-center gap-2 overflow-x-auto pb-1">
+      <nav aria-label="Chat options" className="sticky top-[68px] z-30 -mx-3 mb-3 flex items-center gap-2 overflow-x-auto border-b border-slate-200/70 bg-[#f8f7f4]/95 px-3 pb-2 pt-1 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-1 sm:pt-0 sm:backdrop-blur-none">
         {tabs.map((tab) => <Link key={tab.key} href={tab.key === "chats" ? "/messages" : "/messages?view=" + tab.key} aria-current={activeView === tab.key ? "page" : undefined} className={activeView === tab.key ? "shrink-0 min-h-10 rounded-full bg-blue-100 px-4 py-2 text-sm font-semibold text-blue-900" : "shrink-0 min-h-10 rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}>{tab.label}{tab.key === "unread" && tab.count > 0 ? " · " + tab.count : ""}</Link>)}
       </nav>
 
-      <section className="overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.035)]">
-        <div className="border-b border-slate-100 px-3 py-3 sm:px-5">
+      <section className="overflow-visible rounded-[20px] border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.035)]">
+        <div className="sticky top-[116px] z-20 border-b border-slate-100 bg-white px-3 py-3 shadow-[0_2px_8px_rgba(15,23,42,0.035)] sm:static sm:px-5 sm:shadow-none">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold text-slate-800">

@@ -371,6 +371,33 @@ export async function resendConversationMessageAction(formData: FormData) {
   }
 }
 
+/** Toggle inbox-only pin, mute and archive preferences for the signed-in member. */
+export async function updateConversationPreferenceAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") return;
+
+  const conversationId = String(formData.get("conversationId") || "");
+  const preference = String(formData.get("preference") || "");
+  if (!conversationId || !["pin", "mute", "archive"].includes(preference)) return;
+
+  const membership = await prisma.conversationMember.findUnique({
+    where: { conversationId_userId: { conversationId, userId: user.id } },
+    select: { id: true, isPinned: true, isMuted: true, archivedAt: true },
+  });
+  if (!membership || !(await canAccessConversation(user.id, conversationId))) return;
+
+  await prisma.conversationMember.update({
+    where: { id: membership.id },
+    data: preference === "pin"
+      ? { isPinned: !membership.isPinned }
+      : preference === "mute"
+        ? { isMuted: !membership.isMuted }
+        : { archivedAt: membership.archivedAt ? null : new Date() },
+  });
+  revalidatePath("/messages");
+  revalidatePath(`/messages/${conversationId}`);
+}
+
 /** Toggle one of the template's supported emoji reactions on a message. */
 export async function toggleConversationMessageReactionAction(formData: FormData) {
   const user = await getCurrentUser();

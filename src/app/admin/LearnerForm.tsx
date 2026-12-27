@@ -72,6 +72,10 @@ export default function LearnerForm({
   };
 
   const handleSubmitClick = () => {
+    if (photoUploading) {
+      setPhotoError("Please wait for the learner photo upload to finish before saving.");
+      return;
+    }
     if (isEdit) {
       setShowConfirm(true);
     } else {
@@ -80,6 +84,11 @@ export default function LearnerForm({
   };
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    if (photoUploading) {
+      e.preventDefault();
+      setPhotoError("Please wait for the learner photo upload to finish before saving.");
+      return;
+    }
     if (step < 4) {
       e.preventDefault();
     }

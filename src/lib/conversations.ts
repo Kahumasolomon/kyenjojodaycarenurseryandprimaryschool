@@ -50,9 +50,9 @@ export async function canPostToConversation(userId: string, conversationId: stri
     prisma.conversation.findFirst({
       where: {
         id: conversationId,
-        members: { some: { userId } },
+        members: { some: { userId, hiddenAt: null } },
       },
-      select: { type: true, createdById: true, members: { where: { userId }, select: { postingRestrictedUntil: true } } },
+      select: { type: true, createdById: true, members: { where: { userId, hiddenAt: null }, select: { postingRestrictedUntil: true } } },
     }),
   ]);
 

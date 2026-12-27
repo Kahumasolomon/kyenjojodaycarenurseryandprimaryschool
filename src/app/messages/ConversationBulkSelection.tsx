@@ -31,7 +31,7 @@ export default function ConversationBulkSelection({ children, count }: { childre
     <div ref={rootRef} data-selecting={selecting ? "true" : "false"}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-3 py-2.5 sm:px-5">
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => { setSelecting((value) => !value); toggleAll(false); }} className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">{selecting ? "Cancel selection" : "Select chats"}</button>
+          <button type="button" onClick={() => { setSelecting((value) => !value); toggleAll(false); }} className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">{selecting ? "Cancel selection" : "Select chats (" + count + ")"}</button>
           {selecting && <span className="text-xs text-slate-500">{selectedCount} selected</span>}
         </div>
         {selecting && <div className="flex flex-wrap items-center gap-2">

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { useFormState } from "react-dom";
-import { saveSettings, type SettingsState } from "./actions";\nimport PhotoCropper from "@/components/shared/PhotoCropper";
+import { saveSettings, type SettingsState } from "./actions";
+import PhotoCropper from "@/components/shared/PhotoCropper";
 
 const initial: SettingsState = { error: null };
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;
@@ -16,7 +17,10 @@ export default function SettingsForm({
   const [state, action] = useFormState(saveSettings, initial);
   const [logoPath, setLogoPath] = useState(initialValues.logo_path ?? "/logo.png");
   const [uploadingLogo, setUploadingLogo] = useState(false);
-  const [logoError, setLogoError] = useState<string | null>(null);\n  const [logoCropFile, setLogoCropFile] = useState<File | null>(null);\n  const [logoProgress, setLogoProgress] = useState(0);\n  const [preparedLogo, setPreparedLogo] = useState<File | null>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const [logoCropFile, setLogoCropFile] = useState<File | null>(null);
+  const [logoProgress, setLogoProgress] = useState(0);
+  const [preparedLogo, setPreparedLogo] = useState<File | null>(null);
 
   const field = (key: string, label: string, type = "text") => (
     <div className="min-w-0">

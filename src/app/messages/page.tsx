@@ -11,6 +11,7 @@ import LiveMessageSearch from "./LiveMessageSearch";
 import OversightNotice from "./OversightNotice";
 import MarkConversationsDelivered from "./MarkConversationsDelivered";
 import ConversationListActions from "./ConversationListActions";
+import ConversationBulkSelection from "./ConversationBulkSelection";
 import AdminGroupActions from "./AdminGroupActions";
 import { openComplaintConversationAction, resolveComplaintAction } from "@/app/admin/messages/actions";
 import {
@@ -335,9 +336,11 @@ export default async function MessagesInboxPage({
 
         {["chats", "unread", "announcements", "archived"].includes(activeView) && (
           chatItems.length ? (
+            <ConversationBulkSelection count={chatItems.length}>
             <div className="divide-y divide-slate-100">
               {chatItems.map((item) => (
                 <div key={item.id} className="flex min-h-[84px] items-center gap-2 px-3 py-2.5 transition hover:bg-blue-50/60 sm:px-5">
+                  <input data-conversation-select="true" type="checkbox" value={item.id} aria-label={"Select " + item.title} className="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#1E40AF]" />
                   <Link href={"/messages/" + item.id} className="flex min-w-0 flex-1 items-center gap-3 py-1 focus:outline-none">
                     <span className={item.type === "ANNOUNCEMENT" ? "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-amber-100 text-base font-bold text-amber-800" : item.type === "GROUP" ? "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-violet-100 text-base font-bold text-violet-800" : "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-blue-50 text-base font-bold text-[#1E40AF]"}>
                       {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}
@@ -360,6 +363,7 @@ export default async function MessagesInboxPage({
                 </div>
               ))}
             </div>
+            </ConversationBulkSelection>
           ) : (
             <div className="px-6 py-14 text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-2xl text-[#1E40AF]">✉</div>
@@ -413,9 +417,11 @@ export default async function MessagesInboxPage({
         {activeView === "groups" && (
           <div>
             {groupItems.length ? (
+              <ConversationBulkSelection count={groupItems.length}>
               <div className="divide-y divide-slate-100">
                 {groupItems.map((item) => (
                   <div key={item.id} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition hover:bg-blue-50/40 sm:px-5">
+                    <input data-conversation-select="true" type="checkbox" value={item.id} aria-label={"Select " + item.title} className="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#1E40AF]" />
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-800">G</span>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-sm font-semibold text-slate-900">{item.title}</span>
@@ -427,6 +433,7 @@ export default async function MessagesInboxPage({
                   </div>
                 ))}
               </div>
+              </ConversationBulkSelection>
             ) : (
               <div className="px-6 py-8 text-center text-sm text-slate-500">No groups yet. Create one below to bring a team or parent community together.</div>
             )}

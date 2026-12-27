@@ -14,6 +14,7 @@ import ConversationInfoPanel from "./ConversationInfoPanel";
 import ConversationMessageSearch from "./ConversationMessageSearch";
 import MessageTextInput from "./MessageTextInput";
 import MessageLearnerPicker from "./MessageLearnerPicker";
+import VoiceUploadBubble from "./VoiceUploadBubble";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import MessagesNavigation from "../MessagesNavigation";
 import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
@@ -364,6 +365,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           </div>
 
           <div className="chat-scroll min-h-0 flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(ellipse_at_top,_rgba(255,255,255,0.82),_transparent_58%),linear-gradient(135deg,#f2eee6_0%,#eee9df_52%,#f4f0e8_100%)] px-3 py-5 sm:px-6 sm:py-7">
+            <VoiceUploadBubble />
             {searchParams?.sent === "1" && (
               <div role="status" className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-[#1E3A8A]">Message sent.</div>
             )}

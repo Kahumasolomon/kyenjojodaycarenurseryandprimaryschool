@@ -155,6 +155,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
             <button type="button" onClick={cancelPreview} disabled={busy} className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700">Choose another</button>
           </div>}
           {stage === "Crop complete" && preparedFile && !busy && <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">Photo cropped successfully in {preparationMs === null ? "a moment" : seconds(preparationMs)}. Your cropped photo is ready to save.</p>}
+          {stage === "Saving photo" && uploadMs !== null && <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">Upload complete in {seconds(uploadMs)} at {uploadCompletedAt}. Saving your new profile photo…</p>}
           {busy && <div className="mt-3" role="status" aria-live="polite">
             <div className="mb-1 flex justify-between text-xs font-semibold text-slate-600"><span>{stage}</span><span>{progress}%</span></div>
             <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: progress + "%" }} /></div>

@@ -14,6 +14,7 @@ const roleLinks: Record<Role, { label: string; href: string }[]> = {
     { label: "Teachers", href: "/admin/teachers" },
     { label: "Parents", href: "/admin/parents" },
     { label: "Users & security", href: "/admin/users" },
+    { label: "Central School Upload", href: "/admin/documents" },
     { label: "Attendance reports", href: "/admin/attendance-reports" },
     { label: "Exams & grades", href: "/admin/exams" },
     { label: "Finance", href: "/admin/finance" },
@@ -29,7 +30,7 @@ const roleLinks: Record<Role, { label: string; href: string }[]> = {
     { label: "Mark approvals", href: "/teacher/marks/approvals" },
     { label: "Learner progression", href: "/teacher/progressions" },
     { label: "Homework", href: "/teacher/homework" },
-    { label: "Learning materials", href: "/teacher/materials" },
+    { label: "Central School Upload & learning materials", href: "/teacher/materials" },
     { label: "Report cards", href: "/teacher/report-cards" },
   ],
   PARENT: [

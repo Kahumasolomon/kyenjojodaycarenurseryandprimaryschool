@@ -10,7 +10,12 @@ async function syncMembers(conversationId: string, desiredIds: string[]) {
   const removeIds = existing.map((member) => member.userId).filter((id) => !desiredSet.has(id));
   if (addIds.length) await prisma.conversationMember.createMany({ data: addIds.map((userId) => ({ conversationId, userId })), skipDuplicates: true });
   if (restoreIds.length) await prisma.conversationMember.updateMany({ where: { conversationId, userId: { in: restoreIds } }, data: { hiddenAt: null } });
-  if (removeIds.length) await prisma.conversationMember.deleteMany({ where: { conversationId, userId: { in: removeIds } } });
+  // Keep membership rows as historical records. hiddenAt revokes current
+  // access while preserving the member's link to the conversation history.
+  if (removeIds.length) await prisma.conversationMember.updateMany({
+    where: { conversationId, userId: { in: removeIds }, hiddenAt: null },
+    data: { hiddenAt: new Date() },
+  });
   if (addIds.length || restoreIds.length || removeIds.length) await prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
 }
 

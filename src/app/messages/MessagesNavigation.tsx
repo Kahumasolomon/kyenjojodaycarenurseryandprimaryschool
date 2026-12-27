@@ -62,7 +62,7 @@ export default function MessagesNavigation({ role, canAccessProgressions = false
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
-  const links = roleLinks[role].filter((item) => item.href !== "/teacher/progressions" || canAccessProgressions).filter((item) => item.href !== "/messages/oversight" || canOversee);
+  const links = [{ label: "Profile settings", href: "/account/profile" }, ...roleLinks[role]].filter((item) => item.href !== "/teacher/progressions" || canAccessProgressions).filter((item) => item.href !== "/messages/oversight" || canOversee);
 
   useEffect(() => {
     if (!open) return;

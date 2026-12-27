@@ -51,9 +51,9 @@ export async function POST(request: Request) {
         } catch (error) {
           if (error instanceof Error && error.message === AUTH_TIMEOUT_MARKER) {
             log("authorization-timeout", { authElapsedMs: Date.now() - authStartedAt });
-            throw new Error("Checking your sign-in took too long. Please try again.");
+          } else {
+            log("authorization-failed", { authElapsedMs: Date.now() - authStartedAt });
           }
-          log("authorization-failed", { authElapsedMs: Date.now() - authStartedAt });
           throw error;
         }
         log("authorization-finished", { authElapsedMs: Date.now() - authStartedAt, authenticated: user ? 1 : 0 });

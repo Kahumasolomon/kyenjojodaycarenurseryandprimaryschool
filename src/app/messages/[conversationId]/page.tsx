@@ -15,6 +15,7 @@ import MessageAttachmentComposer from "./MessageAttachmentComposer";
 import MessageLearnerPicker from "./MessageLearnerPicker";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import MessagesNavigation from "../MessagesNavigation";
+import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") redirect("/login");
   if (user.role === "GATEKEEPER") redirect("/gatekeeper");
+  await ensureSchoolCommunicationGroups();
   const teacherNavigationProfile = user.role === "TEACHER"
     ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true, classTeacherAssignment: { select: { id: true } } } })
     : null;
@@ -112,7 +114,8 @@ export default async function ConversationPage({ params, searchParams }: { param
     await canMessageUser(user.id, contact.id) ? contact : null
   ))).filter((contact): contact is NonNullable<typeof contact> => Boolean(contact));
 
-  const canManageGroup = conversation.type === "GROUP" && (user.role === "ADMIN" || conversation.createdById === user.id || teacherNavigationProfile?.isHeadTeacher === true);
+  const canManageGroup = conversation.type === "GROUP" && !conversation.systemGroupKey && (user.role === "ADMIN" || conversation.createdById === user.id || teacherNavigationProfile?.isHeadTeacher === true);
+  const canLeaveGroup = conversation.type === "GROUP" && !conversation.systemGroupKey;
   const groupContacts = canManageGroup ? (await Promise.all(contactCandidates.map(async (candidate) =>
     candidate.role === "OTHER_STAFF" || await canAddUserToGroup(user.id, candidate.id) ? candidate : null
   ))).filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate)) : [];
@@ -326,8 +329,8 @@ export default async function ConversationPage({ params, searchParams }: { param
                 </details>
               )}
             </div>
-            <ConversationInfoPanel conversationId={conversationId} title={title} isGroup={conversation.type === "GROUP"} members={infoMembers} availableUsers={availableGroupContacts} canManage={canManageGroup} canModerate={canModerateGroup} isAdmin={user.role === "ADMIN"} currentUserId={user.id} />
-            <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} currentTitle={title} />
+            <ConversationInfoPanel conversationId={conversationId} title={title} isGroup={conversation.type === "GROUP"} members={infoMembers} availableUsers={availableGroupContacts} canManage={canManageGroup} canModerate={canModerateGroup} isAdmin={user.role === "ADMIN"} canLeaveGroup={canLeaveGroup} currentUserId={user.id} />
+            <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} isSystemManaged={Boolean(conversation.systemGroupKey)} currentTitle={title} />
           </header>
 
           <div className="chat-scroll min-h-0 flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(ellipse_at_top,_rgba(255,255,255,0.82),_transparent_58%),linear-gradient(135deg,#f2eee6_0%,#eee9df_52%,#f4f0e8_100%)] px-3 py-5 sm:px-6 sm:py-7">

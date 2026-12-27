@@ -41,6 +41,10 @@ export default async function ConversationPage({ params, searchParams }: { param
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") redirect("/login");
   if (user.role === "GATEKEEPER") redirect("/gatekeeper");
+  const teacherNavigationProfile = user.role === "TEACHER"
+    ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true, classTeacherAssignment: { select: { id: true } } } })
+    : null;
+  const canAccessProgressions = !!teacherNavigationProfile?.isHeadTeacher || !!teacherNavigationProfile?.classTeacherAssignment;
   const conversationId = params.conversationId;
   if (!(await canAccessConversation(user.id, conversationId))) notFound();
 
@@ -288,7 +292,7 @@ export default async function ConversationPage({ params, searchParams }: { param
 
         <div className="flex min-w-0 flex-1 flex-col bg-[#f5f7f6]">
           <header className="flex min-h-[68px] items-center gap-2 border-b border-slate-200/80 bg-white/95 px-2 py-2 shadow-[0_1px_8px_rgba(15,23,42,0.035)] sm:gap-3 sm:px-5">
-            <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF"} />
+            <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF"} canAccessProgressions={canAccessProgressions} />
             <Link href="/messages" aria-label="Back to messages" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl text-slate-600 hover:bg-slate-100 lg:hidden">‹</Link>
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 font-bold text-[#1E3A8A] ring-1 ring-blue-200/70">
               {conversation.type === "ANNOUNCEMENT" ? "!" : conversation.type === "GROUP" ? "G" : title.slice(0, 1).toUpperCase()}

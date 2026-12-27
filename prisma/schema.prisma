@@ -15,6 +15,7 @@ enum Role {
   BURSAR
   GATEKEEPER
   OTHER_STAFF
+  SUB_ADMIN
 }
 
 enum AcademicTermStatus {
@@ -38,6 +39,8 @@ model User {
   status       String    @default("ACTIVE")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+  oversightNoticeAcknowledgedAt DateTime?
+  photoUrl     String?
   
   sessions        Session[]
   passwordResetTokens PasswordResetToken[]
@@ -53,6 +56,15 @@ model User {
   createdConversations Conversation[] @relation("ConversationCreator")
   conversationMemberships ConversationMember[]
   conversationMessages ConversationMessage[]
+  messageDeliveries ConversationMessageDelivery[] @relation("ConversationMessageRecipient")
+  messageReactions ConversationMessageReaction[]
+  subAdminPermissions SubAdminPermission[] @relation("SubAdminPermissionSubject")
+  grantedSubAdminPermissions SubAdminPermission[] @relation("SubAdminPermissionGrantor")
+  announcementRevisions AnnouncementRevision[] @relation("AnnouncementRevisionEditor")
+  announcementAcknowledgements AnnouncementAcknowledgement[]
+  appliedGroupRestrictions ConversationMember[] @relation("GroupPostingRestrictionActor")
+  moderationEventsAsActor ConversationModerationEvent[] @relation("ConversationModerationActor")
+  moderationEventsAsTarget ConversationModerationEvent[] @relation("ConversationModerationTarget")
   hiddenMessages ConversationMessageVisibility[]
   conversationAttachments ConversationAttachment[] @relation("ConversationAttachmentSender")
   approvedProgressions LearnerProgression[] @relation("ProgressionApprover")
@@ -110,6 +122,7 @@ model Conversation {
   id          String           @id @default(cuid())
   type        ConversationType
   title       String?
+  systemGroupKey String? @unique
   directKey   String?          @unique
   createdById String
   createdAt   DateTime         @default(now())
@@ -120,6 +133,7 @@ model Conversation {
   messages  ConversationMessage[]
   progressions LearnerProgression[]
   complaints Complaint[]
+  moderationEvents ConversationModerationEvent[]
 
   @@index([type, updatedAt])
   @@index([createdById])
@@ -132,11 +146,17 @@ model ConversationMember {
   joinedAt       DateTime @default(now())
   lastReadAt     DateTime?
   isMuted        Boolean  @default(false)
+  isPinned       Boolean  @default(false)
+  archivedAt     DateTime?
+  postingRestrictedUntil DateTime?
+  postingRestrictionReason String?
+  postingRestrictedById String?
   clearedAt      DateTime?
   hiddenAt       DateTime?
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postingRestrictedBy User? @relation("GroupPostingRestrictionActor", fields: [postingRestrictedById], references: [id], onDelete: SetNull)
 
   @@unique([conversationId, userId])
   @@index([userId, joinedAt])
@@ -147,6 +167,9 @@ model ConversationMessage {
   conversationId String
   senderId       String
   content        String
+  kind           String   @default("MESSAGE")
+  announcementTitle String?
+  requiresAcknowledgement Boolean @default(false)
   createdAt      DateTime @default(now())
   editedAt       DateTime?
   deletedAt      DateTime?
@@ -159,12 +182,96 @@ model ConversationMessage {
   learner      LearnerProfile? @relation(fields: [learnerId], references: [id], onDelete: SetNull)
   replies      ConversationMessage[] @relation("ConversationMessageReplies")
   attachments  ConversationAttachment[]
+  deliveries   ConversationMessageDelivery[]
+  reactions    ConversationMessageReaction[]
+  announcementRevisions AnnouncementRevision[]
+  announcementAcknowledgements AnnouncementAcknowledgement[]
   hiddenForUsers ConversationMessageVisibility[]
 
   @@index([conversationId, createdAt])
   @@index([senderId, createdAt])
   @@index([replyToId])
   @@index([learnerId, createdAt])
+}
+
+model ConversationMessageReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message ConversationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId, createdAt])
+}
+
+model ConversationMessageDelivery {
+  id          String   @id @default(cuid())
+  messageId   String
+  recipientId String
+  deliveredAt DateTime?
+  readAt      DateTime?
+  createdAt   DateTime @default(now())
+
+  message   ConversationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  recipient User                 @relation("ConversationMessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, recipientId])
+  @@index([recipientId, deliveredAt, readAt])
+}
+
+
+model AnnouncementRevision {
+  id             String   @id @default(cuid())
+  messageId      String
+  editorId       String
+  previousTitle  String
+  previousContent String
+  createdAt      DateTime @default(now())
+
+  message ConversationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  editor  User                 @relation("AnnouncementRevisionEditor", fields: [editorId], references: [id], onDelete: Restrict)
+
+  @@index([messageId, createdAt])
+  @@index([editorId, createdAt])
+}
+
+
+model ConversationModerationEvent {
+  id              String   @id @default(cuid())
+  conversationId  String
+  actorId         String
+  targetId        String
+  action          String
+  reason          String
+  durationMinutes Int?
+  expiresAt       DateTime?
+  createdAt       DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  actor        User         @relation("ConversationModerationActor", fields: [actorId], references: [id], onDelete: Restrict)
+  target       User         @relation("ConversationModerationTarget", fields: [targetId], references: [id], onDelete: Restrict)
+
+  @@index([conversationId, createdAt])
+  @@index([targetId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+
+model AnnouncementAcknowledgement {
+  id             String   @id @default(cuid())
+  messageId      String
+  userId         String
+  acknowledgedAt DateTime @default(now())
+
+  message ConversationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([messageId, acknowledgedAt])
 }
 
 model ConversationMessageVisibility {
@@ -189,6 +296,7 @@ model ConversationAttachment {
   mimeType     String
   sizeBytes    Int
   expiresAt    DateTime
+  storageScope String   @default("PRODUCTION")
   deletedAt    DateTime?
   createdAt    DateTime @default(now())
 
@@ -953,4 +1061,20 @@ model LearnerProgressionEvent {
 
   @@index([progressionId, createdAt])
   @@index([actorUserId, createdAt])
+}
+
+
+model SubAdminPermission {
+  id          String   @id @default(cuid())
+  userId      String
+  permission  String
+  grantedById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User @relation("SubAdminPermissionSubject", fields: [userId], references: [id], onDelete: Cascade)
+  grantedBy User @relation("SubAdminPermissionGrantor", fields: [grantedById], references: [id], onDelete: Restrict)
+
+  @@unique([userId, permission])
+  @@index([grantedById, createdAt])
 }

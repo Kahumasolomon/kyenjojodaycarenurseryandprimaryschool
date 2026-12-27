@@ -19,6 +19,7 @@ export async function bulkDeleteConversationMessagesAction(formData: FormData) {
     id: { in: messageIds },
     conversationId,
     deletedAt: null,
+    kind: { not: "ANNOUNCEMENT" },
     ...(user.role === "ADMIN" ? {} : { senderId: user.id }),
   };
 
@@ -46,6 +47,7 @@ export async function clearConversationMessagesAction(formData: FormData) {
     where: {
       conversationId,
       deletedAt: null,
+      kind: { not: "ANNOUNCEMENT" },
       ...(user.role === "ADMIN" ? {} : { senderId: user.id }),
     },
     data: { deletedAt: new Date() },

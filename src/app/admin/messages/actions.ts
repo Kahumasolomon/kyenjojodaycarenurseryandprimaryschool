@@ -115,6 +115,43 @@ export async function openComplaintConversationAction(formData: FormData) {
   redirect("/messages/" + conversationId);
 }
 
+export async function deleteComplaintAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "ADMIN") return;
+
+  const id = String(formData.get("id") || "");
+  if (!id) return;
+
+  const complaint = await prisma.complaint.findUnique({
+    where: { id },
+    select: { id: true, ticketNo: true, subject: true, status: true, parentId: true, conversationId: true },
+  });
+  if (!complaint) return;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.auditLog.create({
+      data: {
+        userId: user.id,
+        action: "ADMIN_TICKET_DELETED",
+        details: JSON.stringify({
+          complaintId: complaint.id,
+          ticketNo: complaint.ticketNo,
+          subject: complaint.subject,
+          previousStatus: complaint.status,
+          parentId: complaint.parentId,
+          conversationId: complaint.conversationId,
+        }),
+      },
+    });
+    // Delete only the ticket record. Keep its message conversation and all school records.
+    await tx.complaint.delete({ where: { id: complaint.id } });
+  });
+
+  revalidatePath("/messages");
+  revalidatePath("/admin/messages");
+  revalidatePath("/parent");
+}
+
 export async function resolveComplaintAction(formData: FormData) {
   const user = await getCurrentUser();
   if (!user || user.role !== "ADMIN") return;

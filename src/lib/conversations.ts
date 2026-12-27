@@ -14,7 +14,7 @@ export async function canAccessConversation(userId: string, conversationId: stri
     }),
     prisma.conversationMember.findUnique({
       where: { conversationId_userId: { conversationId, userId } },
-      select: { id: true },
+      select: { id: true, hiddenAt: true },
     }),
     prisma.conversation.findUnique({
       where: { id: conversationId },
@@ -22,7 +22,7 @@ export async function canAccessConversation(userId: string, conversationId: stri
     }),
   ]);
 
-  if (user?.status !== "ACTIVE" || !membership || !conversation) return false;
+  if (user?.status !== "ACTIVE" || !membership || membership.hiddenAt || !conversation) return false;
 
   // Direct chats must always respect the same sender/recipient policy in both
   // directions, including old or manually-created conversations. Group access
@@ -50,13 +50,15 @@ export async function canPostToConversation(userId: string, conversationId: stri
     prisma.conversation.findFirst({
       where: {
         id: conversationId,
-        members: { some: { userId } },
+        members: { some: { userId, hiddenAt: null } },
       },
-      select: { type: true, createdById: true },
+      select: { type: true, createdById: true, members: { where: { userId, hiddenAt: null }, select: { postingRestrictedUntil: true } } },
     }),
   ]);
 
   if (!user || user.status !== "ACTIVE" || !conversationMembership) return false;
+  const restrictionExpiry = conversationMembership.members[0]?.postingRestrictedUntil;
+  if (conversationMembership.type === "GROUP" && restrictionExpiry && restrictionExpiry > new Date()) return false;
   if (conversationMembership.type !== "ANNOUNCEMENT") return true;
 
   return user.role === "ADMIN" || conversationMembership.createdById === userId;

@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { canAddUserToGroup, canMessageUser, createDirectConversationMessage, hasSubAdminPermission, canOverseePrivateConversations } from "@/lib/messaging";
+import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
 import { sendNotification } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
@@ -325,47 +326,68 @@ export async function createSchoolAnnouncementAction(formData: FormData) {
 
   const title = String(formData.get("title") || "").trim();
   const content = String(formData.get("content") || "").trim();
+  const audience = String(formData.get("audience") || "school");
+  const currentConversationId = String(formData.get("currentConversationId") || "");
+  const requiresAcknowledgement = formData.get("requiresAcknowledgement") === "on" || formData.get("requiresAcknowledgement") === "true";
   if (!title || title.length > 100 || !content || content.length > MAX_MESSAGE_LENGTH) return;
 
-  try {
-    const recipients = await prisma.user.findMany({
-      where: {
-        status: "ACTIVE",
-        role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "OTHER_STAFF", "SUB_ADMIN"] },
-      },
+  await ensureSchoolCommunicationGroups();
+  let targetId = "";
+  if (audience === "school") {
+    const schoolGroup = await prisma.conversation.findFirst({
+      where: { systemGroupKey: "school:all", type: "GROUP" },
       select: { id: true },
     });
-
-    const conversation = await prisma.conversation.create({
-      data: {
-        type: "ANNOUNCEMENT",
-        title,
-        createdById: user.id,
-        members: {
-          create: recipients.map(({ id }) => ({ userId: id })),
-        },
-        messages: {
-          create: {
-            senderId: user.id,
-            content,
-            deliveries: {
-              create: recipients.filter(({ id }) => id !== user.id).map(({ id }) => ({ recipientId: id })),
-            },
-          },
-        },
-      },
-      select: { id: true },
-    });
-
-    await Promise.all(recipients
-      .filter(({ id }) => id !== user.id)
-      .map(({ id }) => sendNotification(id, "School announcement", title, `/messages/${conversation.id}`)));
-    revalidatePath("/messages");
-    redirect(`/messages/${conversation.id}`);
-  } catch (error) {
-    if (error instanceof Error && "digest" in error && String((error as Error & { digest?: string }).digest).startsWith("NEXT_REDIRECT")) throw error;
-    console.error("Could not publish school announcement", error);
+    targetId = schoolGroup?.id ?? "";
+  } else if (audience === "this") {
+    targetId = currentConversationId;
+  } else if (audience.startsWith("group:")) {
+    targetId = audience.slice("group:".length);
   }
+  if (!targetId) return;
+
+  const target = await prisma.conversation.findFirst({
+    where: {
+      id: targetId,
+      type: "GROUP",
+      members: { some: { userId: user.id, hiddenAt: null } },
+    },
+    include: { members: { where: { hiddenAt: null }, select: { userId: true } } },
+  });
+  if (!target || !target.members.some((member) => member.userId === user.id)) return;
+  const recipients = [...new Set(target.members.map((member) => member.userId))];
+  const message = await prisma.$transaction(async (tx) => {
+    const created = await tx.conversationMessage.create({
+      data: {
+        conversationId: target.id,
+        senderId: user.id,
+        content,
+        kind: "ANNOUNCEMENT",
+        announcementTitle: title,
+        requiresAcknowledgement,
+        deliveries: {
+          create: recipients.filter((id) => id !== user.id).map((recipientId) => ({ recipientId })),
+        },
+      },
+      select: { id: true, conversationId: true },
+    });
+    await tx.conversation.update({ where: { id: target.id }, data: { updatedAt: new Date() } });
+    await tx.auditLog.create({
+      data: {
+        userId: user.id,
+        action: "PUBLISH_OFFICIAL_ANNOUNCEMENT",
+        details: JSON.stringify({ messageId: created.id, conversationId: target.id, title, audience, requiresAcknowledgement }),
+      },
+    });
+    return created;
+  });
+
+  await Promise.all(recipients.filter((id) => id !== user.id).map((id) =>
+    sendNotification(id, "Official school announcement", title, "/messages/" + target.id)
+  ));
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + target.id);
+  redirect("/messages/" + message.conversationId);
 }
 
 
@@ -373,17 +395,24 @@ export async function createSchoolAnnouncementAction(formData: FormData) {
 /** Record the current member's acknowledgement of an official announcement. */
 export async function acknowledgeAnnouncementAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!user || user.status !== "ACTIVE") return;
+  if (!user || user.status !== "ACTIVE" || user.role === "LEARNER" || user.role === "GATEKEEPER") return;
   const messageId = String(formData.get("messageId") || "");
   if (!messageId) return;
   const message = await prisma.conversationMessage.findFirst({
-    where: { id: messageId, deletedAt: null, conversation: { type: "ANNOUNCEMENT", members: { some: { userId: user.id } } } },
+    where: {
+      id: messageId,
+      deletedAt: null,
+      kind: "ANNOUNCEMENT",
+      requiresAcknowledgement: true,
+      senderId: { not: user.id },
+      conversation: { members: { some: { userId: user.id, hiddenAt: null } } },
+    },
     select: { id: true, conversationId: true },
   });
   if (!message) return;
   await prisma.announcementAcknowledgement.upsert({
-    where: { messageId_userId: { messageId, userId: user.id } },
-    create: { messageId, userId: user.id },
+    where: { messageId_userId: { messageId: message.id, userId: user.id } },
+    create: { messageId: message.id, userId: user.id },
     update: {},
   });
   revalidatePath("/messages");
@@ -403,48 +432,54 @@ export async function editSchoolAnnouncementAction(formData: FormData) {
   const announcement = await prisma.conversationMessage.findFirst({
     where: {
       id: messageId,
+      kind: "ANNOUNCEMENT",
       deletedAt: null,
-      conversation: {
-        type: "ANNOUNCEMENT",
-        members: { some: { userId: user.id } },
-      },
+      conversation: { type: "GROUP", members: { some: { userId: user.id, hiddenAt: null } } },
     },
     select: {
       id: true,
       senderId: true,
       content: true,
+      announcementTitle: true,
       conversationId: true,
-      conversation: { select: { title: true, members: { select: { userId: true } } } },
+      conversation: { select: { members: { where: { hiddenAt: null }, select: { userId: true } } } },
     },
   });
   if (!announcement) return;
   if (user.role === "SUB_ADMIN" && announcement.senderId !== user.id) return;
-  if (announcement.content === content && announcement.conversation.title === title) return;
+  if (announcement.content === content && announcement.announcementTitle === title) return;
 
   await prisma.$transaction(async (tx) => {
     await tx.announcementRevision.create({
       data: {
         messageId: announcement.id,
         editorId: user.id,
-        previousTitle: announcement.conversation.title ?? "School announcement",
+        previousTitle: announcement.announcementTitle ?? "School announcement",
         previousContent: announcement.content,
       },
     });
     await tx.conversationMessage.update({
       where: { id: announcement.id },
-      data: { content, editedAt: new Date() },
+      data: { content, announcementTitle: title, editedAt: new Date() },
     });
     await tx.conversation.update({
       where: { id: announcement.conversationId },
-      data: { title, updatedAt: new Date() },
+      data: { updatedAt: new Date() },
+    });
+    await tx.auditLog.create({
+      data: {
+        userId: user.id,
+        action: "EDIT_OFFICIAL_ANNOUNCEMENT",
+        details: JSON.stringify({ messageId: announcement.id, conversationId: announcement.conversationId, title }),
+      },
     });
   });
 
   await Promise.all(announcement.conversation.members
     .filter(({ userId }) => userId !== user.id)
-    .map(({ userId }) => sendNotification(userId, "Announcement updated", title, `/messages/${announcement.conversationId}`)));
+    .map(({ userId }) => sendNotification(userId, "Announcement updated", title, "/messages/" + announcement.conversationId)));
   revalidatePath("/messages");
-  revalidatePath(`/messages/${announcement.conversationId}`);
+  revalidatePath("/messages/" + announcement.conversationId);
 }
 
 /** Only current members may post; announcement threads are read-only for recipients. */
@@ -765,7 +800,7 @@ export async function deleteConversationMessageForEveryoneAction(formData: FormD
     where: { id: messageId, deletedAt: null, conversation: { members: { some: { userId: user.id } } } },
     select: { id: true, senderId: true, conversationId: true, conversation: { select: { type: true } } },
   });
-  if (!message || message.conversation.type === "ANNOUNCEMENT" || (message.senderId !== user.id && user.role !== "ADMIN")) return;
+  if (!message || message.kind === "ANNOUNCEMENT" || message.conversation.type === "ANNOUNCEMENT" || (message.senderId !== user.id && user.role !== "ADMIN")) return;
   await prisma.$transaction([
     prisma.conversationMessage.update({ where: { id: message.id }, data: { deletedAt: new Date() } }),
     prisma.auditLog.create({
@@ -840,6 +875,8 @@ export async function deleteConversationForEveryoneAction(formData: FormData) {
   });
   // Official announcements and automatically managed school groups are protected.
   if (!conversation || conversation.systemGroupKey || conversation.type === "ANNOUNCEMENT") return;
+  const protectedAnnouncementCount = await prisma.conversationMessage.count({ where: { conversationId, kind: "ANNOUNCEMENT" } });
+  if (protectedAnnouncementCount > 0) return;
   const now = new Date();
   await prisma.$transaction([
     prisma.auditLog.create({

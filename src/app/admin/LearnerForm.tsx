@@ -41,6 +41,7 @@ export default function LearnerForm({
 
   async function uploadLearnerPhoto(file: File) {
     setPreparedPhoto(file);
+    setPhotoUploading(true);
     setPhotoError("");
     setPhotoStatus("Uploading cropped photo");
     setPhotoProgress(0);
@@ -55,6 +56,8 @@ export default function LearnerForm({
     } catch (error) {
       setPhotoStatus("Upload failed");
       setPhotoError(error instanceof Error ? error.message : "Photo upload failed. Try again.");
+    } finally {
+      setPhotoUploading(false);
     }
   }
   const prevStep = () => setStep((s) => Math.max(s - 1, 1));

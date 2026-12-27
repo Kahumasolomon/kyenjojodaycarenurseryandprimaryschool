@@ -411,12 +411,14 @@ export async function editSchoolAnnouncementAction(formData: FormData) {
     },
     select: {
       id: true,
+      senderId: true,
       content: true,
       conversationId: true,
       conversation: { select: { title: true, members: { select: { userId: true } } } },
     },
   });
   if (!announcement) return;
+  if (user.role === "SUB_ADMIN" && announcement.senderId !== user.id) return;
   if (announcement.content === content && announcement.conversation.title === title) return;
 
   await prisma.$transaction(async (tx) => {

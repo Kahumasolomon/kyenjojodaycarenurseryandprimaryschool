@@ -52,11 +52,13 @@ export async function canPostToConversation(userId: string, conversationId: stri
         id: conversationId,
         members: { some: { userId } },
       },
-      select: { type: true, createdById: true },
+      select: { type: true, createdById: true, members: { where: { userId }, select: { postingRestrictedUntil: true } } },
     }),
   ]);
 
   if (!user || user.status !== "ACTIVE" || !conversationMembership) return false;
+  const restrictionExpiry = conversationMembership.members[0]?.postingRestrictedUntil;
+  if (conversationMembership.type === "GROUP" && restrictionExpiry && restrictionExpiry > new Date()) return false;
   if (conversationMembership.type !== "ANNOUNCEMENT") return true;
 
   return user.role === "ADMIN" || conversationMembership.createdById === userId;

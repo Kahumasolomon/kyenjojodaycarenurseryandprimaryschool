@@ -120,13 +120,10 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
   if (sender.role === "BURSAR") return receiver.role === "ADMIN" || receiver.role === "OTHER_STAFF" || receiver.role === "PARENT";
 
   if (sender.role === "OTHER_STAFF") {
-    if (["ADMIN", "BURSAR", "PARENT", "OTHER_STAFF"].includes(receiver.role)) return true;
-    if (receiver.role !== "TEACHER") return false;
-    const headTeacher = await prisma.teacherProfile.findUnique({
-      where: { userId: receiverId },
-      select: { isHeadTeacher: true },
-    });
-    return headTeacher?.isHeadTeacher === true;
+    // Other Staff may privately message Admin, Bursar, Parents and Other Staff.
+    // Teachers (including the Head Teacher) are excluded from private chats;
+    // group participation with Teachers is handled separately by canAddUserToGroup.
+    return ["ADMIN", "BURSAR", "PARENT", "OTHER_STAFF"].includes(receiver.role);
   }
   return false;
 }

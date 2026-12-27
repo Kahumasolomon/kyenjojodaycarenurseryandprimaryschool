@@ -142,7 +142,7 @@ export default function MessageMoreMenu({
           <form ref={deleteFormRef} action={deleteConversationMessageForEveryoneAction} className="hidden">
             <input type="hidden" name="messageId" value={messageId} />
           </form>
-          <ConfirmationModal isOpen={confirmDelete} title="Delete this message for everyone?" message="The message will be removed from every participant's conversation. This cannot be undone." confirmLabel="Delete message" onCancel={() => setConfirmDelete(false)} onConfirm={() => deleteFormRef.current?.requestSubmit()} />
+          <ConfirmationModal isOpen={confirmDelete} title="Delete this message for everyone?" message="The message will be hidden from every participant. The deletion is recorded in the school audit log; official announcements are protected." confirmLabel="Delete message" onCancel={() => setConfirmDelete(false)} onConfirm={() => deleteFormRef.current?.requestSubmit()} />
         </>
       )}
     </>

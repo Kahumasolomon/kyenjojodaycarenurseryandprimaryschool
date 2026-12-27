@@ -7,6 +7,7 @@ import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
 import Link from "next/link";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import MessagesNavigation from "./MessagesNavigation";
+import OversightNotice from "./OversightNotice";
 import MarkConversationsDelivered from "./MarkConversationsDelivered";
 import ConversationListActions from "./ConversationListActions";
 import AdminGroupActions from "./AdminGroupActions";
@@ -255,6 +256,7 @@ export default async function MessagesInboxPage({
   return (
     <main className="mx-auto min-h-[100dvh] w-full max-w-6xl bg-[#f8f7f4] px-3 py-3 sm:min-h-0 sm:px-6 sm:py-5">
       <RefreshWhileVisible intervalMs={8000} />
+      <OversightNotice acknowledgedAt={user.oversightNoticeAcknowledgedAt} />
       <MarkConversationsDelivered conversationIds={visibleMemberships.map((membership) => membership.conversationId)} />
       <header className="mb-4 flex items-center justify-between gap-3">
         <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF" | "SUB_ADMIN"} canAccessProgressions={!!teacherProfile?.isHeadTeacher || !!teacherProfile?.classTeacherAssignment} canOversee={canOversee} />

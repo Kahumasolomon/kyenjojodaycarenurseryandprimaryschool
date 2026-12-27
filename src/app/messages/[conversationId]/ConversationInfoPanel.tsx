@@ -57,7 +57,7 @@ export default function ConversationInfoPanel({
               <button type="submit" disabled={!selected.length} className="min-h-10 rounded-lg bg-emerald-700 px-4 text-xs font-semibold text-white disabled:opacity-40">Add selected members</button>
             </form>
           </details>}
-          {isGroup && <div className="mt-4 flex flex-wrap justify-end gap-2"><a href="/messages?view=media" className="min-h-10 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">Shared media</a>{canLeaveGroup && <button type="button" onClick={() => setLeaveOpen(true)} className="min-h-10 rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700">Leave group</button>}</div>}
+          {isGroup && <div className="mt-4 flex flex-wrap justify-end gap-2"><a href={"/messages?view=media&conversationId=" + conversationId} className="min-h-10 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">Shared media</a>{canLeaveGroup && <button type="button" onClick={() => setLeaveOpen(true)} className="min-h-10 rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700">Leave group</button>}</div>}
         </section>
       </div>}
       {restrictTarget && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/55 p-4"><section role="dialog" aria-modal="true" aria-labelledby="restrict-group-posting" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">

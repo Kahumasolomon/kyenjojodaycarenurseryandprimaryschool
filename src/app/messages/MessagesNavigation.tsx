@@ -52,7 +52,8 @@ const roleNames: Record<Role, string> = {
   PARENT: "Parent",
   BURSAR: "Bursar",
   GATEKEEPER: "Gatekeeper",
-  OTHER_STAFF: "Other staff",\n  SUB_ADMIN: "Sub-Admin",
+  OTHER_STAFF: "Other staff",
+  SUB_ADMIN: "Sub-Admin",
 };
 
 export default function MessagesNavigation({ role, canAccessProgressions = false, canOversee = false }: { role: Role; canAccessProgressions?: boolean; canOversee?: boolean }) {

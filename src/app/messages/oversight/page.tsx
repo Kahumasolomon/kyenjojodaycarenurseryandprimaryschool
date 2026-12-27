@@ -1,3 +1,4 @@
+import type { Role } from "@prisma/client";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
@@ -8,7 +9,7 @@ import OversightNotice from "../OversightNotice";
 import { searchPrivateConversationOversightAction } from "../actions";
 
 export const dynamic = "force-dynamic";
-const eligibleRoles = ["PARENT", "TEACHER", "BURSAR"];
+const eligibleRoles: Role[] = ["PARENT", "TEACHER", "BURSAR"];
 
 function parseCriteria(details: string) {
   try {

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { bulkDeleteConversationMessagesAction, clearConversationMessagesAction } from "../message-management-actions";
+import ConfirmationModal from "@/components/admin/ConfirmationModal";
 
 type SelectableMessage = { id: string; label: string; preview: string };
 
@@ -71,18 +72,14 @@ export default function BulkMessageManager({ conversationId, items, isAdmin }: {
           )}
         </div>
       </details>
-      {confirmKind && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmKind(null); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="bulk-message-confirm" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
-            <h2 id="bulk-message-confirm" className="text-base font-bold text-slate-900">{confirmKind === "selected" ? "Delete selected messages?" : "Clear this conversation?"}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">{confirmKind === "selected" ? `Delete ${selected.length} selected message(s)? Your permissions determine which messages can be deleted.` : isAdmin ? "This will remove all messages in this conversation for everyone." : "This clears messages you sent; other members’ messages remain."}</p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmKind(null)} className="min-h-10 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700">Cancel</button>
-              <button type="button" onClick={confirmAction} className="min-h-10 rounded-lg bg-[#1E40AF] px-4 text-sm font-semibold text-white">Confirm</button>
-            </div>
-          </section>
-        </div>
-      )}
+      <ConfirmationModal
+        isOpen={!!confirmKind}
+        title={confirmKind === "selected" ? "Delete selected messages?" : "Clear this conversation?"}
+        message={confirmKind === "selected" ? "Delete " + selected.length + " selected message(s)? Your permissions determine which messages can be deleted." : isAdmin ? "This will remove all messages in this conversation for everyone." : "This clears messages you sent; other members’ messages remain."}
+        confirmLabel={confirmKind === "selected" ? "Delete selected" : "Clear messages"}
+        onCancel={() => setConfirmKind(null)}
+        onConfirm={confirmAction}
+      />
     </div>
   );
 }

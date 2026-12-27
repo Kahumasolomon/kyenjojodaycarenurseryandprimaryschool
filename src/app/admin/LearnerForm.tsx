@@ -109,8 +109,13 @@ export default function LearnerForm({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium mb-1">Learner Photo (Optional)</label>
-                <input name="photo" type="file" accept="image/*" className="w-full text-sm border p-2 rounded" />
-                {initialData?.photoUrl && <p className="text-xs text-green-600 font-semibold mt-1">Current photo exists.</p>}
+                <input type="file" accept="image/*" capture="environment" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setPreparedPhoto(null); setCropFile(file); } }} className="w-full text-sm border p-2 rounded" />
+                {cropFile && <PhotoCropper file={cropFile} maxBytes={200 * 1024} maxDimension={1200} aspectRatio={3 / 4} label="learner photo" onCancel={() => setCropFile(null)} onPrepared={(file) => { setCropFile(null); setPhotoPreview(URL.createObjectURL(file)); void uploadLearnerPhoto(file); }} />}
+                {photoPreview && <img src={photoPreview} alt="Prepared learner photo preview" className="mt-2 h-24 w-20 rounded-lg border object-cover" />}
+                {photoUrl && <p className="mt-1 text-xs font-semibold text-green-700">{initialData?.photoUrl === photoUrl ? "Current photo exists." : "New photo ready."}</p>}
+                {photoStatus && <div className="mt-2" role="status"><div className="flex justify-between text-xs text-slate-600"><span>{photoStatus}</span><span>{photoProgress}%</span></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-indigo-600" style={{ width: photoProgress + "%" }} /></div></div>}
+                {preparedPhoto && photoError && <button type="button" onClick={() => void uploadLearnerPhoto(preparedPhoto)} className="mt-2 rounded-lg border px-3 py-2 text-xs font-semibold">Retry photo upload</button>}
+                {photoError && <p role="alert" className="mt-1 text-xs text-rose-700">{photoError}</p>}
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Admission Number *</label>

@@ -241,6 +241,7 @@ export async function addGroupMembersAction(formData: FormData) {
   ));
   revalidatePath("/messages");
   revalidatePath("/messages/" + conversationId);
+  if (String(formData.get("returnTo") || "") === "conversation") redirect("/messages/" + conversationId + "?groupUpdated=1");
   redirect("/messages?view=groups&groupUpdated=1");
 }
 

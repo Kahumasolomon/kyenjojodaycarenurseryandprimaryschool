@@ -466,7 +466,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                       >{allRecipientsDelivered ? "✓✓" : "✓"}</span>}
                     </div>
                     {!message.deletedAt && (
-                      <div className="mt-1 flex items-center justify-end opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                      <div className="hidden">
                         <MessageMoreMenu
                           messageId={message.id}
                           conversationId={conversationId}

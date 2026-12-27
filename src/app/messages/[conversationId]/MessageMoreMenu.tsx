@@ -28,23 +28,24 @@ export default function MessageMoreMenu({
   const [forwardQuery, setForwardQuery] = useState("");
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
   const deleteFormRef = useRef<HTMLFormElement>(null);
-  const menuRef = useRef<HTMLDetailsElement>(null);
-  const summaryRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const bubbleRef = useRef<HTMLElement | null>(null);
+  
   const menuPanelRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number; maxHeight: number } | null>(null);
-  function closeMenu() { menuRef.current?.removeAttribute("open"); setMenuOpen(false); }
+  function closeMenu() { setMenuOpen(false); }
 
   useEffect(() => {
     function dismissMenu(event: PointerEvent) {
       if (!(event.target instanceof Node)) return;
-      if (!menuRef.current?.contains(event.target) && !menuPanelRef.current?.contains(event.target)) closeMenu();
+      if (!bubbleRef.current?.contains(event.target) && !menuPanelRef.current?.contains(event.target)) closeMenu();
     }
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") closeMenu();
     }
     function closeOnScroll() {
-      if (menuRef.current?.open) closeMenu();
+      closeMenu();
     }
     document.addEventListener("pointerdown", dismissMenu);
     document.addEventListener("keydown", handleKeyDown);
@@ -57,27 +58,53 @@ export default function MessageMoreMenu({
   }, []);
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const placeMenu = () => {
-      const rect = summaryRef.current?.getBoundingClientRect();
-      if (!rect) return;
+    const bubble = menuRef.current?.parentElement?.closest<HTMLElement>("[data-message-bubble]");
+    if (!bubble) return;
+    bubbleRef.current = bubble;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let startX = 0;
+    let startY = 0;
+    const openAt = (x: number, y: number) => {
       const margin = 8;
       const width = Math.min(272, window.innerWidth - margin * 2);
       const maxHeight = Math.max(160, Math.min(520, window.innerHeight - margin * 2));
       const estimatedHeight = Math.min(360, maxHeight);
-      const roomBelow = window.innerHeight - rect.bottom - margin;
-      const roomAbove = rect.top - margin;
-      const placeBelow = roomBelow >= estimatedHeight || roomBelow >= roomAbove;
-      const top = placeBelow
-        ? Math.max(margin, Math.min(rect.bottom + 6, window.innerHeight - estimatedHeight - margin))
-        : Math.max(margin, rect.top - estimatedHeight - 6);
-      const left = Math.max(margin, Math.min(rect.right - width, window.innerWidth - width - margin));
+      const top = Math.max(margin, Math.min(y + 8, window.innerHeight - estimatedHeight - margin));
+      const left = Math.max(margin, Math.min(x, window.innerWidth - width - margin));
       setMenuPosition({ top, left, maxHeight });
+      setMenuOpen(true);
     };
-    placeMenu();
-    window.addEventListener("resize", placeMenu);
-    return () => window.removeEventListener("resize", placeMenu);
-  }, [menuOpen]);
+    const contextMenu = (event: MouseEvent) => {
+      event.preventDefault();
+      openAt(event.clientX, event.clientY);
+    };
+    const pointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== "touch" || (event.target as HTMLElement).closest("button,a,input,textarea,form")) return;
+      startX = event.clientX; startY = event.clientY;
+      timer = setTimeout(() => openAt(startX, startY), 520);
+    };
+    const cancelPress = (event?: PointerEvent) => {
+      if (timer && event && Math.hypot(event.clientX - startX, event.clientY - startY) > 10) clearTimeout(timer);
+      else if (timer && !event) clearTimeout(timer);
+      timer = null;
+    };
+    bubble.addEventListener("contextmenu", contextMenu);
+    bubble.addEventListener("pointerdown", pointerDown);
+    bubble.addEventListener("pointermove", cancelPress);
+    const pointerEnd = () => cancelPress();
+    bubble.addEventListener("pointerup", pointerEnd);
+    bubble.addEventListener("pointercancel", pointerEnd);
+    bubble.addEventListener("pointerleave", pointerEnd);
+    return () => {
+      cancelPress();
+      bubble.removeEventListener("contextmenu", contextMenu);
+      bubble.removeEventListener("pointerdown", pointerDown);
+      bubble.removeEventListener("pointermove", cancelPress);
+      bubble.removeEventListener("pointerup", pointerEnd);
+      bubble.removeEventListener("pointercancel", pointerEnd);
+      bubble.removeEventListener("pointerleave", pointerEnd);
+    };
+  }, []);
 
 
   async function copyMessage() {
@@ -87,8 +114,7 @@ export default function MessageMoreMenu({
 
   return (
     <>
-      <details ref={menuRef} className="relative" onToggle={() => setMenuOpen(Boolean(menuRef.current?.open))}>
-        <summary ref={summaryRef as React.RefObject<HTMLElement>} aria-label="Message actions" title="Message actions" className="flex h-7 w-7 cursor-pointer list-none items-center justify-center rounded-full border border-slate-200 bg-white/90 text-base font-bold text-slate-600 shadow-sm hover:bg-blue-50 hover:text-blue-700 [&::-webkit-details-marker]:hidden">⋮</summary>
+      <div ref={menuRef} className="hidden" aria-hidden="true" />
         {menuOpen && menuPosition && typeof document !== "undefined" && createPortal(
           <div ref={menuPanelRef} style={{ position: "fixed", top: menuPosition.top, left: menuPosition.left, maxHeight: menuPosition.maxHeight }} className="z-[1000] w-[min(272px,calc(100vw-16px))] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-2 shadow-[0_18px_55px_rgba(15,23,42,0.22)] ring-1 ring-black/5">
 
@@ -96,7 +122,7 @@ export default function MessageMoreMenu({
           {canReply && <Link onClick={closeMenu} href={`/messages/${conversationId}?replyTo=${messageId}#composer`} className="flex min-h-10 items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-blue-50"><span className="text-base text-blue-700">↩</span>Reply</Link>}
           <button type="button" onClick={() => { closeMenu(); void copyMessage(); }} className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-slate-50"><span className="text-base text-slate-500">▢</span>Copy message</button>
           {contacts.length > 0 && <button type="button" onClick={() => { closeMenu(); setForwardOpen(true); setForwardQuery(""); setSelectedContact(null); }} className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-blue-50"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-sm text-blue-700">➦</span>Forward message<span className="ml-auto text-slate-400">›</span></button>}
-          <div className="flex items-center gap-1 border-t border-slate-100 px-2 py-2">{["👍","❤️","😂","😮","😢","🙏"].map((emoji) => <form key={emoji} action={toggleConversationMessageReactionAction}><input type="hidden" name="messageId" value={messageId} /><input type="hidden" name="emoji" value={emoji} /><button type="submit" aria-label={"React " + emoji} className="flex h-8 w-8 items-center justify-center rounded-full text-base hover:bg-emerald-50">{emoji}</button></form>)}</div>
+          <div className="flex items-center gap-1 border-t border-slate-100 px-2 py-2">{["👍","❤️","😂","😮","😢","🙏"].map((emoji) => <form key={emoji} action={toggleConversationMessageReactionAction} onSubmit={closeMenu}><input type="hidden" name="messageId" value={messageId} /><input type="hidden" name="emoji" value={emoji} /><button type="submit" aria-label={"React " + emoji} className="flex h-8 w-8 items-center justify-center rounded-full text-base hover:bg-emerald-50">{emoji}</button></form>)}</div>
           {isAnnouncement && canEditAnnouncement && <button type="button" onClick={() => { closeMenu(); setEditOpen(true); }} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Edit announcement</button>}
           {isAnnouncement && editHistory.length > 0 && <a href={`#announcement-history-${messageId}`} onClick={closeMenu} className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">View edit history ({editHistory.length})</a>}
           <form action={hideConversationMessageAction} onSubmit={closeMenu} className="border-t border-slate-100 pt-1">
@@ -107,7 +133,6 @@ export default function MessageMoreMenu({
           </div>,
           document.body
         )}
-      </details>
       {isAnnouncement && editHistory.length > 0 && (
         <details id={`announcement-history-${messageId}`} className="mt-2 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5">
           <summary className="cursor-pointer text-[11px] font-semibold text-amber-900">Announcement edit history · {editHistory.length}</summary>

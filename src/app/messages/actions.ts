@@ -194,7 +194,7 @@ export async function removeGroupMemberAction(formData: FormData) {
   const memberId = String(formData.get("memberId") || "");
   if (!conversationId || !memberId || memberId === user.id) return;
   const group = await prisma.conversation.findFirst({
-    where: { id: conversationId, type: "GROUP" },
+    where: { id: conversationId, type: "GROUP", systemGroupKey: null },
     include: { members: { where: { userId: memberId }, select: { id: true, userId: true, user: { select: { name: true } } } } },
   });
   if (!group || group.createdById === memberId || !group.members.length || !(await canManageGroupConversation(user.id, user.role, group.createdById))) return;
@@ -215,7 +215,7 @@ export async function leaveGroupConversationAction(formData: FormData) {
   const conversationId = String(formData.get("conversationId") || "");
   if (!conversationId) return;
   const group = await prisma.conversation.findFirst({
-    where: { id: conversationId, type: "GROUP", members: { some: { userId: user.id } } },
+    where: { id: conversationId, type: "GROUP", systemGroupKey: null, members: { some: { userId: user.id } } },
     select: { id: true, title: true },
   });
   if (!group) return;
@@ -278,9 +278,9 @@ export async function addGroupMembersAction(formData: FormData) {
 
   const group = await prisma.conversation.findFirst({
     where: { id: conversationId, type: "GROUP" },
-    select: { id: true, title: true, createdById: true, members: { select: { userId: true } } },
+    select: { id: true, title: true, createdById: true, systemGroupKey: true, members: { select: { userId: true } } },
   });
-  if (!group || !(await canManageGroupConversation(user.id, user.role, group.createdById))) return;
+  if (!group || group.systemGroupKey !== null || !(await canManageGroupConversation(user.id, user.role, group.createdById))) return;
 
   const existingIds = new Set(group.members.map((member) => member.userId));
   const newIds = memberIds.filter((id) => !existingIds.has(id));
@@ -792,9 +792,9 @@ export async function renameGroupConversationAction(formData: FormData) {
   if (!conversationId || !title || title.length > 100) return;
   const group = await prisma.conversation.findFirst({
     where: { id: conversationId, type: "GROUP" },
-    select: { id: true, title: true, createdById: true },
+    select: { id: true, title: true, createdById: true, systemGroupKey: true },
   });
-  if (!group || !(await canManageGroupConversation(user.id, user.role, group.createdById))) return;
+  if (!group || group.systemGroupKey !== null || !(await canManageGroupConversation(user.id, user.role, group.createdById))) return;
   await prisma.$transaction([
     prisma.conversation.update({ where: { id: group.id }, data: { title } }),
     prisma.auditLog.create({ data: { userId: user.id, action: "RENAME_GROUP", details: JSON.stringify({ conversationId, oldTitle: group.title, newTitle: title }) } }),
@@ -810,9 +810,9 @@ export async function deleteConversationForEveryoneAction(formData: FormData) {
   const conversationId = String(formData.get("conversationId") || "");
   const conversation = await prisma.conversation.findFirst({
     where: { id: conversationId },
-    select: { id: true, type: true, title: true, _count: { select: { members: true, messages: true } } },
+    select: { id: true, type: true, title: true, systemGroupKey: true, _count: { select: { members: true, messages: true } } },
   });
-  if (!conversation) return;
+  if (!conversation || conversation.systemGroupKey) return;
   await prisma.$transaction([
     prisma.auditLog.create({
       data: {

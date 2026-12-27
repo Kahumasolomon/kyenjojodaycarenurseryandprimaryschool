@@ -54,6 +54,7 @@ model User {
   conversationMemberships ConversationMember[]
   conversationMessages ConversationMessage[]
   messageDeliveries ConversationMessageDelivery[] @relation("ConversationMessageRecipient")
+  messageReactions ConversationMessageReaction[]
   hiddenMessages ConversationMessageVisibility[]
   conversationAttachments ConversationAttachment[] @relation("ConversationAttachmentSender")
   approvedProgressions LearnerProgression[] @relation("ProgressionApprover")
@@ -161,12 +162,27 @@ model ConversationMessage {
   replies      ConversationMessage[] @relation("ConversationMessageReplies")
   attachments  ConversationAttachment[]
   deliveries   ConversationMessageDelivery[]
+  reactions    ConversationMessageReaction[]
   hiddenForUsers ConversationMessageVisibility[]
 
   @@index([conversationId, createdAt])
   @@index([senderId, createdAt])
   @@index([replyToId])
   @@index([learnerId, createdAt])
+}
+
+model ConversationMessageReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message ConversationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId, createdAt])
 }
 
 model ConversationMessageDelivery {

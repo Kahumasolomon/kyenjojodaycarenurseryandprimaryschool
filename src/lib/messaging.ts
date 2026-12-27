@@ -12,21 +12,40 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
     prisma.user.findUnique({ where: { id: senderId }, select: { id: true, role: true, status: true } }),
     prisma.user.findUnique({ where: { id: receiverId }, select: { id: true, role: true, status: true } }),
   ]);
-
-  if (!sender || !receiver || sender.status !== "ACTIVE" || receiver.status !== "ACTIVE" || receiver.role === "LEARNER") return false;
-
+  if (!sender || !receiver || sender.status !== "ACTIVE" || receiver.status !== "ACTIVE" || receiver.role === "LEARNER" || receiver.role === "GATEKEEPER") return false;
   if (sender.role === "ADMIN") return true;
 
-  // Existing school staff can communicate across their staff roles.
+  // Sub-Admin permissions are reciprocal for replies: a recipient may answer
+  // a Sub-Admin only when that Sub-Admin has permission to contact their role.
+  if (sender.role === "SUB_ADMIN" || receiver.role === "SUB_ADMIN") {
+    const subAdmin = sender.role === "SUB_ADMIN" ? sender : receiver;
+    const other = sender.role === "SUB_ADMIN" ? receiver : sender;
+    if (other.role === "ADMIN") return true;
+    if (other.role === "TEACHER") {
+      const teacher = await prisma.teacherProfile.findUnique({
+        where: { userId: other.id },
+        select: { isHeadTeacher: true },
+      });
+      if (teacher?.isHeadTeacher) return true;
+      return hasSubAdminPermission(subAdmin.id, "communicate_teachers");
+    }
+    const permissionByRole: Record<string, string> = {
+      PARENT: "communicate_parents",
+      BURSAR: "communicate_bursar",
+      OTHER_STAFF: "communicate_other_staff",
+    };
+    const permission = permissionByRole[other.role];
+    return permission ? hasSubAdminPermission(subAdmin.id, permission) : false;
+  }
+
+  // Admin, Teachers and Bursar can communicate across their staff roles.
   const staffRoles = new Set(["ADMIN", "TEACHER", "BURSAR"]);
   if (staffRoles.has(sender.role) && staffRoles.has(receiver.role)) return true;
-
   if (sender.role === "GATEKEEPER") return receiver.role === "ADMIN";
 
   if (sender.role === "PARENT") {
-    if (receiver.role === "ADMIN" || receiver.role === "OTHER_STAFF") return true;
+    if (receiver.role === "ADMIN" || receiver.role === "OTHER_STAFF" || receiver.role === "BURSAR") return true;
     if (receiver.role !== "TEACHER") return false;
-
     const [guardian, teacher] = await Promise.all([
       prisma.guardianProfile.findUnique({
         where: { userId: senderId },
@@ -39,7 +58,6 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
     ]);
     if (!guardian || !teacher) return false;
     if (teacher.isHeadTeacher) return guardian.learners.length > 0;
-
     return guardian.learners.some(({ learner }) => {
       const classMatch =
         teacher.classTeacherAssignment?.classLevel === learner.classLevel &&
@@ -59,17 +77,14 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
       include: { classTeacherAssignment: true, subjectAssignments: true },
     });
     if (!teacher) return false;
-    // Other Staff may privately contact the Head Teacher, but not other teachers.
     if (receiver.role === "OTHER_STAFF") return teacher.isHeadTeacher;
     if (receiver.role !== "PARENT") return false;
-
     const guardian = await prisma.guardianProfile.findUnique({
       where: { userId: receiverId },
       select: { learners: { select: { learner: { select: { classLevel: true, stream: true } } } } },
     });
     if (!guardian) return false;
     if (teacher.isHeadTeacher) return guardian.learners.length > 0;
-
     return guardian.learners.some(({ learner }) => {
       const classMatch =
         teacher.classTeacherAssignment?.classLevel === learner.classLevel &&
@@ -82,7 +97,7 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
     });
   }
 
-  if (sender.role === "BURSAR") return receiver.role === "ADMIN" || receiver.role === "OTHER_STAFF";
+  if (sender.role === "BURSAR") return receiver.role === "ADMIN" || receiver.role === "OTHER_STAFF" || receiver.role === "PARENT";
 
   if (sender.role === "OTHER_STAFF") {
     if (["ADMIN", "BURSAR", "PARENT", "OTHER_STAFF"].includes(receiver.role)) return true;
@@ -93,7 +108,6 @@ export async function canMessageUser(senderId: string, receiverId: string): Prom
     });
     return headTeacher?.isHeadTeacher === true;
   }
-
   return false;
 }
 
@@ -107,6 +121,8 @@ export async function canAddUserToGroup(creatorId: string, memberId: string): Pr
     prisma.user.findUnique({ where: { id: memberId }, select: { role: true, status: true } }),
   ]);
   if (!creator || creator.status !== "ACTIVE" || !member || member.status !== "ACTIVE" || member.role === "LEARNER") return false;
+  if (member.role === "GATEKEEPER") return false;
+  if (creator.role === "SUB_ADMIN") return hasSubAdminPermission(creatorId, "manage_groups");
   if (creator.role !== "ADMIN" && creator.role !== "TEACHER") return false;
   if (member.role === "OTHER_STAFF") return true;
   return canMessageUser(creatorId, memberId);

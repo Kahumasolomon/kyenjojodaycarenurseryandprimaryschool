@@ -35,7 +35,7 @@ export default function ConversationMessageSearch({ conversationId, initialQuery
         value={value}
         onChange={(event) => setValue(event.target.value)}
         placeholder="Search in this conversation"
-        className="min-h-10 w-full rounded-full border border-slate-200 bg-white py-2 pl-9 pr-10 text-sm text-slate-800 outline-none transition focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
+        className="min-h-10 w-full rounded-full border border-slate-200 bg-white py-2 pl-9 pr-10 text-sm text-slate-800 outline-none transition focus:border-transparent focus:ring-0"
       />
       {value && <button type="button" onClick={() => setValue("")} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full px-1 text-lg leading-none text-slate-400 hover:text-slate-700">×</button>}
     </label>

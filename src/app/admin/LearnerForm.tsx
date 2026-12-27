@@ -25,7 +25,7 @@ export default function LearnerForm({
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoProgress, setPhotoProgress] = useState(0);
   const [photoStatus, setPhotoStatus] = useState("");
-  const [photoError, setPhotoError] = useState("");
+  const [photoError, setPhotoError] = useState("");\n  const [photoUploading, setPhotoUploading] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
 
@@ -307,7 +307,7 @@ export default function LearnerForm({
               </button>
             ) : (
               <button type="button" onClick={handleSubmitClick} className="rounded bg-accent px-6 py-2 text-sm font-semibold text-white hover:bg-accent-dark shadow-md">
-                {isEdit ? "Save Changes" : "Save Learner"}
+                {photoUploading ? "Uploading photo…" : isEdit ? "Save Changes" : "Save Learner"}
               </button>
             )}
           </div>

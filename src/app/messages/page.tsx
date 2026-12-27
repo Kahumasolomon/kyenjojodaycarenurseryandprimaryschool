@@ -12,6 +12,7 @@ import OversightNotice from "./OversightNotice";
 import MarkConversationsDelivered from "./MarkConversationsDelivered";
 import ConversationListActions from "./ConversationListActions";
 import ConversationBulkSelection from "./ConversationBulkSelection";
+import ConversationSelectionCheckbox from "./ConversationSelectionCheckbox";
 import AdminGroupActions from "./AdminGroupActions";
 import { openComplaintConversationAction, resolveComplaintAction } from "@/app/admin/messages/actions";
 import {
@@ -344,7 +345,7 @@ export default async function MessagesInboxPage({
             <div className="divide-y divide-slate-100">
               {chatItems.map((item) => (
                 <div key={item.id} className="flex min-h-[84px] items-center gap-2 px-3 py-2.5 transition hover:bg-blue-50/60 sm:px-5">
-                  <input data-conversation-select="true" type="checkbox" value={item.id} aria-label={"Select " + item.title} onChange={(event) => { event.currentTarget.dispatchEvent(new CustomEvent("conversation-selection-change", { bubbles: true })); }} className="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#1E40AF]" />
+                  <ConversationSelectionCheckbox value={item.id} label={"Select " + item.title} />
                   <Link href={"/messages/" + item.id} className="flex min-w-0 flex-1 items-center gap-3 py-1 focus:outline-none">
                     <span className={item.type === "ANNOUNCEMENT" ? "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-amber-100 text-base font-bold text-amber-800" : item.type === "GROUP" ? "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-violet-100 text-base font-bold text-violet-800" : "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-blue-50 text-base font-bold text-[#1E40AF]"}>
                       {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}

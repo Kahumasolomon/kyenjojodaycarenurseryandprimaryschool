@@ -118,8 +118,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
           previewUrl.current = url;
           setVoiceDraft(voiceFile);
           setVoicePreviewUrl(url);
-          // Stop means finish and send: upload immediately without requiring a second tap.
-          void sendFile(voiceFile, "voice");
+          // Keep the recording as a draft so the sender can listen before choosing to send.
         }
         chunks.current = [];
       };
@@ -216,8 +215,8 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
             </span>
             <audio controls src={voicePreviewUrl} className="h-9 min-w-0 flex-1" />
-            <button type="button" disabled={busy} onClick={() => void sendFile(voiceDraft, "voice")} aria-label="Retry voice note upload" title="Retry upload" className="flex min-h-9 shrink-0 items-center justify-center rounded-full bg-[#1E40AF] px-3 text-[11px] font-semibold text-white hover:bg-[#1E3A8A] disabled:opacity-50">
-              {busy ? "Uploading…" : error ? "Retry" : "Upload"}
+            <button type="button" disabled={busy} onClick={() => void sendFile(voiceDraft, "voice")} aria-label={error ? "Retry sending voice note" : "Send voice note"} title={error ? "Retry sending" : "Send voice note"} className="flex min-h-9 shrink-0 items-center justify-center rounded-full bg-[#1E40AF] px-3 text-[11px] font-semibold text-white hover:bg-[#1E3A8A] disabled:opacity-50">
+              {busy ? "Sending…" : error ? "Retry" : "Send"}
             </button>
             <button type="button" disabled={busy} onClick={clearVoiceDraft} aria-label="Discard voice note" title="Discard voice note" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-lg text-slate-600 disabled:opacity-50">×</button>
           </div>
@@ -226,7 +225,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
       </div>
       {!compact && <p className="mt-1 pl-1 text-[10px] text-slate-400">Private attachments · 24-hour availability · 20 MB maximum</p>}
       {error && !voiceDraft && <p role="alert" className="mt-1 text-xs text-rose-700">{error}</p>}
-      {error && voiceDraft && <p role="alert" className="mt-1 text-xs text-rose-700">Voice note not uploaded. Your recording is still here; use Retry when storage is available.</p>}
+      {error && voiceDraft && <p role="alert" className="mt-1 text-xs text-rose-700">Voice note not sent. Your recording is still here; listen again if needed, then choose Retry.</p>}
     </div>
   );
 }

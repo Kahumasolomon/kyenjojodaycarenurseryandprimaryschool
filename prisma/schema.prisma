@@ -116,6 +116,7 @@ model Conversation {
   id          String           @id @default(cuid())
   type        ConversationType
   title       String?
+  systemGroupKey String? @unique
   directKey   String?          @unique
   createdById String
   createdAt   DateTime         @default(now())

@@ -371,6 +371,39 @@ export async function resendConversationMessageAction(formData: FormData) {
   }
 }
 
+/** Toggle one of the template's supported emoji reactions on a message. */
+export async function toggleConversationMessageReactionAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") return;
+
+  const messageId = String(formData.get("messageId") || "");
+  const emoji = String(formData.get("emoji") || "");
+  const allowed = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
+  if (!messageId || !allowed.includes(emoji)) return;
+
+  const message = await prisma.conversationMessage.findFirst({
+    where: {
+      id: messageId,
+      deletedAt: null,
+      conversation: { members: { some: { userId: user.id } } },
+    },
+    select: { id: true, conversationId: true },
+  });
+  if (!message || !(await canAccessConversation(user.id, message.conversationId))) return;
+
+  const existing = await prisma.conversationMessageReaction.findUnique({
+    where: { messageId_userId_emoji: { messageId, userId: user.id, emoji } },
+    select: { id: true },
+  });
+  if (existing) {
+    await prisma.conversationMessageReaction.delete({ where: { id: existing.id } });
+  } else {
+    await prisma.conversationMessageReaction.create({ data: { messageId, userId: user.id, emoji } });
+  }
+
+  revalidatePath(`/messages/${message.conversationId}`);
+}
+
 /** Mark incoming messages as delivered once the recipient's inbox/chat has loaded them. */
 export async function markConversationDeliveredAction(conversationId: string) {
   const user = await getCurrentUser();

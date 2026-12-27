@@ -10,6 +10,7 @@ const roleLinks: Record<Role, { label: string; href: string }[]> = {
   ADMIN: [
     { label: "Dashboard", href: "/admin" },
     { label: "Learners", href: "/admin/learners" },
+    { label: "Gate scanner", href: "/admin/gate" },
     { label: "Teachers", href: "/admin/teachers" },
     { label: "Parents", href: "/admin/parents" },
     { label: "Users & security", href: "/admin/users" },
@@ -23,7 +24,10 @@ const roleLinks: Record<Role, { label: string; href: string }[]> = {
     { label: "Teacher workspace", href: "/teacher" },
     { label: "My classes & subjects", href: "/teacher/learners" },
     { label: "Take attendance", href: "/teacher/subject-attendance" },
+    { label: "Attendance reports", href: "/teacher/attendance-reports" },
     { label: "Enter grades", href: "/teacher/marks" },
+    { label: "Mark approvals", href: "/teacher/marks/approvals" },
+    { label: "Learner progression", href: "/teacher/progressions" },
     { label: "Homework", href: "/teacher/homework" },
     { label: "Learning materials", href: "/teacher/materials" },
     { label: "Report cards", href: "/teacher/report-cards" },
@@ -48,11 +52,11 @@ const roleNames: Record<Role, string> = {
   OTHER_STAFF: "Other staff",
 };
 
-export default function MessagesNavigation({ role }: { role: Role }) {
+export default function MessagesNavigation({ role, canAccessProgressions = false }: { role: Role; canAccessProgressions?: boolean }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
-  const links = roleLinks[role];
+  const links = roleLinks[role].filter((item) => item.href !== "/teacher/progressions" || canAccessProgressions);
 
   useEffect(() => {
     if (!open) return;

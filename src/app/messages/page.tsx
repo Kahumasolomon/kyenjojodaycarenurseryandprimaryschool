@@ -249,19 +249,16 @@ export default async function MessagesInboxPage({
         </div>
       )}
 
-      {user.role !== "PARENT" && <nav aria-label="Chat options" className="mb-3 flex items-center gap-2 overflow-x-auto pb-1">
-        <Link href="/messages" aria-current={activeView === "chats" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "chats" ? "bg-blue-50 text-[#1E40AF]" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>All chats</Link>
-        <Link href="/messages?view=contacts" aria-current={activeView === "contacts" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "contacts" ? "bg-blue-100 text-blue-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>Contacts</Link>
-        <Link href="/messages?view=groups" aria-current={activeView === "groups" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "groups" ? "bg-blue-100 text-blue-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>Groups</Link>
-        {user.role === "ADMIN" && <Link href="/messages?view=concerns" aria-current={activeView === "concerns" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "concerns" ? "bg-blue-100 text-blue-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>School tickets</Link>}
-      </nav>}
+      <nav aria-label="Chat options" className="mb-3 flex items-center gap-2 overflow-x-auto pb-1">
+        {tabs.map((tab) => <Link key={tab.key} href={tab.key === "chats" ? "/messages" : "/messages?view=" + tab.key} aria-current={activeView === tab.key ? "page" : undefined} className={activeView === tab.key ? "shrink-0 min-h-10 rounded-full bg-blue-100 px-4 py-2 text-sm font-semibold text-blue-900" : "shrink-0 min-h-10 rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}>{tab.label}{tab.key === "unread" && tab.count > 0 ? " · " + tab.count : ""}</Link>)}
+      </nav>
 
       <section className="overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.035)]">
         <div className="border-b border-slate-100 px-3 py-3 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold text-slate-800">
-                {activeView === "chats" ? "Chats" : activeView === "contacts" ? "Your contacts" : activeView === "groups" ? "Your groups" : "School tickets"}
+                {activeView === "chats" ? "Chats" : activeView === "unread" ? "Unread messages" : activeView === "announcements" ? "Announcements" : activeView === "archived" ? "Archived chats" : activeView === "contacts" ? "Your contacts" : activeView === "groups" ? "Your groups" : "School tickets"}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
                 {activeView === "chats"
@@ -286,34 +283,38 @@ export default async function MessagesInboxPage({
           </div>
         </div>
 
-        {activeView === "chats" && (
+        {["chats", "unread", "announcements", "archived"].includes(activeView) && (
           chatItems.length ? (
             <div className="divide-y divide-slate-100">
               {chatItems.map((item) => (
-                <Link key={item.id} href={`/messages/${item.id}`} className="flex min-h-[84px] items-center gap-3 px-4 py-3.5 transition hover:bg-blue-50/60 focus:bg-blue-50/60 focus:outline-none sm:px-5">
-                  <span className={`flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full text-base font-bold ring-1 ring-black/[0.035] ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : item.type === "GROUP" ? "bg-violet-100 text-violet-800" : "bg-gradient-to-br from-blue-50 to-indigo-100 text-[#1E40AF]"}`}>
-                    {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="min-w-0 break-words text-sm font-semibold text-slate-900">{item.title}</span>
-                      <time className="shrink-0 text-[11px] text-slate-400">{shortTime(item.updatedAt)}</time>
+                <div key={item.id} className="flex min-h-[84px] items-center gap-2 px-3 py-2.5 transition hover:bg-blue-50/60 sm:px-5">
+                  <Link href={"/messages/" + item.id} className="flex min-w-0 flex-1 items-center gap-3 py-1 focus:outline-none">
+                    <span className={item.type === "ANNOUNCEMENT" ? "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-amber-100 text-base font-bold text-amber-800" : item.type === "GROUP" ? "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-violet-100 text-base font-bold text-violet-800" : "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-blue-50 text-base font-bold text-[#1E40AF]"}>
+                      {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}
                     </span>
-                    <span className="mt-1 line-clamp-2 break-words text-[13px] leading-snug text-slate-500">
-                      {item.latest ? `${item.latest.sender.name}: ${item.latest.content}` : "No messages yet"}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 break-words text-sm font-semibold text-slate-900">{item.title}</span>
+                        <time className="shrink-0 text-[11px] text-slate-400">{shortTime(item.updatedAt)}</time>
+                      </span>
+                      <span className="mt-1 line-clamp-2 break-words text-[13px] leading-snug text-slate-500">{item.latest ? item.latest.sender.name + ": " + item.latest.content : "No messages yet"}</span>
+                      <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-slate-400">{item.type === "GROUP" ? item.memberCount + " members · Group chat" : item.type === "ANNOUNCEMENT" ? "School announcement" : "Private chat"}</span>
                     </span>
-                    <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-slate-400">{item.type === "GROUP" ? `${item.memberCount} members · Group chat` : item.type === "ANNOUNCEMENT" ? "School announcement" : "Private chat"}</span>
+                  </Link>
+                  <span className="flex shrink-0 items-center gap-1">
+                    {item.isMuted && <span title="Muted" className="text-xs text-slate-400">🔇</span>}
+                    {item.isPinned && <span title="Pinned" className="text-xs text-slate-400">📌</span>}
+                    {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#1E40AF] px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}
+                    <ConversationListActions conversationId={item.id} isPinned={item.isPinned} isMuted={item.isMuted} isArchived={Boolean(item.archivedAt)} />
                   </span>
-                  {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#1E40AF] px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}
-                </Link>
+                </div>
               ))}
             </div>
           ) : (
             <div className="px-6 py-14 text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-2xl text-[#1E40AF]">✉</div>
-              <h3 className="mt-4 font-semibold text-slate-900">No chats yet</h3>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">{user.role === "PARENT" ? "Tap New message to contact the school." : "Start a conversation from Contacts, or open Groups to create a shared chat."}</p>
-              <Link href="/messages?view=contacts" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#1E40AF] px-5 text-sm font-semibold text-white hover:bg-[#1E3A8A]">{user.role === "PARENT" ? "New message" : "Find contacts"}</Link>
+              <h3 className="mt-4 font-semibold text-slate-900">{activeView === "unread" ? "No unread messages" : activeView === "archived" ? "No archived chats" : activeView === "announcements" ? "No announcements yet" : "No chats yet"}</h3>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">Your school conversations will appear here.</p>
             </div>
           )
         )}

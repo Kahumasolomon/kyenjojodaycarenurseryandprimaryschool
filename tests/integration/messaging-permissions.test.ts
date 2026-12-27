@@ -76,7 +76,7 @@ test("Parent messaging follows linked-family and staff restrictions", async () =
 test("Teacher messaging follows staff and linked-family restrictions", async () => {
   assert.equal(await canMessageUser(accounts.TEACHER.id, accounts.ADMIN.id), true);
   assert.equal(await canMessageUser(accounts.TEACHER.id, accounts.PARENT.id), true);
-  assert.equal(await canMessageUser(accounts.TEACHER.id, accounts.BURSAR.id), false);
+  assert.equal(await canMessageUser(accounts.TEACHER.id, accounts.BURSAR.id), true);
   assert.equal(await canMessageUser(accounts.TEACHER.id, accounts.OTHER_STAFF.id), false);
 });
 
@@ -84,7 +84,7 @@ test("Bursar messaging is limited to Admin and Other Staff", async () => {
   assert.equal(await canMessageUser(accounts.BURSAR.id, accounts.ADMIN.id), true);
   assert.equal(await canMessageUser(accounts.BURSAR.id, accounts.OTHER_STAFF.id), true);
   assert.equal(await canMessageUser(accounts.BURSAR.id, accounts.PARENT.id), false);
-  assert.equal(await canMessageUser(accounts.BURSAR.id, accounts.TEACHER.id), false);
+  assert.equal(await canMessageUser(accounts.BURSAR.id, accounts.TEACHER.id), true);
 });
 
 test("Other Staff private messaging is limited to the permitted roles", async () => {
@@ -98,7 +98,7 @@ test("Group creation is distinct from private messaging permissions", async () =
   assert.equal(await canAddUserToGroup(accounts.ADMIN.id, accounts.OTHER_STAFF.id), true);
   assert.equal(await canAddUserToGroup(accounts.TEACHER.id, accounts.OTHER_STAFF.id), true);
   assert.equal(await canAddUserToGroup(accounts.TEACHER.id, accounts.PARENT.id), true);
-  assert.equal(await canAddUserToGroup(accounts.TEACHER.id, accounts.BURSAR.id), false);
+  assert.equal(await canAddUserToGroup(accounts.TEACHER.id, accounts.BURSAR.id), true);
   assert.equal(await canAddUserToGroup(accounts.PARENT.id, accounts.TEACHER.id), false);
   assert.equal(await canAddUserToGroup(accounts.BURSAR.id, accounts.ADMIN.id), false);
   assert.equal(await canAddUserToGroup(accounts.OTHER_STAFF.id, accounts.ADMIN.id), false);

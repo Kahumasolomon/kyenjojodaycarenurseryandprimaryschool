@@ -13,18 +13,63 @@ type Props = {
   onPrepared: (file: File, elapsedMs: number) => void;
 };
 
-function getCropRect(width: number, height: number, aspectRatio: number, zoom: number, horizontal: number, vertical: number) {\n  const sourceRatio = width / height;\n  let cropWidth = width;\n  let cropHeight = height;\n  if (sourceRatio > aspectRatio) cropWidth = cropHeight * aspectRatio;\n  else cropHeight = cropWidth / aspectRatio;\n  cropWidth /= zoom;\n  cropHeight /= zoom;\n  const maxX = Math.max(0, width - cropWidth);\n  const maxY = Math.max(0, height - cropHeight);\n  const sx = Math.min(maxX, Math.max(0, maxX / 2 + horizontal * maxX / 2));\n  const sy = Math.min(maxY, Math.max(0, maxY / 2 + vertical * maxY / 2));\n  return { sx, sy, cropWidth, cropHeight };\n}\n\nexport default function PhotoCropper({
+function getCropRect(width: number, height: number, aspectRatio: number, zoom: number, horizontal: number, vertical: number) {
+  const sourceRatio = width / height;
+  let cropWidth = width;
+  let cropHeight = height;
+  if (sourceRatio > aspectRatio) cropWidth = cropHeight * aspectRatio;
+  else cropHeight = cropWidth / aspectRatio;
+  cropWidth /= zoom;
+  cropHeight /= zoom;
+  const maxX = Math.max(0, width - cropWidth);
+  const maxY = Math.max(0, height - cropHeight);
+  const sx = Math.min(maxX, Math.max(0, maxX / 2 + horizontal * maxX / 2));
+  const sy = Math.min(maxY, Math.max(0, maxY / 2 + vertical * maxY / 2));
+  return { sx, sy, cropWidth, cropHeight };
+}
+
+export default function PhotoCropper({
   file, maxBytes, maxDimension, aspectRatio = 1, outputType = "image/jpeg", label = "photo",
   onCancel, onPrepared,
 }: Props) {
-  const sourceUrl = useMemo(() => URL.createObjectURL(file), [file]);\n  const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+  const sourceUrl = useMemo(() => URL.createObjectURL(file), [file]);
+  const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const [zoom, setZoom] = useState(1);
   const [horizontal, setHorizontal] = useState(0);
   const [vertical, setVertical] = useState(0);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => () => URL.revokeObjectURL(sourceUrl), [sourceUrl]);\n\n  // Render the crop preview with the exact same source rectangle used by the\n  // saved file, so the image the user approves is the image that gets uploaded.\n  useEffect(() => {\n    let cancelled = false;\n    let bitmap: ImageBitmap | null = null;\n    async function renderPreview() {\n      try {\n        bitmap = await createImageBitmap(file);\n        if (cancelled) return;\n        const canvas = previewCanvasRef.current;\n        const context = canvas?.getContext("2d");\n        if (!canvas || !context) return;\n        const { sx, sy, cropWidth, cropHeight } = getCropRect(bitmap.width, bitmap.height, aspectRatio, zoom, horizontal, vertical);\n        const width = 420;\n        const height = Math.max(1, Math.round(width / aspectRatio));\n        canvas.width = width;\n        canvas.height = height;\n        context.clearRect(0, 0, width, height);\n        context.drawImage(bitmap, sx, sy, cropWidth, cropHeight, 0, 0, width, height);\n      } catch {\n        // The final preparation step below reports image decoding errors.\n      } finally {\n        bitmap?.close();\n      }\n    }\n    void renderPreview();\n    return () => { cancelled = true; };\n  }, [file, aspectRatio, zoom, horizontal, vertical]);
+  useEffect(() => () => URL.revokeObjectURL(sourceUrl), [sourceUrl]);
+
+  // Render the crop preview with the exact same source rectangle used by the
+  // saved file, so the image the user approves is the image that gets uploaded.
+  useEffect(() => {
+    let cancelled = false;
+    let bitmap: ImageBitmap | null = null;
+    async function renderPreview() {
+      try {
+        bitmap = await createImageBitmap(file);
+        if (cancelled) return;
+        const canvas = previewCanvasRef.current;
+        const context = canvas?.getContext("2d");
+        if (!canvas || !context) return;
+        const { sx, sy, cropWidth, cropHeight } = getCropRect(bitmap.width, bitmap.height, aspectRatio, zoom, horizontal, vertical);
+        const width = 420;
+        const height = Math.max(1, Math.round(width / aspectRatio));
+        canvas.width = width;
+        canvas.height = height;
+        context.clearRect(0, 0, width, height);
+        context.drawImage(bitmap, sx, sy, cropWidth, cropHeight, 0, 0, width, height);
+      } catch {
+        // The final preparation step below reports image decoding errors.
+      } finally {
+        bitmap?.close();
+      }
+    }
+    void renderPreview();
+    return () => { cancelled = true; };
+  }, [file, aspectRatio, zoom, horizontal, vertical]);
 
   async function cropAndCompress() {
     const startedAt = performance.now();
@@ -34,17 +79,7 @@ function getCropRect(width: number, height: number, aspectRatio: number, zoom: n
       if (!file.type.startsWith("image/")) throw new Error("Choose an image file.");
       const bitmap = await createImageBitmap(file);
       try {
-        const sourceRatio = bitmap.width / bitmap.height;
-        let cropWidth = bitmap.width;
-        let cropHeight = bitmap.height;
-        if (sourceRatio > aspectRatio) cropWidth = cropHeight * aspectRatio;
-        else cropHeight = cropWidth / aspectRatio;
-        cropWidth /= zoom;
-        cropHeight /= zoom;
-        const maxX = Math.max(0, bitmap.width - cropWidth);
-        const maxY = Math.max(0, bitmap.height - cropHeight);
-        const sx = Math.min(maxX, Math.max(0, maxX / 2 + horizontal * maxX / 2));
-        const sy = Math.min(maxY, Math.max(0, maxY / 2 + vertical * maxY / 2));
+        const { sx, sy, cropWidth, cropHeight } = getCropRect(bitmap.width, bitmap.height, aspectRatio, zoom, horizontal, vertical);
 
         // Profile pictures are tiny on screen; a 640px output is plenty and
         // avoids spending time encoding thousands of mostly invisible pixels.

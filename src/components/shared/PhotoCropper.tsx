@@ -10,7 +10,7 @@ type Props = {
   outputType?: "image/jpeg" | "image/png";
   label?: string;
   onCancel: () => void;
-  onPrepared: (file: File) => void;
+  onPrepared: (file: File, elapsedMs: number) => void;
 };
 
 export default function PhotoCropper({
@@ -27,6 +27,7 @@ export default function PhotoCropper({
   useEffect(() => () => URL.revokeObjectURL(sourceUrl), [sourceUrl]);
 
   async function cropAndCompress() {
+    const startedAt = performance.now();
     setPreparing(true);
     setError("");
     try {
@@ -44,11 +45,18 @@ export default function PhotoCropper({
         const maxY = Math.max(0, bitmap.height - cropHeight);
         const sx = Math.min(maxX, Math.max(0, maxX / 2 + horizontal * maxX / 2));
         const sy = Math.min(maxY, Math.max(0, maxY / 2 + vertical * maxY / 2));
-        let scale = Math.min(1, maxDimension / Math.max(cropWidth, cropHeight));
+
+        // Profile pictures are tiny on screen; a 640px output is plenty and
+        // avoids spending time encoding thousands of mostly invisible pixels.
+        const profileSized = maxBytes <= 100 * 1024;
+        let scale = Math.min(1, (profileSized ? Math.min(maxDimension, 640) : maxDimension) / Math.max(cropWidth, cropHeight));
         let result: Blob | null = null;
         let width = 1;
         let height = 1;
-        for (let attempt = 0; attempt < 8; attempt++) {
+
+        // Reuse the same canvas for quality passes. Only redraw at most twice
+        // if the image still exceeds the configured size limit.
+        for (let sizePass = 0; sizePass < 3; sizePass++) {
           width = Math.max(1, Math.round(cropWidth * scale));
           height = Math.max(1, Math.round(cropHeight * scale));
           const canvas = document.createElement("canvas");
@@ -57,14 +65,22 @@ export default function PhotoCropper({
           const context = canvas.getContext("2d");
           if (!context) throw new Error("This browser cannot prepare the image.");
           context.drawImage(bitmap, sx, sy, cropWidth, cropHeight, 0, 0, width, height);
-          result = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, outputType, outputType === "image/jpeg" ? 0.78 : undefined));
+
+          const qualities = outputType === "image/jpeg"
+            ? (sizePass === 0 ? [0.72, 0.58] : [0.5])
+            : [undefined];
+          for (const quality of qualities) {
+            result = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, outputType, quality));
+            if (result && result.size <= maxBytes) break;
+          }
           if (result && result.size <= maxBytes) break;
           scale *= 0.82;
         }
+
         if (!result || result.size > maxBytes) throw new Error("This image is still too large after compression. Try zooming in or choosing a simpler image.");
         const extension = outputType === "image/png" ? "png" : "jpg";
         const prepared = new File([result], label + "." + extension, { type: outputType, lastModified: Date.now() });
-        onPrepared(prepared);
+        onPrepared(prepared, performance.now() - startedAt);
       } finally {
         bitmap.close();
       }

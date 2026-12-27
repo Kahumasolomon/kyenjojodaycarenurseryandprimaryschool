@@ -1,0 +1,1 @@
+ALTER TABLE "ConversationAttachment" ADD COLUMN "storageScope" TEXT NOT NULL DEFAULT 'PRODUCTION';

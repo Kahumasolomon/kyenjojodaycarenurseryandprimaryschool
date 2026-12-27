@@ -7,6 +7,7 @@ import Link from "next/link";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import MessagesNavigation from "./MessagesNavigation";
 import MarkConversationsDelivered from "./MarkConversationsDelivered";
+import ConversationListActions from "./ConversationListActions";
 import AdminGroupActions from "./AdminGroupActions";
 import { openComplaintConversationAction, resolveComplaintAction } from "@/app/admin/messages/actions";
 import {
@@ -17,7 +18,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type View = "chats" | "contacts" | "groups" | "concerns";
+type View = "chats" | "unread" | "announcements" | "archived" | "contacts" | "groups" | "concerns";
 
 function shortTime(date: Date) {
   const today = new Date();
@@ -41,12 +42,10 @@ export default async function MessagesInboxPage({
   if (user.role === "GATEKEEPER") redirect("/gatekeeper");
 
   const requestedView = searchParams?.view;
-  const activeView: View =
-    user.role === "PARENT"
-      ? (requestedView === "contacts" ? "contacts" : "chats")
-      : requestedView === "contacts" || requestedView === "groups" || (requestedView === "concerns" && user.role === "ADMIN")
-        ? requestedView
-        : "chats";
+  const allowedViews: View[] = ["chats", "unread", "announcements", "archived", "contacts", "groups"];
+  const activeView: View = requestedView === "concerns" && user.role === "ADMIN"
+    ? "concerns"
+    : allowedViews.includes(requestedView as View) ? requestedView as View : "chats";
   const query = (searchParams?.q ?? "").trim().toLocaleLowerCase();
 
   const memberships = await prisma.conversationMember.findMany({
@@ -95,6 +94,9 @@ export default async function MessagesInboxPage({
         latest,
         unread,
         updatedAt: conversation.updatedAt,
+        isPinned: membership.isPinned,
+        isMuted: membership.isMuted,
+        archivedAt: membership.archivedAt,
       };
     }),
   );
@@ -195,7 +197,12 @@ export default async function MessagesInboxPage({
     contact.name.toLocaleLowerCase().includes(query) ||
     roleLabel(contact.role, contact.teacherProfile?.isHeadTeacher).toLocaleLowerCase().includes(query),
   );
-  const chatItems = filteredConversations;
+  const chatItems = filteredConversations.filter((item) => activeView === "unread"
+    ? !item.archivedAt && item.unread > 0
+    : activeView === "announcements"
+      ? !item.archivedAt && item.type === "ANNOUNCEMENT"
+      : activeView === "archived" ? Boolean(item.archivedAt) : !item.archivedAt)
+    .sort((a, b) => Number(b.isPinned) - Number(a.isPinned) || b.updatedAt.getTime() - a.updatedAt.getTime());
   const groupItems = user.role === "ADMIN"
     ? adminGroups.filter((item) => !query || item.title?.toLocaleLowerCase().includes(query) || (item.messages[0]?.content ?? "").toLocaleLowerCase().includes(query)).map((item) => ({
         id: item.id,
@@ -208,9 +215,12 @@ export default async function MessagesInboxPage({
       }))
     : filteredConversations.filter((item) => item.type === "GROUP");
   const tabs: { key: View; label: string; count: number }[] = [
-    { key: "chats", label: "Chats", count: allConversations.length },
+    { key: "chats", label: "All", count: allConversations.filter((item) => !item.archivedAt).length },
+    { key: "unread", label: "Unread", count: allConversations.filter((item) => !item.archivedAt && item.unread > 0).length },
+    { key: "groups", label: "Groups", count: allConversations.filter((item) => !item.archivedAt && item.type === "GROUP").length },
+    { key: "announcements", label: "Announcements", count: allConversations.filter((item) => !item.archivedAt && item.type === "ANNOUNCEMENT").length },
+    { key: "archived", label: "Archived", count: allConversations.filter((item) => Boolean(item.archivedAt)).length },
     { key: "contacts", label: "Contacts", count: contacts.length },
-    { key: "groups", label: "Groups", count: user.role === "ADMIN" ? adminGroups.length : allConversations.filter((item) => item.type === "GROUP").length },
     ...(user.role === "ADMIN" ? [{ key: "concerns" as const, label: "Tickets", count: complaints.length }] : []),
   ];
 

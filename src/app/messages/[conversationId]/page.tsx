@@ -9,6 +9,7 @@ import MarkConversationRead from "./MarkConversationRead";
 import MessageMoreMenu from "./MessageMoreMenu";
 import { acknowledgeAnnouncementAction } from "../actions";
 import MessageReactions from "./MessageReactions";
+import ChatScrollManager from "./ChatScrollManager";
 import ConversationMoreMenu from "./ConversationMoreMenu";
 import ConversationInfoPanel from "./ConversationInfoPanel";
 import ConversationMessageSearch from "./ConversationMessageSearch";
@@ -393,7 +394,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                   <div className="mb-1 h-8 w-8 shrink-0 overflow-hidden rounded-full border border-white bg-slate-200 text-[11px] font-bold text-slate-600 shadow-sm">
                     {message.sender.photoUrl ? <img src={message.sender.photoUrl} alt={message.sender.name} className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center">{message.sender.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}
                   </div>
-                  <div data-message-bubble="true" className={`group w-fit min-w-0 max-w-[min(90%,36rem)] rounded-[20px] px-3.5 py-2.5 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[75%] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
+                  <div data-message-bubble="true" className={`group w-fit min-w-0 max-w-[min(78%,28rem)] rounded-[18px] px-3 py-2 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[min(75%,36rem)] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
                     {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-[#1E3A8A]">{message.sender.name}</p>}
                     {message.kind === "ANNOUNCEMENT" && <p className="mb-1 rounded-md bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-900">Official announcement · {message.announcementTitle || "School update"}</p>}
                      {message.learner && <p className="mb-1 text-[10px] font-semibold text-indigo-700">About: {user.role === "ADMIN" ? <Link href={"/admin/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : user.role === "TEACHER" ? <Link href={"/teacher/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : <>{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</>}</p>}
@@ -485,6 +486,7 @@ export default async function ConversationPage({ params, searchParams }: { param
               );
             }) : <div className="mx-auto mt-12 max-w-sm rounded-2xl border border-slate-200 bg-white/90 px-5 py-6 text-center shadow-sm"><p className="text-sm font-semibold text-slate-700">This chat is ready</p><p className="mt-1 text-xs text-slate-500">Write a message to start the conversation.</p></div>}
             <VoiceUploadBubble />
+            <ChatScrollManager latestMessageId={messages[messages.length - 1]?.id ?? ""} />
           </div>
 
           {canPost ? (

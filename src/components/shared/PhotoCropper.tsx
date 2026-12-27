@@ -7,6 +7,7 @@ type Props = {
   maxBytes: number;
   maxDimension: number;
   aspectRatio?: number;
+  outputType?: "image/jpeg" | "image/png";
   label?: string;
   onCancel: () => void;
   onPrepared: (file: File) => void;

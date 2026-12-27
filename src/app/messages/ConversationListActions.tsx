@@ -69,7 +69,7 @@ export default function ConversationListActions({
   return (
     <>
       <details ref={menuRef} className="relative shrink-0" onToggle={() => setMenuOpen(Boolean(menuRef.current?.open))}>
-        <summary ref={triggerRef as React.RefObject<HTMLOptionElement>} aria-label="Conversation options" title="Conversation options" className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 [&::-webkit-details-marker]:hidden">
+        <summary ref={triggerRef as React.RefObject<HTMLElement>} aria-label="Conversation options" title="Conversation options" className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 [&::-webkit-details-marker]:hidden">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
         </summary>
       </details>

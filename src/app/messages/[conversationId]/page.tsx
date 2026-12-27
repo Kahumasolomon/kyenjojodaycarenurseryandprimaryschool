@@ -110,7 +110,7 @@ export default async function ConversationPage({ params, searchParams }: { param
     where: {
       status: "ACTIVE",
       id: { not: user.id },
-      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF"] },
+      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF", "SUB_ADMIN"] },
     },
     select: { id: true, name: true, role: true },
     orderBy: [{ role: "asc" }, { name: "asc" }],
@@ -128,6 +128,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   const infoMembers = conversation.members.map((member) => ({ id: member.userId, name: member.user.name, role: member.user.role, isCreator: member.userId === conversation.createdById, postingRestrictedUntil: member.postingRestrictedUntil?.toISOString() ?? null, postingRestrictedById: member.postingRestrictedById }));
   const canModerateGroup = conversation.type === "GROUP" && (user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "moderate_messages")));
   const canModerateAttachments = user.role === "ADMIN" || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "moderate_attachments"));
+  const canPublishAnnouncements = user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "publish_announcements"));
   const activeRestrictions = conversation.type === "GROUP" ? conversation.members.filter((member) => member.postingRestrictedUntil && member.postingRestrictedUntil > new Date()) : [];
   const otherMembers = conversation.members.filter((member) => member.userId !== user.id);
   const title = conversation.type === "DIRECT"
@@ -447,7 +448,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                           contacts={forwardContacts}
                           canDeleteForEveryone={own || user.role === "ADMIN"}
                           isAnnouncement={conversation.type === "ANNOUNCEMENT"}
-                          canEditAnnouncement={user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true}
+                          canEditAnnouncement={canPublishAnnouncements && (user.role !== "SUB_ADMIN" || message.senderId === user.id)}
                           announcementTitle={conversation.title ?? "School announcement"}
                           editHistory={message.announcementRevisions.map((revision) => ({ id: revision.id, previousTitle: revision.previousTitle, previousContent: revision.previousContent, createdAt: revision.createdAt.toISOString(), editorName: revision.editor.name }))}
                         />

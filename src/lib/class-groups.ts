@@ -30,7 +30,7 @@ export const ensureSchoolCommunicationGroups = unstable_cache(async () => {
   if (!adminId) return;
   const [learners, classTeachers, subjectTeachers, guardianLinks, headTeachers, schoolUsers] = await Promise.all([
     prisma.learnerProfile.findMany({ where: { status: "ACTIVE" }, select: { classLevel: true, stream: true }, distinct: ["classLevel", "stream"] }),
-    prisma.classTeacherAssignment.findMany({ select: { classLevel: true, stream: true, teacher: { select: { userId: true } } } }),
+    prisma.classTeacherAssignment.findMany({ select: { classLevel: true, stream: true, teacher: { select: { userId: true, user: { select: { status: true, role: true } } } } } }),
     prisma.teacherSubjectAssignment.findMany({ select: { classLevel: true, stream: true, teacher: { select: { userId: true } } } }),
     prisma.learnerGuardian.findMany({ where: { learner: { is: { status: "ACTIVE" } } }, select: { learner: { select: { classLevel: true, stream: true } }, guardian: { select: { userId: true, user: { select: { role: true, status: true } } } } } }),
     prisma.teacherProfile.findMany({ where: { isHeadTeacher: true, user: { is: { status: "ACTIVE" } } }, select: { userId: true } }),
@@ -52,8 +52,8 @@ export const ensureSchoolCommunicationGroups = unstable_cache(async () => {
       link.guardian.userId && link.guardian.user?.role === "PARENT" && link.guardian.user.status === "ACTIVE"
     ).map((link) => link.guardian.userId as string);
     const teacherIds = [
-      ...classTeachers.filter((item) => item.classLevel === classLevel && ((item.stream ?? "").trim() === stream || Boolean(stream && !(item.stream ?? "").trim()))).map((item) => item.teacher.userId),
-      ...subjectTeachers.filter((item) => item.classLevel === classLevel && ((item.stream ?? "").trim() === stream || Boolean(stream && !(item.stream ?? "").trim()))).map((item) => item.teacher.userId),
+      ...classTeachers.filter((item) => item.classLevel === classLevel && item.teacher.user?.status === "ACTIVE" && item.teacher.user?.role === "TEACHER" && ((item.stream ?? "").trim() === stream || Boolean(stream && !(item.stream ?? "").trim()))).map((item) => item.teacher.userId),
+      ...subjectTeachers.filter((item) => item.classLevel === classLevel && item.teacher.user?.status === "ACTIVE" && item.teacher.user?.role === "TEACHER" && ((item.stream ?? "").trim() === stream || Boolean(stream && !(item.stream ?? "").trim()))).map((item) => item.teacher.userId),
       ...headTeachers.map((teacher) => teacher.userId),
     ].filter((id): id is string => Boolean(id));
     await ensureGroup(key, title, adminId, [...schoolIds.filter((id) => admins.some((admin) => admin.id === id)), ...parentIds, ...teacherIds]);

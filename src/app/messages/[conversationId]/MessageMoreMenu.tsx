@@ -8,17 +8,18 @@ import {
   editSchoolAnnouncementAction,
   forwardConversationMessageAction,
   hideConversationMessageAction,
+  toggleConversationMessageReactionAction,
 } from "../actions";
 
 type Contact = { id: string; name: string; role: string };
 type Revision = { id: string; previousTitle: string; previousContent: string; createdAt: string; editorName: string };
 
 export default function MessageMoreMenu({
-  messageId, conversationId, content, canReply, isAdmin, contacts,
-  isAnnouncement = false, canEditAnnouncement = false, announcementTitle = "", editHistory = [],
+  messageId, conversationId, content, canReply, contacts,
+  isAnnouncement = false, canEditAnnouncement = false, announcementTitle = "", editHistory = [], canDeleteForEveryone = false,
 }: {
-  messageId: string; conversationId: string; content: string; canReply: boolean; isAdmin: boolean; contacts: Contact[];
-  isAnnouncement?: boolean; canEditAnnouncement?: boolean; announcementTitle?: string; editHistory?: Revision[];
+  messageId: string; conversationId: string; content: string; canReply: boolean; contacts: Contact[];
+  isAnnouncement?: boolean; canEditAnnouncement?: boolean; announcementTitle?: string; editHistory?: Revision[]; canDeleteForEveryone?: boolean;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -93,13 +94,14 @@ export default function MessageMoreMenu({
               <button type="submit" className="mt-2 min-h-9 w-full rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700">Forward</button>
             </form>
           )}
+          <div className="flex items-center gap-1 border-t border-slate-100 px-2 py-2">{["👍","❤️","😂","😮","😢","🙏"].map((emoji) => <form key={emoji} action={toggleConversationMessageReactionAction}><input type="hidden" name="messageId" value={messageId} /><input type="hidden" name="emoji" value={emoji} /><button type="submit" aria-label={"React " + emoji} className="flex h-8 w-8 items-center justify-center rounded-full text-base hover:bg-emerald-50">{emoji}</button></form>)}</div>
           {isAnnouncement && canEditAnnouncement && <button type="button" onClick={() => { closeMenu(); setEditOpen(true); }} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Edit announcement</button>}
           {isAnnouncement && editHistory.length > 0 && <a href={`#announcement-history-${messageId}`} onClick={closeMenu} className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">View edit history ({editHistory.length})</a>}
           <form action={hideConversationMessageAction} onSubmit={closeMenu} className="border-t border-slate-100 pt-1">
             <input type="hidden" name="messageId" value={messageId} />
             <button type="submit" className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50">Delete for me</button>
           </form>
-          {!isAnnouncement && (isAdmin) && <button type="button" onClick={() => { closeMenu(); setConfirmDelete(true); }} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">Delete for everyone</button>}
+          {!isAnnouncement && canDeleteForEveryone && <button type="button" onClick={() => { closeMenu(); setConfirmDelete(true); }} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">Delete for everyone</button>}
         </div>
       </details>
       {isAnnouncement && editHistory.length > 0 && (

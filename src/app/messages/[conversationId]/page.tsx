@@ -8,6 +8,7 @@ import { sendConversationMessageAction, requestAttachmentReshareAction, openDire
 import MarkConversationRead from "./MarkConversationRead";
 import BulkMessageManager from "./BulkMessageManager";
 import MessageMoreMenu from "./MessageMoreMenu";
+import { acknowledgeAnnouncementAction } from "../actions";
 import MessageReactions from "./MessageReactions";
 import ConversationMoreMenu from "./ConversationMoreMenu";
 import ConversationInfoPanel from "./ConversationInfoPanel";
@@ -63,7 +64,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       where: { id: conversationId, members: { some: { userId: user.id } } },
       include: {
         members: { include: { user: { select: { id: true, name: true, role: true } } } },
-        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } }, deliveries: { select: { recipientId: true, deliveredAt: true, readAt: true } }, reactions: { select: { userId: true, emoji: true } }, announcementRevisions: { orderBy: { createdAt: "desc" }, include: { editor: { select: { name: true } } } } } },
+        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } }, deliveries: { select: { recipientId: true, deliveredAt: true, readAt: true } }, reactions: { select: { userId: true, emoji: true } }, announcementRevisions: { orderBy: { createdAt: "desc" }, include: { editor: { select: { name: true } } } }, announcementAcknowledgements: { where: { userId: user.id }, select: { id: true } }, _count: { select: { announcementAcknowledgements: true } } } },
       },
     }),
     prisma.conversationMember.findMany({
@@ -415,6 +416,13 @@ export default async function ConversationPage({ params, searchParams }: { param
                       </>
                     )}
                     {!message.deletedAt && <MessageReactions messageId={message.id} reactions={message.reactions} currentUserId={user.id} />}
+                    {conversation.type === "ANNOUNCEMENT" && !message.deletedAt && <form action={acknowledgeAnnouncementAction} className="mt-2 flex items-center gap-2">
+                      <input type="hidden" name="messageId" value={message.id} />
+                      <button type="submit" disabled={message.announcementAcknowledgements.length > 0} className="min-h-8 rounded-full border border-emerald-200 px-3 text-[10px] font-semibold text-emerald-800 disabled:bg-emerald-50 disabled:text-emerald-700">
+                        {message.announcementAcknowledgements.length > 0 ? "✓ Acknowledged" : "Acknowledge"}
+                      </button>
+                      {(user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true) && <span className="text-[10px] text-slate-500">{message._count.announcementAcknowledgements} acknowledgements</span>}
+                    </form>}
                     <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[10px] font-medium text-slate-500/80">
                       {message.editedAt && <span className="italic">Edited</span>}<time>{shortTime(message.createdAt)}</time>
                       {own && <span

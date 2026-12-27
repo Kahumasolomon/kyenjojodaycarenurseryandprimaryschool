@@ -36,8 +36,11 @@ export async function openComplaintConversationAction(formData: FormData) {
           where: { conversationId: existing.id, userId: { notIn: [complaint.parentId, user.id] } },
           select: { userId: true },
         });
-        await tx.conversationMember.deleteMany({
-          where: { conversationId: existing.id, userId: { notIn: [complaint.parentId, user.id] } },
+        // Remove former ticket participants from current access without
+        // deleting their membership history or the conversation's messages.
+        await tx.conversationMember.updateMany({
+          where: { conversationId: existing.id, userId: { notIn: [complaint.parentId, user.id] }, hiddenAt: null },
+          data: { hiddenAt: new Date() },
         });
         const obsoleteNotificationUserIds = removedMembers.map((member) => member.userId);
         if (complaint.recipientId && complaint.recipientId !== complaint.parentId && complaint.recipientId !== user.id && !obsoleteNotificationUserIds.includes(complaint.recipientId)) {

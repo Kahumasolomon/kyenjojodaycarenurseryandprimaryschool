@@ -59,7 +59,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       where: { id: conversationId, members: { some: { userId: user.id } } },
       include: {
         members: { include: { user: { select: { id: true, name: true, role: true } } } },
-        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } } } },
+        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } }, deliveries: { select: { recipientId: true, deliveredAt: true, readAt: true } } } },
       },
     }),
     prisma.conversationMember.findMany({
@@ -337,6 +337,11 @@ export default async function ConversationPage({ params, searchParams }: { param
             <BulkMessageManager conversationId={conversationId} items={selectableMessages} isAdmin={user.role === "ADMIN"} />
             {messages.length ? messages.map((message) => {
               const own = message.senderId === user.id;
+              const recipients = conversation.members.filter((member) => member.userId !== message.senderId);
+              const readCount = recipients.filter((member) => message.deliveries.some((receipt) => receipt.recipientId === member.userId && receipt.readAt)).length;
+              const deliveredCount = recipients.filter((member) => message.deliveries.some((receipt) => receipt.recipientId === member.userId && receipt.deliveredAt)).length;
+              const allRecipientsRead = recipients.length > 0 && readCount === recipients.length;
+              const allRecipientsDelivered = recipients.length > 0 && deliveredCount === recipients.length;
               return (
                 <div key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}>
                   <div className={`group max-w-[90%] rounded-[20px] px-3.5 py-2.5 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[75%] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
@@ -394,9 +399,14 @@ export default async function ConversationPage({ params, searchParams }: { param
                         })}
                       </>
                     )}
-                    <time className="mt-1.5 block text-right text-[10px] font-medium text-slate-500/80">
-      {shortTime(message.createdAt)}
-                    </time>
+                    <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[10px] font-medium text-slate-500/80">
+                      <time>{shortTime(message.createdAt)}</time>
+                      {own && <span
+                        aria-label={allRecipientsRead ? "Read by all recipients" : allRecipientsDelivered ? "Delivered to all recipients" : "Sent"}
+                        title={allRecipientsRead ? "Read by all recipients" : allRecipientsDelivered ? "Delivered to all recipients" : "Sent"}
+                        className={allRecipientsRead ? "font-bold tracking-[-2px] text-sky-600" : "font-bold tracking-[-2px] text-slate-500"}
+                      >{allRecipientsDelivered ? "✓✓" : "✓"}</span>}
+                    </div>
                     {!message.deletedAt && (
                       <div className="mt-1 flex items-center justify-end opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                         <MessageMoreMenu

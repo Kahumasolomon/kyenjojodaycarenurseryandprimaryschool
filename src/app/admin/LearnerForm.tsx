@@ -4,6 +4,8 @@ import { useFormState } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
 import type { LearnerState } from "@/app/admin/learners/actions";
+import { upload } from "@vercel/blob/client";
+import PhotoCropper from "@/components/shared/PhotoCropper";
 
 export default function LearnerForm({ 
   action, 
@@ -17,6 +19,14 @@ export default function LearnerForm({
   const [state, formAction] = useFormState(action, { error: null, success: false });
   const [step, setStep] = useState(1);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [preparedPhoto, setPreparedPhoto] = useState<File | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string>(initialData?.photoUrl || "");
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoProgress, setPhotoProgress] = useState(0);
+  const [photoStatus, setPhotoStatus] = useState("");
+  const [photoError, setPhotoError] = useState("");
+  const [photoUploading, setPhotoUploading] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
 
@@ -28,6 +38,28 @@ export default function LearnerForm({
   }, [state?.success, router]);
 
   const nextStep = () => setStep((s) => Math.min(s + 1, 4));
+
+  async function uploadLearnerPhoto(file: File) {
+    setPreparedPhoto(file);
+    setPhotoUploading(true);
+    setPhotoError("");
+    setPhotoStatus("Uploading cropped photo");
+    setPhotoProgress(0);
+    try {
+      const blob = await upload("learners/" + Date.now() + "-learner-photo.jpg", file, {
+        access: "public", handleUploadUrl: "/api/learners/photo/upload", contentType: "image/jpeg",
+        onUploadProgress: (event) => setPhotoProgress(Math.round(event.percentage)),
+      });
+      setPhotoUrl(blob.url);
+      setPhotoStatus("Photo uploaded — save the learner form to apply it");
+      setPreparedPhoto(null);
+    } catch (error) {
+      setPhotoStatus("Upload failed");
+      setPhotoError(error instanceof Error ? error.message : "Photo upload failed. Try again.");
+    } finally {
+      setPhotoUploading(false);
+    }
+  }
   const prevStep = () => setStep((s) => Math.max(s - 1, 1));
 
   const dob = initialData?.dateOfBirth ? new Date(initialData.dateOfBirth).toISOString().split('T')[0] : "";
@@ -40,6 +72,10 @@ export default function LearnerForm({
   };
 
   const handleSubmitClick = () => {
+    if (photoUploading) {
+      setPhotoError("Please wait for the learner photo upload to finish before saving.");
+      return;
+    }
     if (isEdit) {
       setShowConfirm(true);
     } else {
@@ -48,6 +84,11 @@ export default function LearnerForm({
   };
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    if (photoUploading) {
+      e.preventDefault();
+      setPhotoError("Please wait for the learner photo upload to finish before saving.");
+      return;
+    }
     if (step < 4) {
       e.preventDefault();
     }
@@ -64,6 +105,7 @@ export default function LearnerForm({
       >
         {initialData?.id && <input type="hidden" name="id" value={initialData.id} />}
         {initialData?.photoUrl && <input type="hidden" name="existingPhoto" value={initialData.photoUrl} />}
+        <input type="hidden" name="photoUrl" value={photoUrl} />
 
         <div className="bg-gray-50 px-4 py-3 border-b border-gray-200 flex justify-between items-center text-xs font-semibold text-gray-500">
           <span aria-current={step === 1 ? "step" : undefined} className={step >= 1 ? "text-primary" : ""}>1. Bio</span>
@@ -80,8 +122,13 @@ export default function LearnerForm({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium mb-1">Learner Photo (Optional)</label>
-                <input name="photo" type="file" accept="image/*" className="w-full text-sm border p-2 rounded" />
-                {initialData?.photoUrl && <p className="text-xs text-green-600 font-semibold mt-1">Current photo exists.</p>}
+                <input type="file" accept="image/*" capture="environment" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setPreparedPhoto(null); setCropFile(file); } }} className="w-full text-sm border p-2 rounded" />
+                {cropFile && <PhotoCropper file={cropFile} maxBytes={200 * 1024} maxDimension={1200} aspectRatio={3 / 4} label="learner photo" onCancel={() => setCropFile(null)} onPrepared={(file) => { setCropFile(null); setPhotoPreview(URL.createObjectURL(file)); void uploadLearnerPhoto(file); }} />}
+                {photoPreview && <img src={photoPreview} alt="Prepared learner photo preview" className="mt-2 h-24 w-20 rounded-lg border object-cover" />}
+                {photoUrl && <p className="mt-1 text-xs font-semibold text-green-700">{initialData?.photoUrl === photoUrl ? "Current photo exists." : "New photo ready."}</p>}
+                {photoStatus && <div className="mt-2" role="status"><div className="flex justify-between text-xs text-slate-600"><span>{photoStatus}</span><span>{photoProgress}%</span></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-indigo-600" style={{ width: photoProgress + "%" }} /></div></div>}
+                {preparedPhoto && photoError && <button type="button" onClick={() => void uploadLearnerPhoto(preparedPhoto)} className="mt-2 rounded-lg border px-3 py-2 text-xs font-semibold">Retry photo upload</button>}
+                {photoError && <p role="alert" className="mt-1 text-xs text-rose-700">{photoError}</p>}
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Admission Number *</label>
@@ -273,7 +320,7 @@ export default function LearnerForm({
               </button>
             ) : (
               <button type="button" onClick={handleSubmitClick} className="rounded bg-accent px-6 py-2 text-sm font-semibold text-white hover:bg-accent-dark shadow-md">
-                {isEdit ? "Save Changes" : "Save Learner"}
+                {photoUploading ? "Uploading photo…" : isEdit ? "Save Changes" : "Save Learner"}
               </button>
             )}
           </div>

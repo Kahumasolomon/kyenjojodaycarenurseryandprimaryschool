@@ -3,6 +3,7 @@
 import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import PhotoCropper from "@/components/shared/PhotoCropper";
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ACCEPT = ".pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.gif,audio/*";
@@ -18,7 +19,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const previewUrl = useRef<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);\n  const [cropFile, setCropFile] = useState<File | null>(null);\n  const [uploadProgress, setUploadProgress] = useState(0);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [voiceDraft, setVoiceDraft] = useState<File | null>(null);
@@ -185,7 +186,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
   }
 
   return (
-    <div className={compact ? "min-w-0" : "mb-2"}>
+    <div className={compact ? "min-w-0" : "mb-2"}>\n      {cropFile && <PhotoCropper file={cropFile} maxBytes={2 * 1024 * 1024} maxDimension={2000} aspectRatio={4 / 3} label="message image" onCancel={() => { setCropFile(null); if (fileInput.current) fileInput.current.value = ""; if (cameraInput.current) cameraInput.current.value = ""; }} onPrepared={(prepared) => { setCropFile(null); void sendFile(prepared, "file"); }} />}
       <div className={compact ? "flex min-w-0 items-center gap-1" : "flex min-w-0 items-center gap-2"}>
         <input
           ref={fileInput}
@@ -257,7 +258,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
           </div>
         ) : null}
       </div>
-      {!compact && <p className="mt-1 pl-1 text-[10px] text-slate-400">Private attachments · 24-hour availability · 20 MB maximum</p>}
+      {busy && <div className="mt-2" role="status" aria-live="polite"><div className="mb-1 flex justify-between text-[11px] font-semibold text-slate-600"><span>Uploading attachment</span><span>{uploadProgress}%</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#1E40AF] transition-all" style={{ width: uploadProgress + "%" }} /></div></div>}\n      {!compact && <p className="mt-1 pl-1 text-[10px] text-slate-400">Private attachments · 24-hour availability · 20 MB maximum. Images are cropped and compressed before upload.</p>}
       {error && <p role="alert" className="mt-1 text-xs text-rose-700">{error}</p>}
     </div>
   );

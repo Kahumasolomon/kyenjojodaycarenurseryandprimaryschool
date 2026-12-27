@@ -766,7 +766,16 @@ export async function deleteConversationMessageForEveryoneAction(formData: FormD
     select: { id: true, senderId: true, conversationId: true, conversation: { select: { type: true } } },
   });
   if (!message || message.conversation.type === "ANNOUNCEMENT" || (message.senderId !== user.id && user.role !== "ADMIN")) return;
-  await prisma.conversationMessage.update({ where: { id: message.id }, data: { deletedAt: new Date() } });
+  await prisma.$transaction([
+    prisma.conversationMessage.update({ where: { id: message.id }, data: { deletedAt: new Date() } }),
+    prisma.auditLog.create({
+      data: {
+        userId: user.id,
+        action: "DELETE_MESSAGE_FOR_EVERYONE",
+        details: JSON.stringify({ messageId: message.id, senderId: message.senderId, conversationId: message.conversationId }),
+      },
+    }),
+  ]);
   revalidatePath("/messages");
   revalidatePath("/messages/" + message.conversationId);
 }
@@ -829,7 +838,9 @@ export async function deleteConversationForEveryoneAction(formData: FormData) {
     where: { id: conversationId },
     select: { id: true, type: true, title: true, systemGroupKey: true, _count: { select: { members: true, messages: true } } },
   });
-  if (!conversation || conversation.systemGroupKey) return;
+  // Official announcements and automatically managed school groups are protected.
+  if (!conversation || conversation.systemGroupKey || conversation.type === "ANNOUNCEMENT") return;
+  const now = new Date();
   await prisma.$transaction([
     prisma.auditLog.create({
       data: {
@@ -841,10 +852,13 @@ export async function deleteConversationForEveryoneAction(formData: FormData) {
           title: conversation.title,
           members: conversation._count.members,
           messages: conversation._count.messages,
+          mode: "soft-delete-and-hide",
         }),
       },
     }),
-    prisma.conversation.delete({ where: { id: conversationId } }),
+    prisma.conversationMessage.updateMany({ where: { conversationId }, data: { deletedAt: now } }),
+    prisma.conversationAttachment.updateMany({ where: { message: { conversationId }, deletedAt: null }, data: { deletedAt: now } }),
+    prisma.conversationMember.updateMany({ where: { conversationId }, data: { hiddenAt: now } }),
   ]);
   revalidatePath("/messages");
   redirect("/messages");

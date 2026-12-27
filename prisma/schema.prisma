@@ -15,6 +15,7 @@ enum Role {
   BURSAR
   GATEKEEPER
   OTHER_STAFF
+  SUB_ADMIN
 }
 
 enum AcademicTermStatus {
@@ -38,6 +39,7 @@ model User {
   status       String    @default("ACTIVE")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+  oversightNoticeAcknowledgedAt DateTime?
   
   sessions        Session[]
   passwordResetTokens PasswordResetToken[]
@@ -55,6 +57,8 @@ model User {
   conversationMessages ConversationMessage[]
   messageDeliveries ConversationMessageDelivery[] @relation("ConversationMessageRecipient")
   messageReactions ConversationMessageReaction[]
+  subAdminPermissions SubAdminPermission[] @relation("SubAdminPermissionSubject")
+  grantedSubAdminPermissions SubAdminPermission[] @relation("SubAdminPermissionGrantor")
   announcementRevisions AnnouncementRevision[] @relation("AnnouncementRevisionEditor")
   announcementAcknowledgements AnnouncementAcknowledgement[]
   appliedGroupRestrictions ConversationMember[] @relation("GroupPostingRestrictionActor")
@@ -1053,4 +1057,20 @@ model LearnerProgressionEvent {
 
   @@index([progressionId, createdAt])
   @@index([actorUserId, createdAt])
+}
+
+
+model SubAdminPermission {
+  id          String   @id @default(cuid())
+  userId      String
+  permission  String
+  grantedById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User @relation("SubAdminPermissionSubject", fields: [userId], references: [id], onDelete: Cascade)
+  grantedBy User @relation("SubAdminPermissionGrantor", fields: [grantedById], references: [id], onDelete: Restrict)
+
+  @@unique([userId, permission])
+  @@index([grantedById, createdAt])
 }

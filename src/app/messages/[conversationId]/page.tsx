@@ -129,6 +129,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   const canModerateGroup = conversation.type === "GROUP" && (user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "moderate_messages")));
   const canModerateAttachments = user.role === "ADMIN" || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "moderate_attachments"));
   const canPublishAnnouncements = user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "publish_announcements"));
+  const hasOfficialAnnouncements = conversation.type === "GROUP" && (await prisma.conversationMessage.count({ where: { conversationId, kind: "ANNOUNCEMENT", deletedAt: null } })) > 0;
   const activeRestrictions = conversation.type === "GROUP" ? conversation.members.filter((member) => member.postingRestrictedUntil && member.postingRestrictedUntil > new Date()) : [];
   const otherMembers = conversation.members.filter((member) => member.userId !== user.id);
   const title = conversation.type === "DIRECT"
@@ -337,7 +338,7 @@ export default async function ConversationPage({ params, searchParams }: { param
               )}
             </div>
             <ConversationInfoPanel conversationId={conversationId} title={title} isGroup={conversation.type === "GROUP"} members={infoMembers} availableUsers={availableGroupContacts} canManage={canManageGroup} canModerate={canModerateGroup} isAdmin={user.role === "ADMIN"} canLeaveGroup={canLeaveGroup} currentUserId={user.id} />
-            <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} canManageGroup={canManageGroup} isSystemManaged={Boolean(conversation.systemGroupKey)} currentTitle={title} />
+            <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} canManageGroup={canManageGroup} isSystemManaged={Boolean(conversation.systemGroupKey)} currentTitle={title} hasOfficialAnnouncements={hasOfficialAnnouncements} />
           </header>
 
           {canPublishAnnouncements && conversation.type === "GROUP" && (

@@ -288,6 +288,7 @@ model ConversationAttachment {
   mimeType     String
   sizeBytes    Int
   expiresAt    DateTime
+  storageScope String   @default("PRODUCTION")
   deletedAt    DateTime?
   createdAt    DateTime @default(now())
 

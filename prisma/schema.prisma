@@ -53,6 +53,7 @@ model User {
   createdConversations Conversation[] @relation("ConversationCreator")
   conversationMemberships ConversationMember[]
   conversationMessages ConversationMessage[]
+  messageDeliveries ConversationMessageDelivery[] @relation("ConversationMessageRecipient")
   hiddenMessages ConversationMessageVisibility[]
   conversationAttachments ConversationAttachment[] @relation("ConversationAttachmentSender")
   approvedProgressions LearnerProgression[] @relation("ProgressionApprover")
@@ -159,12 +160,28 @@ model ConversationMessage {
   learner      LearnerProfile? @relation(fields: [learnerId], references: [id], onDelete: SetNull)
   replies      ConversationMessage[] @relation("ConversationMessageReplies")
   attachments  ConversationAttachment[]
+  deliveries   ConversationMessageDelivery[]
   hiddenForUsers ConversationMessageVisibility[]
 
   @@index([conversationId, createdAt])
   @@index([senderId, createdAt])
   @@index([replyToId])
   @@index([learnerId, createdAt])
+}
+
+model ConversationMessageDelivery {
+  id          String   @id @default(cuid())
+  messageId   String
+  recipientId String
+  deliveredAt DateTime?
+  readAt      DateTime?
+  createdAt   DateTime @default(now())
+
+  message   ConversationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  recipient User                 @relation("ConversationMessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, recipientId])
+  @@index([recipientId, deliveredAt, readAt])
 }
 
 model ConversationMessageVisibility {

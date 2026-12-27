@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import UserAccountActions from "@/components/admin/UserAccountActions";
 import LiveSearchInput from "@/components/shared/LiveSearchInput";
+import UserRoleFilter from "./UserRoleFilter";
 import SubAdminPermissionsEditor from "./SubAdminPermissionsEditor";
 
 export const dynamic = "force-dynamic";
@@ -85,13 +86,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: {
 
       <div className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
         <LiveSearchInput placeholder="Search by name or email" ariaLabel="Search accounts" className="min-h-11 min-w-0 rounded-xl border border-slate-300 px-3 text-sm" />
-        <form method="GET">
-          <input type="hidden" name="q" value={query} />
-          <label className="sr-only" htmlFor="user-role">Filter by role</label>
-          <select id="user-role" name="role" defaultValue={role} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm">
-            <option value="ALL">All roles</option><option value="ADMIN">Administrator</option><option value="TEACHER">Teacher</option><option value="PARENT">Parent</option><option value="LEARNER">Learner</option><option value="BURSAR">Bursar</option><option value="GATEKEEPER">Gatekeeper</option><option value="OTHER_STAFF">Other Staff</option><option value="SUB_ADMIN">Sub-Admin</option>
-          </select>
-        </form>
+        <UserRoleFilter query={query} role={role} />
       </div>
 
       <section className="grid gap-3">

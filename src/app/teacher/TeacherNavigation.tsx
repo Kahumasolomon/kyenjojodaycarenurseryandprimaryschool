@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { school } from "@/lib/content";
@@ -59,14 +60,29 @@ function NavigationLinks({ onNavigate, canAccessProgressions }: { onNavigate?: (
 
 export default function TeacherNavigation({ canAccessProgressions }: { canAccessProgressions: boolean }) {
   const [open, setOpen] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuPanelRef = useRef<HTMLElement>(null);
   const pathname = usePathname();
 
+  useEffect(() => setPortalReady(true), []);
+
   useEffect(() => {
     if (!open) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const scrollY = window.scrollY;
+    const previousBody = {
+      position: document.body.style.position,
+      top: document.body.style.top,
+      left: document.body.style.left,
+      right: document.body.style.right,
+      width: document.body.style.width,
+      overflow: document.body.style.overflow,
+    };
+    const previousHtmlOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    Object.assign(document.body.style, {
+      position: "fixed", top: `-${scrollY}px`, left: "0", right: "0", width: "100%", overflow: "hidden",
+    });
     const panel = menuPanelRef.current;
     const focusable = () =>
       panel?.querySelectorAll<HTMLElement>(
@@ -99,7 +115,9 @@ export default function TeacherNavigation({ canAccessProgressions }: { canAccess
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      Object.assign(document.body.style, previousBody);
+      document.documentElement.style.overflow = previousHtmlOverflow;
+      window.scrollTo(0, scrollY);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [open]);
@@ -120,16 +138,19 @@ export default function TeacherNavigation({ canAccessProgressions }: { canAccess
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 overflow-y-auto border-r border-slate-200 bg-white px-4 pb-6 pt-5 lg:block" style={{ top: "72px", height: "calc(100dvh - 72px)" }}>
         <NavigationLinks canAccessProgressions={canAccessProgressions} />
       </aside>
-      {open && <div className="fixed inset-0 z-50 lg:hidden">
-        <button type="button" aria-label="Close teacher menu" onClick={closeMenu} className="absolute inset-0 bg-slate-950/40" />
-        <aside ref={menuPanelRef} id="teacher-mobile-menu" aria-label="Teacher menu" className="absolute inset-y-0 left-0 flex w-[min(18rem,86vw)] flex-col overflow-y-auto bg-white px-4 py-5 shadow-2xl">
-          <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
-            <div className="min-w-0"><p className="font-bold text-slate-900">Teacher workspace</p><p className="text-xs text-slate-500">Choose a section</p><p className="mt-1 text-[10px] leading-4 text-indigo-700">{school.motto}</p></div>
-            <button type="button" onClick={closeMenu} aria-label="Close menu" className="flex h-10 w-10 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">×</button>
-          </div>
-          <NavigationLinks onNavigate={closeMenu} canAccessProgressions={canAccessProgressions} />
-        </aside>
-      </div>}
+      {open && portalReady && createPortal(
+        <div className="fixed inset-0 z-[100] isolate lg:hidden" role="presentation">
+          <button type="button" aria-label="Close teacher menu" onClick={closeMenu} className="absolute inset-0 z-0 touch-manipulation bg-slate-950/40" />
+          <aside ref={menuPanelRef} id="teacher-mobile-menu" role="dialog" aria-modal="true" aria-label="Teacher menu" className="absolute inset-y-0 left-0 z-10 flex w-[min(18rem,86vw)] flex-col overscroll-contain touch-pan-y overflow-y-auto bg-white px-4 py-5 shadow-2xl" style={{ WebkitOverflowScrolling: "touch" }}>
+            <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
+              <div className="min-w-0"><p className="font-bold text-slate-900">Teacher workspace</p><p className="text-xs text-slate-500">Choose a section</p><p className="mt-1 text-[10px] leading-4 text-indigo-700">{school.motto}</p></div>
+              <button type="button" onClick={closeMenu} aria-label="Close menu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">×</button>
+            </div>
+            <NavigationLinks onNavigate={closeMenu} canAccessProgressions={canAccessProgressions} />
+          </aside>
+        </div>,
+        document.body
+      )}
     </>
   );
 }

@@ -69,8 +69,8 @@ export default async function ConversationPage({ params, searchParams }: { param
     prisma.conversation.findFirst({
       where: { id: conversationId, members: { some: { userId: user.id } } },
       include: {
-        members: { include: { user: { select: { id: true, name: true, role: true } } } },
-        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined, content: searchParams?.messageQ ? { contains: searchParams.messageQ, mode: "insensitive" } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } }, deliveries: { select: { recipientId: true, deliveredAt: true, readAt: true } }, reactions: { select: { userId: true, emoji: true } }, announcementRevisions: { orderBy: { createdAt: "desc" }, include: { editor: { select: { name: true } } } }, announcementAcknowledgements: { where: { userId: user.id }, select: { id: true } }, _count: { select: { announcementAcknowledgements: true } } } },
+        members: { include: { user: { select: { id: true, name: true, role: true, photoUrl: true } } } },
+        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined, content: searchParams?.messageQ ? { contains: searchParams.messageQ, mode: "insensitive" } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true, photoUrl: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } }, deliveries: { select: { recipientId: true, deliveredAt: true, readAt: true } }, reactions: { select: { userId: true, emoji: true } }, announcementRevisions: { orderBy: { createdAt: "desc" }, include: { editor: { select: { name: true } } } }, announcementAcknowledgements: { where: { userId: user.id }, select: { id: true } }, _count: { select: { announcementAcknowledgements: true } } } },
       },
     }),
     prisma.conversationMember.findMany({
@@ -101,7 +101,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       id: { not: user.id },
       role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF", "SUB_ADMIN"] },
     },
-    select: { id: true, name: true, role: true, teacherProfile: { select: { isHeadTeacher: true } } },
+    select: { id: true, name: true, role: true, photoUrl: true, teacherProfile: { select: { isHeadTeacher: true } } },
     orderBy: [{ role: "asc" }, { name: "asc" }],
   });
   const staffContacts = (await Promise.all(contactCandidates.map(async (contact) =>
@@ -114,7 +114,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       id: { not: user.id },
       role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF", "SUB_ADMIN"] },
     },
-    select: { id: true, name: true, role: true },
+    select: { id: true, name: true, role: true, photoUrl: true },
     orderBy: [{ role: "asc" }, { name: "asc" }],
   });
   const forwardContacts = (await Promise.all(forwardCandidates.map(async (contact) =>
@@ -388,7 +388,10 @@ export default async function ConversationPage({ params, searchParams }: { param
               const allRecipientsRead = recipients.length > 0 && readCount === recipients.length;
               const allRecipientsDelivered = recipients.length > 0 && deliveredCount === recipients.length;
               return (
-                <div key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}>
+                <div key={message.id} className={`flex items-end gap-2 ${own ? "flex-row-reverse justify-start" : "justify-start"}`}>
+                  <div className="mb-1 h-8 w-8 shrink-0 overflow-hidden rounded-full border border-white bg-slate-200 text-[11px] font-bold text-slate-600 shadow-sm">
+                    {message.sender.photoUrl ? <img src={message.sender.photoUrl} alt={message.sender.name} className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center">{message.sender.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}
+                  </div>
                   <div data-message-bubble="true" className={`group max-w-[90%] rounded-[20px] px-3.5 py-2.5 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[75%] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
                     {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-[#1E3A8A]">{message.sender.name}</p>}
                     {message.kind === "ANNOUNCEMENT" && <p className="mb-1 rounded-md bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-900">Official announcement · {message.announcementTitle || "School update"}</p>}

@@ -344,7 +344,7 @@ export default async function MessagesInboxPage({
             <ConversationBulkSelection count={chatItems.length}>
             <div className="divide-y divide-slate-100">
               {chatItems.map((item) => (
-                <div key={item.id} className="flex min-h-[84px] items-center gap-2 px-3 py-2.5 transition hover:bg-blue-50/60 sm:px-5">
+                <div key={item.id} data-conversation-row={item.id} className="flex min-h-[84px] items-center gap-2 px-3 py-2.5 transition hover:bg-blue-50/60 sm:px-5">
                   <ConversationSelectionCheckbox value={item.id} label={"Select " + item.title} />
                   <Link href={"/messages/" + item.id} className="flex min-w-0 flex-1 items-center gap-3 py-1 focus:outline-none">
                     <span className={item.type === "ANNOUNCEMENT" ? "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-amber-100 text-base font-bold text-amber-800" : item.type === "GROUP" ? "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-violet-100 text-base font-bold text-violet-800" : "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-blue-50 text-base font-bold text-[#1E40AF]"}>
@@ -425,7 +425,7 @@ export default async function MessagesInboxPage({
               <ConversationBulkSelection count={groupItems.length}>
               <div className="divide-y divide-slate-100">
                 {groupItems.map((item) => (
-                  <div key={item.id} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition hover:bg-blue-50/40 sm:px-5">
+                  <div key={item.id} data-conversation-row={item.id} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition hover:bg-blue-50/40 sm:px-5">
                     <ConversationSelectionCheckbox value={item.id} label={"Select " + item.title} />
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-800">G</span>
                     <span className="min-w-0 flex-1">

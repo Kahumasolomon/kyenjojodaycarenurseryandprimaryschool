@@ -156,7 +156,7 @@ export async function restrictGroupPostingAction(formData: FormData) {
 /** The Admin can reverse any restriction; the moderator who applied it can reverse their own. */
 export async function cancelGroupPostingRestrictionAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!user || user.role === "LEARNER") return;
+  if (!user || !(await canModerateGroupConversation(user.id, user.role))) return;
   const conversationId = String(formData.get("conversationId") || "");
   const targetId = String(formData.get("targetId") || "");
   if (!conversationId || !targetId) return;

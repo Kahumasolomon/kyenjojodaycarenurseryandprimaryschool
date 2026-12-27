@@ -230,10 +230,10 @@ export default async function ConversationPage({ params, searchParams }: { param
         <aside className="hidden w-[320px] shrink-0 flex-col border-r border-slate-200/80 bg-[#fbfdfc] lg:flex xl:w-[360px]">
           <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">School messages</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#1E40AF]">School messages</p>
               <h1 className="mt-1 text-xl font-bold text-slate-900">Chats</h1>
             </div>
-            <Link href="/messages" className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-semibold text-[#1E40AF] hover:bg-emerald-100">＋ New chat</Link>
+            <Link href="/messages" className="rounded-full bg-blue-50 px-3 py-2 text-xs font-semibold text-[#1E40AF] hover:bg-blue-100">＋ New chat</Link>
           </div>
           <div className="border-b border-slate-100 px-4 py-3">
             <div className="rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-500">Recent conversations</div>
@@ -241,7 +241,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           <nav aria-label="Your conversations" className="min-h-0 flex-1 overflow-y-auto">
             {chatList.length ? chatList.map((item) => (
               <Link key={item.id} href={`/messages/${item.id}`} aria-current={item.id === conversationId ? "page" : undefined} className={`flex min-h-[82px] items-center gap-3 border-b border-slate-100 px-4 py-3 transition hover:bg-slate-50 ${item.id === conversationId ? "bg-blue-50/80" : "bg-white"}`}>
-                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : item.type === "GROUP" ? "bg-violet-100 text-violet-800" : "bg-emerald-100 text-emerald-800"}`}>
+                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : item.type === "GROUP" ? "bg-violet-100 text-violet-800" : "bg-blue-100 text-[#1E3A8A]"}`}>
                   {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -252,7 +252,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                   <p className="mt-1 truncate text-xs text-slate-500">{item.latestSender ? `${item.latestSender}: ` : ""}{item.latestText}</p>
                   <p className="mt-1 text-[10px] text-slate-400">{conversationLabel(item.type)}</p>
                 </div>
-                {item.unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1.5 text-[10px] font-bold text-white">{item.unread}</span>}
+                {item.unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[10px] font-bold text-white">{item.unread}</span>}
               </Link>
             )) : <p className="px-5 py-8 text-center text-sm text-slate-500">Your chats will appear here.</p>}
           </nav>
@@ -266,13 +266,13 @@ export default async function ConversationPage({ params, searchParams }: { param
                 {staffContacts.map((contact) => (
                   <form key={contact.id} action={openDirectConversationAction}>
                     <input type="hidden" name="receiverId" value={contact.id} />
-                    <button className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-emerald-50">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">{contact.name.slice(0, 1).toUpperCase()}</span>
+                    <button className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-blue-50">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-[#1E3A8A]">{contact.name.slice(0, 1).toUpperCase()}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-semibold text-slate-800">{contact.name}</span>
                         <span className="block text-[10px] text-slate-400">{contact.teacherProfile?.isHeadTeacher ? "HEAD TEACHER" : contact.role.replace("_", " ")}</span>
                       </span>
-                      <span className="text-xs text-emerald-700">Chat</span>
+                      <span className="text-xs text-[#1E40AF]">Chat</span>
                     </button>
                   </form>
                 ))}
@@ -281,8 +281,8 @@ export default async function ConversationPage({ params, searchParams }: { param
             </details>
           </div>
           <div className="grid grid-cols-2 gap-2 border-t border-slate-200 p-3">
-            <Link href="/messages?view=contacts" className="rounded-xl border border-slate-200 px-2 py-2.5 text-center text-xs font-semibold text-slate-700 hover:border-emerald-200 hover:bg-emerald-50">Contacts</Link>
-            <Link href="/messages?view=groups" className="rounded-xl border border-slate-200 px-2 py-2.5 text-center text-xs font-semibold text-slate-700 hover:border-emerald-200 hover:bg-emerald-50">Groups</Link>
+            <Link href="/messages?view=contacts" className="rounded-xl border border-slate-200 px-2 py-2.5 text-center text-xs font-semibold text-slate-700 hover:border-blue-200 hover:bg-blue-50">Contacts</Link>
+            <Link href="/messages?view=groups" className="rounded-xl border border-slate-200 px-2 py-2.5 text-center text-xs font-semibold text-slate-700 hover:border-blue-200 hover:bg-blue-50">Groups</Link>
           </div>
         </aside>
 
@@ -290,7 +290,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           <header className="flex min-h-[68px] items-center gap-2 border-b border-slate-200/80 bg-white/95 px-2 py-2 shadow-[0_1px_8px_rgba(15,23,42,0.035)] sm:gap-3 sm:px-5">
             <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF"} />
             <Link href="/messages" aria-label="Back to messages" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl text-slate-600 hover:bg-slate-100 lg:hidden">‹</Link>
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 font-bold text-emerald-800 ring-1 ring-emerald-200/70">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 font-bold text-[#1E3A8A] ring-1 ring-blue-200/70">
               {conversation.type === "ANNOUNCEMENT" ? "!" : conversation.type === "GROUP" ? "G" : title.slice(0, 1).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
@@ -317,7 +317,7 @@ export default async function ConversationPage({ params, searchParams }: { param
 
           <div className="chat-scroll min-h-0 flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(ellipse_at_top,_rgba(255,255,255,0.82),_transparent_58%),linear-gradient(135deg,#f2eee6_0%,#eee9df_52%,#f4f0e8_100%)] px-3 py-5 sm:px-6 sm:py-7">
             {searchParams?.sent === "1" && (
-              <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">Message sent.</div>
+              <div role="status" className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-[#1E3A8A]">Message sent.</div>
             )}
             {searchParams?.sendError && (
               <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
@@ -336,10 +336,10 @@ export default async function ConversationPage({ params, searchParams }: { param
               return (
                 <div key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}>
                   <div className={`group max-w-[90%] rounded-[20px] px-3.5 py-2.5 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[75%] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
-                    {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-emerald-800">{message.sender.name}</p>}
+                    {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-[#1E3A8A]">{message.sender.name}</p>}
                     {message.learner && <p className="mb-1 text-[10px] font-semibold text-indigo-700">About: {user.role === "ADMIN" ? <Link href={"/admin/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : user.role === "TEACHER" ? <Link href={"/teacher/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : <>{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</>}</p>}
                     {message.replyTo && (
-                      <div className={`mb-2 rounded-lg border-l-2 px-2.5 py-1.5 text-[11px] ${own ? "border-emerald-600 bg-emerald-100 text-slate-700" : "border-emerald-400 bg-slate-50 text-slate-600"}`}>
+                      <div className={`mb-2 rounded-lg border-l-2 px-2.5 py-1.5 text-[11px] ${own ? "border-blue-600 bg-blue-100 text-slate-700" : "border-blue-400 bg-slate-50 text-slate-600"}`}>
                         <p className="font-semibold">Reply to {message.replyTo.sender.name}</p>
                         <p className="mt-0.5 line-clamp-2">{message.replyTo.deletedAt ? "This message was deleted" : message.replyTo.content}</p>
                       </div>
@@ -365,7 +365,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                                 </div>
                               ) : attachment.mimeType.startsWith("audio/") ? (
                                 <div className="flex max-w-[300px] items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/80 px-2.5 py-2">
-                                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm" aria-hidden="true">♫</span>
+                                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm" aria-hidden="true">♫</span>
                                   <div className="min-w-0 flex-1">
                                     <p className="truncate text-[11px] font-semibold text-slate-700">Voice message</p>
                                     <audio controls preload="none" src={href} aria-label="Play voice message" className="mt-1 h-8 w-full max-w-[220px]" />
@@ -382,7 +382,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                                     <span className="block break-words text-xs font-semibold text-slate-800">{attachment.originalName}</span>
                                     <span className="mt-0.5 block text-[10px] text-slate-400">{sizeLabel} · Private file</span>
                                   </span>
-                                  <span className="shrink-0 text-xs font-semibold text-emerald-700">↓</span>
+                                  <span className="shrink-0 text-xs font-semibold text-[#1E40AF]">↓</span>
                                 </a>
                               )}
                             </div>
@@ -416,8 +416,8 @@ export default async function ConversationPage({ params, searchParams }: { param
               <input type="hidden" name="conversationId" value={conversationId} />
               {replyTarget && <>
                 <input type="hidden" name="replyToId" value={replyTarget.id} />
-                <div className="mb-3 flex items-start justify-between gap-3 rounded-xl border-l-4 border-emerald-500 bg-emerald-50 px-3 py-2.5">
-                  <div className="min-w-0"><p className="text-xs font-semibold text-emerald-800">Replying to {replyTarget.sender.name}</p><p className="mt-1 line-clamp-2 text-xs text-slate-600">{replyTarget.content}</p></div>
+                <div className="mb-3 flex items-start justify-between gap-3 rounded-xl border-l-4 border-[#1E40AF] bg-blue-50 px-3 py-2.5">
+                  <div className="min-w-0"><p className="text-xs font-semibold text-[#1E3A8A]">Replying to {replyTarget.sender.name}</p><p className="mt-1 line-clamp-2 text-xs text-slate-600">{replyTarget.content}</p></div>
                   <Link href={`/messages/${conversationId}#composer`} className="shrink-0 text-xs font-semibold text-slate-500 hover:text-slate-800">Cancel</Link>
                 </div>
               </>}

@@ -8,6 +8,9 @@ import type { LearnerState } from "@/app/admin/learners/actions";
 import SearchableSelect from "./SearchableSelect";
 
 const MAX_LEARNER_PHOTO_BYTES = 200 * 1024;
+const LEARNER_UPLOAD_PERMISSION_TIMEOUT_MS = 20_000;
+const LEARNER_UPLOAD_TIMEOUT_MS = 150_000;
+const MAX_LEARNER_UPLOAD_ATTEMPTS = 3;
 
 async function canvasToPassportFile(source: CanvasImageSource, sourceWidth: number, sourceHeight: number): Promise<File> {
   const sourceRatio = sourceWidth / sourceHeight;
@@ -84,6 +87,8 @@ export default function LearnerForm({
   const [photoUrl, setPhotoUrl] = useState<string>(initialData?.photoUrl || "");
   const [photoUploading, setPhotoUploading] = useState(false);
   const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
+  const [photoUploadProgress, setPhotoUploadProgress] = useState(0);
+  const [photoUploadStage, setPhotoUploadStage] = useState("");
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -92,23 +97,85 @@ export default function LearnerForm({
 
   async function uploadPreparedPhoto(file: File) {
     setPhotoUploading(true);
+    setPhotoUploadProgress(0);
+    setPhotoUploadStage("Requesting secure upload permission");
     setPhotoUploadError(null);
     const previewUrl = URL.createObjectURL(file);
     setPhotoPreview((previous) => {
       if (previous) URL.revokeObjectURL(previous);
       return previewUrl;
     });
+
     try {
-      const blob = await upload("learners/" + Date.now() + "-passport.jpg", file, {
-        access: "public",
-        handleUploadUrl: "/api/learners/photo/upload",
-      });
-      setPhotoUrl(blob.url);
+      let uploadedUrl: string | null = null;
+      const pathname = "learners/" + Date.now() + "-passport.jpg";
+
+      for (let attempt = 1; attempt <= MAX_LEARNER_UPLOAD_ATTEMPTS; attempt++) {
+        const controller = new AbortController();
+        let phase: "permission" | "transfer" = "permission";
+        let timeoutMessage = "";
+
+        const permissionTimer = window.setTimeout(() => {
+          if (phase !== "permission") return;
+          timeoutMessage = "The server took too long to approve the learner photo upload.";
+          controller.abort();
+        }, LEARNER_UPLOAD_PERMISSION_TIMEOUT_MS);
+        const transferTimer = window.setTimeout(() => {
+          timeoutMessage = "The learner photo transfer timed out.";
+          controller.abort();
+        }, LEARNER_UPLOAD_TIMEOUT_MS);
+
+        try {
+          const blob = await upload(pathname, file, {
+            access: "public",
+            handleUploadUrl: "/api/learners/photo/upload",
+            contentType: "image/jpeg",
+            abortSignal: controller.signal,
+            onUploadProgress: (event) => {
+              if (phase === "permission") {
+                phase = "transfer";
+                window.clearTimeout(permissionTimer);
+                setPhotoUploadStage("Uploading learner photo");
+              }
+              setPhotoUploadProgress(Math.round(event.percentage));
+            },
+          });
+          window.clearTimeout(permissionTimer);
+          window.clearTimeout(transferTimer);
+          uploadedUrl = blob.url;
+          break;
+        } catch (uploadError) {
+          window.clearTimeout(permissionTimer);
+          window.clearTimeout(transferTimer);
+          const message = timeoutMessage || (uploadError instanceof Error ? uploadError.message : String(uploadError));
+          const retryable = Boolean(timeoutMessage)
+            || (uploadError instanceof Error && uploadError.name === "AbortError")
+            || /network|fetch|connection|timed? ?out|timeout|socket|temporar|poor network|failed to upload|failed to fetch|load failed|\b(429|500|502|503|504)\b/i.test(message);
+
+          if (attempt < MAX_LEARNER_UPLOAD_ATTEMPTS && retryable) {
+            setPhotoUploadProgress(0);
+            setPhotoUploadStage(`Connection interrupted. Retrying learner photo (attempt ${attempt + 1} of ${MAX_LEARNER_UPLOAD_ATTEMPTS})…`);
+            await new Promise((resolve) => window.setTimeout(resolve, 1200));
+            continue;
+          }
+
+          if (retryable) {
+            throw new Error("The connection to photo storage was interrupted. The learner photo upload was tried three times. Please try again. The learner's existing photo has been kept.");
+          }
+          throw uploadError;
+        }
+      }
+
+      if (!uploadedUrl) throw new Error("The learner photo could not be uploaded. The existing photo has been kept.");
+      setPhotoUrl(uploadedUrl);
+      setPhotoUploadProgress(100);
+      setPhotoUploadStage("Photo uploaded successfully");
     } catch (error) {
       console.error("Learner photo upload failed", error);
       setPhotoUploadError(error instanceof Error ? error.message : "Photo upload failed. Please try again.");
       setPhotoPreview(null);
       URL.revokeObjectURL(previewUrl);
+      setPhotoUploadStage("Upload failed — existing photo unchanged");
     } finally {
       setPhotoUploading(false);
     }
@@ -307,7 +374,7 @@ export default function LearnerForm({
                   </label>
                 </div>
                 <p className="mt-2 text-xs text-gray-500">Portrait 3:4 photo, automatically resized and compressed to 200 KB or less.</p>
-                {photoUploading && <p role="status" className="mt-2 text-xs font-semibold text-blue-700">Preparing and uploading photo…</p>}
+                {photoUploading && <div role="status" aria-live="polite" className="mt-2 space-y-1 text-xs font-semibold text-blue-700"><div className="flex justify-between gap-2"><span>{photoUploadStage || "Preparing and uploading photo…"}</span><span>{photoUploadProgress}%</span></div><div className="h-2 overflow-hidden rounded-full bg-blue-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: photoUploadProgress + "%" }} /></div></div>}
                 {photoUploadError && <p role="alert" className="mt-2 text-xs font-semibold text-red-700">{photoUploadError}</p>}
                 {(photoPreview || photoUrl) && (
                   <div className="mt-3 flex items-center gap-3">

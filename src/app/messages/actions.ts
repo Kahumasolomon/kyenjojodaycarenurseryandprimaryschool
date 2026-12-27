@@ -642,6 +642,26 @@ export async function updateConversationPreferenceAction(formData: FormData) {
   revalidatePath(`/messages/${conversationId}`);
 }
 
+/** Bulk archive or remove selected conversations from the current user's inbox. */
+export async function bulkManageConversationsAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER" || user.role === "GATEKEEPER") return;
+  const ids = [...new Set(formData.getAll("conversationIds").map((value) => String(value)).filter(Boolean))].slice(0, 100);
+  const operation = String(formData.get("operation") || "");
+  if (!ids.length || !["archive", "remove"].includes(operation)) return;
+  const accessible = await Promise.all(ids.map(async (id) => (await canAccessConversation(user.id, id)) ? id : null));
+  const validIds = accessible.filter((id): id is string => Boolean(id));
+  if (!validIds.length) return;
+  await prisma.conversationMember.updateMany({
+    where: { userId: user.id, conversationId: { in: validIds } },
+    data: operation === "archive" ? { archivedAt: new Date() } : { hiddenAt: new Date() },
+  });
+  await prisma.auditLog.create({
+    data: { userId: user.id, action: operation === "archive" ? "BULK_ARCHIVE_CONVERSATIONS" : "BULK_REMOVE_CONVERSATIONS_FROM_INBOX", details: JSON.stringify({ conversationIds: validIds, count: validIds.length }) },
+  });
+  revalidatePath("/messages");
+}
+
 /** Toggle one of the template's supported emoji reactions on a message. */
 export async function toggleConversationMessageReactionAction(formData: FormData) {
   const user = await getCurrentUser();

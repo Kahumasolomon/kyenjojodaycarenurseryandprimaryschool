@@ -84,10 +84,14 @@ export async function POST(request: Request) {
         return {
           access: "private",
           addRandomSuffix: true,
-          allowedContentTypes: ["image/*", "audio/*", "application/pdf", "text/plain", "text/csv",
-            "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation"],
+          // Some browsers report audio-only MediaRecorder WebM as video/webm.
+          // Permit that label only for voice-note uploads; ordinary file uploads remain unchanged.
+          allowedContentTypes: payload.kind === "voice"
+            ? ["audio/*", "video/webm"]
+            : ["image/*", "audio/*", "application/pdf", "text/plain", "text/csv",
+                "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation"],
           maximumSizeInBytes: MAX_FILE_BYTES,
           tokenPayload: JSON.stringify({ ...payload, userId: user.id } satisfies TokenPayload),
         };
@@ -99,7 +103,12 @@ export async function POST(request: Request) {
           throw new Error("Invalid completed attachment.");
         }
         const metadata = await head(blob.pathname);
-        const mimeType = blob.contentType.split(";")[0].trim().toLowerCase();
+        const uploadedMimeType = blob.contentType.split(";")[0].trim().toLowerCase();
+        // The recorder is initialized with audio tracks only. Normalize browsers that
+        // label their audio-only WebM container as video/webm before storing/serving it.
+        const mimeType = payload.kind === "voice" && uploadedMimeType === "video/webm"
+          ? "audio/webm"
+          : uploadedMimeType;
         if (metadata.size > MAX_FILE_BYTES || !ALLOWED_TYPES.includes(mimeType)) {
           throw new Error("This attachment type or size is not allowed.");
         }

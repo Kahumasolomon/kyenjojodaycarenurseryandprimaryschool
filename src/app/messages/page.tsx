@@ -6,6 +6,7 @@ import { canAccessConversation } from "@/lib/conversations";
 import Link from "next/link";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import MessagesNavigation from "./MessagesNavigation";
+import MarkConversationsDelivered from "./MarkConversationsDelivered";
 import AdminGroupActions from "./AdminGroupActions";
 import { openComplaintConversationAction, resolveComplaintAction } from "@/app/admin/messages/actions";
 import {
@@ -216,6 +217,7 @@ export default async function MessagesInboxPage({
   return (
     <main className="mx-auto min-h-[100dvh] w-full max-w-6xl bg-[#f8f7f4] px-3 py-3 sm:min-h-0 sm:px-6 sm:py-5">
       <RefreshWhileVisible intervalMs={8000} />
+      <MarkConversationsDelivered conversationIds={visibleMemberships.map((membership) => membership.conversationId)} />
       <header className="mb-4 flex items-center justify-between gap-3">
         <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF"} canAccessProgressions={!!teacherProfile?.isHeadTeacher || !!teacherProfile?.classTeacherAssignment} />
         <div className="min-w-0 flex-1">

@@ -55,7 +55,7 @@ export const ensureSchoolCommunicationGroups = unstable_cache(async () => {
       ...classTeachers.filter((item) => item.classLevel === classLevel && ((item.stream ?? "").trim() === stream || Boolean(stream && !(item.stream ?? "").trim()))).map((item) => item.teacher.userId),
       ...subjectTeachers.filter((item) => item.classLevel === classLevel && ((item.stream ?? "").trim() === stream || Boolean(stream && !(item.stream ?? "").trim()))).map((item) => item.teacher.userId),
       ...headTeachers.map((teacher) => teacher.userId),
-    ];
+    ].filter((id): id is string => Boolean(id));
     await ensureGroup(key, title, adminId, [...schoolIds.filter((id) => admins.some((admin) => admin.id === id)), ...parentIds, ...teacherIds]);
   }
 }, ["school-communication-groups-v1"], { revalidate: 60 });

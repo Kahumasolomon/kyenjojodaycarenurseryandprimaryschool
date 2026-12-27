@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Props = {
   file: File;
@@ -13,18 +13,60 @@ type Props = {
   onPrepared: (file: File, elapsedMs: number) => void;
 };
 
+function getCropRect(width: number, height: number, aspectRatio: number, zoom: number, horizontal: number, vertical: number) {
+  const sourceRatio = width / height;
+  let cropWidth = width;
+  let cropHeight = height;
+  if (sourceRatio > aspectRatio) cropWidth = cropHeight * aspectRatio;
+  else cropHeight = cropWidth / aspectRatio;
+  cropWidth /= zoom;
+  cropHeight /= zoom;
+  const maxX = Math.max(0, width - cropWidth);
+  const maxY = Math.max(0, height - cropHeight);
+  const sx = Math.min(maxX, Math.max(0, maxX / 2 + horizontal * maxX / 2));
+  const sy = Math.min(maxY, Math.max(0, maxY / 2 + vertical * maxY / 2));
+  return { sx, sy, cropWidth, cropHeight };
+}
+
 export default function PhotoCropper({
   file, maxBytes, maxDimension, aspectRatio = 1, outputType = "image/jpeg", label = "photo",
   onCancel, onPrepared,
 }: Props) {
-  const sourceUrl = useMemo(() => URL.createObjectURL(file), [file]);
+  const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const [zoom, setZoom] = useState(1);
   const [horizontal, setHorizontal] = useState(0);
   const [vertical, setVertical] = useState(0);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => () => URL.revokeObjectURL(sourceUrl), [sourceUrl]);
+  // Render the crop preview with the exact same source rectangle used by the
+  // saved file, so the image the user approves is the image that gets uploaded.
+  useEffect(() => {
+    let cancelled = false;
+    let bitmap: ImageBitmap | null = null;
+    async function renderPreview() {
+      try {
+        bitmap = await createImageBitmap(file);
+        if (cancelled) return;
+        const canvas = previewCanvasRef.current;
+        const context = canvas?.getContext("2d");
+        if (!canvas || !context) return;
+        const { sx, sy, cropWidth, cropHeight } = getCropRect(bitmap.width, bitmap.height, aspectRatio, zoom, horizontal, vertical);
+        const width = 420;
+        const height = Math.max(1, Math.round(width / aspectRatio));
+        canvas.width = width;
+        canvas.height = height;
+        context.clearRect(0, 0, width, height);
+        context.drawImage(bitmap, sx, sy, cropWidth, cropHeight, 0, 0, width, height);
+      } catch {
+        // The final preparation step below reports image decoding errors.
+      } finally {
+        bitmap?.close();
+      }
+    }
+    void renderPreview();
+    return () => { cancelled = true; };
+  }, [file, aspectRatio, zoom, horizontal, vertical]);
 
   async function cropAndCompress() {
     const startedAt = performance.now();
@@ -34,17 +76,7 @@ export default function PhotoCropper({
       if (!file.type.startsWith("image/")) throw new Error("Choose an image file.");
       const bitmap = await createImageBitmap(file);
       try {
-        const sourceRatio = bitmap.width / bitmap.height;
-        let cropWidth = bitmap.width;
-        let cropHeight = bitmap.height;
-        if (sourceRatio > aspectRatio) cropWidth = cropHeight * aspectRatio;
-        else cropHeight = cropWidth / aspectRatio;
-        cropWidth /= zoom;
-        cropHeight /= zoom;
-        const maxX = Math.max(0, bitmap.width - cropWidth);
-        const maxY = Math.max(0, bitmap.height - cropHeight);
-        const sx = Math.min(maxX, Math.max(0, maxX / 2 + horizontal * maxX / 2));
-        const sy = Math.min(maxY, Math.max(0, maxY / 2 + vertical * maxY / 2));
+        const { sx, sy, cropWidth, cropHeight } = getCropRect(bitmap.width, bitmap.height, aspectRatio, zoom, horizontal, vertical);
 
         // Profile pictures are tiny on screen; a 640px output is plenty and
         // avoids spending time encoding thousands of mostly invisible pixels.
@@ -97,7 +129,7 @@ export default function PhotoCropper({
         <h2 id="photo-crop-title" className="text-lg font-bold text-slate-900">Adjust and crop {label}</h2>
         <p className="mt-1 text-sm text-slate-600">Move the framing and zoom in before the image is compressed and uploaded.</p>
         <div className="mx-auto mt-4 overflow-hidden rounded-xl bg-slate-900" style={{ aspectRatio: String(aspectRatio), maxHeight: "min(52vh, 420px)" }}>
-          <img src={sourceUrl} alt="Crop preview" className="h-full w-full object-cover" style={{ objectPosition: `${50 + horizontal * 45}% ${50 + vertical * 45}%`, transform: `scale(${zoom})` }} />
+          <canvas ref={previewCanvasRef} aria-label="Preview of the exact cropped photo that will be saved" className="h-full w-full object-cover" />
         </div>
         <div className="mt-4 space-y-3">
           <label className="block text-xs font-semibold text-slate-700">Zoom: {zoom.toFixed(1)}×

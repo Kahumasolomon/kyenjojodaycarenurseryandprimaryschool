@@ -5,6 +5,9 @@ import { upload } from "@vercel/blob/client";
 import { cleanupPreviousProfilePhotoAction, saveProfilePhotoAction } from "./actions";
 import PhotoCropper from "@/components/shared/PhotoCropper";
 
+const UPLOAD_PERMISSION_TIMEOUT_MS = 20_000;
+const UPLOAD_TIMEOUT_MS = 90_000;
+
 export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
   userId: string; name: string; currentPhotoUrl: string | null;
 }) {
@@ -48,16 +51,39 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
     if (!preparedFile || busy) return;
     setBusy(true);
     setProgress(0);
-    setStage("Uploading photo");
+    setStage("Requesting secure upload permission");
     setError("");
     const uploadStartedAt = performance.now();
+    const controller = new AbortController();
+    let uploadPhase: "permission" | "transfer" = "permission";
+    let timeoutMessage = "";
+    const permissionTimer = window.setTimeout(() => {
+      if (uploadPhase !== "permission") return;
+      timeoutMessage = "The server did not respond when checking upload permission. Please try again. Your current photo has not changed.";
+      controller.abort();
+    }, UPLOAD_PERMISSION_TIMEOUT_MS);
+    const uploadTimer = window.setTimeout(() => {
+      timeoutMessage = "The photo upload took too long. Check your connection and try again. Your current photo has not changed.";
+      controller.abort();
+    }, UPLOAD_TIMEOUT_MS);
+
     try {
       const blob = await upload(`profile-photos/${userId}/profile-photo.jpg`, preparedFile, {
         access: "public",
         handleUploadUrl: "/api/profile/photo/upload",
         contentType: "image/jpeg",
-        onUploadProgress: (event) => setProgress(Math.round(event.percentage)),
+        abortSignal: controller.signal,
+        onUploadProgress: (event) => {
+          if (uploadPhase === "permission") {
+            uploadPhase = "transfer";
+            window.clearTimeout(permissionTimer);
+            setStage("Uploading photo");
+          }
+          setProgress(Math.round(event.percentage));
+        },
       });
+      window.clearTimeout(permissionTimer);
+      window.clearTimeout(uploadTimer);
       setUploadMs(performance.now() - uploadStartedAt);
       setStage("Saving photo");
       const saveStartedAt = performance.now();
@@ -79,9 +105,12 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
         });
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Photo could not be saved. Your current photo has been kept.");
+      const message = timeoutMessage || (e instanceof Error ? e.message : "Photo could not be saved.");
+      setError(message || "Photo could not be saved. Your current photo has been kept.");
       setStage("Upload failed — your current photo is unchanged");
     } finally {
+      window.clearTimeout(permissionTimer);
+      window.clearTimeout(uploadTimer);
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
     }

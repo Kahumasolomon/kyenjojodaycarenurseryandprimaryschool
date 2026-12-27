@@ -1,16 +1,17 @@
-import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/db";
 
 async function syncMembers(conversationId: string, desiredIds: string[]) {
   const desired = [...new Set(desiredIds.filter(Boolean))];
-  const existing = await prisma.conversationMember.findMany({ where: { conversationId }, select: { userId: true } });
+  const existing = await prisma.conversationMember.findMany({ where: { conversationId }, select: { userId: true, hiddenAt: true } });
   const existingSet = new Set(existing.map((member) => member.userId));
   const desiredSet = new Set(desired);
   const addIds = desired.filter((id) => !existingSet.has(id));
+  const restoreIds = existing.filter((member) => desiredSet.has(member.userId) && member.hiddenAt).map((member) => member.userId);
   const removeIds = existing.map((member) => member.userId).filter((id) => !desiredSet.has(id));
   if (addIds.length) await prisma.conversationMember.createMany({ data: addIds.map((userId) => ({ conversationId, userId })), skipDuplicates: true });
+  if (restoreIds.length) await prisma.conversationMember.updateMany({ where: { conversationId, userId: { in: restoreIds } }, data: { hiddenAt: null } });
   if (removeIds.length) await prisma.conversationMember.deleteMany({ where: { conversationId, userId: { in: removeIds } } });
-  if (addIds.length || removeIds.length) await prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
+  if (addIds.length || restoreIds.length || removeIds.length) await prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
 }
 
 async function ensureGroup(key: string, title: string, adminId: string, memberIds: string[]) {
@@ -24,7 +25,7 @@ async function ensureGroup(key: string, title: string, adminId: string, memberId
 }
 
 /** Keep class and school community groups linked to the live learner/guardian and teacher assignment records. */
-export const ensureSchoolCommunicationGroups = unstable_cache(async () => {
+export async function ensureSchoolCommunicationGroups() {
   const admins = await prisma.user.findMany({ where: { role: "ADMIN", status: "ACTIVE" }, select: { id: true } });
   const adminId = admins[0]?.id;
   if (!adminId) return "no-active-admin";
@@ -59,4 +60,4 @@ export const ensureSchoolCommunicationGroups = unstable_cache(async () => {
     await ensureGroup(key, title, adminId, [...schoolIds.filter((id) => admins.some((admin) => admin.id === id)), ...parentIds, ...teacherIds]);
   }
   return "synced";
-}, ["school-communication-groups-v1"], { revalidate: 60 });
+}

@@ -6,7 +6,6 @@ import { canAccessConversation, canPostToConversation } from "@/lib/conversation
 import { canAddUserToGroup, canMessageUser } from "@/lib/messaging";
 import { sendConversationMessageAction, requestAttachmentReshareAction, openDirectConversationAction, createSchoolAnnouncementAction } from "../actions";
 import MarkConversationRead from "./MarkConversationRead";
-import BulkMessageManager from "./BulkMessageManager";
 import MessageMoreMenu from "./MessageMoreMenu";
 import { acknowledgeAnnouncementAction } from "../actions";
 import MessageReactions from "./MessageReactions";
@@ -339,7 +338,7 @@ export default async function ConversationPage({ params, searchParams }: { param
               )}
             </div>
             <ConversationInfoPanel conversationId={conversationId} title={title} isGroup={conversation.type === "GROUP"} members={infoMembers} availableUsers={availableGroupContacts} canManage={canManageGroup} canModerate={canModerateGroup} isAdmin={user.role === "ADMIN"} canLeaveGroup={canLeaveGroup} currentUserId={user.id} />
-            <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} canManageGroup={canManageGroup} isSystemManaged={Boolean(conversation.systemGroupKey)} currentTitle={title} hasOfficialAnnouncements={hasOfficialAnnouncements} />
+            <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} canManageGroup={canManageGroup} isSystemManaged={Boolean(conversation.systemGroupKey)} currentTitle={title} hasOfficialAnnouncements={hasOfficialAnnouncements} selectableMessages={selectableMessages} />
           </header>
 
           {canPublishAnnouncements && conversation.type === "GROUP" && (
@@ -379,7 +378,6 @@ export default async function ConversationPage({ params, searchParams }: { param
               </div>
             )}
             {activeRestrictions.map((member) => <div key={member.userId} role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">A temporary group posting restriction is active for {member.user.name} until {member.postingRestrictedUntil?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Private messages are unaffected.</div>)}
-            <BulkMessageManager conversationId={conversationId} items={selectableMessages} isAdmin={user.role === "ADMIN"} />
             {messages.length ? messages.map((message) => {
               const own = message.senderId === user.id;
               const recipients = conversation.members.filter((member) => member.userId !== message.senderId);

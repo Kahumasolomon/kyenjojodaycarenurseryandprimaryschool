@@ -215,7 +215,13 @@ export async function createSchoolAnnouncementAction(formData: FormData) {
           create: recipients.map(({ id }) => ({ userId: id })),
         },
         messages: {
-          create: { senderId: user.id, content },
+          create: {
+            senderId: user.id,
+            content,
+            deliveries: {
+              create: recipients.filter(({ id }) => id !== user.id).map(({ id }) => ({ recipientId: id })),
+            },
+          },
         },
       },
       select: { id: true },
@@ -339,16 +345,21 @@ export async function resendConversationMessageAction(formData: FormData) {
   if (!original || !(await canAccessConversation(user.id, original.conversationId)) || !(await canPostToConversation(user.id, original.conversationId))) return;
 
   try {
+    const members = await prisma.conversationMember.findMany({
+      where: { conversationId: original.conversationId, userId: { not: user.id } },
+      select: { userId: true },
+    });
     await prisma.conversationMessage.create({
-      data: { conversationId: original.conversationId, senderId: user.id, content: original.content },
+      data: {
+        conversationId: original.conversationId,
+        senderId: user.id,
+        content: original.content,
+        deliveries: { create: members.map(({ userId }) => ({ recipientId: userId })) },
+      },
     });
     await prisma.conversation.update({
       where: { id: original.conversationId },
       data: { updatedAt: new Date() },
-    });
-    const members = await prisma.conversationMember.findMany({
-      where: { conversationId: original.conversationId, userId: { not: user.id } },
-      select: { userId: true },
     });
     await Promise.all(members.map(({ userId }) =>
       sendNotification(userId, "Resent message", original.content, `/messages/${original.conversationId}`)

@@ -375,6 +375,27 @@ export async function createSchoolAnnouncementAction(formData: FormData) {
 }
 
 
+
+/** Record the current member's acknowledgement of an official announcement. */
+export async function acknowledgeAnnouncementAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.status !== "ACTIVE") return;
+  const messageId = String(formData.get("messageId") || "");
+  if (!messageId) return;
+  const message = await prisma.conversationMessage.findFirst({
+    where: { id: messageId, deletedAt: null, conversation: { type: "ANNOUNCEMENT", members: { some: { userId: user.id } } } },
+    select: { id: true, conversationId: true },
+  });
+  if (!message) return;
+  await prisma.announcementAcknowledgement.upsert({
+    where: { messageId_userId: { messageId, userId: user.id } },
+    create: { messageId, userId: user.id },
+    update: {},
+  });
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + message.conversationId);
+}
+
 /** Update the original published announcement and preserve its previous version. */
 export async function editSchoolAnnouncementAction(formData: FormData) {
   const user = await getCurrentUser();

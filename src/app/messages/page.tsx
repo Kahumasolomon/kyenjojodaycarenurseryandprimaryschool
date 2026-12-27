@@ -7,6 +7,7 @@ import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
 import Link from "next/link";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import MessagesNavigation from "./MessagesNavigation";
+import LiveMessageSearch from "./LiveMessageSearch";
 import OversightNotice from "./OversightNotice";
 import MarkConversationsDelivered from "./MarkConversationsDelivered";
 import ConversationListActions from "./ConversationListActions";
@@ -72,6 +73,19 @@ export default async function MessagesInboxPage({
     membership,
     allowed: await canAccessConversation(user.id, membership.conversationId),
   })))).filter((item) => item.allowed).map((item) => item.membership);
+
+  const matchingMessageRows = query ? await prisma.conversationMessage.findMany({
+    where: {
+      content: { contains: query, mode: "insensitive" },
+      deletedAt: null,
+      hiddenForUsers: { none: { userId: user.id } },
+      conversation: { members: { some: { userId: user.id, hiddenAt: null } } },
+    },
+    select: { conversationId: true },
+    distinct: ["conversationId"],
+    take: 500,
+  }) : [];
+  const matchingMessageConversationIds = new Set(matchingMessageRows.map((item) => item.conversationId));
 
   const announcementRows = await prisma.conversationMessage.findMany({
     where: {
@@ -206,7 +220,7 @@ export default async function MessagesInboxPage({
     if (!query) return true;
     return (
       item.title.toLocaleLowerCase().includes(query) ||
-      (item.latest?.content ?? "").toLocaleLowerCase().includes(query)
+      (item.latest?.content ?? "").toLocaleLowerCase().includes(query) || matchingMessageConversationIds.has(item.id)
     );
   });
   const filteredContacts = contacts.filter((contact) =>
@@ -224,6 +238,11 @@ export default async function MessagesInboxPage({
     where: {
       deletedAt: null,
       expiresAt: { gt: new Date() },
+      OR: query ? [
+        { originalName: { contains: query, mode: "insensitive" } },
+        { message: { content: { contains: query, mode: "insensitive" } } },
+        { message: { sender: { name: { contains: query, mode: "insensitive" } } } },
+      ] : undefined,
       message: {
         conversationId: searchParams?.conversationId || undefined,
         hiddenForUsers: { none: { userId: user.id } },
@@ -310,18 +329,7 @@ export default async function MessagesInboxPage({
                     : activeView === "groups" ? "Shared conversations with the people in your school community." : "Admin manages school tickets here and can open the related conversation."}
               </p>
             </div>
-            <form action="/messages" method="GET" className="flex w-full gap-2 sm:w-auto">
-              <input type="hidden" name="view" value={activeView} />
-              <input
-                type="search"
-                name="q"
-                defaultValue={searchParams?.q ?? ""}
-                placeholder={activeView === "contacts" ? "Search contacts" : activeView === "groups" ? "Search groups" : activeView === "concerns" ? "Search tickets" : "Search chats"}
-                aria-label="Search messages"
-                className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-[#1E40AF] focus:bg-white focus:ring-2 focus:ring-blue-100 sm:w-64"
-              />
-              <button className="min-h-10 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50">Search</button>
-            </form>
+            <div className="w-full sm:w-auto"><LiveMessageSearch view={activeView} initialQuery={searchParams?.q ?? ""} conversationId={searchParams?.conversationId} /></div>
           </div>
         </div>
 

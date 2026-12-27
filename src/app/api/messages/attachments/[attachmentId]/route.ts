@@ -18,13 +18,16 @@ export async function GET(_request: Request, { params }: { params: { attachmentI
         conversation: { members: { some: { userId: user.id } } },
       },
     },
-    select: { blobPathname: true, originalName: true, mimeType: true, expiresAt: true, deletedAt: true, message: { select: { conversationId: true } } },
+    select: { blobPathname: true, originalName: true, mimeType: true, expiresAt: true, deletedAt: true, storageScope: true, message: { select: { conversationId: true } } },
   });
   if (!attachment || !(await canAccessConversation(user.id, attachment.message.conversationId))) return NextResponse.json({ error: "Attachment not found." }, { status: 404 });
   if (attachment.deletedAt || attachment.expiresAt <= new Date()) {
     return NextResponse.json({ error: "This attachment has expired. Ask the sender to share it again." }, { status: 410 });
   }
 
+  if (process.env.VERCEL_ENV === "preview" && attachment.storageScope !== "PREVIEW") {
+    return NextResponse.json({ error: "This attachment belongs to the live school's file storage and is not copied into the preview." }, { status: 410 });
+  }
   try {
     const blob = await get(attachment.blobPathname, { access: "private" });
     if (!blob || blob.statusCode !== 200 || !blob.stream) {

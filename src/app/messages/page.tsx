@@ -262,7 +262,7 @@ export default async function MessagesInboxPage({
     take: 100,
   }) : [];
   const groupItems = user.role === "ADMIN"
-    ? adminGroups.filter((item) => !query || item.title?.toLocaleLowerCase().includes(query) || (item.messages[0]?.content ?? "").toLocaleLowerCase().includes(query)).map((item) => ({
+    ? adminGroups.filter((item) => !query || item.title?.toLocaleLowerCase().includes(query) || (item.messages[0]?.content ?? "").toLocaleLowerCase().includes(query) || matchingMessageConversationIds.has(item.id)).map((item) => ({
         id: item.id,
         type: item.type,
         systemGroupKey: item.systemGroupKey,

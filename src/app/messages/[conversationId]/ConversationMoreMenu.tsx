@@ -66,7 +66,7 @@ export default function ConversationMoreMenu({
   return (
     <>
       <details ref={menuRef} className="relative shrink-0">
-        <summary className="flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">More</summary>
+        <summary aria-label="Conversation options" title="Conversation options" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-slate-200 text-xl font-bold text-slate-600 hover:bg-slate-50 hover:text-[#1E40AF] [&::-webkit-details-marker]:hidden">⋮</summary>
         <div className="absolute right-0 top-11 z-30 min-w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
           <Link onClick={closeMenu} href="/messages" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">All chats</Link>
           <Link onClick={closeMenu} href="/messages?view=contacts" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Contacts</Link>

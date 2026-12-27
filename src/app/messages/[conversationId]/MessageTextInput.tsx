@@ -7,7 +7,6 @@ export default function MessageTextInput({ conversationId, replyToId }: { conver
   const [content, setContent] = useState("");
   return (
     <>
-      <button type="button" aria-label="Insert smile emoji" title="Emoji" onClick={() => setContent((value) => value + "🙂")} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lg text-slate-500 hover:bg-slate-100">☺</button>
       <textarea
         name="content"
         required

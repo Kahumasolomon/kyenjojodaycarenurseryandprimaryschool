@@ -330,7 +330,7 @@ export default async function ConversationPage({ params, searchParams }: { param
               )}
             </div>
             <ConversationInfoPanel conversationId={conversationId} title={title} isGroup={conversation.type === "GROUP"} members={infoMembers} availableUsers={availableGroupContacts} canManage={canManageGroup} canModerate={canModerateGroup} isAdmin={user.role === "ADMIN"} canLeaveGroup={canLeaveGroup} currentUserId={user.id} />
-            <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} isSystemManaged={Boolean(conversation.systemGroupKey)} currentTitle={title} />
+            <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} canManageGroup={canManageGroup} isSystemManaged={Boolean(conversation.systemGroupKey)} currentTitle={title} />
           </header>
 
           <div className="chat-scroll min-h-0 flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(ellipse_at_top,_rgba(255,255,255,0.82),_transparent_58%),linear-gradient(135deg,#f2eee6_0%,#eee9df_52%,#f4f0e8_100%)] px-3 py-5 sm:px-6 sm:py-7">

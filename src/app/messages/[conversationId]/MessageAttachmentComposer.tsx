@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ACCEPT = ".pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.gif,audio/*";
 
-export default function MessageAttachmentComposer({ conversationId, replyToId }: { conversationId: string; replyToId?: string | null }) {
+export default function MessageAttachmentComposer({ conversationId, replyToId, compact = false }: { conversationId: string; replyToId?: string | null; compact?: boolean }) {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -149,8 +149,8 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
   }
 
   return (
-    <div className="mb-2">
-      <div className="flex min-w-0 items-center gap-2">
+    <div className={compact ? "min-w-0" : "mb-2"}>
+      <div className={compact ? "flex min-w-0 items-center gap-1" : "flex min-w-0 items-center gap-2"}>
         <input
           ref={fileInput}
           type="file"
@@ -177,17 +177,17 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
           id={"message-camera-" + conversationId}
         />
         {!recording && !voiceDraft && (
-          <label htmlFor={"message-camera-" + conversationId} title="Take a photo" className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-lg shadow-sm hover:bg-slate-100 ${busy ? "pointer-events-none opacity-50" : ""}`}>📷</label>
+          <label htmlFor={"message-camera-" + conversationId} title="Take a photo" className={`flex ${compact ? "h-8 w-8 text-base" : "h-10 w-10 text-lg"} shrink-0 cursor-pointer items-center justify-center rounded-full bg-transparent shadow-sm hover:bg-slate-100 ${busy ? "pointer-events-none opacity-50" : ""}`}>📷</label>
         )}
         {!recording && !voiceDraft && (
-          <button type="button" onClick={() => void startRecording()} disabled={busy} aria-label="Record voice message" title="Record voice message" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lg text-slate-700 shadow-sm hover:bg-slate-100 disabled:opacity-50">🎙</button>
+          <button type="button" onClick={() => void startRecording()} disabled={busy} aria-label="Record voice message" title="Record voice message" className={`flex ${compact ? "h-8 w-8 text-base" : "h-10 w-10 text-lg"} shrink-0 items-center justify-center rounded-full bg-transparent text-slate-600 shadow-sm hover:bg-slate-100 disabled:opacity-50`}>🎙</button>
         )}
         {!recording && !voiceDraft && (
           <details className="relative shrink-0">
             <summary
               aria-label="Add an attachment"
               title="Add an attachment"
-              className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full bg-white text-xl text-slate-600 shadow-sm hover:bg-slate-100 [&::-webkit-details-marker]:hidden"
+              className={`flex ${compact ? "h-8 w-8 text-lg" : "h-11 w-11 text-xl"} cursor-pointer list-none items-center justify-center rounded-full bg-transparent text-slate-600 shadow-sm hover:bg-slate-100 [&::-webkit-details-marker]:hidden`}
             >
               +
             </summary>
@@ -229,7 +229,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
         ) : null}
         {busy && <span className="shrink-0 text-xs text-slate-500" role="status">Uploading…</span>}
       </div>
-      <p className="mt-1 pl-1 text-[10px] text-slate-400">Private attachments · 24-hour availability · 20 MB maximum</p>
+      {!compact && <p className="mt-1 pl-1 text-[10px] text-slate-400">Private attachments · 24-hour availability · 20 MB maximum</p>}
       {error && <p role="alert" className="mt-1 text-xs text-rose-700">{error}</p>}
     </div>
   );

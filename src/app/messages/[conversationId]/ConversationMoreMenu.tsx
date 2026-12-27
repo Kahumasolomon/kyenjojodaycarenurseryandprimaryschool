@@ -76,7 +76,7 @@ export default function ConversationMoreMenu({
           <div className="my-1 border-t border-slate-100" />
           <button type="button" onClick={() => { closeMenu(); setPending("clear"); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">Clear chat for me</button>
           <button type="button" onClick={() => { closeMenu(); setPending("hide"); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50">Delete chat for me</button>
-          {isAdmin && <button type="button" onClick={() => { closeMenu(); setPending("delete"); }} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">{isGroup ? "Delete group for everyone" : "Delete for everyone"}</button>}
+          {isAdmin && !isSystemManaged && <button type="button" onClick={() => { closeMenu(); setPending("delete"); }} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">{isGroup ? "Delete group for everyone" : "Delete for everyone"}</button>}
         </div>
       </details>
 

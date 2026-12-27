@@ -137,7 +137,7 @@ export default function MessageMoreMenu({
           </section>
         </div>
       )}
-      {isAdmin && (
+      {canDeleteForEveryone && (
         <>
           <form ref={deleteFormRef} action={deleteConversationMessageForEveryoneAction} className="hidden">
             <input type="hidden" name="messageId" value={messageId} />

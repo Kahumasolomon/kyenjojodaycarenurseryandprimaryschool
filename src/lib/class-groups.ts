@@ -34,7 +34,7 @@ export const ensureSchoolCommunicationGroups = unstable_cache(async () => {
     prisma.teacherSubjectAssignment.findMany({ select: { classLevel: true, stream: true, teacher: { select: { userId: true, user: { select: { status: true, role: true } } } } } }),
     prisma.learnerGuardian.findMany({ where: { learner: { is: { status: "ACTIVE" } } }, select: { learner: { select: { classLevel: true, stream: true } }, guardian: { select: { userId: true, user: { select: { role: true, status: true } } } } } }),
     prisma.teacherProfile.findMany({ where: { isHeadTeacher: true, user: { is: { status: "ACTIVE" } } }, select: { userId: true } }),
-    prisma.user.findMany({ where: { status: "ACTIVE", role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "OTHER_STAFF"] } }, select: { id: true } }),
+    prisma.user.findMany({ where: { status: "ACTIVE", role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "OTHER_STAFF", "SUB_ADMIN"] } }, select: { id: true } }),
   ]);
   const classes = new Map<string, { classLevel: string; stream: string }>();
   for (const item of [...learners, ...classTeachers, ...subjectTeachers]) {

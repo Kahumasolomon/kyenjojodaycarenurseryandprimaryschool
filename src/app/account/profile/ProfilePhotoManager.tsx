@@ -23,6 +23,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
   const [preparationMs, setPreparationMs] = useState<number | null>(null);
   const [uploadMs, setUploadMs] = useState<number | null>(null);
   const [saveMs, setSaveMs] = useState<number | null>(null);
+  const [uploadCompletedAt, setUploadCompletedAt] = useState<string | null>(null);
 
   function choose(file?: File) {
     if (!file) return;
@@ -30,6 +31,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
     setPreparationMs(null);
     setUploadMs(null);
     setSaveMs(null);
+    setUploadCompletedAt(null);
     if (!file.type.startsWith("image/")) {
       setError("Choose an image file.");
       return;
@@ -44,6 +46,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
     setPreparedFile(file);
     setPreview(URL.createObjectURL(file));
     setPreparationMs(elapsedMs);
+    setStage("Crop complete");
     setCropFile(null);
   }
 
@@ -56,6 +59,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
     const uploadStartedAt = performance.now();
     const controller = new AbortController();
     let uploadPhase: "permission" | "transfer" = "permission";
+    let transferStartedAt: number | null = null;
     let timeoutMessage = "";
     const permissionTimer = window.setTimeout(() => {
       if (uploadPhase !== "permission") return;
@@ -76,6 +80,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
         onUploadProgress: (event) => {
           if (uploadPhase === "permission") {
             uploadPhase = "transfer";
+            transferStartedAt = performance.now();
             window.clearTimeout(permissionTimer);
             setStage("Uploading photo");
           }
@@ -84,7 +89,9 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
       });
       window.clearTimeout(permissionTimer);
       window.clearTimeout(uploadTimer);
-      setUploadMs(performance.now() - uploadStartedAt);
+      const uploadFinishedAt = performance.now();
+      setUploadMs(uploadFinishedAt - (transferStartedAt ?? uploadStartedAt));
+      setUploadCompletedAt(new Date().toLocaleTimeString());
       setStage("Saving photo");
       const saveStartedAt = performance.now();
       const result = await saveProfilePhotoAction(blob.url);
@@ -147,13 +154,15 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
             <button type="button" onClick={save} disabled={busy} className="min-h-11 rounded-xl bg-indigo-600 px-4 text-sm font-bold text-white disabled:opacity-60">{busy ? "Saving photo…" : "Save new photo"}</button>
             <button type="button" onClick={cancelPreview} disabled={busy} className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700">Choose another</button>
           </div>}
+          {stage === "Crop complete" && preparedFile && !busy && <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">Photo cropped successfully in {preparationMs === null ? "a moment" : seconds(preparationMs)}. Your cropped photo is ready to save.</p>}
           {busy && <div className="mt-3" role="status" aria-live="polite">
             <div className="mb-1 flex justify-between text-xs font-semibold text-slate-600"><span>{stage}</span><span>{progress}%</span></div>
             <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: progress + "%" }} /></div>
           </div>}
           {stage === "Complete" && <div className="mt-2 text-xs font-semibold text-emerald-700">
             <p>Photo saved successfully.</p>
-            <p className="mt-1 font-normal text-slate-500">Prepare {preparationMs === null ? "—" : seconds(preparationMs)} · Upload {uploadMs === null ? "—" : seconds(uploadMs)} · Save {saveMs === null ? "—" : seconds(saveMs)}</p>
+            <p className="mt-1 font-normal text-slate-500">Crop {preparationMs === null ? "—" : seconds(preparationMs)} · Upload {uploadMs === null ? "—" : seconds(uploadMs)} · Save {saveMs === null ? "—" : seconds(saveMs)}</p>
+            {uploadCompletedAt && <p className="mt-1 font-normal text-slate-500">Upload completed at {uploadCompletedAt}.</p>}
           </div>}
           {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
         </div>

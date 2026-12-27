@@ -278,8 +278,19 @@ export async function sendConversationMessageAction(formData: FormData) {
 
   try {
     const members = await prisma.$transaction(async (tx) => {
+      const recipients = await tx.conversationMember.findMany({
+        where: { conversationId, userId: { not: user.id } },
+        select: { userId: true },
+      });
       await tx.conversationMessage.create({
-        data: { conversationId, senderId: user.id, content, replyToId, learnerId },
+        data: {
+          conversationId,
+          senderId: user.id,
+          content,
+          replyToId,
+          learnerId,
+          deliveries: { create: recipients.map(({ userId }) => ({ recipientId: userId })) },
+        },
       });
       await tx.conversation.update({
         where: { id: conversationId },
@@ -289,10 +300,7 @@ export async function sendConversationMessageAction(formData: FormData) {
         where: { conversationId },
         data: { hiddenAt: null },
       });
-      return tx.conversationMember.findMany({
-        where: { conversationId, userId: { not: user.id } },
-        select: { userId: true },
-      });
+      return recipients;
     });
 
     await Promise.all(members.map(({ userId }) =>
@@ -352,15 +360,41 @@ export async function resendConversationMessageAction(formData: FormData) {
   }
 }
 
+/** Mark incoming messages as delivered once the recipient's inbox/chat has loaded them. */
+export async function markConversationDeliveredAction(conversationId: string) {
+  const user = await getCurrentUser();
+  if (!user || !conversationId || !(await canAccessConversation(user.id, conversationId))) return;
+
+  await prisma.conversationMessageDelivery.updateMany({
+    where: {
+      recipientId: user.id,
+      deliveredAt: null,
+      message: { conversationId, senderId: { not: user.id } },
+    },
+    data: { deliveredAt: new Date() },
+  });
+}
+
 /** Update the member's read cursor; unread counts can be derived from messages after it. */
 export async function markConversationReadAction(conversationId: string) {
   const user = await getCurrentUser();
   if (!user || !conversationId || !(await canAccessConversation(user.id, conversationId))) return;
 
-  await prisma.conversationMember.update({
-    where: { conversationId_userId: { conversationId, userId: user.id } },
-    data: { lastReadAt: new Date(), hiddenAt: null },
-  });
+  const readAt = new Date();
+  await prisma.$transaction([
+    prisma.conversationMember.update({
+      where: { conversationId_userId: { conversationId, userId: user.id } },
+      data: { lastReadAt: readAt, hiddenAt: null },
+    }),
+    prisma.conversationMessageDelivery.updateMany({
+      where: {
+        recipientId: user.id,
+        readAt: null,
+        message: { conversationId, senderId: { not: user.id } },
+      },
+      data: { deliveredAt: readAt, readAt },
+    }),
+  ]);
   revalidatePath("/messages");
 }
 

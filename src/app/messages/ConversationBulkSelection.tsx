@@ -14,7 +14,7 @@ export default function ConversationBulkSelection({ children, count }: { childre
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const update = () => setSelectedCount(Array.from(root.querySelectorAll<HTMLInputElement>('input[data-conversation-select="true"]')).filter((input) => input.checked).length);
+    const update = () => { const nextCount = Array.from(root.querySelectorAll<HTMLInputElement>('input[data-conversation-select="true"]')).filter((input) => input.checked).length; setSelectedCount(nextCount); setSelecting(nextCount > 0); };
     root.addEventListener("conversation-selection-change", update);
     return () => root.removeEventListener("conversation-selection-change", update);
   }, []);
@@ -22,7 +22,9 @@ export default function ConversationBulkSelection({ children, count }: { childre
     return Array.from(rootRef.current?.querySelectorAll<HTMLInputElement>('input[data-conversation-select="true"]') ?? []);
   }
   function updateSelectionCount() {
-    setSelectedCount(checkboxes().filter((input) => input.checked).length);
+    const nextCount = checkboxes().filter((input) => input.checked).length;
+    setSelectedCount(nextCount);
+    setSelecting(nextCount > 0);
   }
   function toggleAll(checked: boolean) {
     checkboxes().forEach((input) => { input.checked = checked; });
@@ -43,7 +45,7 @@ export default function ConversationBulkSelection({ children, count }: { childre
     <div ref={rootRef} data-selecting={selecting ? "true" : "false"}>
       <div className={`sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5 sm:px-5 ${selecting ? "border-blue-200 bg-blue-50 shadow-sm" : "border-slate-100 bg-slate-50/80"}`}>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => { setSelecting((value) => !value); toggleAll(false); }} className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">{selecting ? "Cancel selection" : "Select multiple chats (" + count + ")"}</button>
+          <button type="button" onClick={() => { checkboxes().forEach((input) => { input.checked = false; }); setSelectedCount(0); setSelecting(false); }} className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">{selecting ? "Cancel selection" : "Select multiple chats (" + count + ")"}</button>
           {selecting && <span aria-live="polite" className={`rounded-full px-2.5 py-1 text-xs font-bold ${selectedCount ? "bg-[#1E40AF] text-white" : "bg-slate-100 text-slate-500"}`}>{selectedCount} selected</span>}
         </div>
         {selecting && <div className="flex flex-wrap items-center gap-2">
@@ -58,10 +60,6 @@ export default function ConversationBulkSelection({ children, count }: { childre
         {children}
       </div>
       <ConfirmationModal isOpen={confirmOperation === "remove"} title={"Remove " + selectedCount + " selected chats?"} message="These conversations will be removed only from your chat list. Other members will keep the group or chat and its message history. If someone sends a new message later, the conversation will appear in your inbox again." confirmLabel="Remove from my inbox" onCancel={() => setConfirmOperation(null)} onConfirm={() => { setConfirmOperation(null); void apply("remove"); }} />
-      <style jsx>{`
-        [data-conversation-select="true"] { display: none; }
-        [data-selecting="true"] [data-conversation-select="true"] { display: block; }
-      `}</style>
     </div>
   );
 }

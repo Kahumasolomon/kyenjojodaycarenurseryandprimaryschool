@@ -43,10 +43,12 @@ before(async () => {
     where: { userId: accounts.TEACHER.id },
     include: { classTeacherAssignment: true, subjectAssignments: true },
   });
+  const classAssignment = assignedTeacher?.classTeacherAssignment;
+  const subjectAssignments = assignedTeacher?.subjectAssignments ?? [];
   const linkedClass = guardian.learners.some(({ learner }) =>
-    (assignedTeacher?.classTeacherAssignment?.classLevel === learner.classLevel &&
-      (!assignedTeacher.classTeacherAssignment.stream || assignedTeacher.classTeacherAssignment.stream === learner.stream)) ||
-    assignedTeacher?.subjectAssignments.some((assignment) =>
+    (classAssignment?.classLevel === learner.classLevel &&
+      (!classAssignment.stream || classAssignment.stream === learner.stream)) ||
+    subjectAssignments.some((assignment) =>
       assignment.classLevel === learner.classLevel &&
       (!assignment.stream || assignment.stream === learner.stream)
     )

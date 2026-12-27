@@ -58,7 +58,7 @@ export default function ConversationMoreMenu({
     : pending === "hide"
       ? { title: "Delete this chat for you?", body: "This conversation will be removed from your chat list only. Other participants will not be affected.", button: "Delete for me", action: hideConversationForMeAction }
       : pending === "delete"
-        ? { title: isGroup ? "Delete this group for everyone?" : "Delete this conversation for everyone?", body: "This permanently removes the conversation and its messages for every participant. This cannot be undone.", button: "Delete for everyone", action: deleteConversationForEveryoneAction }
+        ? { title: isGroup ? "Delete this group for everyone?" : "Delete this conversation for everyone?", body: "This hides the conversation and its messages for every participant. Records are retained for school audit and retention; official announcements and system-managed groups are protected. This cannot be undone from this menu.", button: "Delete for everyone", action: deleteConversationForEveryoneAction }
         : null;
 
   return (

@@ -19,7 +19,11 @@ export default function AdminGroupActions({
   const [renaming, setRenaming] = useState(false);
   const [adding, setAdding] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [memberQuery, setMemberQuery] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const filteredUsers = availableUsers.filter((member) =>
+    (member.name + " " + member.role.replaceAll("_", " ")).toLocaleLowerCase().includes(memberQuery.trim().toLocaleLowerCase())
+  );
   const deleteFormRef = useRef<HTMLFormElement>(null);
 
   function toggleMember(id: string, checked: boolean) {
@@ -30,7 +34,7 @@ export default function AdminGroupActions({
     <div className="flex shrink-0 flex-wrap items-center gap-2">
       <Link href={`/messages/${conversationId}`} className="inline-flex min-h-9 items-center rounded-lg bg-emerald-50 px-3 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100">Open chat</Link>
       {availableUsers.length > 0 && (
-        <button type="button" onClick={() => { setSelectedIds([]); setAdding(true); }} className="min-h-9 rounded-lg border border-emerald-200 px-2.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50">Add members</button>
+        <button type="button" onClick={() => { setSelectedIds([]); setMemberQuery(""); setAdding(true); }} className="min-h-9 rounded-lg border border-emerald-200 px-2.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50">Add members</button>
       )}
       <button type="button" onClick={() => setRenaming(true)} className="min-h-9 rounded-lg border border-slate-200 px-2.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50">Rename</button>
       <button type="button" onClick={() => setConfirmDelete(true)} className="min-h-9 rounded-lg border border-rose-200 px-2.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50">Delete</button>
@@ -42,8 +46,18 @@ export default function AdminGroupActions({
             <p className="mt-1 text-sm text-slate-500">Choose active school accounts to join “{title}”. Other Staff can participate in groups, including groups with Teachers.</p>
             <form action={addGroupMembersAction} className="mt-4 space-y-4">
               <input type="hidden" name="conversationId" value={conversationId} />
+              <div className="space-y-2">
+                <input type="search" value={memberQuery} onChange={(event) => setMemberQuery(event.target.value)} placeholder="Search by name or role…" aria-label="Search group members" className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" />
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-slate-500">{selectedIds.length} selected · {filteredUsers.length} shown</span>
+                  <span className="flex gap-3">
+                    <button type="button" onClick={() => setSelectedIds((current) => [...new Set([...current, ...filteredUsers.map((member) => member.id)])])} className="font-semibold text-emerald-700 hover:underline" disabled={!filteredUsers.length}>Select shown</button>
+                    <button type="button" onClick={() => setSelectedIds([])} className="font-semibold text-slate-500 hover:underline" disabled={!selectedIds.length}>Clear</button>
+                  </span>
+                </div>
+              </div>
               <div className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2">
-                {availableUsers.map((member) => (
+                {filteredUsers.map((member) => (
                   <label key={member.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-slate-50">
                     <input type="checkbox" checked={selectedIds.includes(member.id)} onChange={(event) => toggleMember(member.id, event.target.checked)} className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600" />
                     <span className="min-w-0 flex-1">
@@ -52,6 +66,7 @@ export default function AdminGroupActions({
                     </span>
                   </label>
                 ))}
+                {!filteredUsers.length && <p className="px-3 py-8 text-center text-sm text-slate-500">No matching active accounts.</p>}
               </div>
               {selectedIds.map((id) => <input key={id} type="hidden" name="memberIds" value={id} />)}
               <div className="flex flex-wrap justify-end gap-2">

@@ -127,7 +127,7 @@ export async function createStaffAction(_prev: StaffState, formData: FormData): 
 
   if (!name || !email || !password || !role) return { error: "All fields are required.", success: false };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a valid email address.", success: false };
-  if (!["ADMIN", "TEACHER", "BURSAR", "GATEKEEPER", "OTHER_STAFF"].includes(role)) return { error: "Choose a valid staff role.", success: false };
+  if (!["ADMIN", "TEACHER", "BURSAR", "GATEKEEPER", "OTHER_STAFF", "SUB_ADMIN"].includes(role)) return { error: "Choose a valid staff role.", success: false };
   if (password.length < 8) return { error: "Password must be at least 8 characters.", success: false };
 
   try {
@@ -146,4 +146,50 @@ export async function createStaffAction(_prev: StaffState, formData: FormData): 
   revalidatePath("/admin/users");
   revalidatePath("/admin/teachers");
   return { error: null, success: true };
+}
+
+
+const SUB_ADMIN_PERMISSION_KEYS = [
+  "moderate_messages",
+  "moderate_attachments",
+  "manage_groups",
+  "publish_announcements",
+  "communicate_teachers",
+  "communicate_parents",
+  "communicate_bursar",
+  "communicate_other_staff",
+] as const;
+
+/** Admin-only permission assignment. Removing every checkbox revokes all optional powers. */
+export async function updateSubAdminPermissionsAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const userId = String(formData.get("userId") || "");
+  const requested = [...new Set(formData.getAll("permissions").map((value) => String(value)))];
+  const permissions = requested.filter((value): value is typeof SUB_ADMIN_PERMISSION_KEYS[number] =>
+    SUB_ADMIN_PERMISSION_KEYS.includes(value as typeof SUB_ADMIN_PERMISSION_KEYS[number])
+  );
+  if (!userId || userId === admin.id) return;
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, name: true, role: true },
+  });
+  if (!target || target.role !== "SUB_ADMIN") return;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.subAdminPermission.deleteMany({ where: { userId } });
+    if (permissions.length) {
+      await tx.subAdminPermission.createMany({
+        data: permissions.map((permission) => ({ userId, permission, grantedById: admin.id })),
+      });
+    }
+    await tx.auditLog.create({
+      data: {
+        userId: admin.id,
+        action: "SUB_ADMIN_PERMISSIONS_UPDATED",
+        details: JSON.stringify({ targetUserId: userId, targetName: target.name, permissions }),
+      },
+    });
+  });
+  revalidatePath("/admin/users");
+  revalidatePath("/messages");
 }

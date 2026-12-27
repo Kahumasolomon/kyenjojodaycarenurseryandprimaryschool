@@ -13,7 +13,7 @@ export async function GET() {
     user.role === "BURSAR" ? "/bursar" :
     user.role === "TEACHER" ? "/teacher" :
     user.role === "GATEKEEPER" ? "/gatekeeper" :
-    user.role === "OTHER_STAFF" ? "/messages" :
+    user.role === "OTHER_STAFF" || user.role === "SUB_ADMIN" ? "/messages" :
     user.role === "LEARNER" ? "/learner" : "/parent";
 
   return NextResponse.json(

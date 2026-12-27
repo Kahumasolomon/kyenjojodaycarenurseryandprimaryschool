@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ACCEPT = ".pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.gif,audio/*";
 
-export default function MessageAttachmentComposer({ conversationId, replyToId }: { conversationId: string; replyToId?: string | null }) {
+export default function MessageAttachmentComposer({ conversationId, replyToId, compact = false, hasText = false }: { conversationId: string; replyToId?: string | null; compact?: boolean; hasText?: boolean }) {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -23,7 +23,16 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
   const [seconds, setSeconds] = useState(0);
   const [voiceDraft, setVoiceDraft] = useState<File | null>(null);
   const [voicePreviewUrl, setVoicePreviewUrl] = useState<string | null>(null);
+  const [voiceDraftVisible, setVoiceDraftVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const retry = () => {
+      if (voiceDraft && !busy) void sendFile(voiceDraft, "voice");
+    };
+    window.addEventListener("voice-message-retry", retry);
+    return () => window.removeEventListener("voice-message-retry", retry);
+  }, [voiceDraft, busy]);
+
 
   useEffect(() => () => {
     if (recorder.current?.state === "recording") recorder.current.stop();
@@ -37,16 +46,25 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
     if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
     previewUrl.current = null;
     setVoicePreviewUrl(null);
+    setVoiceDraftVisible(false);
     setVoiceDraft(null);
   }
 
   async function sendFile(file: File, kind: "file" | "voice"): Promise<boolean> {
     if (file.size > MAX_FILE_BYTES) {
-      setError("Files must be 20 MB or smaller.");
+      const message = "Voice messages and attachments must be 20 MB or smaller.";
+      if (kind === "voice") {
+        setVoiceDraftVisible(false);
+        window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "failed", error: message, previewUrl: voicePreviewUrl } }));
+      } else setError(message);
       return false;
     }
     setBusy(true);
     setError(null);
+    if (kind === "voice") {
+      setVoiceDraftVisible(false);
+      window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "sending", progress: 0 } }));
+    }
     try {
       const safeFileName = file.name.replace(/[\/\\]/g, "_");
       await upload(
@@ -55,6 +73,13 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
         {
           access: "private",
           handleUploadUrl: "/api/messages/attachments/upload",
+          onUploadProgress: (progressEvent) => {
+            if (kind === "voice") {
+              window.dispatchEvent(new CustomEvent("voice-message-upload-state", {
+                detail: { status: "sending", progress: Math.round(progressEvent.percentage) },
+              }));
+            }
+          },
           clientPayload: JSON.stringify({
             conversationId,
             replyToId: replyToId || null,
@@ -64,16 +89,22 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
           }),
         },
       );
-      if (kind === "voice") clearVoiceDraft();
+      if (kind === "voice") {
+        window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "sent" } }));
+        clearVoiceDraft();
+      }
       router.refresh();
       return true;
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
-      setError(
-        /token|blob|storage/i.test(message)
-          ? "File storage is not ready. Please ask the school administrator to connect the private file-storage service."
-          : message || "The attachment could not be sent. Please try again.",
-      );
+      const friendlyError = /content type mismatch|contentType.*not allowed/i.test(message)
+        ? "This browser's recording format was not accepted. The audio format has been retained for retry."
+        : /file storage is not configured/i.test(message)
+          ? "Voice-message storage is not connected for this preview. Your recording is retained."
+          : message || "The voice message could not be sent. Your recording is retained.";
+      if (kind === "voice") {
+        window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "failed", error: friendlyError, previewUrl: voicePreviewUrl } }));
+      } else setError(friendlyError);
       return false;
     } finally {
       setBusy(false);
@@ -102,7 +133,10 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
       };
       activeRecorder.onstop = () => {
         const cancelled = cancelRecording.current;
-        const type = activeRecorder.mimeType || "audio/webm";
+        const recordedType = activeRecorder.mimeType || "audio/webm";
+        // Some browsers label an audio-only WebM recording as video/webm.
+        // The stream was created with audio tracks only, so classify it as audio/webm.
+        const type = recordedType.toLowerCase().startsWith("video/webm") ? "audio/webm" : recordedType;
         media.getTracks().forEach((track) => track.stop());
         stream.current = null;
         recorder.current = null;
@@ -118,6 +152,8 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
           previewUrl.current = url;
           setVoiceDraft(voiceFile);
           setVoicePreviewUrl(url);
+          setVoiceDraftVisible(true);
+          // Keep the recording as a draft so the sender can listen before choosing to send.
         }
         chunks.current = [];
       };
@@ -149,13 +185,13 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
   }
 
   return (
-    <div className="mb-2">
-      <div className="flex min-w-0 items-center gap-2">
+    <div className={compact ? "min-w-0" : "mb-2"}>
+      <div className={compact ? "flex min-w-0 items-center gap-1" : "flex min-w-0 items-center gap-2"}>
         <input
           ref={fileInput}
           type="file"
           accept={ACCEPT}
-          disabled={busy || recording || Boolean(voiceDraft)}
+          disabled={busy || recording || voiceDraftVisible}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void sendFile(file, "file");
@@ -168,7 +204,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
           type="file"
           accept="image/*"
           capture="environment"
-          disabled={busy || recording || Boolean(voiceDraft)}
+          disabled={busy || recording || voiceDraftVisible}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void sendFile(file, "file");
@@ -176,60 +212,52 @@ export default function MessageAttachmentComposer({ conversationId, replyToId }:
           className="sr-only"
           id={"message-camera-" + conversationId}
         />
-        {!recording && !voiceDraft && (
-          <label htmlFor={"message-camera-" + conversationId} title="Take a photo" className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-lg shadow-sm hover:bg-slate-100 ${busy ? "pointer-events-none opacity-50" : ""}`}>📷</label>
+        {!recording && !voiceDraftVisible && (
+          <button type="button" onClick={() => cameraInput.current?.click()} disabled={busy} aria-label="Take a photo" title="Take a photo" className={`flex ${compact ? "h-9 w-9" : "h-10 w-10"} shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-[#1E40AF] disabled:opacity-40`}>
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          </button>
         )}
-        {!recording && !voiceDraft && (
-          <button type="button" onClick={() => void startRecording()} disabled={busy} aria-label="Record voice message" title="Record voice message" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lg text-slate-700 shadow-sm hover:bg-slate-100 disabled:opacity-50">🎙</button>
-        )}
-        {!recording && !voiceDraft && (
-          <details className="relative shrink-0">
-            <summary
-              aria-label="Add an attachment"
-              title="Add an attachment"
-              className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full bg-white text-xl text-slate-600 shadow-sm hover:bg-slate-100 [&::-webkit-details-marker]:hidden"
-            >
-              +
-            </summary>
-            <div className="absolute bottom-14 left-0 z-30 min-w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
-              <label
-                htmlFor={"message-file-" + conversationId}
-                className={"flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-xs font-semibold text-slate-700 hover:bg-emerald-50 " + (busy ? "pointer-events-none opacity-50" : "")}
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-lg">▤</span>
-                <span>Document, photo or file</span>
-              </label>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void startRecording()}
-                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-xs font-semibold text-slate-700 hover:bg-emerald-50 disabled:opacity-50"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-lg">🎙</span>
-                <span>Record voice message</span>
-              </button>
-            </div>
-          </details>
+        {!recording && !voiceDraftVisible && (hasText ? (
+          <button type="submit" form="composer" aria-label="Send message" title="Send message" disabled={busy} className={`flex ${compact ? "h-9 w-9" : "h-11 w-11"} shrink-0 items-center justify-center rounded-full bg-[#1E40AF] text-white shadow-sm transition hover:bg-[#1E3A8A] disabled:opacity-50`}>
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+          </button>
+        ) : (
+          <button type="button" onClick={() => void startRecording()} disabled={busy} aria-label="Record voice message" title="Record voice message" className={`flex ${compact ? "h-9 w-9" : "h-11 w-11"} shrink-0 items-center justify-center rounded-full bg-[#1E40AF] text-white shadow-sm hover:bg-[#1E3A8A] disabled:opacity-50`}>
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
+          </button>
+        ))}
+        {!recording && !voiceDraftVisible && (
+          <button type="button" onClick={() => fileInput.current?.click()} disabled={busy} aria-label="Attach a document or file" title="Attach a document or file" className={`flex ${compact ? "h-9 w-9" : "h-10 w-10"} shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-[#1E40AF] disabled:opacity-40`}>
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21.4 11.1-8.9 8.9a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+          </button>
         )}
         {recording ? (
-          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2">
-            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-rose-600" />
-            <span className="min-w-0 flex-1 text-xs font-semibold text-rose-700" role="status">
-              Recording · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+          <div className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50/80 px-3 py-2.5">
+            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1E40AF] text-white">
+              <span className="absolute inset-0 animate-ping rounded-full bg-blue-400/30" />
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
             </span>
-            <button type="button" onClick={stopRecording} className="min-h-11 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white">Done</button>
-            <button type="button" onClick={cancelVoiceNote} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-600">Cancel</button>
+            <span className="min-w-0 flex-1" role="status">
+              <span className="block text-xs font-bold text-[#1E3A8A]">Recording audio</span>
+              <span className="mt-0.5 block text-[11px] tabular-nums text-slate-600">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")} · Up to 3 minutes</span>
+            </span>
+            <button type="button" onClick={stopRecording} className="min-h-10 rounded-full bg-[#1E40AF] px-4 text-xs font-semibold text-white shadow-sm hover:bg-[#1E3A8A]">Stop</button>
+            <button type="button" onClick={cancelVoiceNote} aria-label="Cancel recording" title="Cancel recording" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-lg text-slate-600 hover:bg-slate-100">×</button>
           </div>
-        ) : voiceDraft && voicePreviewUrl ? (
-          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2">
+        ) : voiceDraftVisible && voiceDraft && voicePreviewUrl ? (
+          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-2 shadow-sm">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#1E40AF]" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
+            </span>
             <audio controls src={voicePreviewUrl} className="h-9 min-w-0 flex-1" />
-            <button type="button" disabled={busy} onClick={() => void sendFile(voiceDraft, "voice")} aria-label="Send voice note" title="Send voice note" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xl text-white hover:bg-emerald-700 disabled:opacity-50">➤</button>
-            <button type="button" disabled={busy} onClick={clearVoiceDraft} aria-label="Discard voice note" title="Discard voice note" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-lg text-slate-600 disabled:opacity-50">×</button>
+            <button type="button" disabled={busy} onClick={() => void sendFile(voiceDraft, "voice")} aria-label={error ? "Retry sending voice note" : "Send voice note"} title={error ? "Retry sending" : "Send voice note"} className="flex min-h-9 shrink-0 items-center justify-center rounded-full bg-[#1E40AF] px-3 text-[11px] font-semibold text-white hover:bg-[#1E3A8A] disabled:opacity-50">
+              {error ? "Retry" : "Send"}
+            </button>
+            <button type="button" disabled={busy} onClick={clearVoiceDraft} aria-label="Discard voice note" title="Discard voice note" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-lg text-slate-600 disabled:opacity-50">×</button>
           </div>
         ) : null}
-        {busy && <span className="shrink-0 text-xs text-slate-500" role="status">Uploading…</span>}
       </div>
-      <p className="mt-1 pl-1 text-[10px] text-slate-400">Private attachments · 24-hour availability · 20 MB maximum</p>
+      {!compact && <p className="mt-1 pl-1 text-[10px] text-slate-400">Private attachments · 24-hour availability · 20 MB maximum</p>}
       {error && <p role="alert" className="mt-1 text-xs text-rose-700">{error}</p>}
     </div>
   );

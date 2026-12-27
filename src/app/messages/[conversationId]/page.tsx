@@ -3,16 +3,24 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
-import { canMessageUser } from "@/lib/messaging";
-import { sendConversationMessageAction, requestAttachmentReshareAction, openDirectConversationAction } from "../actions";
+import { canAddUserToGroup, canMessageUser } from "@/lib/messaging";
+import { sendConversationMessageAction, requestAttachmentReshareAction, openDirectConversationAction, createSchoolAnnouncementAction } from "../actions";
 import MarkConversationRead from "./MarkConversationRead";
-import BulkMessageManager from "./BulkMessageManager";
 import MessageMoreMenu from "./MessageMoreMenu";
+import { acknowledgeAnnouncementAction } from "../actions";
+import MessageReactions from "./MessageReactions";
 import ConversationMoreMenu from "./ConversationMoreMenu";
-import MessageAttachmentComposer from "./MessageAttachmentComposer";
+import ConversationInfoPanel from "./ConversationInfoPanel";
+import ConversationMessageSearch from "./ConversationMessageSearch";
+import MessageTextInput from "./MessageTextInput";
 import MessageLearnerPicker from "./MessageLearnerPicker";
+import VoiceUploadBubble from "./VoiceUploadBubble";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import MessagesNavigation from "../MessagesNavigation";
+import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
+import { hasSubAdminPermission, canOverseePrivateConversations } from "@/lib/messaging";
+import OversightNotice from "../OversightNotice";
+import ModerateAttachmentAction from "./ModerateAttachmentAction";
 
 export const dynamic = "force-dynamic";
 
@@ -30,27 +38,30 @@ function conversationLabel(type: string) {
 }
 
 function renderMessageContent(content: string) {
-  return content.split(/(https?:\/\/[^\s]+)/g).map((part, index) =>
+  const normalized = content.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").replace(/\\r/g, "\n");
+  return normalized.split(/(https?:\/\/[^\s]+)/g).map((part, index) =>
     /^https?:\/\//i.test(part)
       ? <a key={index} href={part} target="_blank" rel="noreferrer" className="break-all font-semibold text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-900">{part}</a>
       : part
   );
 }
 
-export default async function ConversationPage({ params, searchParams }: { params: { conversationId: string }; searchParams?: { replyTo?: string; sent?: string; sendError?: string } }) {
+export default async function ConversationPage({ params, searchParams }: { params: { conversationId: string }; searchParams?: { replyTo?: string; sent?: string; sendError?: string; messageQ?: string } }) {
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") redirect("/login");
   if (user.role === "GATEKEEPER") redirect("/gatekeeper");
+  await ensureSchoolCommunicationGroups();
   const teacherNavigationProfile = user.role === "TEACHER"
     ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true, classTeacherAssignment: { select: { id: true } } } })
     : null;
   const canAccessProgressions = !!teacherNavigationProfile?.isHeadTeacher || !!teacherNavigationProfile?.classTeacherAssignment;
+  const canOversee = await canOverseePrivateConversations(user.id, user.role);
   const conversationId = params.conversationId;
   if (!(await canAccessConversation(user.id, conversationId))) notFound();
 
   const currentMembership = await prisma.conversationMember.findUnique({
     where: { conversationId_userId: { conversationId, userId: user.id } },
-    select: { clearedAt: true },
+    select: { clearedAt: true, postingRestrictedUntil: true, postingRestrictionReason: true },
   });
   if (!currentMembership) notFound();
 
@@ -58,8 +69,8 @@ export default async function ConversationPage({ params, searchParams }: { param
     prisma.conversation.findFirst({
       where: { id: conversationId, members: { some: { userId: user.id } } },
       include: {
-        members: { include: { user: { select: { id: true, name: true, role: true } } } },
-        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } } } },
+        members: { include: { user: { select: { id: true, name: true, role: true, photoUrl: true } } } },
+        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined, content: searchParams?.messageQ ? { contains: searchParams.messageQ, mode: "insensitive" } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true, photoUrl: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } }, deliveries: { select: { recipientId: true, deliveredAt: true, readAt: true } }, reactions: { select: { userId: true, emoji: true } }, announcementRevisions: { orderBy: { createdAt: "desc" }, include: { editor: { select: { name: true } } } }, announcementAcknowledgements: { where: { userId: user.id }, select: { id: true } }, _count: { select: { announcementAcknowledgements: true } } } },
       },
     }),
     prisma.conversationMember.findMany({
@@ -88,9 +99,9 @@ export default async function ConversationPage({ params, searchParams }: { param
     where: {
       status: "ACTIVE",
       id: { not: user.id },
-      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF"] },
+      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF", "SUB_ADMIN"] },
     },
-    select: { id: true, name: true, role: true, teacherProfile: { select: { isHeadTeacher: true } } },
+    select: { id: true, name: true, role: true, photoUrl: true, teacherProfile: { select: { isHeadTeacher: true } } },
     orderBy: [{ role: "asc" }, { name: "asc" }],
   });
   const staffContacts = (await Promise.all(contactCandidates.map(async (contact) =>
@@ -101,15 +112,27 @@ export default async function ConversationPage({ params, searchParams }: { param
     where: {
       status: "ACTIVE",
       id: { not: user.id },
-      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF"] },
+      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF", "SUB_ADMIN"] },
     },
-    select: { id: true, name: true, role: true },
+    select: { id: true, name: true, role: true, photoUrl: true },
     orderBy: [{ role: "asc" }, { name: "asc" }],
   });
   const forwardContacts = (await Promise.all(forwardCandidates.map(async (contact) =>
     await canMessageUser(user.id, contact.id) ? contact : null
   ))).filter((contact): contact is NonNullable<typeof contact> => Boolean(contact));
 
+  const canManageGroup = conversation.type === "GROUP" && !conversation.systemGroupKey && (user.role === "ADMIN" || conversation.createdById === user.id || teacherNavigationProfile?.isHeadTeacher === true || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "manage_groups")));
+  const canLeaveGroup = conversation.type === "GROUP" && !conversation.systemGroupKey;
+  const groupContacts = canManageGroup ? (await Promise.all(contactCandidates.map(async (candidate) =>
+    candidate.role === "OTHER_STAFF" || await canAddUserToGroup(user.id, candidate.id) ? candidate : null
+  ))).filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate)) : [];
+  const availableGroupContacts = groupContacts.filter((candidate) => !conversation.members.some((member) => member.userId === candidate.id));
+  const infoMembers = conversation.members.map((member) => ({ id: member.userId, name: member.user.name, role: member.user.role, isCreator: member.userId === conversation.createdById, postingRestrictedUntil: member.postingRestrictedUntil?.toISOString() ?? null, postingRestrictedById: member.postingRestrictedById }));
+  const canModerateGroup = conversation.type === "GROUP" && (user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "moderate_messages")));
+  const canModerateAttachments = user.role === "ADMIN" || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "moderate_attachments"));
+  const canPublishAnnouncements = user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "publish_announcements"));
+  const hasOfficialAnnouncements = conversation.type === "GROUP" && (await prisma.conversationMessage.count({ where: { conversationId, kind: "ANNOUNCEMENT" } })) > 0;
+  const activeRestrictions = conversation.type === "GROUP" ? conversation.members.filter((member) => member.postingRestrictedUntil && member.postingRestrictedUntil > new Date()) : [];
   const otherMembers = conversation.members.filter((member) => member.userId !== user.id);
   const title = conversation.type === "DIRECT"
     ? (otherMembers[0]?.user.name ?? "Private conversation")
@@ -292,7 +315,7 @@ export default async function ConversationPage({ params, searchParams }: { param
 
         <div className="flex min-w-0 flex-1 flex-col bg-[#f5f7f6]">
           <header className="flex min-h-[68px] items-center gap-2 border-b border-slate-200/80 bg-white/95 px-2 py-2 shadow-[0_1px_8px_rgba(15,23,42,0.035)] sm:gap-3 sm:px-5">
-            <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF"} canAccessProgressions={canAccessProgressions} />
+            <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF" | "SUB_ADMIN"} canAccessProgressions={canAccessProgressions} canOversee={canOversee} />
             <Link href="/messages" aria-label="Back to messages" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl text-slate-600 hover:bg-slate-100 lg:hidden">‹</Link>
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 font-bold text-[#1E3A8A] ring-1 ring-blue-200/70">
               {conversation.type === "ANNOUNCEMENT" ? "!" : conversation.type === "GROUP" ? "G" : title.slice(0, 1).toUpperCase()}
@@ -316,8 +339,30 @@ export default async function ConversationPage({ params, searchParams }: { param
                 </details>
               )}
             </div>
-            <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} currentTitle={title} />
+            <ConversationInfoPanel conversationId={conversationId} title={title} isGroup={conversation.type === "GROUP"} members={infoMembers} availableUsers={availableGroupContacts} canManage={canManageGroup} canModerate={canModerateGroup} isAdmin={user.role === "ADMIN"} canLeaveGroup={canLeaveGroup} currentUserId={user.id} />
+            <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} canManageGroup={canManageGroup} isSystemManaged={Boolean(conversation.systemGroupKey)} currentTitle={title} hasOfficialAnnouncements={hasOfficialAnnouncements} selectableMessages={selectableMessages} />
           </header>
+
+          {canPublishAnnouncements && conversation.type === "GROUP" && (
+            <details className="border-b border-amber-200 bg-amber-50/90 px-3 py-3 sm:px-5">
+              <summary className="cursor-pointer text-xs font-bold text-amber-950">Publish an official announcement</summary>
+              <form action={createSchoolAnnouncementAction} className="mt-3 grid gap-2 sm:grid-cols-2">
+                <input type="hidden" name="currentConversationId" value={conversation.id} />
+                <input name="title" required maxLength={100} placeholder="Announcement title" className="min-h-10 rounded-lg border border-amber-200 bg-white px-3 text-sm" />
+                <select name="audience" defaultValue="this" className="min-h-10 rounded-lg border border-amber-200 bg-white px-3 text-sm">
+                  <option value="this">This group only</option>
+                  <option value="school">Whole school · School Community</option>
+                </select>
+                <textarea name="content" required maxLength={4000} rows={3} placeholder="Write the official announcement…" className="rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm sm:col-span-2" />
+                <label className="flex items-center gap-2 text-xs text-slate-700 sm:col-span-2"><input type="checkbox" name="requiresAcknowledgement" className="h-4 w-4" /> Require acknowledgement from recipients</label>
+                <button type="submit" className="min-h-10 rounded-lg bg-amber-700 px-4 text-xs font-bold text-white sm:col-span-2">Publish to selected audience</button>
+              </form>
+            </details>
+          )}
+
+          <div className="border-b border-slate-100 bg-slate-50/80 px-3 py-2 sm:px-5">
+            <ConversationMessageSearch conversationId={conversationId} initialQuery={searchParams?.messageQ ?? ""} />
+          </div>
 
           <div className="chat-scroll min-h-0 flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(ellipse_at_top,_rgba(255,255,255,0.82),_transparent_58%),linear-gradient(135deg,#f2eee6_0%,#eee9df_52%,#f4f0e8_100%)] px-3 py-5 sm:px-6 sm:py-7">
             {searchParams?.sent === "1" && (
@@ -334,14 +379,23 @@ export default async function ConversationPage({ params, searchParams }: { param
                       : "Your message could not be sent. Please try again."}
               </div>
             )}
-            <BulkMessageManager conversationId={conversationId} items={selectableMessages} isAdmin={user.role === "ADMIN"} />
+            {activeRestrictions.map((member) => <div key={member.userId} role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">A temporary group posting restriction is active for {member.user.name} until {member.postingRestrictedUntil?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Private messages are unaffected.</div>)}
             {messages.length ? messages.map((message) => {
               const own = message.senderId === user.id;
+              const recipients = conversation.members.filter((member) => member.userId !== message.senderId);
+              const readCount = recipients.filter((member) => message.deliveries.some((receipt) => receipt.recipientId === member.userId && receipt.readAt)).length;
+              const deliveredCount = recipients.filter((member) => message.deliveries.some((receipt) => receipt.recipientId === member.userId && receipt.deliveredAt)).length;
+              const allRecipientsRead = recipients.length > 0 && readCount === recipients.length;
+              const allRecipientsDelivered = recipients.length > 0 && deliveredCount === recipients.length;
               return (
-                <div key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}>
-                  <div className={`group max-w-[90%] rounded-[20px] px-3.5 py-2.5 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[75%] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
+                <div key={message.id} className={`flex items-end gap-2 ${own ? "flex-row-reverse justify-start" : "justify-start"}`}>
+                  <div className="mb-1 h-8 w-8 shrink-0 overflow-hidden rounded-full border border-white bg-slate-200 text-[11px] font-bold text-slate-600 shadow-sm">
+                    {message.sender.photoUrl ? <img src={message.sender.photoUrl} alt={message.sender.name} className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center">{message.sender.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}
+                  </div>
+                  <div data-message-bubble="true" className={`group max-w-[90%] rounded-[20px] px-3.5 py-2.5 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[75%] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
                     {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-[#1E3A8A]">{message.sender.name}</p>}
-                    {message.learner && <p className="mb-1 text-[10px] font-semibold text-indigo-700">About: {user.role === "ADMIN" ? <Link href={"/admin/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : user.role === "TEACHER" ? <Link href={"/teacher/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : <>{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</>}</p>}
+                    {message.kind === "ANNOUNCEMENT" && <p className="mb-1 rounded-md bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-900">Official announcement · {message.announcementTitle || "School update"}</p>}
+                     {message.learner && <p className="mb-1 text-[10px] font-semibold text-indigo-700">About: {user.role === "ADMIN" ? <Link href={"/admin/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : user.role === "TEACHER" ? <Link href={"/teacher/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : <>{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</>}</p>}
                     {message.replyTo && (
                       <div className={`mb-2 rounded-lg border-l-2 px-2.5 py-1.5 text-[11px] ${own ? "border-blue-600 bg-blue-100 text-slate-700" : "border-blue-400 bg-slate-50 text-slate-600"}`}>
                         <p className="font-semibold">Reply to {message.replyTo.sender.name}</p>
@@ -361,11 +415,11 @@ export default async function ConversationPage({ params, searchParams }: { param
                             <div key={attachment.id} className="mt-2 max-w-full">
                               {expired ? (
                                 <div className="max-w-[280px] rounded-xl border border-slate-200 bg-white/80 p-2.5">
-                                  <p className="break-words text-xs font-medium text-slate-500">Expired · {attachment.originalName}</p>
-                                  <form action={requestAttachmentReshareAction} className="mt-2">
+                                  <p className="break-words text-xs font-medium text-slate-500">{attachment.deletedAt ? "Unavailable to participants" : "Expired"} · {attachment.originalName}</p>
+                                  {!attachment.deletedAt && <form action={requestAttachmentReshareAction} className="mt-2">
                                     <input type="hidden" name="attachmentId" value={attachment.id} />
                                     <button className="min-h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">Request again</button>
-                                  </form>
+                                  </form>}
                                 </div>
                               ) : attachment.mimeType.startsWith("audio/") ? (
                                 <div className="flex max-w-[300px] items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/80 px-2.5 py-2">
@@ -389,14 +443,32 @@ export default async function ConversationPage({ params, searchParams }: { param
                                   <span className="shrink-0 text-xs font-semibold text-[#1E40AF]">↓</span>
                                 </a>
                               )}
+                              {canModerateAttachments && !expired && <ModerateAttachmentAction attachmentId={attachment.id} />}
                             </div>
                           );
                         })}
                       </>
                     )}
-                    <time className="mt-1.5 block text-right text-[10px] font-medium text-slate-500/80">
-      {shortTime(message.createdAt)}
-                    </time>
+                    {!message.deletedAt && <MessageReactions messageId={message.id} reactions={message.reactions} currentUserId={user.id} />}
+                    {message.kind === "ANNOUNCEMENT" && message.requiresAcknowledgement && !message.deletedAt && (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        {message.senderId !== user.id && <form action={acknowledgeAnnouncementAction}>
+                          <input type="hidden" name="messageId" value={message.id} />
+                          <button type="submit" disabled={message.announcementAcknowledgements.length > 0} className="min-h-8 rounded-full border border-emerald-200 px-3 text-[10px] font-semibold text-emerald-800 disabled:bg-emerald-50 disabled:text-emerald-700">
+                            {message.announcementAcknowledgements.length > 0 ? "✓ Acknowledged" : "Acknowledge"}
+                          </button>
+                        </form>}
+                        {(message.senderId === user.id || user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true) && <span className="text-[10px] text-slate-500">{message._count.announcementAcknowledgements} / {Math.max(0, recipients.length)} acknowledgements</span>}
+                      </div>
+                    )}
+                    <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[10px] font-medium text-slate-500/80">
+                      {message.editedAt && <span className="italic">Edited</span>}<time>{shortTime(message.createdAt)}</time>
+                      {own && <span
+                        aria-label={allRecipientsRead ? "Read by all recipients" : allRecipientsDelivered ? "Delivered to all recipients" : "Sent"}
+                        title={allRecipientsRead ? "Read by all recipients" : allRecipientsDelivered ? "Delivered to all recipients" : "Sent"}
+                        className={allRecipientsRead ? "font-bold tracking-[-2px] text-sky-600" : "font-bold tracking-[-2px] text-slate-500"}
+                      >{allRecipientsDelivered ? "✓✓" : "✓"}</span>}
+                    </div>
                     {!message.deletedAt && (
                       <div className="mt-1 flex items-center justify-end opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                         <MessageMoreMenu
@@ -404,8 +476,12 @@ export default async function ConversationPage({ params, searchParams }: { param
                           conversationId={conversationId}
                           content={message.content}
                           canReply={canPost}
-                          isAdmin={user.role === "ADMIN"}
                           contacts={forwardContacts}
+                          canDeleteForEveryone={own || user.role === "ADMIN"}
+                          isAnnouncement={message.kind === "ANNOUNCEMENT" || conversation.type === "ANNOUNCEMENT"}
+                          canEditAnnouncement={canPublishAnnouncements && (user.role !== "SUB_ADMIN" || message.senderId === user.id)}
+                          announcementTitle={message.announcementTitle ?? conversation.title ?? "School announcement"}
+                          editHistory={message.announcementRevisions.map((revision) => ({ id: revision.id, previousTitle: revision.previousTitle, previousContent: revision.previousContent, createdAt: revision.createdAt.toISOString(), editorName: revision.editor.name }))}
                         />
                       </div>
                     )}
@@ -413,6 +489,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                 </div>
               );
             }) : <div className="mx-auto mt-12 max-w-sm rounded-2xl border border-slate-200 bg-white/90 px-5 py-6 text-center shadow-sm"><p className="text-sm font-semibold text-slate-700">This chat is ready</p><p className="mt-1 text-xs text-slate-500">Write a message to start the conversation.</p></div>}
+            <VoiceUploadBubble />
           </div>
 
           {canPost ? (
@@ -426,14 +503,14 @@ export default async function ConversationPage({ params, searchParams }: { param
                 </div>
               </>}
               {user.role === "PARENT" && parentLearnerContext?.learners.length ? <MessageLearnerPicker learners={parentLearnerContext.learners} /> : null}
-              <div className="flex items-end gap-2">
-                <textarea name="content" required maxLength={4000} rows={1} aria-label="Write a message" placeholder="Type a message…" className="min-h-[48px] max-h-32 min-w-0 flex-1 resize-y rounded-[24px] border border-slate-200/80 bg-white px-4 py-3 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#1E40AF] focus:bg-white focus:ring-4 focus:ring-blue-100/70" />
-                <MessageAttachmentComposer conversationId={conversationId} replyToId={replyTarget?.id ?? null} />
-                <button type="submit" aria-label="Send message" title="Send message" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1E40AF] text-xl text-white shadow-[0_5px_14px_rgba(30,64,175,0.20)] transition hover:-translate-y-0.5 hover:bg-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2"><span aria-hidden="true">➤</span></button>
+              <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full border border-slate-200/70 bg-white px-2 py-1.5 shadow-sm transition focus-within:border-slate-300">
+                  <MessageTextInput conversationId={conversationId} replyToId={replyTarget?.id ?? null} sendError={searchParams?.sendError} sent={searchParams?.sent === "1"} />
+                </div>
               </div>
             </form>
           ) : (
-            <div className="border-t border-slate-200 bg-white px-4 py-4 text-center text-xs text-slate-500">This announcement is read-only for recipients.</div>
+            <div className="border-t border-slate-200 bg-white px-4 py-4 text-center text-xs text-slate-500">{conversation.type === "ANNOUNCEMENT" ? "This announcement is read-only for recipients." : currentMembership.postingRestrictedUntil && currentMembership.postingRestrictedUntil > new Date() ? "Posting in this group is temporarily restricted until " + currentMembership.postingRestrictedUntil.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ". Private messaging is still available." : "You cannot send messages in this conversation."}</div>
           )}
         </div>
       </section>

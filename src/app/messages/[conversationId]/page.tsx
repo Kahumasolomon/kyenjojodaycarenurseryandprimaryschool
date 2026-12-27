@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
 import { canAddUserToGroup, canMessageUser } from "@/lib/messaging";
-import { sendConversationMessageAction, requestAttachmentReshareAction, openDirectConversationAction } from "../actions";
+import { sendConversationMessageAction, requestAttachmentReshareAction, openDirectConversationAction, createSchoolAnnouncementAction } from "../actions";
 import MarkConversationRead from "./MarkConversationRead";
 import BulkMessageManager from "./BulkMessageManager";
 import MessageMoreMenu from "./MessageMoreMenu";
@@ -340,6 +340,23 @@ export default async function ConversationPage({ params, searchParams }: { param
             <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} canManageGroup={canManageGroup} isSystemManaged={Boolean(conversation.systemGroupKey)} currentTitle={title} />
           </header>
 
+          {canPublishAnnouncements && conversation.type === "GROUP" && (
+            <details className="border-b border-amber-200 bg-amber-50/90 px-3 py-3 sm:px-5">
+              <summary className="cursor-pointer text-xs font-bold text-amber-950">Publish an official announcement</summary>
+              <form action={createSchoolAnnouncementAction} className="mt-3 grid gap-2 sm:grid-cols-2">
+                <input type="hidden" name="currentConversationId" value={conversation.id} />
+                <input name="title" required maxLength={100} placeholder="Announcement title" className="min-h-10 rounded-lg border border-amber-200 bg-white px-3 text-sm" />
+                <select name="audience" defaultValue="this" className="min-h-10 rounded-lg border border-amber-200 bg-white px-3 text-sm">
+                  <option value="this">This group only</option>
+                  <option value="school">Whole school · School Community</option>
+                </select>
+                <textarea name="content" required maxLength={4000} rows={3} placeholder="Write the official announcement…" className="rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm sm:col-span-2" />
+                <label className="flex items-center gap-2 text-xs text-slate-700 sm:col-span-2"><input type="checkbox" name="requiresAcknowledgement" className="h-4 w-4" /> Require acknowledgement from recipients</label>
+                <button type="submit" className="min-h-10 rounded-lg bg-amber-700 px-4 text-xs font-bold text-white sm:col-span-2">Publish to selected audience</button>
+              </form>
+            </details>
+          )}
+
           <div className="chat-scroll min-h-0 flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(ellipse_at_top,_rgba(255,255,255,0.82),_transparent_58%),linear-gradient(135deg,#f2eee6_0%,#eee9df_52%,#f4f0e8_100%)] px-3 py-5 sm:px-6 sm:py-7">
             {searchParams?.sent === "1" && (
               <div role="status" className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-[#1E3A8A]">Message sent.</div>
@@ -368,7 +385,8 @@ export default async function ConversationPage({ params, searchParams }: { param
                 <div key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}>
                   <div data-message-bubble="true" className={`group max-w-[90%] rounded-[20px] px-3.5 py-2.5 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[75%] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
                     {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-[#1E3A8A]">{message.sender.name}</p>}
-                    {message.learner && <p className="mb-1 text-[10px] font-semibold text-indigo-700">About: {user.role === "ADMIN" ? <Link href={"/admin/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : user.role === "TEACHER" ? <Link href={"/teacher/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : <>{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</>}</p>}
+                    {message.kind === "ANNOUNCEMENT" && <p className="mb-1 rounded-md bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-900">Official announcement · {message.announcementTitle || "School update"}</p>}
+                     {message.learner && <p className="mb-1 text-[10px] font-semibold text-indigo-700">About: {user.role === "ADMIN" ? <Link href={"/admin/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : user.role === "TEACHER" ? <Link href={"/teacher/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : <>{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</>}</p>}
                     {message.replyTo && (
                       <div className={`mb-2 rounded-lg border-l-2 px-2.5 py-1.5 text-[11px] ${own ? "border-blue-600 bg-blue-100 text-slate-700" : "border-blue-400 bg-slate-50 text-slate-600"}`}>
                         <p className="font-semibold">Reply to {message.replyTo.sender.name}</p>
@@ -423,13 +441,17 @@ export default async function ConversationPage({ params, searchParams }: { param
                       </>
                     )}
                     {!message.deletedAt && <MessageReactions messageId={message.id} reactions={message.reactions} currentUserId={user.id} />}
-                    {conversation.type === "ANNOUNCEMENT" && !message.deletedAt && <form action={acknowledgeAnnouncementAction} className="mt-2 flex items-center gap-2">
-                      <input type="hidden" name="messageId" value={message.id} />
-                      <button type="submit" disabled={message.announcementAcknowledgements.length > 0} className="min-h-8 rounded-full border border-emerald-200 px-3 text-[10px] font-semibold text-emerald-800 disabled:bg-emerald-50 disabled:text-emerald-700">
-                        {message.announcementAcknowledgements.length > 0 ? "✓ Acknowledged" : "Acknowledge"}
-                      </button>
-                      {(user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true) && <span className="text-[10px] text-slate-500">{message._count.announcementAcknowledgements} acknowledgements</span>}
-                    </form>}
+                    {message.kind === "ANNOUNCEMENT" && message.requiresAcknowledgement && !message.deletedAt && (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        {message.senderId !== user.id && <form action={acknowledgeAnnouncementAction}>
+                          <input type="hidden" name="messageId" value={message.id} />
+                          <button type="submit" disabled={message.announcementAcknowledgements.length > 0} className="min-h-8 rounded-full border border-emerald-200 px-3 text-[10px] font-semibold text-emerald-800 disabled:bg-emerald-50 disabled:text-emerald-700">
+                            {message.announcementAcknowledgements.length > 0 ? "✓ Acknowledged" : "Acknowledge"}
+                          </button>
+                        </form>}
+                        {(message.senderId === user.id || user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true) && <span className="text-[10px] text-slate-500">{message._count.announcementAcknowledgements} / {Math.max(0, recipients.length)} acknowledgements</span>}
+                      </div>
+                    )}
                     <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[10px] font-medium text-slate-500/80">
                       {message.editedAt && <span className="italic">Edited</span>}<time>{shortTime(message.createdAt)}</time>
                       {own && <span
@@ -447,9 +469,9 @@ export default async function ConversationPage({ params, searchParams }: { param
                           canReply={canPost}
                           contacts={forwardContacts}
                           canDeleteForEveryone={own || user.role === "ADMIN"}
-                          isAnnouncement={conversation.type === "ANNOUNCEMENT"}
+                          isAnnouncement={message.kind === "ANNOUNCEMENT" || conversation.type === "ANNOUNCEMENT"}
                           canEditAnnouncement={canPublishAnnouncements && (user.role !== "SUB_ADMIN" || message.senderId === user.id)}
-                          announcementTitle={conversation.title ?? "School announcement"}
+                          announcementTitle={message.announcementTitle ?? conversation.title ?? "School announcement"}
                           editHistory={message.announcementRevisions.map((revision) => ({ id: revision.id, previousTitle: revision.previousTitle, previousContent: revision.previousContent, createdAt: revision.createdAt.toISOString(), editorName: revision.editor.name }))}
                         />
                       </div>

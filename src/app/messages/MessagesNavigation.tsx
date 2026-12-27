@@ -43,6 +43,7 @@ const roleLinks: Record<Role, { label: string; href: string }[]> = {
     { label: "Finance workspace", href: "/bursar" },
   ],
   OTHER_STAFF: [],
+  SUB_ADMIN: [],
   GATEKEEPER: [],
 };
 

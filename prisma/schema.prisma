@@ -134,6 +134,8 @@ model ConversationMember {
   joinedAt       DateTime @default(now())
   lastReadAt     DateTime?
   isMuted        Boolean  @default(false)
+  isPinned       Boolean  @default(false)
+  archivedAt     DateTime?
   clearedAt      DateTime?
   hiddenAt       DateTime?
 

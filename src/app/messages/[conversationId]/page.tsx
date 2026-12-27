@@ -17,6 +17,9 @@ import MessageLearnerPicker from "./MessageLearnerPicker";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import MessagesNavigation from "../MessagesNavigation";
 import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
+import { hasSubAdminPermission, canOverseePrivateConversations } from "@/lib/messaging";
+import OversightNotice from "../OversightNotice";
+import ModerateAttachmentAction from "./ModerateAttachmentAction";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +53,7 @@ export default async function ConversationPage({ params, searchParams }: { param
     ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true, classTeacherAssignment: { select: { id: true } } } })
     : null;
   const canAccessProgressions = !!teacherNavigationProfile?.isHeadTeacher || !!teacherNavigationProfile?.classTeacherAssignment;
+  const canOversee = await canOverseePrivateConversations(user.id, user.role);
   const conversationId = params.conversationId;
   if (!(await canAccessConversation(user.id, conversationId))) notFound();
 
@@ -93,7 +97,7 @@ export default async function ConversationPage({ params, searchParams }: { param
     where: {
       status: "ACTIVE",
       id: { not: user.id },
-      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF"] },
+      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF", "SUB_ADMIN"] },
     },
     select: { id: true, name: true, role: true, teacherProfile: { select: { isHeadTeacher: true } } },
     orderBy: [{ role: "asc" }, { name: "asc" }],
@@ -115,14 +119,15 @@ export default async function ConversationPage({ params, searchParams }: { param
     await canMessageUser(user.id, contact.id) ? contact : null
   ))).filter((contact): contact is NonNullable<typeof contact> => Boolean(contact));
 
-  const canManageGroup = conversation.type === "GROUP" && !conversation.systemGroupKey && (user.role === "ADMIN" || conversation.createdById === user.id || teacherNavigationProfile?.isHeadTeacher === true);
+  const canManageGroup = conversation.type === "GROUP" && !conversation.systemGroupKey && (user.role === "ADMIN" || conversation.createdById === user.id || teacherNavigationProfile?.isHeadTeacher === true || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "manage_groups")));
   const canLeaveGroup = conversation.type === "GROUP" && !conversation.systemGroupKey;
   const groupContacts = canManageGroup ? (await Promise.all(contactCandidates.map(async (candidate) =>
     candidate.role === "OTHER_STAFF" || await canAddUserToGroup(user.id, candidate.id) ? candidate : null
   ))).filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate)) : [];
   const availableGroupContacts = groupContacts.filter((candidate) => !conversation.members.some((member) => member.userId === candidate.id));
   const infoMembers = conversation.members.map((member) => ({ id: member.userId, name: member.user.name, role: member.user.role, isCreator: member.userId === conversation.createdById, postingRestrictedUntil: member.postingRestrictedUntil?.toISOString() ?? null, postingRestrictedById: member.postingRestrictedById }));
-  const canModerateGroup = conversation.type === "GROUP" && (user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true);
+  const canModerateGroup = conversation.type === "GROUP" && (user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "moderate_messages")));
+  const canModerateAttachments = user.role === "ADMIN" || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "moderate_attachments"));
   const activeRestrictions = conversation.type === "GROUP" ? conversation.members.filter((member) => member.postingRestrictedUntil && member.postingRestrictedUntil > new Date()) : [];
   const otherMembers = conversation.members.filter((member) => member.userId !== user.id);
   const title = conversation.type === "DIRECT"
@@ -306,7 +311,7 @@ export default async function ConversationPage({ params, searchParams }: { param
 
         <div className="flex min-w-0 flex-1 flex-col bg-[#f5f7f6]">
           <header className="flex min-h-[68px] items-center gap-2 border-b border-slate-200/80 bg-white/95 px-2 py-2 shadow-[0_1px_8px_rgba(15,23,42,0.035)] sm:gap-3 sm:px-5">
-            <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF"} canAccessProgressions={canAccessProgressions} />
+            <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF" | "SUB_ADMIN"} canAccessProgressions={canAccessProgressions} canOversee={canOversee} />
             <Link href="/messages" aria-label="Back to messages" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl text-slate-600 hover:bg-slate-100 lg:hidden">‹</Link>
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 font-bold text-[#1E3A8A] ring-1 ring-blue-200/70">
               {conversation.type === "ANNOUNCEMENT" ? "!" : conversation.type === "GROUP" ? "G" : title.slice(0, 1).toUpperCase()}
@@ -382,11 +387,11 @@ export default async function ConversationPage({ params, searchParams }: { param
                             <div key={attachment.id} className="mt-2 max-w-full">
                               {expired ? (
                                 <div className="max-w-[280px] rounded-xl border border-slate-200 bg-white/80 p-2.5">
-                                  <p className="break-words text-xs font-medium text-slate-500">Expired · {attachment.originalName}</p>
-                                  <form action={requestAttachmentReshareAction} className="mt-2">
+                                  <p className="break-words text-xs font-medium text-slate-500">{attachment.deletedAt ? "Unavailable to participants" : "Expired"} · {attachment.originalName}</p>
+                                  {!attachment.deletedAt && <form action={requestAttachmentReshareAction} className="mt-2">
                                     <input type="hidden" name="attachmentId" value={attachment.id} />
                                     <button className="min-h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">Request again</button>
-                                  </form>
+                                  </form>}
                                 </div>
                               ) : attachment.mimeType.startsWith("audio/") ? (
                                 <div className="flex max-w-[300px] items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/80 px-2.5 py-2">
@@ -410,6 +415,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                                   <span className="shrink-0 text-xs font-semibold text-[#1E40AF]">↓</span>
                                 </a>
                               )}
+                              {canModerateAttachments && !expired && <ModerateAttachmentAction attachmentId={attachment.id} />}
                             </div>
                           );
                         })}

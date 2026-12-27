@@ -16,7 +16,7 @@ export default function SettingsForm({
   const [state, action] = useFormState(saveSettings, initial);
   const [logoPath, setLogoPath] = useState(initialValues.logo_path ?? "/logo.png");
   const [uploadingLogo, setUploadingLogo] = useState(false);
-  const [logoError, setLogoError] = useState<string | null>(null);\n  const [logoCropFile, setLogoCropFile] = useState<File | null>(null);\n  const [logoProgress, setLogoProgress] = useState(0);
+  const [logoError, setLogoError] = useState<string | null>(null);\n  const [logoCropFile, setLogoCropFile] = useState<File | null>(null);\n  const [logoProgress, setLogoProgress] = useState(0);\n  const [preparedLogo, setPreparedLogo] = useState<File | null>(null);
 
   const field = (key: string, label: string, type = "text") => (
     <div className="min-w-0">

@@ -55,7 +55,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
     }
     setBusy(true);
     setError(null);
-    if (kind === "voice") window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "sending" } }));
+    if (kind === "voice") window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "sending", progress: 0 } }));
     try {
       const safeFileName = file.name.replace(/[\/\\]/g, "_");
       await upload(
@@ -64,6 +64,13 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
         {
           access: "private",
           handleUploadUrl: "/api/messages/attachments/upload",
+          onUploadProgress: (progressEvent) => {
+            if (kind === "voice") {
+              window.dispatchEvent(new CustomEvent("voice-message-upload-state", {
+                detail: { status: "sending", progress: Math.round(progressEvent.percentage) },
+              }));
+            }
+          },
           clientPayload: JSON.stringify({
             conversationId,
             replyToId: replyToId || null,
@@ -81,9 +88,9 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
       return true;
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
-      const friendlyError = /token|blob|storage/i.test(message)
-        ? "File storage is not ready. Please ask the school administrator to connect the private file-storage service."
-        : message || "The attachment could not be sent. Please try again.";
+      const friendlyError = /file storage is not configured/i.test(message)
+        ? "The preview upload service has no Blob token. The school administrator needs to reconnect the preview storage token."
+        : message || "The attachment could not be sent. Your recording is still saved here; please retry.";
       setError(friendlyError);
       if (kind === "voice") window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "failed", error: friendlyError } }));
       return false;

@@ -424,7 +424,6 @@ export default async function ConversationPage({ params, searchParams }: { param
                           conversationId={conversationId}
                           content={message.content}
                           canReply={canPost}
-                          isAdmin={user.role === "ADMIN"}
                           contacts={forwardContacts}
                           canDeleteForEveryone={own || user.role === "ADMIN"}
                           isAnnouncement={conversation.type === "ANNOUNCEMENT"}

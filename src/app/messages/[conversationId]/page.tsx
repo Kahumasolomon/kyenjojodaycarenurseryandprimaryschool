@@ -410,7 +410,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                     )}
                     {!message.deletedAt && <MessageReactions messageId={message.id} reactions={message.reactions} currentUserId={user.id} />}
                     <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[10px] font-medium text-slate-500/80">
-                      <time>{shortTime(message.createdAt)}</time>
+                      {message.editedAt && <span className="italic">Edited</span>}<time>{shortTime(message.createdAt)}</time>
                       {own && <span
                         aria-label={allRecipientsRead ? "Read by all recipients" : allRecipientsDelivered ? "Delivered to all recipients" : "Sent"}
                         title={allRecipientsRead ? "Read by all recipients" : allRecipientsDelivered ? "Delivered to all recipients" : "Sent"}

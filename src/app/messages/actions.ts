@@ -937,19 +937,15 @@ export async function searchPrivateConversationOversightAction(formData: FormDat
   if ((fromDate && Number.isNaN(fromDate.getTime())) || (toDate && Number.isNaN(toDate.getTime())) || (fromDate && toDate && fromDate > toDate)) {
     redirect("/messages/oversight?error=date");
   }
-  await prisma.auditLog.create({
+  const audit = await prisma.auditLog.create({
     data: {
       userId: user.id,
       action: "PRIVATE_CONVERSATION_OVERSIGHT_SEARCH",
       details: JSON.stringify({ query, from: from || null, to: to || null, reason }),
     },
+    select: { id: true },
   });
-  const params = new URLSearchParams();
-  if (query) params.set("q", query);
-  if (from) params.set("from", from);
-  if (to) params.set("to", to);
-  params.set("reason", reason);
-  redirect("/messages/oversight?" + params.toString());
+  redirect("/messages/oversight?auditId=" + encodeURIComponent(audit.id));
 }
 
 /** Hide an inappropriate shared attachment for all participants without deleting the stored file. */

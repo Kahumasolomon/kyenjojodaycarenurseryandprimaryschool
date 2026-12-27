@@ -14,7 +14,7 @@ export async function canAccessConversation(userId: string, conversationId: stri
     }),
     prisma.conversationMember.findUnique({
       where: { conversationId_userId: { conversationId, userId } },
-      select: { id: true },
+      select: { id: true, hiddenAt: true },
     }),
     prisma.conversation.findUnique({
       where: { id: conversationId },
@@ -22,7 +22,7 @@ export async function canAccessConversation(userId: string, conversationId: stri
     }),
   ]);
 
-  if (user?.status !== "ACTIVE" || !membership || !conversation) return false;
+  if (user?.status !== "ACTIVE" || !membership || membership.hiddenAt || !conversation) return false;
 
   // Direct chats must always respect the same sender/recipient policy in both
   // directions, including old or manually-created conversations. Group access

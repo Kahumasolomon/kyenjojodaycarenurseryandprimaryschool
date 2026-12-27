@@ -73,6 +73,17 @@ export default async function MessagesInboxPage({
     allowed: await canAccessConversation(user.id, membership.conversationId),
   })))).filter((item) => item.allowed).map((item) => item.membership);
 
+  const announcementRows = await prisma.conversationMessage.findMany({
+    where: {
+      kind: "ANNOUNCEMENT",
+      deletedAt: null,
+      conversation: { members: { some: { userId: user.id, hiddenAt: null } } },
+    },
+    select: { conversationId: true },
+    distinct: ["conversationId"],
+  });
+  const announcementConversationIds = new Set(announcementRows.map((item) => item.conversationId));
+
   const allConversations = await Promise.all(
     visibleMemberships.map(async (membership) => {
       const conversation = membership.conversation;
@@ -101,6 +112,7 @@ export default async function MessagesInboxPage({
         isMuted: membership.isMuted,
         archivedAt: membership.archivedAt,
         systemGroupKey: conversation.systemGroupKey,
+        hasAnnouncements: conversation.type === "ANNOUNCEMENT" || announcementConversationIds.has(conversation.id),
       };
     }),
   );
@@ -205,7 +217,7 @@ export default async function MessagesInboxPage({
   const chatItems = filteredConversations.filter((item) => activeView === "unread"
     ? !item.archivedAt && item.unread > 0
     : activeView === "announcements"
-      ? !item.archivedAt && item.type === "ANNOUNCEMENT"
+      ? !item.archivedAt && item.hasAnnouncements
       : activeView === "archived" ? Boolean(item.archivedAt) : !item.archivedAt)
     .sort((a, b) => Number(b.isPinned) - Number(a.isPinned) || b.updatedAt.getTime() - a.updatedAt.getTime());
   const mediaItems = activeView === "media" ? await prisma.conversationAttachment.findMany({
@@ -246,7 +258,7 @@ export default async function MessagesInboxPage({
     { key: "chats", label: "All", count: allConversations.filter((item) => !item.archivedAt).length },
     { key: "unread", label: "Unread", count: allConversations.filter((item) => !item.archivedAt && item.unread > 0).length },
     { key: "groups", label: "Groups", count: allConversations.filter((item) => !item.archivedAt && item.type === "GROUP").length },
-    { key: "announcements", label: "Announcements", count: allConversations.filter((item) => !item.archivedAt && item.type === "ANNOUNCEMENT").length },
+    { key: "announcements", label: "Announcements", count: allConversations.filter((item) => !item.archivedAt && item.hasAnnouncements).length },
     { key: "media", label: "Media", count: mediaItems.length },
     { key: "archived", label: "Archived", count: allConversations.filter((item) => Boolean(item.archivedAt)).length },
     { key: "contacts", label: "Contacts", count: contacts.length },
@@ -499,11 +511,16 @@ export default async function MessagesInboxPage({
             </span>
           </summary>
           <div className="px-4 pb-4 sm:px-5 sm:pb-5">
-            <p className="text-xs text-slate-600">Share an important update with active school staff and parent accounts.</p>
-            <form action={createSchoolAnnouncementAction} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_2fr_auto] sm:items-start">
-            <input name="title" required maxLength={100} placeholder="Announcement title" className="min-h-11 rounded-xl border border-amber-200 bg-white px-3 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100" />
-            <textarea name="content" required maxLength={4000} rows={2} placeholder="Write the announcement…" className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100" />
-              <button className="min-h-11 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white hover:bg-amber-700">Publish</button>
+            <p className="text-xs text-slate-600">Official announcements are posted inside the selected group conversation. Parents can reply there as ordinary group messages.</p>
+            <form action={createSchoolAnnouncementAction} className="mt-4 grid gap-3 sm:grid-cols-2">
+              <input name="title" required maxLength={100} placeholder="Announcement title" className="min-h-11 rounded-xl border border-amber-200 bg-white px-3 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100" />
+              <select name="audience" defaultValue="school" className="min-h-11 rounded-xl border border-amber-200 bg-white px-3 text-sm text-slate-700">
+                <option value="school">Whole school · School Community</option>
+                {groupItems.filter((item) => item.systemGroupKey !== "school:all").map((item) => <option key={item.id} value={"group:" + item.id}>{item.title}</option>)}
+              </select>
+              <textarea name="content" required maxLength={4000} rows={3} placeholder="Write the announcement…" className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100 sm:col-span-2" />
+              <label className="flex min-h-10 items-center gap-2 text-xs font-medium text-slate-700 sm:col-span-2"><input type="checkbox" name="requiresAcknowledgement" className="h-4 w-4" /> Require parents and staff to acknowledge this announcement</label>
+              <button className="min-h-11 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white hover:bg-amber-700 sm:col-span-2">Publish announcement</button>
             </form>
           </div>
         </details>

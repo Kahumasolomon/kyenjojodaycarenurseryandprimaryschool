@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { canAddUserToGroup, canMessageUser } from "@/lib/messaging";
+import { canAddUserToGroup, canMessageUser, hasSubAdminPermission, canOverseePrivateConversations } from "@/lib/messaging";
 import { canAccessConversation } from "@/lib/conversations";
 import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
 import Link from "next/link";
@@ -125,12 +125,12 @@ export default async function MessagesInboxPage({
       id: { not: user.id },
       role:
         user.role === "PARENT"
-          ? { in: ["ADMIN", "TEACHER", "OTHER_STAFF"] }
+          ? { in: ["ADMIN", "TEACHER", "OTHER_STAFF", "BURSAR", "SUB_ADMIN"] }
           : user.role === "BURSAR"
-              ? { in: ["ADMIN", "TEACHER", "BURSAR", "OTHER_STAFF"] }
+              ? { in: ["ADMIN", "TEACHER", "BURSAR", "OTHER_STAFF", "PARENT", "SUB_ADMIN"] }
               : user.role === "OTHER_STAFF"
-                ? { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "OTHER_STAFF"] }
-                : { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF"] },
+                ? { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "OTHER_STAFF", "SUB_ADMIN"] }
+                : { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF", "SUB_ADMIN"] },
     },
     select: {
       id: true,
@@ -173,13 +173,14 @@ export default async function MessagesInboxPage({
           select: { isHeadTeacher: true, classTeacherAssignment: { select: { id: true } } },
         })
       : null;
-  const canAnnounce = user.role === "ADMIN" || teacherProfile?.isHeadTeacher === true;
-  const canCreateGroup = user.role === "ADMIN" || user.role === "TEACHER";
+  const canAnnounce = user.role === "ADMIN" || teacherProfile?.isHeadTeacher === true || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "publish_announcements"));
+  const canCreateGroup = user.role === "ADMIN" || user.role === "TEACHER" || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "manage_groups"));
+  const canOversee = await canOverseePrivateConversations(user.id, user.role);
   const groupCandidateUsers = canCreateGroup ? await prisma.user.findMany({
     where: {
       status: "ACTIVE",
       id: { not: user.id },
-      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF"] },
+      role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF", "SUB_ADMIN"] },
     },
     select: { id: true, name: true, role: true, teacherProfile: { select: { isHeadTeacher: true } } },
     orderBy: { name: "asc" },
@@ -256,7 +257,7 @@ export default async function MessagesInboxPage({
       <RefreshWhileVisible intervalMs={8000} />
       <MarkConversationsDelivered conversationIds={visibleMemberships.map((membership) => membership.conversationId)} />
       <header className="mb-4 flex items-center justify-between gap-3">
-        <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF"} canAccessProgressions={!!teacherProfile?.isHeadTeacher || !!teacherProfile?.classTeacherAssignment} />
+        <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF" | "SUB_ADMIN"} canAccessProgressions={!!teacherProfile?.isHeadTeacher || !!teacherProfile?.classTeacherAssignment} canOversee={canOversee} />
         <div className="min-w-0 flex-1">
           <h1 className="text-[24px] font-bold tracking-tight text-[#1E40AF] sm:text-3xl">Communication</h1>
           <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">Your school conversations</p>

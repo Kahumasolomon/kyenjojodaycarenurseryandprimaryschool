@@ -35,6 +35,7 @@ export default function VoiceMessagePlayer({ src }: { src: string }) {
   return (
     <div className="flex w-full max-w-[260px] min-w-0 items-center gap-2.5 rounded-2xl border border-blue-100 bg-white/90 px-3 py-2.5 shadow-sm">
       <audio
+        className="hidden"
         ref={audio}
         src={src}
         preload="metadata"

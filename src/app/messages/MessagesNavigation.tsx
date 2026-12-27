@@ -96,7 +96,7 @@ export default function MessagesNavigation({ role }: { role: Role }) {
             <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Your modules</p>
             {links.map((item) => <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-[#1E40AF]">{item.label}</Link>)}
           </nav> : <p className="mt-5 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">Communication is the available workspace for this account.</p>}
-          <div className="mt-auto border-t border-slate-100 pt-4 text-[11px] text-slate-400">{school.motto}</div>
+          <div className="mt-auto border-t border-slate-100 pt-4"><p className="mb-3 text-[11px] text-slate-400">{school.motto}</p><form action="/api/logout" method="post"><button type="submit" className="flex min-h-11 w-full items-center rounded-xl px-3 text-sm font-semibold text-rose-700 transition hover:bg-rose-50">Sign out</button></form></div>
         </aside>
       </div>}
     </>

@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { canAddUserToGroup, canMessageUser } from "@/lib/messaging";
 import { canAccessConversation } from "@/lib/conversations";
+import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
 import Link from "next/link";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import MessagesNavigation from "./MessagesNavigation";
@@ -40,6 +41,7 @@ export default async function MessagesInboxPage({
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") redirect("/login");
   if (user.role === "GATEKEEPER") redirect("/gatekeeper");
+  await ensureSchoolCommunicationGroups();
 
   const requestedView = searchParams?.view;
   const allowedViews: View[] = ["chats", "unread", "announcements", "media", "archived", "contacts", "groups"];
@@ -97,6 +99,7 @@ export default async function MessagesInboxPage({
         isPinned: membership.isPinned,
         isMuted: membership.isMuted,
         archivedAt: membership.archivedAt,
+        systemGroupKey: conversation.systemGroupKey,
       };
     }),
   );
@@ -228,6 +231,7 @@ export default async function MessagesInboxPage({
     ? adminGroups.filter((item) => !query || item.title?.toLocaleLowerCase().includes(query) || (item.messages[0]?.content ?? "").toLocaleLowerCase().includes(query)).map((item) => ({
         id: item.id,
         type: item.type,
+        systemGroupKey: item.systemGroupKey,
         title: item.title ?? "School group",
         memberCount: item.members.length,
         latest: item.messages[0] ?? null,
@@ -392,7 +396,7 @@ export default async function MessagesInboxPage({
                       <span className="mt-1 block text-[10px] uppercase tracking-wide text-slate-400">{item.memberCount} members</span>
                     </span>
                     {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#1E40AF] px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}
-                  {user.role === "ADMIN" ? <AdminGroupActions conversationId={item.id} title={item.title} availableUsers={groupContacts.filter((contact) => !adminGroups.find((group) => group.id === item.id)?.members.some((member) => member.userId === contact.id))} /> : <Link href={`/messages/${item.id}`} className="min-h-9 rounded-lg px-3 text-xs font-semibold text-[#1E40AF] hover:bg-blue-50">Open</Link>}
+                  {item.systemGroupKey ? <><span className="rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-semibold uppercase tracking-wide text-emerald-700">Auto-managed</span><Link href={`/messages/${item.id}`} className="min-h-9 rounded-lg px-3 text-xs font-semibold text-[#1E40AF] hover:bg-blue-50">Open</Link></> : user.role === "ADMIN" ? <AdminGroupActions conversationId={item.id} title={item.title} availableUsers={groupContacts.filter((contact) => !adminGroups.find((group) => group.id === item.id)?.members.some((member) => member.userId === contact.id))} /> : <Link href={`/messages/${item.id}`} className="min-h-9 rounded-lg px-3 text-xs font-semibold text-[#1E40AF] hover:bg-blue-50">Open</Link>}
                   </div>
                 ))}
               </div>

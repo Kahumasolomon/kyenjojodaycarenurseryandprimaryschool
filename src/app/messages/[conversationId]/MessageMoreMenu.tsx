@@ -29,12 +29,16 @@ export default function MessageMoreMenu({
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
   const deleteFormRef = useRef<HTMLFormElement>(null);
   const menuRef = useRef<HTMLDetailsElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState<{ top: number; left: number; maxHeight: number } | null>(null);
   function closeMenu() { menuRef.current?.removeAttribute("open"); setMenuOpen(false); }
 
   useEffect(() => {
     function dismissMenu(event: PointerEvent) {
-      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
+      if (!(event.target instanceof Node)) return;
+      if (!menuRef.current?.contains(event.target) && !menuPanelRef.current?.contains(event.target)) {
         menuRef.current?.removeAttribute("open");
         setMenuOpen(false);
       }
@@ -77,6 +81,34 @@ export default function MessageMoreMenu({
     };
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const placeMenu = () => {
+      const trigger = summaryRef.current;
+      if (!trigger) return;
+      const rect = trigger.getBoundingClientRect();
+      const margin = 12;
+      const width = Math.min(288, window.innerWidth - margin * 2);
+      const maxHeight = Math.max(180, Math.min(640, Math.floor(window.innerHeight * 0.75), window.innerHeight - margin * 2));
+      const estimatedHeight = Math.min(360, maxHeight);
+      const roomBelow = window.innerHeight - rect.bottom - margin;
+      const roomAbove = rect.top - margin;
+      const placeBelow = roomBelow >= estimatedHeight || roomBelow >= roomAbove;
+      const top = placeBelow
+        ? Math.min(rect.bottom + 7, window.innerHeight - estimatedHeight - margin)
+        : Math.max(margin, rect.top - estimatedHeight - 7);
+      const left = Math.max(margin, Math.min(rect.right - width, window.innerWidth - width - margin));
+      setMenuPosition({ top, left, maxHeight });
+    };
+    placeMenu();
+    window.addEventListener("resize", placeMenu);
+    window.addEventListener("scroll", placeMenu, true);
+    return () => {
+      window.removeEventListener("resize", placeMenu);
+      window.removeEventListener("scroll", placeMenu, true);
+    };
+  }, [menuOpen]);
+
   async function copyMessage() {
     try { await navigator.clipboard.writeText(content); }
     catch { window.prompt("Copy this message:", content); }
@@ -85,9 +117,9 @@ export default function MessageMoreMenu({
   return (
     <>
       <details ref={menuRef} className="relative" onToggle={() => setMenuOpen(Boolean(menuRef.current?.open))}>
-        <summary aria-label="Message actions (or press and hold a message)" title="Message actions" className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full text-lg font-bold text-slate-500 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 [&::-webkit-details-marker]:hidden">⋮</summary>
-        {menuOpen && typeof document !== "undefined" && createPortal(
-          <div className="fixed bottom-4 right-3 z-[1000] max-h-[min(75dvh,640px)] min-w-[248px] max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-2 shadow-[0_18px_55px_rgba(15,23,42,0.22)] ring-1 ring-black/5">
+        <summary ref={summaryRef as React.RefObject<HTMLElement>} aria-label="Message actions (or press and hold a message)" title="Message actions" className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full text-lg font-bold text-slate-500 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 [&::-webkit-details-marker]:hidden">⋮</summary>
+        {menuOpen && menuPosition && typeof document !== "undefined" && createPortal(
+          <div ref={menuPanelRef} style={{ position: "fixed", top: menuPosition.top, left: menuPosition.left, maxHeight: menuPosition.maxHeight }} className="z-[1000] min-w-[248px] max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-2 shadow-[0_18px_55px_rgba(15,23,42,0.22)] ring-1 ring-black/5">
 
           <div className="border-b border-slate-100 px-3 pb-2 pt-1"><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Message options</p></div>
           {canReply && <Link onClick={closeMenu} href={`/messages/${conversationId}?replyTo=${messageId}#composer`} className="flex min-h-10 items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-blue-50"><span className="text-base text-blue-700">↩</span>Reply</Link>}

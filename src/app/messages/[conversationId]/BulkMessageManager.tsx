@@ -30,7 +30,7 @@ export default function BulkMessageManager({ conversationId, items, isAdmin }: {
   if (!items.length) return null;
 
   return (
-    <div className="absolute right-3 top-3 z-30 sm:right-5">
+    <div className="relative z-30 flex justify-end px-3 pt-2">
       <details className="relative">
         <summary aria-label="Message management" title="Message management" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-slate-200 bg-white text-xl font-bold text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-[#1E40AF] [&::-webkit-details-marker]:hidden">⋮</summary>
         <div className="absolute right-0 top-11 z-40 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">

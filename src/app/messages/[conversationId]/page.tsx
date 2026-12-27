@@ -3,13 +3,14 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
-import { canMessageUser } from "@/lib/messaging";
+import { canAddUserToGroup, canMessageUser } from "@/lib/messaging";
 import { sendConversationMessageAction, requestAttachmentReshareAction, openDirectConversationAction } from "../actions";
 import MarkConversationRead from "./MarkConversationRead";
 import BulkMessageManager from "./BulkMessageManager";
 import MessageMoreMenu from "./MessageMoreMenu";
 import MessageReactions from "./MessageReactions";
 import ConversationMoreMenu from "./ConversationMoreMenu";
+import ConversationInfoPanel from "./ConversationInfoPanel";
 import MessageAttachmentComposer from "./MessageAttachmentComposer";
 import MessageLearnerPicker from "./MessageLearnerPicker";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
@@ -111,6 +112,12 @@ export default async function ConversationPage({ params, searchParams }: { param
     await canMessageUser(user.id, contact.id) ? contact : null
   ))).filter((contact): contact is NonNullable<typeof contact> => Boolean(contact));
 
+  const canManageGroup = conversation.type === "GROUP" && (user.role === "ADMIN" || conversation.createdById === user.id || teacherNavigationProfile?.isHeadTeacher === true);
+  const groupContacts = canManageGroup ? (await Promise.all(contactCandidates.map(async (candidate) =>
+    candidate.role === "OTHER_STAFF" || await canAddUserToGroup(user.id, candidate.id) ? candidate : null
+  ))).filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate)) : [];
+  const availableGroupContacts = groupContacts.filter((candidate) => !conversation.members.some((member) => member.userId === candidate.id));
+  const infoMembers = conversation.members.map((member) => ({ id: member.userId, name: member.user.name, role: member.user.role, isCreator: member.userId === conversation.createdById }));
   const otherMembers = conversation.members.filter((member) => member.userId !== user.id);
   const title = conversation.type === "DIRECT"
     ? (otherMembers[0]?.user.name ?? "Private conversation")
@@ -317,6 +324,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                 </details>
               )}
             </div>
+            <ConversationInfoPanel conversationId={conversationId} title={title} isGroup={conversation.type === "GROUP"} members={infoMembers} availableUsers={availableGroupContacts} canManage={canManageGroup} currentUserId={user.id} />
             <ConversationMoreMenu conversationId={conversationId} isAdmin={user.role === "ADMIN"} isGroup={conversation.type === "GROUP"} currentTitle={title} />
           </header>
 
@@ -418,6 +426,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                           canReply={canPost}
                           isAdmin={user.role === "ADMIN"}
                           contacts={forwardContacts}
+                          canDeleteForEveryone={own || user.role === "ADMIN"}
                           isAnnouncement={conversation.type === "ANNOUNCEMENT"}
                           canEditAnnouncement={user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true}
                           announcementTitle={conversation.title ?? "School announcement"}

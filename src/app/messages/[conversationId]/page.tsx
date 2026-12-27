@@ -221,7 +221,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   }));
 
   return (
-    <main className="mx-auto flex h-[calc(100dvh-64px)] min-h-[560px] w-full max-w-[1600px] flex-col overflow-hidden bg-[#f8f7f4] px-0 py-0 sm:h-[calc(100dvh-80px)] sm:px-3 sm:py-3 lg:px-5 lg:py-5">
+    <main className="mx-auto flex h-[100dvh] min-h-[560px] w-full max-w-[1600px] flex-col overflow-hidden bg-[#f8f7f4] px-0 py-0 sm:h-[100dvh] sm:px-3 sm:py-3 lg:px-5 lg:py-5">
       <RefreshWhileVisible intervalMs={5000} />
       <MarkConversationRead conversationId={conversationId} />
 

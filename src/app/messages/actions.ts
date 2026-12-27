@@ -212,6 +212,10 @@ export async function addGroupMembersAction(formData: FormData) {
     select: { id: true, name: true, role: true },
   });
   if (activeUsers.length !== newIds.length) return;
+  const allowed = await Promise.all(activeUsers.map(async ({ id, role }) =>
+    role === "OTHER_STAFF" || await canAddUserToGroup(user.id, id)
+  ));
+  if (allowed.some((value) => !value)) return;
 
   await prisma.$transaction(async (tx) => {
     await tx.conversationMember.createMany({
@@ -658,7 +662,7 @@ export async function hideConversationMessageAction(formData: FormData) {
 /** Only Admin can remove a message from every participant's view. */
 export async function deleteConversationMessageForEveryoneAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") return;
+  if (!user || user.role === "LEARNER") return;
   const messageId = String(formData.get("messageId") || "");
   const message = await prisma.conversationMessage.findFirst({
     where: { id: messageId, deletedAt: null, conversation: { members: { some: { userId: user.id } } } },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import ConfirmationModal from "@/components/admin/ConfirmationModal";
 import {
@@ -28,15 +29,18 @@ export default function MessageMoreMenu({
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
   const deleteFormRef = useRef<HTMLFormElement>(null);
   const menuRef = useRef<HTMLDetailsElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  function closeMenu() { menuRef.current?.removeAttribute("open"); setMenuOpen(false); }
 
   useEffect(() => {
     function dismissMenu(event: PointerEvent) {
       if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
         menuRef.current?.removeAttribute("open");
+        setMenuOpen(false);
       }
     }
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") menuRef.current?.removeAttribute("open");
+      if (event.key === "Escape") { menuRef.current?.removeAttribute("open"); setMenuOpen(false); }
     }
     const bubble = menuRef.current?.closest<HTMLElement>("[data-message-bubble]");
     let pressTimer: ReturnType<typeof setTimeout> | null = null;
@@ -44,7 +48,7 @@ export default function MessageMoreMenu({
     const openFromGesture = (event: Event) => {
       event.preventDefault();
       clearPress();
-      menuRef.current?.setAttribute("open", "");
+      menuRef.current?.setAttribute("open", ""); setMenuOpen(true);
     };
     const startPress = (event: PointerEvent) => {
       if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
@@ -73,7 +77,6 @@ export default function MessageMoreMenu({
     };
   }, []);
 
-  function closeMenu() { menuRef.current?.removeAttribute("open"); }
   async function copyMessage() {
     try { await navigator.clipboard.writeText(content); }
     catch { window.prompt("Copy this message:", content); }
@@ -81,9 +84,12 @@ export default function MessageMoreMenu({
 
   return (
     <>
-      <details ref={menuRef} className="relative">
+      <details ref={menuRef} className="relative" onToggle={() => setMenuOpen(Boolean(menuRef.current?.open))}>
         <summary aria-label="Message actions (or press and hold a message)" title="Message actions" className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full text-lg font-bold text-slate-500 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 [&::-webkit-details-marker]:hidden">⋮</summary>
-        <div className="absolute bottom-full right-0 z-40 mb-2 min-w-[248px] overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-2 shadow-[0_18px_55px_rgba(15,23,42,0.22)] ring-1 ring-black/5">\n          <div className="border-b border-slate-100 px-3 pb-2 pt-1"><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Message options</p></div>
+        {menuOpen && typeof document !== "undefined" && createPortal(
+          <div className="fixed bottom-4 right-3 z-[1000] max-h-[min(75dvh,640px)] min-w-[248px] max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-2 shadow-[0_18px_55px_rgba(15,23,42,0.22)] ring-1 ring-black/5">
+
+          <div className="border-b border-slate-100 px-3 pb-2 pt-1"><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Message options</p></div>
           {canReply && <Link onClick={closeMenu} href={`/messages/${conversationId}?replyTo=${messageId}#composer`} className="flex min-h-10 items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-blue-50"><span className="text-base text-blue-700">↩</span>Reply</Link>}
           <button type="button" onClick={() => { closeMenu(); void copyMessage(); }} className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-slate-50"><span className="text-base text-slate-500">▢</span>Copy message</button>
           {contacts.length > 0 && <button type="button" onClick={() => { closeMenu(); setForwardOpen(true); setForwardQuery(""); setSelectedContact(null); }} className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-blue-50"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-sm text-blue-700">➦</span>Forward message<span className="ml-auto text-slate-400">›</span></button>}
@@ -95,7 +101,9 @@ export default function MessageMoreMenu({
             <button type="submit" className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50">Delete for me</button>
           </form>
           {!isAnnouncement && canDeleteForEveryone && <button type="button" onClick={() => { closeMenu(); setConfirmDelete(true); }} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">Delete for everyone</button>}
-        </div>
+          </div>,
+          document.body
+        )}
       </details>
       {isAnnouncement && editHistory.length > 0 && (
         <details id={`announcement-history-${messageId}`} className="mt-2 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5">

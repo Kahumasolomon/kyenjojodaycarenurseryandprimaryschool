@@ -12,6 +12,7 @@ import { acknowledgeAnnouncementAction } from "../actions";
 import MessageReactions from "./MessageReactions";
 import ConversationMoreMenu from "./ConversationMoreMenu";
 import ConversationInfoPanel from "./ConversationInfoPanel";
+import ConversationMessageSearch from "./ConversationMessageSearch";
 import MessageAttachmentComposer from "./MessageAttachmentComposer";
 import MessageLearnerPicker from "./MessageLearnerPicker";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
@@ -44,7 +45,7 @@ function renderMessageContent(content: string) {
   );
 }
 
-export default async function ConversationPage({ params, searchParams }: { params: { conversationId: string }; searchParams?: { replyTo?: string; sent?: string; sendError?: string } }) {
+export default async function ConversationPage({ params, searchParams }: { params: { conversationId: string }; searchParams?: { replyTo?: string; sent?: string; sendError?: string; messageQ?: string } }) {
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") redirect("/login");
   if (user.role === "GATEKEEPER") redirect("/gatekeeper");
@@ -68,7 +69,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       where: { id: conversationId, members: { some: { userId: user.id } } },
       include: {
         members: { include: { user: { select: { id: true, name: true, role: true } } } },
-        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } }, deliveries: { select: { recipientId: true, deliveredAt: true, readAt: true } }, reactions: { select: { userId: true, emoji: true } }, announcementRevisions: { orderBy: { createdAt: "desc" }, include: { editor: { select: { name: true } } } }, announcementAcknowledgements: { where: { userId: user.id }, select: { id: true } }, _count: { select: { announcementAcknowledgements: true } } } },
+        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined, content: searchParams?.messageQ ? { contains: searchParams.messageQ, mode: "insensitive" } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } }, deliveries: { select: { recipientId: true, deliveredAt: true, readAt: true } }, reactions: { select: { userId: true, emoji: true } }, announcementRevisions: { orderBy: { createdAt: "desc" }, include: { editor: { select: { name: true } } } }, announcementAcknowledgements: { where: { userId: user.id }, select: { id: true } }, _count: { select: { announcementAcknowledgements: true } } } },
       },
     }),
     prisma.conversationMember.findMany({
@@ -357,6 +358,10 @@ export default async function ConversationPage({ params, searchParams }: { param
               </form>
             </details>
           )}
+
+          <div className="border-b border-slate-100 bg-slate-50/80 px-3 py-2 sm:px-5">
+            <ConversationMessageSearch conversationId={conversationId} initialQuery={searchParams?.messageQ ?? ""} />
+          </div>
 
           <div className="chat-scroll min-h-0 flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(ellipse_at_top,_rgba(255,255,255,0.82),_transparent_58%),linear-gradient(135deg,#f2eee6_0%,#eee9df_52%,#f4f0e8_100%)] px-3 py-5 sm:px-6 sm:py-7">
             {searchParams?.sent === "1" && (

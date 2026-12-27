@@ -12,6 +12,7 @@ import ConversationMoreMenu from "./ConversationMoreMenu";
 import MessageAttachmentComposer from "./MessageAttachmentComposer";
 import MessageLearnerPicker from "./MessageLearnerPicker";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
+import MessagesNavigation from "../MessagesNavigation";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,7 @@ function renderMessageContent(content: string) {
 export default async function ConversationPage({ params, searchParams }: { params: { conversationId: string }; searchParams?: { replyTo?: string; sent?: string; sendError?: string } }) {
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") redirect("/login");
+  if (user.role === "GATEKEEPER") redirect("/gatekeeper");
   const conversationId = params.conversationId;
   if (!(await canAccessConversation(user.id, conversationId))) notFound();
 
@@ -219,7 +221,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   }));
 
   return (
-    <main className="mx-auto flex h-[calc(100dvh-64px)] min-h-[560px] w-full max-w-[1600px] flex-col overflow-hidden bg-[#f4f7f5] px-0 py-0 sm:h-[calc(100dvh-80px)] sm:px-3 sm:py-3 lg:px-5 lg:py-5">
+    <main className="mx-auto flex h-[calc(100dvh-64px)] min-h-[560px] w-full max-w-[1600px] flex-col overflow-hidden bg-[#f8f7f4] px-0 py-0 sm:h-[calc(100dvh-80px)] sm:px-3 sm:py-3 lg:px-5 lg:py-5">
       <RefreshWhileVisible intervalMs={5000} />
       <MarkConversationRead conversationId={conversationId} />
 
@@ -231,14 +233,14 @@ export default async function ConversationPage({ params, searchParams }: { param
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">School messages</p>
               <h1 className="mt-1 text-xl font-bold text-slate-900">Chats</h1>
             </div>
-            <Link href="/messages" className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100">＋ New chat</Link>
+            <Link href="/messages" className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-semibold text-[#1E40AF] hover:bg-emerald-100">＋ New chat</Link>
           </div>
           <div className="border-b border-slate-100 px-4 py-3">
             <div className="rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-500">Recent conversations</div>
           </div>
           <nav aria-label="Your conversations" className="min-h-0 flex-1 overflow-y-auto">
             {chatList.length ? chatList.map((item) => (
-              <Link key={item.id} href={`/messages/${item.id}`} aria-current={item.id === conversationId ? "page" : undefined} className={`flex min-h-[82px] items-center gap-3 border-b border-slate-100 px-4 py-3 transition hover:bg-slate-50 ${item.id === conversationId ? "bg-emerald-50/80" : "bg-white"}`}>
+              <Link key={item.id} href={`/messages/${item.id}`} aria-current={item.id === conversationId ? "page" : undefined} className={`flex min-h-[82px] items-center gap-3 border-b border-slate-100 px-4 py-3 transition hover:bg-slate-50 ${item.id === conversationId ? "bg-blue-50/80" : "bg-white"}`}>
                 <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : item.type === "GROUP" ? "bg-violet-100 text-violet-800" : "bg-emerald-100 text-emerald-800"}`}>
                   {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}
                 </div>
@@ -285,7 +287,8 @@ export default async function ConversationPage({ params, searchParams }: { param
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col bg-[#f5f7f6]">
-          <header className="flex min-h-[72px] items-center gap-3 border-b border-slate-200/80 bg-white/95 px-3 py-3 shadow-[0_1px_8px_rgba(15,23,42,0.035)] sm:px-5">
+          <header className="flex min-h-[68px] items-center gap-2 border-b border-slate-200/80 bg-white/95 px-2 py-2 shadow-[0_1px_8px_rgba(15,23,42,0.035)] sm:gap-3 sm:px-5">
+            <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF"} />
             <Link href="/messages" aria-label="Back to messages" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl text-slate-600 hover:bg-slate-100 lg:hidden">‹</Link>
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 font-bold text-emerald-800 ring-1 ring-emerald-200/70">
               {conversation.type === "ANNOUNCEMENT" ? "!" : conversation.type === "GROUP" ? "G" : title.slice(0, 1).toUpperCase()}
@@ -332,7 +335,7 @@ export default async function ConversationPage({ params, searchParams }: { param
               const own = message.senderId === user.id;
               return (
                 <div key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[90%] rounded-[20px] px-3.5 py-2.5 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[75%] ${own ? "rounded-br-[7px] bg-[#d8f7d1] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
+                  <div className={`group max-w-[90%] rounded-[20px] px-3.5 py-2.5 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[75%] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
                     {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-emerald-800">{message.sender.name}</p>}
                     {message.learner && <p className="mb-1 text-[10px] font-semibold text-indigo-700">About: {user.role === "ADMIN" ? <Link href={"/admin/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : user.role === "TEACHER" ? <Link href={"/teacher/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : <>{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</>}</p>}
                     {message.replyTo && (
@@ -391,7 +394,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       {shortTime(message.createdAt)}
                     </time>
                     {!message.deletedAt && (
-                      <div className="mt-2 flex items-center justify-end border-t border-slate-900/5 pt-1">
+                      <div className="mt-1 flex items-center justify-end opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                         <MessageMoreMenu
                           messageId={message.id}
                           conversationId={conversationId}
@@ -409,7 +412,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           </div>
 
           {canPost ? (
-            <form id="composer" action={sendConversationMessageAction} className="shrink-0 border-t border-slate-200/80 bg-[#f7f9f8] p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-3">
+            <form id="composer" action={sendConversationMessageAction} className="shrink-0 border-t border-slate-200/80 bg-[#f7f8fc] p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-3">
               <input type="hidden" name="conversationId" value={conversationId} />
               {replyTarget && <>
                 <input type="hidden" name="replyToId" value={replyTarget.id} />
@@ -420,9 +423,9 @@ export default async function ConversationPage({ params, searchParams }: { param
               </>}
               {user.role === "PARENT" && parentLearnerContext?.learners.length ? <MessageLearnerPicker learners={parentLearnerContext.learners} /> : null}
               <div className="flex items-end gap-2">
-                <textarea name="content" required maxLength={4000} rows={1} aria-label="Write a message" placeholder="Type a message…" className="min-h-[48px] max-h-32 min-w-0 flex-1 resize-y rounded-[24px] border border-slate-200/80 bg-white px-4 py-3 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100/70" />
+                <textarea name="content" required maxLength={4000} rows={1} aria-label="Write a message" placeholder="Type a message…" className="min-h-[48px] max-h-32 min-w-0 flex-1 resize-y rounded-[24px] border border-slate-200/80 bg-white px-4 py-3 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#1E40AF] focus:bg-white focus:ring-4 focus:ring-blue-100/70" />
                 <MessageAttachmentComposer conversationId={conversationId} replyToId={replyTarget?.id ?? null} />
-                <button type="submit" aria-label="Send message" title="Send message" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-xl text-white shadow-[0_5px_14px_rgba(4,120,87,0.24)] transition hover:-translate-y-0.5 hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"><span aria-hidden="true">➤</span></button>
+                <button type="submit" aria-label="Send message" title="Send message" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1E40AF] text-xl text-white shadow-[0_5px_14px_rgba(30,64,175,0.20)] transition hover:-translate-y-0.5 hover:bg-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2"><span aria-hidden="true">➤</span></button>
               </div>
             </form>
           ) : (

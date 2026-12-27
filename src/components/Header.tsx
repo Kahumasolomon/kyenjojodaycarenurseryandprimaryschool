@@ -8,7 +8,7 @@ import SessionActivityMonitor from "@/components/SessionActivityMonitor";
 
 type SessionUser = {
   name: string;
-  role: "ADMIN" | "TEACHER" | "PARENT" | "LEARNER" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF";
+  role: "ADMIN" | "TEACHER" | "PARENT" | "LEARNER" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF" | "SUB_ADMIN";
   portalPath: string;
 };
 
@@ -34,6 +34,7 @@ const roleNavItems: Record<SessionUser["role"], { label: string; href: string }[
     { label: "Finance Portal", href: "/bursar" },
   ],
   OTHER_STAFF: [{ label: "Messages", href: "/messages" }],
+  SUB_ADMIN: [{ label: "Messages", href: "/messages" }],
   GATEKEEPER: [{ label: "Gatekeeper Portal", href: "/gatekeeper" }],
   LEARNER: [{ label: "Learner Portal", href: "/learner" }],
 };
@@ -104,7 +105,7 @@ export default function Header() {
     sessionUser?.role === "ADMIN" ? "Admin Portal" :
     sessionUser?.role === "BURSAR" ? "Bursar Portal" :
     sessionUser?.role === "GATEKEEPER" ? "Gatekeeper Portal" :
-    sessionUser?.role === "OTHER_STAFF" ? "Messages" :
+    sessionUser?.role === "OTHER_STAFF" || sessionUser?.role === "SUB_ADMIN" ? "Messages" :
     sessionUser?.role === "LEARNER" ? "Learner Portal" : "Parent Portal";
 
   return (

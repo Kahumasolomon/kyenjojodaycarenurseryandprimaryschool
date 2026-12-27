@@ -16,12 +16,18 @@ export default function ConversationMoreMenu({
   conversationId,
   isAdmin,
   isGroup,
+  canManageGroup,
+  isSystemManaged,
   currentTitle,
+  hasOfficialAnnouncements = false,
 }: {
   conversationId: string;
   isAdmin: boolean;
   isGroup: boolean;
+  canManageGroup: boolean;
+  isSystemManaged: boolean;
   currentTitle: string;
+  hasOfficialAnnouncements?: boolean;
 }) {
   const [pending, setPending] = useState<PendingAction>(null);
   const [renameOpen, setRenameOpen] = useState(false);
@@ -54,7 +60,7 @@ export default function ConversationMoreMenu({
     : pending === "hide"
       ? { title: "Delete this chat for you?", body: "This conversation will be removed from your chat list only. Other participants will not be affected.", button: "Delete for me", action: hideConversationForMeAction }
       : pending === "delete"
-        ? { title: isGroup ? "Delete this group for everyone?" : "Delete this conversation for everyone?", body: "This permanently removes the conversation and its messages for every participant. This cannot be undone.", button: "Delete for everyone", action: deleteConversationForEveryoneAction }
+        ? { title: isGroup ? "Delete this group for everyone?" : "Delete this conversation for everyone?", body: "This hides the conversation and its messages for every participant. Records are retained for school audit and retention; official announcements and system-managed groups are protected. This cannot be undone from this menu.", button: "Delete for everyone", action: deleteConversationForEveryoneAction }
         : null;
 
   return (
@@ -65,7 +71,7 @@ export default function ConversationMoreMenu({
           <Link onClick={closeMenu} href="/messages" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">All chats</Link>
           <Link onClick={closeMenu} href="/messages?view=contacts" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Contacts</Link>
           <Link onClick={closeMenu} href="/messages?view=groups" className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Groups</Link>
-          {isAdmin && isGroup && (
+          {canManageGroup && isGroup && !isSystemManaged && (
             <>
               <div className="my-1 border-t border-slate-100" />
               <button type="button" onClick={() => { closeMenu(); setRenameOpen(true); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Rename group</button>
@@ -74,11 +80,11 @@ export default function ConversationMoreMenu({
           <div className="my-1 border-t border-slate-100" />
           <button type="button" onClick={() => { closeMenu(); setPending("clear"); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">Clear chat for me</button>
           <button type="button" onClick={() => { closeMenu(); setPending("hide"); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50">Delete chat for me</button>
-          {isAdmin && <button type="button" onClick={() => { closeMenu(); setPending("delete"); }} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">{isGroup ? "Delete group for everyone" : "Delete for everyone"}</button>}
+          {isAdmin && !isSystemManaged && !hasOfficialAnnouncements && <button type="button" onClick={() => { closeMenu(); setPending("delete"); }} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">{isGroup ? "Delete group for everyone" : "Delete for everyone"}</button>}
         </div>
       </details>
 
-      {renameOpen && isAdmin && isGroup && (
+      {renameOpen && canManageGroup && isGroup && !isSystemManaged && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
           <section role="dialog" aria-modal="true" aria-labelledby="rename-group-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
             <h2 id="rename-group-title" className="text-lg font-bold text-slate-900">Rename group</h2>

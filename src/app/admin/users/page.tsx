@@ -3,11 +3,12 @@ import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import UserAccountActions from "@/components/admin/UserAccountActions";
 import LiveSearchInput from "@/components/shared/LiveSearchInput";
+import SubAdminPermissionsEditor from "./SubAdminPermissionsEditor";
 
 export const dynamic = "force-dynamic";
 
 function roleLabel(role: string) {
-  return role === "BURSAR" ? "Bursar" : role === "GATEKEEPER" ? "Gatekeeper" : role === "ADMIN" ? "Administrator" : role === "TEACHER" ? "Teacher" : role === "PARENT" ? "Parent" : role === "LEARNER" ? "Learner" : role === "OTHER_STAFF" ? "Other Staff" : role;
+  return role === "BURSAR" ? "Bursar" : role === "GATEKEEPER" ? "Gatekeeper" : role === "ADMIN" ? "Administrator" : role === "TEACHER" ? "Teacher" : role === "PARENT" ? "Parent" : role === "LEARNER" ? "Learner" : role === "OTHER_STAFF" ? "Other Staff" : role === "SUB_ADMIN" ? "Sub-Admin" : role;
 }
 
 function roleStyle(role: string) {
@@ -16,6 +17,7 @@ function roleStyle(role: string) {
   if (role === "PARENT") return "bg-emerald-100 text-emerald-800";
   if (role === "BURSAR") return "bg-amber-100 text-amber-800";
   if (role === "GATEKEEPER") return "bg-violet-100 text-violet-800";
+  if (role === "SUB_ADMIN") return "bg-indigo-100 text-indigo-800";
   return "bg-slate-100 text-slate-700";
 }
 
@@ -23,7 +25,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: {
   const admin = await requireAdmin();
   const query = (searchParams.q || "").trim();
   const requestedRole = searchParams.role || "ALL";
-  const roleOptions = ["ADMIN", "TEACHER", "PARENT", "LEARNER", "BURSAR", "GATEKEEPER", "OTHER_STAFF"];
+  const roleOptions = ["ADMIN", "TEACHER", "PARENT", "LEARNER", "BURSAR", "GATEKEEPER", "OTHER_STAFF", "SUB_ADMIN"];
   const role = requestedRole === "ALL" || roleOptions.includes(requestedRole) ? requestedRole : "ALL";
   const page = Math.max(1, Number.parseInt(searchParams.page || "1", 10) || 1);
   const pageSize = 30;
@@ -45,6 +47,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: {
         },
       },
       learnerProfile: { select: { admissionNo: true, firstName: true, lastName: true, classLevel: true, status: true } },
+      subAdminPermissions: { select: { permission: true } },
     },
     where,
     orderBy: [{ role: "asc" }, { name: "asc" }],
@@ -54,7 +57,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: {
     prisma.user.count({ where }),
     prisma.user.count({ where: { status: "ACTIVE" } }),
     prisma.user.count({ where: { status: { not: "ACTIVE" } } }),
-    prisma.user.count({ where: { role: { in: ["ADMIN", "TEACHER", "BURSAR", "GATEKEEPER", "OTHER_STAFF"] } } }),
+    prisma.user.count({ where: { role: { in: ["ADMIN", "TEACHER", "BURSAR", "GATEKEEPER", "OTHER_STAFF", "SUB_ADMIN"] } } }),
   ]);
   const totalPages = Math.max(1, Math.ceil(totalUsers / pageSize));
 
@@ -86,7 +89,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: {
           <input type="hidden" name="q" value={query} />
           <label className="sr-only" htmlFor="user-role">Filter by role</label>
           <select id="user-role" name="role" defaultValue={role} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm">
-            <option value="ALL">All roles</option><option value="ADMIN">Administrator</option><option value="TEACHER">Teacher</option><option value="PARENT">Parent</option><option value="LEARNER">Learner</option><option value="BURSAR">Bursar</option><option value="GATEKEEPER">Gatekeeper</option><option value="OTHER_STAFF">Other Staff</option>
+            <option value="ALL">All roles</option><option value="ADMIN">Administrator</option><option value="TEACHER">Teacher</option><option value="PARENT">Parent</option><option value="LEARNER">Learner</option><option value="BURSAR">Bursar</option><option value="GATEKEEPER">Gatekeeper</option><option value="OTHER_STAFF">Other Staff</option><option value="SUB_ADMIN">Sub-Admin</option>
           </select>
         </form>
       </div>
@@ -122,6 +125,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: {
                   <h3 className="mt-2 break-words text-base font-bold text-slate-900">{u.name}</h3>
                   <p className="break-all text-sm text-slate-600">{u.email}</p>
                   <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">{linkage}</p>
+                  {u.role === "SUB_ADMIN" && <SubAdminPermissionsEditor userId={u.id} granted={u.subAdminPermissions.map((item) => item.permission)} />}
                   {u.id === admin.id && <p className="mt-2 text-xs font-semibold text-indigo-700">Your current administrator account</p>}
                 </div>
                 <div className="sm:max-w-[360px] sm:shrink-0">

@@ -129,6 +129,10 @@ export async function POST(request: Request) {
         }
         const isVoice = payload.kind === "voice" && mimeType.startsWith("audio/");
         await prisma.$transaction(async (tx) => {
+          const recipients = await tx.conversationMember.findMany({
+            where: { conversationId: payload.conversationId, userId: { not: payload.userId } },
+            select: { userId: true },
+          });
           const message = await tx.conversationMessage.create({
             data: {
               conversationId: payload.conversationId,
@@ -136,6 +140,7 @@ export async function POST(request: Request) {
               content: isVoice ? "Voice note" : "Attachment: " + payload.originalName,
               replyToId: payload.replyToId || null,
               learnerId: payload.learnerId || null,
+              deliveries: { create: recipients.map(({ userId }) => ({ recipientId: userId })) },
             },
             select: { id: true },
           });
@@ -148,6 +153,7 @@ export async function POST(request: Request) {
               mimeType,
               sizeBytes: metadata.size,
               expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+              storageScope: process.env.VERCEL_ENV === "preview" ? "PREVIEW" : "PRODUCTION",
             },
           });
           await tx.conversation.update({

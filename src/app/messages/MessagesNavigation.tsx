@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { school } from "@/lib/content";
 
-type Role = "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF";
+type Role = "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF" | "SUB_ADMIN";
 
 const roleLinks: Record<Role, { label: string; href: string }[]> = {
   ADMIN: [
@@ -14,6 +14,9 @@ const roleLinks: Record<Role, { label: string; href: string }[]> = {
     { label: "Teachers", href: "/admin/teachers" },
     { label: "Parents", href: "/admin/parents" },
     { label: "Users & security", href: "/admin/users" },
+    { label: "Audit log", href: "/admin/audit" },
+    { label: "Conversation oversight", href: "/messages/oversight" },
+    { label: "Central School Upload", href: "/admin/documents" },
     { label: "Attendance reports", href: "/admin/attendance-reports" },
     { label: "Exams & grades", href: "/admin/exams" },
     { label: "Finance", href: "/admin/finance" },
@@ -29,8 +32,9 @@ const roleLinks: Record<Role, { label: string; href: string }[]> = {
     { label: "Mark approvals", href: "/teacher/marks/approvals" },
     { label: "Learner progression", href: "/teacher/progressions" },
     { label: "Homework", href: "/teacher/homework" },
-    { label: "Learning materials", href: "/teacher/materials" },
+    { label: "Central School Upload & learning materials", href: "/teacher/materials" },
     { label: "Report cards", href: "/teacher/report-cards" },
+    { label: "Conversation oversight", href: "/messages/oversight" },
   ],
   PARENT: [
     { label: "My children", href: "/parent" },
@@ -40,6 +44,7 @@ const roleLinks: Record<Role, { label: string; href: string }[]> = {
     { label: "Finance workspace", href: "/bursar" },
   ],
   OTHER_STAFF: [],
+  SUB_ADMIN: [],
   GATEKEEPER: [],
 };
 
@@ -50,13 +55,14 @@ const roleNames: Record<Role, string> = {
   BURSAR: "Bursar",
   GATEKEEPER: "Gatekeeper",
   OTHER_STAFF: "Other staff",
+  SUB_ADMIN: "Sub-Admin",
 };
 
-export default function MessagesNavigation({ role, canAccessProgressions = false }: { role: Role; canAccessProgressions?: boolean }) {
+export default function MessagesNavigation({ role, canAccessProgressions = false, canOversee = false }: { role: Role; canAccessProgressions?: boolean; canOversee?: boolean }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
-  const links = roleLinks[role].filter((item) => item.href !== "/teacher/progressions" || canAccessProgressions);
+  const links = roleLinks[role].filter((item) => item.href !== "/teacher/progressions" || canAccessProgressions).filter((item) => item.href !== "/messages/oversight" || canOversee);
 
   useEffect(() => {
     if (!open) return;

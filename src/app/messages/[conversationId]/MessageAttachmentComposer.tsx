@@ -24,6 +24,14 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
   const [voiceDraft, setVoiceDraft] = useState<File | null>(null);
   const [voicePreviewUrl, setVoicePreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const retry = () => {
+      if (voiceDraft && !busy) void sendFile(voiceDraft, "voice");
+    };
+    window.addEventListener("voice-message-retry", retry);
+    return () => window.removeEventListener("voice-message-retry", retry);
+  }, [voiceDraft, busy]);
+
 
   useEffect(() => () => {
     if (recorder.current?.state === "recording") recorder.current.stop();
@@ -47,6 +55,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
     }
     setBusy(true);
     setError(null);
+    if (kind === "voice") window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "sending" } }));
     try {
       const safeFileName = file.name.replace(/[\/\\]/g, "_");
       await upload(
@@ -64,16 +73,19 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
           }),
         },
       );
-      if (kind === "voice") clearVoiceDraft();
+      if (kind === "voice") {
+        window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "sent" } }));
+        clearVoiceDraft();
+      }
       router.refresh();
       return true;
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
-      setError(
-        /token|blob|storage/i.test(message)
-          ? "File storage is not ready. Please ask the school administrator to connect the private file-storage service."
-          : message || "The attachment could not be sent. Please try again.",
-      );
+      const friendlyError = /token|blob|storage/i.test(message)
+        ? "File storage is not ready. Please ask the school administrator to connect the private file-storage service."
+        : message || "The attachment could not be sent. Please try again.";
+      setError(friendlyError);
+      if (kind === "voice") window.dispatchEvent(new CustomEvent("voice-message-upload-state", { detail: { status: "failed", error: friendlyError } }));
       return false;
     } finally {
       setBusy(false);
@@ -216,12 +228,11 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
             </span>
             <audio controls src={voicePreviewUrl} className="h-9 min-w-0 flex-1" />
             <button type="button" disabled={busy} onClick={() => void sendFile(voiceDraft, "voice")} aria-label={error ? "Retry sending voice note" : "Send voice note"} title={error ? "Retry sending" : "Send voice note"} className="flex min-h-9 shrink-0 items-center justify-center rounded-full bg-[#1E40AF] px-3 text-[11px] font-semibold text-white hover:bg-[#1E3A8A] disabled:opacity-50">
-              {busy ? "Sending…" : error ? "Retry" : "Send"}
+              {error ? "Retry" : "Send"}
             </button>
             <button type="button" disabled={busy} onClick={clearVoiceDraft} aria-label="Discard voice note" title="Discard voice note" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-lg text-slate-600 disabled:opacity-50">×</button>
           </div>
         ) : null}
-        {busy && <span className="shrink-0 text-xs text-slate-500" role="status">Uploading…</span>}
       </div>
       {!compact && <p className="mt-1 pl-1 text-[10px] text-slate-400">Private attachments · 24-hour availability · 20 MB maximum</p>}
       {error && !voiceDraft && <p role="alert" className="mt-1 text-xs text-rose-700">{error}</p>}

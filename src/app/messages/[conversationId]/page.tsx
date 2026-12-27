@@ -460,7 +460,7 @@ export default async function ConversationPage({ params, searchParams }: { param
               </div>
             </form>
           ) : (
-            <div className="border-t border-slate-200 bg-white px-4 py-4 text-center text-xs text-slate-500">This announcement is read-only for recipients.</div>
+            <div className="border-t border-slate-200 bg-white px-4 py-4 text-center text-xs text-slate-500">{conversation.type === "ANNOUNCEMENT" ? "This announcement is read-only for recipients." : currentMembership.postingRestrictedUntil && currentMembership.postingRestrictedUntil > new Date() ? "Posting in this group is temporarily restricted until " + currentMembership.postingRestrictedUntil.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ". Private messaging is still available." : "You cannot send messages in this conversation."}</div>
           )}
         </div>
       </section>

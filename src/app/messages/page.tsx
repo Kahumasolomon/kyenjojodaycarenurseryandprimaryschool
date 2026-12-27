@@ -426,7 +426,7 @@ export default async function MessagesInboxPage({
               <div className="divide-y divide-slate-100">
                 {groupItems.map((item) => (
                   <div key={item.id} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition hover:bg-blue-50/40 sm:px-5">
-                    <input data-conversation-select="true" type="checkbox" value={item.id} aria-label={"Select " + item.title} onChange={(event) => { event.currentTarget.dispatchEvent(new CustomEvent("conversation-selection-change", { bubbles: true })); }} className="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#1E40AF]" />
+                    <ConversationSelectionCheckbox value={item.id} label={"Select " + item.title} />
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-800">G</span>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-sm font-semibold text-slate-900">{item.title}</span>

@@ -40,6 +40,7 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   oversightNoticeAcknowledgedAt DateTime?
+  photoUrl     String?
   
   sessions        Session[]
   passwordResetTokens PasswordResetToken[]

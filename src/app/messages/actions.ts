@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { canAddUserToGroup, canMessageUser, createDirectConversationMessage } from "@/lib/messaging";
+import { canAddUserToGroup, canMessageUser, createDirectConversationMessage, hasSubAdminPermission, canOverseePrivateConversations } from "@/lib/messaging";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
 import { sendNotification } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
@@ -15,26 +15,20 @@ const MAX_GROUP_MEMBERS = 50;
 
 async function canModerateGroupConversation(userId: string, role: string): Promise<boolean> {
   if (role === "ADMIN") return true;
-  if (role !== "TEACHER") return false;
-  const profile = await prisma.teacherProfile.findUnique({ where: { userId }, select: { isHeadTeacher: true } });
-  return profile?.isHeadTeacher === true;
+  if (role === "SUB_ADMIN") return hasSubAdminPermission(userId, "moderate_messages");
+  return canOverseePrivateConversations(userId, role);
 }
 
 async function canManageGroupConversation(userId: string, role: string, creatorId: string): Promise<boolean> {
   if (role === "ADMIN" || creatorId === userId) return true;
-  if (role !== "TEACHER") return false;
-  const profile = await prisma.teacherProfile.findUnique({ where: { userId }, select: { isHeadTeacher: true } });
-  return profile?.isHeadTeacher === true;
+  if (role === "SUB_ADMIN") return hasSubAdminPermission(userId, "manage_groups");
+  return canOverseePrivateConversations(userId, role);
 }
 
 async function isAnnouncementPublisher(userId: string, role: string): Promise<boolean> {
   if (role === "ADMIN") return true;
-  if (role !== "TEACHER") return false;
-  const profile = await prisma.teacherProfile.findUnique({
-    where: { userId },
-    select: { isHeadTeacher: true },
-  });
-  return profile?.isHeadTeacher === true;
+  if (role === "SUB_ADMIN") return hasSubAdminPermission(userId, "publish_announcements");
+  return canOverseePrivateConversations(userId, role);
 }
 
 /** Open or create a permitted direct conversation without forcing a first message. */
@@ -233,7 +227,7 @@ export async function leaveGroupConversationAction(formData: FormData) {
  * add only recipients allowed by the existing teacher-family relationship rules. */
 export async function createGroupConversationAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!user || (user.role !== "ADMIN" && user.role !== "TEACHER")) return;
+  if (!user || !(user.role === "ADMIN" || user.role === "TEACHER" || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "manage_groups")))) return;
 
   const title = String(formData.get("title") || "").trim();
   const rawMembers = formData.getAll("memberIds").map((value) => String(value));
@@ -337,7 +331,7 @@ export async function createSchoolAnnouncementAction(formData: FormData) {
     const recipients = await prisma.user.findMany({
       where: {
         status: "ACTIVE",
-        role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "OTHER_STAFF"] },
+        role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "OTHER_STAFF", "SUB_ADMIN"] },
       },
       select: { id: true },
     });
@@ -908,4 +902,87 @@ export async function forwardConversationMessageAction(formData: FormData) {
   revalidatePath("/messages");
   revalidatePath("/messages/" + conversation.id);
   redirect("/messages/" + conversation.id);
+}
+
+
+/** Acknowledge the school's disclosed, audit-logged private-conversation oversight policy. */
+export async function acknowledgeOversightNoticeAction() {
+  const user = await getCurrentUser();
+  if (!user || user.status !== "ACTIVE" || user.role === "LEARNER" || user.role === "GATEKEEPER") return;
+  if (user.oversightNoticeAcknowledgedAt) return;
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: user.id }, data: { oversightNoticeAcknowledgedAt: new Date() } }),
+    prisma.auditLog.create({
+      data: {
+        userId: user.id,
+        action: "ACKNOWLEDGE_PRIVATE_CONVERSATION_OVERSIGHT_NOTICE",
+        details: "User acknowledged the notice explaining authorised, audit-logged private conversation oversight.",
+      },
+    }),
+  ]);
+  revalidatePath("/messages");
+}
+
+/** Search private Parent/Teacher/Bursar conversations; every search is audited with its stated reason. */
+export async function searchPrivateConversationOversightAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || !(await canOverseePrivateConversations(user.id, user.role))) return;
+  const query = String(formData.get("q") || "").trim().slice(0, 120);
+  const from = String(formData.get("from") || "").trim();
+  const to = String(formData.get("to") || "").trim();
+  const reason = String(formData.get("reason") || "").trim().slice(0, 300);
+  if (!reason || reason.length < 5) redirect("/messages/oversight?error=reason");
+  const fromDate = from ? new Date(from) : null;
+  const toDate = to ? new Date(to) : null;
+  if ((fromDate && Number.isNaN(fromDate.getTime())) || (toDate && Number.isNaN(toDate.getTime())) || (fromDate && toDate && fromDate > toDate)) {
+    redirect("/messages/oversight?error=date");
+  }
+  await prisma.auditLog.create({
+    data: {
+      userId: user.id,
+      action: "PRIVATE_CONVERSATION_OVERSIGHT_SEARCH",
+      details: JSON.stringify({ query, from: from || null, to: to || null, reason }),
+    },
+  });
+  const params = new URLSearchParams();
+  if (query) params.set("q", query);
+  if (from) params.set("from", from);
+  if (to) params.set("to", to);
+  params.set("reason", reason);
+  redirect("/messages/oversight?" + params.toString());
+}
+
+/** Hide an inappropriate shared attachment for all participants without deleting the stored file. */
+export async function moderateConversationAttachmentAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.status !== "ACTIVE") return;
+  const attachmentId = String(formData.get("attachmentId") || "");
+  const reason = String(formData.get("reason") || "").trim().slice(0, 300);
+  if (!attachmentId || reason.length < 5) return;
+  const allowed = user.role === "ADMIN" || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "moderate_attachments"));
+  if (!allowed) return;
+  const attachment = await prisma.conversationAttachment.findFirst({
+    where: {
+      id: attachmentId,
+      deletedAt: null,
+      message: {
+        deletedAt: null,
+        conversation: { type: { not: "ANNOUNCEMENT" }, members: { some: { userId: user.id } } },
+      },
+    },
+    select: { id: true, originalName: true, message: { select: { conversationId: true } } },
+  });
+  if (!attachment || !(await canAccessConversation(user.id, attachment.message.conversationId))) return;
+  await prisma.$transaction([
+    prisma.conversationAttachment.update({ where: { id: attachment.id }, data: { deletedAt: new Date() } }),
+    prisma.auditLog.create({
+      data: {
+        userId: user.id,
+        action: "MESSAGE_ATTACHMENT_MODERATED",
+        details: JSON.stringify({ attachmentId, fileName: attachment.originalName, conversationId: attachment.message.conversationId, reason }),
+      },
+    }),
+  ]);
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + attachment.message.conversationId);
 }

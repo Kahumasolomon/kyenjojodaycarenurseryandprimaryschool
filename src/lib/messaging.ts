@@ -1,5 +1,25 @@
 import { prisma } from "@/lib/db";
+
 import { sendNotification } from "@/lib/notifications";
+
+export async function hasSubAdminPermission(userId: string, permission: string): Promise<boolean> {
+  if (!userId || !permission) return false;
+  const record = await prisma.subAdminPermission.findUnique({
+    where: { userId_permission: { userId, permission } },
+    select: { id: true },
+  });
+  return Boolean(record);
+}
+
+export async function canOverseePrivateConversations(userId: string, role: string): Promise<boolean> {
+  if (role === "ADMIN") return true;
+  if (role !== "TEACHER") return false;
+  const profile = await prisma.teacherProfile.findUnique({
+    where: { userId },
+    select: { isHeadTeacher: true },
+  });
+  return profile?.isHeadTeacher === true;
+}
 
 /**
  * Server-side messaging authorization. UI recipient lists are convenience only;

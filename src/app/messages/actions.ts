@@ -12,6 +12,14 @@ const MAX_MESSAGE_LENGTH = 4000;
 const MAX_GROUP_MEMBERS = 50;
 
 
+
+async function canModerateGroupConversation(userId: string, role: string): Promise<boolean> {
+  if (role === "ADMIN") return true;
+  if (role !== "TEACHER") return false;
+  const profile = await prisma.teacherProfile.findUnique({ where: { userId }, select: { isHeadTeacher: true } });
+  return profile?.isHeadTeacher === true;
+}
+
 async function canManageGroupConversation(userId: string, role: string, creatorId: string): Promise<boolean> {
   if (role === "ADMIN" || creatorId === userId) return true;
   if (role !== "TEACHER") return false;
@@ -106,6 +114,77 @@ export async function startDirectConversationAction(formData: FormData) {
   redirect(`/messages/${conversationId}`);
 }
 
+
+
+/** Temporarily restrict posting in this group only; private messaging remains available. */
+export async function restrictGroupPostingAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || !(await canModerateGroupConversation(user.id, user.role))) return;
+  const conversationId = String(formData.get("conversationId") || "");
+  const targetId = String(formData.get("targetId") || "");
+  const durationMinutes = Number(formData.get("durationMinutes") || 0);
+  const reason = String(formData.get("reason") || "").trim().slice(0, 300);
+  if (!conversationId || !targetId || targetId === user.id || !Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 60 || !reason) return;
+
+  const group = await prisma.conversation.findFirst({
+    where: { id: conversationId, type: "GROUP", members: { some: { userId: user.id } } },
+    select: { id: true, title: true, members: { where: { userId: targetId }, select: { id: true, user: { select: { id: true, name: true, role: true, status: true } } } } },
+  });
+  const target = group?.members[0];
+  if (!group || !target || target.user.status !== "ACTIVE" || !["PARENT", "TEACHER"].includes(target.user.role)) return;
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + durationMinutes * 60_000);
+  await prisma.$transaction([
+    prisma.conversationMember.update({
+      where: { id: target.id },
+      data: { postingRestrictedUntil: expiresAt, postingRestrictionReason: reason, postingRestrictedById: user.id },
+    }),
+    prisma.conversationModerationEvent.create({
+      data: { conversationId, actorId: user.id, targetId, action: "RESTRICT", reason, durationMinutes, expiresAt },
+    }),
+    prisma.auditLog.create({
+      data: { userId: user.id, action: "GROUP_POSTING_RESTRICTED", details: JSON.stringify({ conversationId, targetId, targetName: target.user.name, durationMinutes, expiresAt, reason }) },
+    }),
+  ]);
+  const recipients = await prisma.conversationMember.findMany({ where: { conversationId }, select: { userId: true } });
+  const notice = "A temporary group posting restriction is active for " + target.user.name + " until " + expiresAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ".";
+  await Promise.all(recipients.map(({ userId }) => sendNotification(userId, "Group moderation notice", notice, "/messages/" + conversationId)));
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + conversationId);
+}
+
+/** The Admin can reverse any restriction; the moderator who applied it can reverse their own. */
+export async function cancelGroupPostingRestrictionAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") return;
+  const conversationId = String(formData.get("conversationId") || "");
+  const targetId = String(formData.get("targetId") || "");
+  if (!conversationId || !targetId) return;
+  const group = await prisma.conversation.findFirst({
+    where: { id: conversationId, type: "GROUP", members: { some: { userId: user.id } } },
+    select: { id: true, title: true, members: { where: { userId: targetId }, select: { id: true, postingRestrictedById: true, postingRestrictedUntil: true, user: { select: { name: true } } } } },
+  });
+  const target = group?.members[0];
+  if (!group || !target || !target.postingRestrictedUntil || target.postingRestrictedUntil <= new Date()) return;
+  if (user.role !== "ADMIN" && target.postingRestrictedById !== user.id) return;
+  await prisma.$transaction([
+    prisma.conversationMember.update({
+      where: { id: target.id },
+      data: { postingRestrictedUntil: null, postingRestrictionReason: null, postingRestrictedById: null },
+    }),
+    prisma.conversationModerationEvent.create({
+      data: { conversationId, actorId: user.id, targetId, action: "CANCEL", reason: "Restriction cancelled by moderator" },
+    }),
+    prisma.auditLog.create({
+      data: { userId: user.id, action: "GROUP_POSTING_RESTRICTION_CANCELLED", details: JSON.stringify({ conversationId, targetId, targetName: target.user.name, originalExpiry: target.postingRestrictedUntil }) },
+    }),
+  ]);
+  const recipients = await prisma.conversationMember.findMany({ where: { conversationId }, select: { userId: true } });
+  const notice = "The temporary group posting restriction for " + target.user.name + " has been lifted.";
+  await Promise.all(recipients.map(({ userId }) => sendNotification(userId, "Group moderation update", notice, "/messages/" + conversationId)));
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + conversationId);
+}
 
 /** Remove a member from a managed group without deleting the group's history. */
 export async function removeGroupMemberAction(formData: FormData) {

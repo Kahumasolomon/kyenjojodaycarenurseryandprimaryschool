@@ -46,10 +46,13 @@ export default function VoiceUploadBubble() {
                 )}
               </div>
             )}
-            {upload.status === "failed" && <p className="mt-1 text-[11px] text-rose-700">{upload.error || "Not sent. Your recording is saved below; retry when ready."}</p>}
+            {upload.status === "failed" && <p className="mt-1 text-[11px] text-rose-700">{upload.error || "Not sent. Your recording is kept here; retry when ready."}</p>}
             {upload.status === "sent" && <p className="mt-1 text-[11px] text-slate-600">Sent ✓</p>}
           </div>
         </div>
+        {upload.status === "failed" && upload.previewUrl && (
+          <audio controls preload="none" src={upload.previewUrl} aria-label="Listen to the unsent voice message" className="mt-2 h-8 w-full max-w-[240px]" />
+        )}
         {upload.status === "failed" && (
           <button
             type="button"

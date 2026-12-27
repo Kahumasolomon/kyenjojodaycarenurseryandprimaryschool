@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Props = {
   file: File;
@@ -32,15 +32,12 @@ export default function PhotoCropper({
   file, maxBytes, maxDimension, aspectRatio = 1, outputType = "image/jpeg", label = "photo",
   onCancel, onPrepared,
 }: Props) {
-  const sourceUrl = useMemo(() => URL.createObjectURL(file), [file]);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const [zoom, setZoom] = useState(1);
   const [horizontal, setHorizontal] = useState(0);
   const [vertical, setVertical] = useState(0);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => () => URL.revokeObjectURL(sourceUrl), [sourceUrl]);
 
   // Render the crop preview with the exact same source rectangle used by the
   // saved file, so the image the user approves is the image that gets uploaded.

@@ -46,7 +46,7 @@ before(async () => {
   const classAssignment = assignedTeacher?.classTeacherAssignment;
   const subjectAssignments = assignedTeacher?.subjectAssignments ?? [];
   const linkedClass = guardian.learners.some(({ learner }) =>
-    (classAssignment?.classLevel === learner.classLevel &&
+    (classAssignment !== null && classAssignment.classLevel === learner.classLevel &&
       (!classAssignment.stream || classAssignment.stream === learner.stream)) ||
     subjectAssignments.some((assignment) =>
       assignment.classLevel === learner.classLevel &&

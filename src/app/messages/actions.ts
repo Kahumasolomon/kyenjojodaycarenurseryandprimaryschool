@@ -798,7 +798,7 @@ export async function deleteConversationMessageForEveryoneAction(formData: FormD
   const messageId = String(formData.get("messageId") || "");
   const message = await prisma.conversationMessage.findFirst({
     where: { id: messageId, deletedAt: null, conversation: { members: { some: { userId: user.id } } } },
-    select: { id: true, senderId: true, conversationId: true, conversation: { select: { type: true } } },
+    select: { id: true, senderId: true, kind: true, conversationId: true, conversation: { select: { type: true } } },
   });
   if (!message || message.kind === "ANNOUNCEMENT" || message.conversation.type === "ANNOUNCEMENT" || (message.senderId !== user.id && user.role !== "ADMIN")) return;
   await prisma.$transaction([

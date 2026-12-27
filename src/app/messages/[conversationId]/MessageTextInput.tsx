@@ -52,8 +52,8 @@ export default function MessageTextInput({ conversationId, replyToId, sendError,
     }, 0);
   }
   return (
-    <>
-      <div className="relative min-w-0 flex-1 flex items-center gap-1">
+    <div className="relative flex min-w-0 flex-1 items-center gap-1">
+      <div className="relative shrink-0">
         <button type="button" aria-label="Open emoji picker" title="Emoji" onClick={() => setEmojiOpen((value) => !value)} className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-[#1E40AF]">
           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg>
         </button>
@@ -74,12 +74,12 @@ export default function MessageTextInput({ conversationId, replyToId, sendError,
       />
       <MessageAttachmentComposer compact conversationId={conversationId} replyToId={replyToId} hasText={Boolean(content.trim())} />
       {failedMessage && (
-        <div className="absolute left-3 right-3 top-full z-20 mt-1 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 shadow-sm">
+        <div className="absolute bottom-full left-0 right-0 z-20 mb-2 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 shadow-sm">
           <span className="min-w-0 flex-1 text-[11px] text-amber-900"><strong>Not sent.</strong> Your message was saved for retry.</span>
           <button type="button" onClick={retryFailedMessage} className="shrink-0 rounded-full bg-[#1E40AF] px-3 py-1.5 text-[11px] font-semibold text-white">Retry</button>
           <button type="button" onClick={() => setFailedMessage("")} aria-label="Dismiss failed message" className="shrink-0 px-1 text-base text-slate-500">×</button>
         </div>
       )}
-    </>
+    </div>
   );
 }

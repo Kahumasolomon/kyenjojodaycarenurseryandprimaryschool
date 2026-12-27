@@ -136,18 +136,14 @@ export default function ConversationMoreMenu({
         </div>
       </details>
 
-      {bulkConfirm && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setBulkConfirm(null); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="bulk-message-confirm" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
-            <h2 id="bulk-message-confirm" className="text-base font-bold text-slate-900">{bulkConfirm === "selected" ? "Delete selected messages?" : "Clear this conversation?"}</h2>
-            <p className="mt-2 text-sm text-slate-600">{bulkConfirm === "selected" ? "Delete " + selectedMessageIds.length + " selected message(s)? Your account permissions determine which messages can be deleted." : isAdmin ? "This clears all messages in this conversation for everyone." : "This clears messages you sent; other members’ messages remain."}</p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setBulkConfirm(null)} className="min-h-10 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700">Cancel</button>
-              <button type="button" onClick={confirmBulkAction} className="min-h-10 rounded-lg bg-[#1E40AF] px-4 text-sm font-semibold text-white">Confirm</button>
-            </div>
-          </section>
-        </div>
-      )}
+      <ConfirmationModal
+        isOpen={!!bulkConfirm}
+        title={bulkConfirm === "selected" ? "Delete selected messages?" : "Clear this conversation?"}
+        message={bulkConfirm === "selected" ? "Delete " + selectedMessageIds.length + " selected message(s)? Your account permissions determine which messages can be deleted." : isAdmin ? "This clears all messages in this conversation for everyone." : "This clears messages you sent; other members’ messages remain."}
+        confirmLabel={bulkConfirm === "selected" ? "Delete selected" : "Clear messages"}
+        onCancel={() => setBulkConfirm(null)}
+        onConfirm={confirmBulkAction}
+      />
       {renameOpen && canManageGroup && isGroup && !isSystemManaged && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
           <section role="dialog" aria-modal="true" aria-labelledby="rename-group-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">

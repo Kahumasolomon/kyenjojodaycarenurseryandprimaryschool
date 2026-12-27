@@ -6,6 +6,7 @@ type UploadState = {
   status: "sending" | "failed" | "sent";
   previewUrl?: string;
   error?: string;
+  progress?: number;
 };
 
 export default function VoiceUploadBubble() {
@@ -33,10 +34,17 @@ export default function VoiceUploadBubble() {
           <div className="min-w-0">
             <p className="text-xs font-semibold">Voice message</p>
             {upload.status === "sending" && (
-              <p className="mt-1 flex items-center gap-2 text-[11px] text-slate-600">
-                <span className="h-3 w-3 animate-spin rounded-full border-2 border-blue-300 border-t-[#1E40AF]" />
-                Sending voice message…
-              </p>
+              <div className="mt-1 min-w-40">
+                <p className="flex items-center gap-2 text-[11px] text-slate-600">
+                  <span className="h-3 w-3 animate-spin rounded-full border-2 border-blue-300 border-t-[#1E40AF]" />
+                  {typeof upload.progress === "number" ? `Uploading voice message · ${upload.progress}%` : "Preparing voice message…"}
+                </p>
+                {typeof upload.progress === "number" && (
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-blue-100">
+                    <div className="h-full rounded-full bg-[#1E40AF] transition-[width]" style={{ width: `${Math.max(0, Math.min(100, upload.progress))}%` }} />
+                  </div>
+                )}
+              </div>
             )}
             {upload.status === "failed" && <p className="mt-1 text-[11px] text-rose-700">{upload.error || "Not sent. Your recording is saved below; retry when ready."}</p>}
             {upload.status === "sent" && <p className="mt-1 text-[11px] text-slate-600">Sent ✓</p>}

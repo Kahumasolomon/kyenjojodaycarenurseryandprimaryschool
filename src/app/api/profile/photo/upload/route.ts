@@ -1,5 +1,4 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
-import { head } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 
@@ -41,8 +40,9 @@ export async function POST(request: Request) {
         if (!payload?.userId || !blob.pathname.startsWith(`profile-photos/${payload.userId}/`)) {
           throw new Error("Profile photo ownership could not be verified.");
         }
-        const metadata = await head(blob.pathname);
-        if (metadata.size > MAX_PROFILE_PHOTO_BYTES || !ALLOWED_TYPES.includes(blob.contentType.split(";")[0].toLowerCase())) {
+        // The signed upload token already enforces JPEG and the 100 KB cap.
+        // Avoid an additional storage HEAD request in the completion path.
+        if (!ALLOWED_TYPES.includes(blob.contentType.split(";")[0].toLowerCase())) {
           throw new Error("Profile photos must be JPEG images no larger than 100 KB.");
         }
       },

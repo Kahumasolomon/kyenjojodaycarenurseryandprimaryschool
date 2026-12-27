@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
-import { saveProfilePhotoAction } from "./actions";
+import { cleanupPreviousProfilePhotoAction, saveProfilePhotoAction } from "./actions";
 import PhotoCropper from "@/components/shared/PhotoCropper";
 
 export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
@@ -17,10 +17,16 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
   const [progress, setProgress] = useState(0);
   const [stage, setStage] = useState("");
   const [photoUrl, setPhotoUrl] = useState(currentPhotoUrl);
+  const [preparationMs, setPreparationMs] = useState<number | null>(null);
+  const [uploadMs, setUploadMs] = useState<number | null>(null);
+  const [saveMs, setSaveMs] = useState<number | null>(null);
 
   function choose(file?: File) {
     if (!file) return;
     setError("");
+    setPreparationMs(null);
+    setUploadMs(null);
+    setSaveMs(null);
     if (!file.type.startsWith("image/")) {
       setError("Choose an image file.");
       return;
@@ -31,9 +37,10 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
     setCropFile(file);
   }
 
-  function acceptPrepared(file: File) {
+  function acceptPrepared(file: File, elapsedMs: number) {
     setPreparedFile(file);
     setPreview(URL.createObjectURL(file));
+    setPreparationMs(elapsedMs);
     setCropFile(null);
   }
 
@@ -43,6 +50,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
     setProgress(0);
     setStage("Uploading photo");
     setError("");
+    const uploadStartedAt = performance.now();
     try {
       const blob = await upload(`profile-photos/${userId}/profile-photo.jpg`, preparedFile, {
         access: "public",
@@ -50,8 +58,11 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
         contentType: "image/jpeg",
         onUploadProgress: (event) => setProgress(Math.round(event.percentage)),
       });
+      setUploadMs(performance.now() - uploadStartedAt);
       setStage("Saving photo");
+      const saveStartedAt = performance.now();
       const result = await saveProfilePhotoAction(blob.url);
+      setSaveMs(performance.now() - saveStartedAt);
       if (!result.success) throw new Error(result.error || "Photo could not be saved.");
       setPhotoUrl(blob.url);
       if (preview) URL.revokeObjectURL(preview);
@@ -59,6 +70,14 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
       setPreparedFile(null);
       setStage("Complete");
       setProgress(100);
+
+      // Start old-photo cleanup separately so the new photo is confirmed
+      // immediately after the database update, not after storage deletion.
+      if (result.cleanupUrl) {
+        void cleanupPreviousProfilePhotoAction(result.cleanupUrl).catch((cleanupError) => {
+          console.error("Previous profile photo cleanup request failed", cleanupError);
+        });
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Photo could not be saved. Your current photo has been kept.");
       setStage("Upload failed — your current photo is unchanged");
@@ -80,6 +99,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
 
   const shownPhoto = preview || photoUrl;
   const initials = name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() || "").join("");
+  const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
@@ -102,7 +122,10 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
             <div className="mb-1 flex justify-between text-xs font-semibold text-slate-600"><span>{stage}</span><span>{progress}%</span></div>
             <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: progress + "%" }} /></div>
           </div>}
-          {stage === "Complete" && <p className="mt-2 text-xs font-semibold text-emerald-700">Photo saved successfully.</p>}
+          {stage === "Complete" && <div className="mt-2 text-xs font-semibold text-emerald-700">
+            <p>Photo saved successfully.</p>
+            <p className="mt-1 font-normal text-slate-500">Prepare {preparationMs === null ? "—" : seconds(preparationMs)} · Upload {uploadMs === null ? "—" : seconds(uploadMs)} · Save {saveMs === null ? "—" : seconds(saveMs)}</p>
+          </div>}
           {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
         </div>
       </div>

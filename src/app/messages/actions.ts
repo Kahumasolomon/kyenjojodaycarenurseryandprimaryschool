@@ -11,6 +11,14 @@ import { redirect } from "next/navigation";
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_GROUP_MEMBERS = 50;
 
+
+async function canManageGroupConversation(userId: string, role: string, creatorId: string): Promise<boolean> {
+  if (role === "ADMIN" || creatorId === userId) return true;
+  if (role !== "TEACHER") return false;
+  const profile = await prisma.teacherProfile.findUnique({ where: { userId }, select: { isHeadTeacher: true } });
+  return profile?.isHeadTeacher === true;
+}
+
 async function isAnnouncementPublisher(userId: string, role: string): Promise<boolean> {
   if (role === "ADMIN") return true;
   if (role !== "TEACHER") return false;
@@ -98,6 +106,50 @@ export async function startDirectConversationAction(formData: FormData) {
   redirect(`/messages/${conversationId}`);
 }
 
+
+/** Remove a member from a managed group without deleting the group's history. */
+export async function removeGroupMemberAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") return;
+  const conversationId = String(formData.get("conversationId") || "");
+  const memberId = String(formData.get("memberId") || "");
+  if (!conversationId || !memberId || memberId === user.id) return;
+  const group = await prisma.conversation.findFirst({
+    where: { id: conversationId, type: "GROUP" },
+    include: { members: { where: { userId: memberId }, select: { id: true, userId: true, user: { select: { name: true } } } } },
+  });
+  if (!group || group.createdById === memberId || !group.members.length || !(await canManageGroupConversation(user.id, user.role, group.createdById))) return;
+  await prisma.$transaction([
+    prisma.conversationMember.delete({ where: { id: group.members[0].id } }),
+    prisma.auditLog.create({ data: { userId: user.id, action: "REMOVE_GROUP_MEMBER", details: JSON.stringify({ conversationId, groupTitle: group.title, memberId, memberName: group.members[0].user.name }) } }),
+  ]);
+  const remaining = await prisma.conversationMember.findMany({ where: { conversationId, userId: { not: user.id } }, select: { userId: true } });
+  await Promise.all(remaining.map(({ userId }) => sendNotification(userId, "Group membership updated", group.members[0].user.name + " was removed from " + (group.title ?? "the group"), "/messages/" + conversationId)));
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + conversationId);
+}
+
+/** Leave a group while preserving the conversation and its history for remaining members. */
+export async function leaveGroupConversationAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "LEARNER") return;
+  const conversationId = String(formData.get("conversationId") || "");
+  if (!conversationId) return;
+  const group = await prisma.conversation.findFirst({
+    where: { id: conversationId, type: "GROUP", members: { some: { userId: user.id } } },
+    select: { id: true, title: true },
+  });
+  if (!group) return;
+  await prisma.$transaction([
+    prisma.conversationMember.delete({ where: { conversationId_userId: { conversationId, userId: user.id } } }),
+    prisma.auditLog.create({ data: { userId: user.id, action: "LEAVE_GROUP", details: JSON.stringify({ conversationId, groupTitle: group.title }) } }),
+  ]);
+  const remaining = await prisma.conversationMember.findMany({ where: { conversationId }, select: { userId: true } });
+  await Promise.all(remaining.map(({ userId }) => sendNotification(userId, "Group membership updated", user.name + " left " + (group.title ?? "the group"), "/messages/" + conversationId)));
+  revalidatePath("/messages");
+  redirect("/messages");
+}
+
 /** Create a moderated group. Admins can add any active account; teachers can
  * add only recipients allowed by the existing teacher-family relationship rules. */
 export async function createGroupConversationAction(formData: FormData) {
@@ -138,7 +190,7 @@ export async function createGroupConversationAction(formData: FormData) {
 /** Admin can add active accounts, including Other Staff, to an existing group. */
 export async function addGroupMembersAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") return;
+  if (!user || user.role === "LEARNER") return;
 
   const conversationId = String(formData.get("conversationId") || "");
   const memberIds = [...new Set(formData.getAll("memberIds").map((value) => String(value)).filter(Boolean))]
@@ -147,9 +199,9 @@ export async function addGroupMembersAction(formData: FormData) {
 
   const group = await prisma.conversation.findFirst({
     where: { id: conversationId, type: "GROUP" },
-    include: { members: { select: { userId: true } } },
+    select: { id: true, title: true, createdById: true, members: { select: { userId: true } } },
   });
-  if (!group) return;
+  if (!group || !(await canManageGroupConversation(user.id, user.role, group.createdById))) return;
 
   const existingIds = new Set(group.members.map((member) => member.userId));
   const newIds = memberIds.filter((id) => !existingIds.has(id));
@@ -609,10 +661,10 @@ export async function deleteConversationMessageForEveryoneAction(formData: FormD
   if (!user || user.role !== "ADMIN") return;
   const messageId = String(formData.get("messageId") || "");
   const message = await prisma.conversationMessage.findFirst({
-    where: { id: messageId, deletedAt: null },
-    select: { id: true, conversationId: true },
+    where: { id: messageId, deletedAt: null, conversation: { members: { some: { userId: user.id } } } },
+    select: { id: true, senderId: true, conversationId: true, conversation: { select: { type: true } } },
   });
-  if (!message) return;
+  if (!message || message.conversation.type === "ANNOUNCEMENT" || (message.senderId !== user.id && user.role !== "ADMIN")) return;
   await prisma.conversationMessage.update({ where: { id: message.id }, data: { deletedAt: new Date() } });
   revalidatePath("/messages");
   revalidatePath("/messages/" + message.conversationId);
@@ -647,19 +699,22 @@ export async function hideConversationForMeAction(formData: FormData) {
   redirect("/messages");
 }
 
-/** Admin-only rename for group conversations. */
+/** Group creators, Admins and the Head Teacher may rename a group. */
 export async function renameGroupConversationAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") return;
+  if (!user || user.role === "LEARNER") return;
   const conversationId = String(formData.get("conversationId") || "");
   const title = String(formData.get("title") || "").trim();
   if (!conversationId || !title || title.length > 100) return;
   const group = await prisma.conversation.findFirst({
     where: { id: conversationId, type: "GROUP" },
-    select: { id: true },
+    select: { id: true, title: true, createdById: true },
   });
-  if (!group) return;
-  await prisma.conversation.update({ where: { id: group.id }, data: { title } });
+  if (!group || !(await canManageGroupConversation(user.id, user.role, group.createdById))) return;
+  await prisma.$transaction([
+    prisma.conversation.update({ where: { id: group.id }, data: { title } }),
+    prisma.auditLog.create({ data: { userId: user.id, action: "RENAME_GROUP", details: JSON.stringify({ conversationId, oldTitle: group.title, newTitle: title }) } }),
+  ]);
   revalidatePath("/messages");
   revalidatePath("/messages/" + conversationId);
 }

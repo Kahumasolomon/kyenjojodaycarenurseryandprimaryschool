@@ -120,9 +120,7 @@ export default async function MessagesInboxPage({
       role:
         user.role === "PARENT"
           ? { in: ["ADMIN", "TEACHER", "OTHER_STAFF"] }
-          : user.role === "GATEKEEPER"
-            ? { in: ["ADMIN"] }
-            : user.role === "BURSAR"
+          : user.role === "BURSAR"
               ? { in: ["ADMIN", "TEACHER", "BURSAR", "OTHER_STAFF"] }
               : user.role === "OTHER_STAFF"
                 ? { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "OTHER_STAFF"] }

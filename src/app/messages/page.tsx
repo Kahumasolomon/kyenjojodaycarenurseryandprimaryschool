@@ -241,9 +241,9 @@ export default async function MessagesInboxPage({
 
       {user.role !== "PARENT" && <nav aria-label="Chat options" className="mb-3 flex items-center gap-2 overflow-x-auto pb-1">
         <Link href="/messages" aria-current={activeView === "chats" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "chats" ? "bg-blue-50 text-[#1E40AF]" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>All chats</Link>
-        <Link href="/messages?view=contacts" aria-current={activeView === "contacts" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "contacts" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>Contacts</Link>
-        <Link href="/messages?view=groups" aria-current={activeView === "groups" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "groups" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>Groups</Link>
-        {user.role === "ADMIN" && <Link href="/messages?view=concerns" aria-current={activeView === "concerns" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "concerns" ? "bg-emerald-100 text-emerald-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>School tickets</Link>}
+        <Link href="/messages?view=contacts" aria-current={activeView === "contacts" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "contacts" ? "bg-blue-100 text-blue-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>Contacts</Link>
+        <Link href="/messages?view=groups" aria-current={activeView === "groups" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "groups" ? "bg-blue-100 text-blue-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>Groups</Link>
+        {user.role === "ADMIN" && <Link href="/messages?view=concerns" aria-current={activeView === "concerns" ? "page" : undefined} className={`shrink-0 min-h-10 rounded-full px-4 py-2 text-sm font-semibold ${activeView === "concerns" ? "bg-blue-100 text-blue-900" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>School tickets</Link>}
       </nav>}
 
       <section className="overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.035)]">
@@ -269,7 +269,7 @@ export default async function MessagesInboxPage({
                 defaultValue={searchParams?.q ?? ""}
                 placeholder={activeView === "contacts" ? "Search contacts" : activeView === "groups" ? "Search groups" : activeView === "concerns" ? "Search tickets" : "Search chats"}
                 aria-label="Search messages"
-                className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100 sm:w-64"
+                className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-[#1E40AF] focus:bg-white focus:ring-2 focus:ring-blue-100 sm:w-64"
               />
               <button className="min-h-10 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50">Search</button>
             </form>
@@ -300,7 +300,7 @@ export default async function MessagesInboxPage({
             </div>
           ) : (
             <div className="px-6 py-14 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-2xl text-emerald-700">✉</div>
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-2xl text-[#1E40AF]">✉</div>
               <h3 className="mt-4 font-semibold text-slate-900">No chats yet</h3>
               <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">{user.role === "PARENT" ? "Tap New message to contact the school." : "Start a conversation from Contacts, or open Groups to create a shared chat."}</p>
               <Link href="/messages?view=contacts" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#1E40AF] px-5 text-sm font-semibold text-white hover:bg-[#1E3A8A]">{user.role === "PARENT" ? "New message" : "Find contacts"}</Link>
@@ -314,13 +314,13 @@ export default async function MessagesInboxPage({
               {filteredContacts.map((contact) => (
                 <form key={contact.id} action={openDirectConversationAction}>
                   <input type="hidden" name="receiverId" value={contact.id} />
-                  <button className="flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-emerald-50/40 sm:px-5">
+                  <button className="flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-blue-50/40 sm:px-5">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">{contact.name.slice(0, 1).toUpperCase()}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-sm font-semibold text-slate-900">{contact.name}</span>
                       <span className="mt-1 block text-xs text-slate-500">{roleLabel(contact.role, contact.teacherProfile?.isHeadTeacher)}</span>
                     </span>
-                    <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">Message</span>
+                    <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#1E3A8A]">Message</span>
                   </button>
                 </form>
               ))}
@@ -335,15 +335,15 @@ export default async function MessagesInboxPage({
             {groupItems.length ? (
               <div className="divide-y divide-slate-100">
                 {groupItems.map((item) => (
-                  <div key={item.id} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition hover:bg-emerald-50/40 sm:px-5">
+                  <div key={item.id} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition hover:bg-blue-50/40 sm:px-5">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-800">G</span>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-sm font-semibold text-slate-900">{item.title}</span>
                       <span className="mt-1 line-clamp-2 break-words text-xs text-slate-500">{item.latest ? `${item.latest.sender.name}: ${item.latest.content}` : "Group created — start the conversation"}</span>
                       <span className="mt-1 block text-[10px] uppercase tracking-wide text-slate-400">{item.memberCount} members</span>
                     </span>
-                    {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-700 px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}
-                  {user.role === "ADMIN" ? <AdminGroupActions conversationId={item.id} title={item.title} availableUsers={groupContacts.filter((contact) => !adminGroups.find((group) => group.id === item.id)?.members.some((member) => member.userId === contact.id))} /> : <Link href={`/messages/${item.id}`} className="min-h-9 rounded-lg px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">Open</Link>}
+                    {item.unread > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#1E40AF] px-1.5 text-[11px] font-bold text-white">{item.unread}</span>}
+                  {user.role === "ADMIN" ? <AdminGroupActions conversationId={item.id} title={item.title} availableUsers={groupContacts.filter((contact) => !adminGroups.find((group) => group.id === item.id)?.members.some((member) => member.userId === contact.id))} /> : <Link href={`/messages/${item.id}`} className="min-h-9 rounded-lg px-3 text-xs font-semibold text-[#1E40AF] hover:bg-blue-50">Open</Link>}
                   </div>
                 ))}
               </div>
@@ -364,14 +364,14 @@ export default async function MessagesInboxPage({
                 <form action={createGroupConversationAction} className="mt-4 space-y-4">
                   <label className="block text-xs font-semibold text-slate-600">
                     Group name
-                    <input name="title" required maxLength={100} placeholder="e.g. P3 Parents" className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
+                    <input name="title" required maxLength={100} placeholder="e.g. P3 Parents" className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[#1E40AF] focus:ring-2 focus:ring-blue-100" />
                   </label>
                   <div>
                     <p className="mb-2 text-xs font-semibold text-slate-600">Select group members</p>
                     <div className="grid max-h-64 grid-cols-1 gap-1 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 sm:grid-cols-2">
                       {groupContacts.map((contact) => (
-                        <label key={contact.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-emerald-50">
-                          <input type="checkbox" name="memberIds" value={contact.id} className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600" />
+                        <label key={contact.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-blue-50">
+                          <input type="checkbox" name="memberIds" value={contact.id} className="h-4 w-4 rounded border-slate-300 text-[#1E40AF] focus:ring-blue-600" />
                           <span className="min-w-0">
                             <span className="block truncate text-xs font-semibold text-slate-800">{contact.name}</span>
                             <span className="block text-[10px] text-slate-400">{roleLabel(contact.role, contact.teacherProfile?.isHeadTeacher)}</span>
@@ -380,7 +380,7 @@ export default async function MessagesInboxPage({
                       ))}
                     </div>
                   </div>
-                  <button className="min-h-11 w-full rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 sm:w-auto">Create group</button>
+                  <button className="min-h-11 w-full rounded-xl bg-[#1E40AF] px-4 text-sm font-semibold text-white transition hover:bg-[#1E3A8A] sm:w-auto">Create group</button>
                   </form>
                 </div>
               </details>
@@ -400,7 +400,7 @@ export default async function MessagesInboxPage({
                       <p className="text-xs font-bold text-slate-700">{complaint.ticketNo}</p>
                       <h3 className="mt-1 text-sm font-semibold text-slate-900">{complaint.subject}</h3>
                     </div>
-                    <span className={complaint.status === "RESOLVED" ? "rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700" : escalated ? "rounded-full bg-rose-100 px-2.5 py-1 text-[10px] font-bold text-rose-700" : "rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700"}>
+                    <span className={complaint.status === "RESOLVED" ? "rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-[#1E40AF]" : escalated ? "rounded-full bg-rose-100 px-2.5 py-1 text-[10px] font-bold text-rose-700" : "rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700"}>
                       {complaint.status === "RESOLVED" ? "RESOLVED" : escalated ? "ESCALATED · 72H+" : "OPEN"}
                     </span>
                   </div>

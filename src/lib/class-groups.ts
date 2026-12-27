@@ -27,7 +27,7 @@ async function ensureGroup(key: string, title: string, adminId: string, memberId
 export const ensureSchoolCommunicationGroups = unstable_cache(async () => {
   const admins = await prisma.user.findMany({ where: { role: "ADMIN", status: "ACTIVE" }, select: { id: true } });
   const adminId = admins[0]?.id;
-  if (!adminId) return;
+  if (!adminId) return "no-active-admin";
   const [learners, classTeachers, subjectTeachers, guardianLinks, headTeachers, schoolUsers] = await Promise.all([
     prisma.learnerProfile.findMany({ where: { status: "ACTIVE" }, select: { classLevel: true, stream: true }, distinct: ["classLevel", "stream"] }),
     prisma.classTeacherAssignment.findMany({ select: { classLevel: true, stream: true, teacher: { select: { userId: true, user: { select: { status: true, role: true } } } } } }),
@@ -58,4 +58,5 @@ export const ensureSchoolCommunicationGroups = unstable_cache(async () => {
     ].filter((id): id is string => Boolean(id));
     await ensureGroup(key, title, adminId, [...schoolIds.filter((id) => admins.some((admin) => admin.id === id)), ...parentIds, ...teacherIds]);
   }
+  return "synced";
 }, ["school-communication-groups-v1"], { revalidate: 60 });

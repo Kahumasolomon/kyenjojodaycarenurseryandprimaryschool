@@ -48,3 +48,7 @@ ALTER TABLE "ConversationMessageReaction"
 ADD CONSTRAINT "ConversationMessageReaction_userId_fkey"
 FOREIGN KEY ("userId") REFERENCES "User"("id")
 ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "ConversationMember"
+ADD COLUMN "isPinned" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "archivedAt" TIMESTAMP(3);

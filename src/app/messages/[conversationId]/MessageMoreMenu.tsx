@@ -23,6 +23,9 @@ export default function MessageMoreMenu({
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [forwardOpen, setForwardOpen] = useState(false);
+  const [forwardQuery, setForwardQuery] = useState("");
+  const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
   const deleteFormRef = useRef<HTMLFormElement>(null);
   const menuRef = useRef<HTMLDetailsElement>(null);
 
@@ -83,17 +86,7 @@ export default function MessageMoreMenu({
         <div className="absolute bottom-full right-0 z-40 mb-1 min-w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
           {canReply && <Link onClick={closeMenu} href={`/messages/${conversationId}?replyTo=${messageId}#composer`} className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-emerald-50">↩ Reply</Link>}
           <button type="button" onClick={() => { closeMenu(); void copyMessage(); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">Copy message</button>
-          {contacts.length > 0 && (
-            <form action={forwardConversationMessageAction} onSubmit={closeMenu} className="border-t border-slate-100 px-2 py-2">
-              <input type="hidden" name="messageId" value={messageId} />
-              <label className="mb-1 block px-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Forward to contact</label>
-              <select name="receiverId" required defaultValue="" className="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700">
-                <option value="" disabled>Select contact…</option>
-                {contacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.name} · {contact.role.replace("_", " ")}</option>)}
-              </select>
-              <button type="submit" className="mt-2 min-h-9 w-full rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700">Forward</button>
-            </form>
-          )}
+          {contacts.length > 0 && <button type="button" onClick={() => { closeMenu(); setForwardOpen(true); setForwardQuery(""); setSelectedContact(null); }} className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-blue-50"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-sm text-blue-700">➦</span>Forward message<span className="ml-auto text-slate-400">›</span></button>}
           <div className="flex items-center gap-1 border-t border-slate-100 px-2 py-2">{["👍","❤️","😂","😮","😢","🙏"].map((emoji) => <form key={emoji} action={toggleConversationMessageReactionAction}><input type="hidden" name="messageId" value={messageId} /><input type="hidden" name="emoji" value={emoji} /><button type="submit" aria-label={"React " + emoji} className="flex h-8 w-8 items-center justify-center rounded-full text-base hover:bg-emerald-50">{emoji}</button></form>)}</div>
           {isAnnouncement && canEditAnnouncement && <button type="button" onClick={() => { closeMenu(); setEditOpen(true); }} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Edit announcement</button>}
           {isAnnouncement && editHistory.length > 0 && <a href={`#announcement-history-${messageId}`} onClick={closeMenu} className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">View edit history ({editHistory.length})</a>}
@@ -115,6 +108,40 @@ export default function MessageMoreMenu({
             </li>)}
           </ol>
         </details>
+      )}
+      {forwardOpen && (
+        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/55 p-3 sm:p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setForwardOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby={`forward-message-${messageId}`} className="flex max-h-[min(720px,90dvh)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <header className="flex items-center justify-between border-b border-slate-100 px-4 py-4">
+              <div><h2 id={`forward-message-${messageId}`} className="text-base font-bold text-slate-900">Forward message</h2><p className="mt-0.5 text-xs text-slate-500">Choose a school contact to receive this message.</p></div>
+              <button type="button" onClick={() => setForwardOpen(false)} aria-label="Close contacts" className="flex h-9 w-9 items-center justify-center rounded-full text-lg text-slate-500 hover:bg-slate-100">×</button>
+            </header>
+            <div className="border-b border-slate-100 p-3">
+              <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
+                <span className="text-slate-400">⌕</span>
+                <input autoFocus type="search" value={forwardQuery} onChange={(event) => setForwardQuery(event.target.value)} placeholder="Search contacts as you type…" aria-label="Search forwarding contacts" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400" />
+              </label>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-2">
+              {contacts.filter((contact) => (contact.name + " " + contact.role.replaceAll("_", " ")).toLocaleLowerCase().includes(forwardQuery.trim().toLocaleLowerCase())).map((contact) => (
+                <button key={contact.id} type="button" onClick={() => setSelectedContact(contact)} className={`flex min-h-[60px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition ${selectedContact?.id === contact.id ? "bg-blue-50 ring-1 ring-blue-200" : "hover:bg-slate-50"}`}>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 text-sm font-bold text-blue-800">{contact.name.slice(0,1).toUpperCase()}</span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-800">{contact.name}</span><span className="mt-0.5 block text-[11px] text-slate-500">{contact.role.replaceAll("_", " ")}</span></span>
+                  <span className={`flex h-5 w-5 items-center justify-center rounded-full border text-xs ${selectedContact?.id === contact.id ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 text-transparent"}`}>✓</span>
+                </button>
+              ))}
+              {!contacts.some((contact) => (contact.name + " " + contact.role.replaceAll("_", " ")).toLocaleLowerCase().includes(forwardQuery.trim().toLocaleLowerCase())) && <p className="px-4 py-10 text-center text-sm text-slate-500">No matching contacts found.</p>}
+            </div>
+            <footer className="flex items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/70 px-4 py-3">
+              <p className="min-w-0 truncate text-xs text-slate-500">{selectedContact ? "To: " + selectedContact.name : "Select a contact to continue"}</p>
+              <form action={forwardConversationMessageAction} onSubmit={() => setForwardOpen(false)}>
+                <input type="hidden" name="messageId" value={messageId} />
+                <input type="hidden" name="receiverId" value={selectedContact?.id ?? ""} />
+                <button type="submit" disabled={!selectedContact} className="min-h-10 rounded-xl bg-blue-700 px-5 text-xs font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300">Forward message</button>
+              </form>
+            </footer>
+          </section>
+        </div>
       )}
       {editOpen && isAnnouncement && canEditAnnouncement && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/55 p-4" role="presentation">

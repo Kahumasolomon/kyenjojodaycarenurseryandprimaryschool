@@ -66,7 +66,7 @@ export default function ConversationBulkSelection({ children, count }: { childre
       data-selecting={selecting ? "true" : "false"}
       onContextMenu={(event) => {
         const target = event.target as HTMLElement;
-        if (target.closest("button, a, input, select, textarea, summary")) return;
+        if (target.closest("button, input, select, textarea, summary")) return;
         const row = target.closest<HTMLElement>("[data-conversation-row]");
         if (!row) return;
         event.preventDefault();
@@ -75,7 +75,7 @@ export default function ConversationBulkSelection({ children, count }: { childre
       onPointerDown={(event) => {
         if (event.pointerType !== "touch") return;
         const target = event.target as HTMLElement;
-        if (target.closest("button, a, input, select, textarea, summary")) return;
+        if (target.closest("button, input, select, textarea, summary")) return;
         const row = target.closest<HTMLElement>("[data-conversation-row]");
         if (!row) return;
         clearLongPress();

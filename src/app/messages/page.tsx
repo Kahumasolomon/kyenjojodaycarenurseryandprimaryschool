@@ -5,6 +5,7 @@ import { canAddUserToGroup, canMessageUser, hasSubAdminPermission, canOverseePri
 import { canAccessConversation } from "@/lib/conversations";
 import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
 import Link from "next/link";
+import UserAvatar from "@/components/UserAvatar";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import MessagesNavigation from "./MessagesNavigation";
 import LiveMessageSearch from "./LiveMessageSearch";
@@ -63,11 +64,11 @@ export default async function MessagesInboxPage({
     include: {
       conversation: {
         include: {
-          members: { include: { user: { select: { id: true, name: true, role: true } } } },
+          members: { include: { user: { select: { id: true, name: true, role: true, photoUrl: true } } } },
           messages: {
             orderBy: { createdAt: "desc" },
             take: 1,
-            include: { sender: { select: { name: true } } },
+            include: { sender: { select: { name: true, role: true, photoUrl: true } } },
           },
         },
       },
@@ -124,6 +125,7 @@ export default async function MessagesInboxPage({
         id: conversation.id,
         type: conversation.type,
         title,
+        avatar: conversation.type === "DIRECT" ? (otherMembers[0]?.user ?? null) : null,
         memberCount: conversation.members.length,
         latest,
         unread,
@@ -169,6 +171,7 @@ export default async function MessagesInboxPage({
       id: true,
       name: true,
       role: true,
+      photoUrl: true,
       teacherProfile: { select: { isHeadTeacher: true } },
     },
     orderBy: { name: "asc" },
@@ -215,7 +218,7 @@ export default async function MessagesInboxPage({
       id: { not: user.id },
       role: { in: ["ADMIN", "TEACHER", "PARENT", "BURSAR", "GATEKEEPER", "OTHER_STAFF", "SUB_ADMIN"] },
     },
-    select: { id: true, name: true, role: true, teacherProfile: { select: { isHeadTeacher: true } } },
+    select: { id: true, name: true, role: true, photoUrl: true, teacherProfile: { select: { isHeadTeacher: true } } },
     orderBy: { name: "asc" },
   }) : [];
   const groupContacts = (await Promise.all(groupCandidateUsers.map(async (candidate) =>
@@ -347,9 +350,7 @@ export default async function MessagesInboxPage({
                 <div key={item.id} data-conversation-row={item.id} className="flex min-h-[84px] items-center gap-2 px-3 py-2.5 transition hover:bg-blue-50/60 sm:px-5">
                   <ConversationSelectionCheckbox value={item.id} label={"Select " + item.title} />
                   <Link href={"/messages/" + item.id} className="flex min-w-0 flex-1 items-center gap-3 py-1 focus:outline-none">
-                    <span className={item.type === "ANNOUNCEMENT" ? "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-amber-100 text-base font-bold text-amber-800" : item.type === "GROUP" ? "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-violet-100 text-base font-bold text-violet-800" : "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-blue-50 text-base font-bold text-[#1E40AF]"}>
-                      {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}
-                    </span>
+                    {item.type === "DIRECT" && item.avatar ? <UserAvatar name={item.avatar.name} role={item.avatar.role} photoUrl={item.avatar.photoUrl} size={50} /> : <span className={item.type === "ANNOUNCEMENT" ? "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-amber-100 text-base font-bold text-amber-800" : "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-violet-100 text-base font-bold text-violet-800"}>{item.type === "ANNOUNCEMENT" ? "!" : "G"}</span>}
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2">
                         <span className="min-w-0 break-words text-sm font-semibold text-slate-900">{item.title}</span>
@@ -404,7 +405,7 @@ export default async function MessagesInboxPage({
                 <form key={contact.id} action={openDirectConversationAction}>
                   <input type="hidden" name="receiverId" value={contact.id} />
                   <button className="flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-blue-50/40 sm:px-5">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">{contact.name.slice(0, 1).toUpperCase()}</span>
+                    <UserAvatar name={contact.name} role={contact.role} photoUrl={contact.photoUrl} size={44} />
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-sm font-semibold text-slate-900">{contact.name}</span>
                       <span className="mt-1 block text-xs text-slate-500">{roleLabel(contact.role, contact.teacherProfile?.isHeadTeacher)}</span>

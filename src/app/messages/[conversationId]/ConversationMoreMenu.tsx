@@ -118,7 +118,6 @@ export default function ConversationMoreMenu({
       </details>
 
       {selectingMessages && selectableMessages.length > 0 && (
-        {selectingMessages && selectableMessages.length > 0 && (
           <form ref={bulkFormRef} action={bulkDeleteConversationMessagesAction} data-kind="selected" onSubmit={guardBulkSubmit} className="mt-1 border-t border-slate-100 pt-2">
             <input type="hidden" name="conversationId" value={conversationId} />
             <label className="flex min-h-9 cursor-pointer items-center gap-2 px-3 text-xs font-semibold text-slate-700">
@@ -137,7 +136,6 @@ export default function ConversationMoreMenu({
               <button type="submit" disabled={!selectedMessageIds.length} className="min-h-9 rounded-lg bg-[#1E40AF] px-3 text-[11px] font-semibold text-white hover:bg-[#1E3A8A] disabled:opacity-40">Delete selected</button>
             </div>
           </form>
-        )}
       )}
 
       <ConfirmationModal

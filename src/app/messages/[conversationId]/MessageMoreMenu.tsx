@@ -129,7 +129,7 @@ export default function MessageMoreMenu({
           });
           setMenuOpen(true);
         }}
-        className="absolute right-1 top-1 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-base leading-none text-slate-600 shadow-sm transition hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+        className="absolute right-1 top-1 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-base leading-none text-slate-600 shadow-sm transition hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 "
       >
         ⋯
       </button>

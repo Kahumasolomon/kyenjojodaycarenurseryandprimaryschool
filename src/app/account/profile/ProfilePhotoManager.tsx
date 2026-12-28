@@ -1,12 +1,55 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { upload } from "@vercel/blob/client";
 import { cleanupPreviousProfilePhotoAction, saveProfilePhotoAction } from "./actions";
 import PhotoCropper from "@/components/shared/PhotoCropper";
 
-const UPLOAD_PERMISSION_TIMEOUT_MS = 20_000;
 const UPLOAD_TIMEOUT_MS = 150_000;
+const MAX_UPLOAD_ATTEMPTS = 3;
+
+type UploadProgress = { loaded: number; total: number; percentage: number };
+
+function uploadProfilePhoto(file: File, signal: AbortSignal, onProgress: (progress: UploadProgress) => void): Promise<{ url: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let settled = false;
+    const finish = (callback: () => void) => {
+      if (settled) return;
+      settled = true;
+      signal.removeEventListener("abort", abortRequest);
+      callback();
+    };
+    const abortRequest = () => xhr.abort();
+
+    xhr.open("POST", "/api/profile/photo/upload");
+    xhr.responseType = "json";
+    xhr.timeout = UPLOAD_TIMEOUT_MS;
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Content-Type", "image/jpeg");
+    xhr.upload.onprogress = (event) => {
+      const total = event.lengthComputable ? event.total : file.size;
+      onProgress({ loaded: event.loaded, total, percentage: total > 0 ? Math.min(100, Math.round((event.loaded / total) * 100)) : 0 });
+    };
+    xhr.onload = () => {
+      const response = xhr.response as { url?: string; error?: string } | null;
+      if (xhr.status >= 200 && xhr.status < 300 && response?.url) {
+        finish(() => resolve({ url: response.url as string }));
+      } else {
+        finish(() => reject(new Error(response?.error || "Photo upload failed (HTTP " + xhr.status + ").")));
+      }
+    };
+    xhr.onerror = () => finish(() => reject(new Error("Network connection to the school server failed.")));
+    xhr.ontimeout = () => finish(() => reject(new Error("The photo upload timed out.")));
+    xhr.onabort = () => finish(() => reject(new DOMException("Upload cancelled.", "AbortError")));
+
+    if (signal.aborted) {
+      abortRequest();
+      return;
+    }
+    signal.addEventListener("abort", abortRequest, { once: true });
+    xhr.send(file);
+  });
+}
 
 export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
   userId: string; name: string; currentPhotoUrl: string | null;
@@ -55,106 +98,61 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
     if (!preparedFile || busy) return;
     setBusy(true);
     setProgress(0);
-    setStage("Requesting secure upload permission");
+    setStage("Sending photo to the school server");
     setTransferDiagnostic("");
     setError("");
 
     const uploadStartedAt = performance.now();
-    const MAX_UPLOAD_ATTEMPTS = 3;
     let transferStartedAt: number | null = null;
 
     try {
-      let blob: Awaited<ReturnType<typeof upload>> | null = null;
-
-      // Retry the complete Blob transfer once after a transient connection or
-      // timeout failure. The active profile photo is not changed until the
-      // uploaded Blob has also been saved successfully in the database.
+      let uploaded: { url: string } | null = null;
       for (let attempt = 1; attempt <= MAX_UPLOAD_ATTEMPTS; attempt++) {
         const controller = new AbortController();
-        let uploadPhase: "permission" | "transfer" = "permission";
-        let timeoutMessage = "";
-
-        const permissionTimer = window.setTimeout(() => {
-          if (uploadPhase !== "permission") return;
-          timeoutMessage = "The server did not respond when checking upload permission.";
-          controller.abort();
-        }, UPLOAD_PERMISSION_TIMEOUT_MS);
-
-        const uploadTimer = window.setTimeout(() => {
-          timeoutMessage = "The photo transfer timed out.";
-          controller.abort();
-        }, UPLOAD_TIMEOUT_MS);
-
+        console.info("[profile-photo-upload] attempt-start", { attempt, fileSize: preparedFile.size, fileType: preparedFile.type });
         try {
-          console.info("[profile-photo-upload] attempt-start", { attempt, fileSize: preparedFile.size, fileType: preparedFile.type });
-          blob = await upload(`profile-photos/${userId}/profile-photo.jpg`, preparedFile, {
-            access: "public",
-            handleUploadUrl: "/api/profile/photo/upload",
-            contentType: "image/jpeg",
-            abortSignal: controller.signal,
-            onUploadProgress: (event) => {
-              if (uploadPhase === "permission") {
-                uploadPhase = "transfer";
-                transferStartedAt = performance.now();
-                window.clearTimeout(permissionTimer);
-              }
-              const loaded = Number(event.loaded) || 0;
-              const total = Number(event.total) || preparedFile.size;
-              const percentage = Math.round(event.percentage);
-              setStage(loaded > 0 ? "Uploading photo" : "Connecting to photo storage");
-              setTransferDiagnostic(`${loaded.toLocaleString()} of ${total.toLocaleString()} bytes transferred`);
-              setProgress(percentage);
-              console.info("[profile-photo-upload] progress", { attempt, loaded, total, percentage, elapsedMs: Math.round(performance.now() - uploadStartedAt) });
-            },
+          uploaded = await uploadProfilePhoto(preparedFile, controller.signal, (event) => {
+            if (transferStartedAt === null) transferStartedAt = performance.now();
+            setStage(event.loaded > 0 ? "Uploading photo to the school server" : "Connecting to the school server");
+            setTransferDiagnostic(event.loaded.toLocaleString() + " of " + event.total.toLocaleString() + " bytes transferred");
+            setProgress(event.percentage);
+            console.info("[profile-photo-upload] progress", { attempt, loaded: event.loaded, total: event.total, percentage: event.percentage });
           });
-          window.clearTimeout(permissionTimer);
-          window.clearTimeout(uploadTimer);
           console.info("[profile-photo-upload] transfer-complete", { attempt, elapsedMs: Math.round(performance.now() - uploadStartedAt), fileSize: preparedFile.size });
           break;
         } catch (attemptError) {
-          window.clearTimeout(permissionTimer);
-          window.clearTimeout(uploadTimer);
-
-          const message = timeoutMessage || (attemptError instanceof Error ? attemptError.message : "Photo transfer failed.");
-          console.error("[profile-photo-upload] attempt-failed", { attempt, errorName: attemptError instanceof Error ? attemptError.name : "UnknownError", message, elapsedMs: Math.round(performance.now() - uploadStartedAt), phase: uploadPhase });
-          const retryable = Boolean(timeoutMessage)
-            || (attemptError instanceof Error && attemptError.name === "AbortError")
-            || /network|fetch|connection|timed? ?out|timeout|socket|temporar|\b(429|500|502|503|504)\b|failed to upload/i.test(message);
-
+          const message = attemptError instanceof Error ? attemptError.message : "Photo transfer failed.";
+          const retryable = (attemptError instanceof Error && attemptError.name === "AbortError")
+            || /network|fetch|connection|timed? ?out|timeout|socket|temporar|\b(429|500|502|503|504)\b/i.test(message);
+          console.error("[profile-photo-upload] attempt-failed", { attempt, errorName: attemptError instanceof Error ? attemptError.name : "UnknownError", message, elapsedMs: Math.round(performance.now() - uploadStartedAt) });
           if (attempt < MAX_UPLOAD_ATTEMPTS && retryable) {
             setProgress(0);
             setTransferDiagnostic("");
-            setStage(`Connection interrupted. Retrying photo upload (attempt ${attempt + 1} of ${MAX_UPLOAD_ATTEMPTS})…`);
+            setStage("Connection interrupted. Retrying photo upload (attempt " + (attempt + 1) + " of " + MAX_UPLOAD_ATTEMPTS + ")…");
             await new Promise((resolve) => window.setTimeout(resolve, 1200));
             continue;
           }
-
-          if (retryable) {
-            throw new Error("The connection to photo storage was interrupted. The upload was tried three times. Please try again in a moment. Your current profile photo has not changed.");
-          }
+          if (retryable) throw new Error("The connection to the school server was interrupted. The upload was tried three times. Please try again. Your current profile photo has not changed.");
           throw attemptError;
         }
       }
 
-      if (!blob) throw new Error("The photo could not be transferred. Your current profile photo has not changed.");
-
+      if (!uploaded?.url) throw new Error("The photo could not be transferred. Your current profile photo has not changed.");
       const uploadFinishedAt = performance.now();
       setUploadMs(uploadFinishedAt - (transferStartedAt ?? uploadStartedAt));
       setUploadCompletedAt(new Date().toLocaleTimeString());
       setStage("Saving photo");
       const saveStartedAt = performance.now();
-      const result = await saveProfilePhotoAction(blob.url);
+      const result = await saveProfilePhotoAction(uploaded.url);
       setSaveMs(performance.now() - saveStartedAt);
       if (!result.success) throw new Error(result.error || "Photo could not be saved.");
-      setPhotoUrl(blob.url);
+
+      setPhotoUrl(uploaded.url);
       if (preview) URL.revokeObjectURL(preview);
       setPreview(null);
       setPreparedFile(null);
       setStage("Complete");
       setProgress(100);
-
-      // Start old-photo cleanup separately so the new photo is confirmed
-      // immediately after the database update, not after storage deletion.
       if (result.cleanupUrl) {
         void cleanupPreviousProfilePhotoAction(result.cleanupUrl).catch((cleanupError) => {
           console.error("Previous profile photo cleanup request failed", cleanupError);
@@ -182,7 +180,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
 
   const shownPhoto = preview || photoUrl;
   const initials = name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() || "").join("");
-  const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+  const seconds = (ms: number) => (ms / 1000).toFixed(1) + "s";
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
@@ -206,7 +204,6 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
           {busy && <div className="mt-3" role="status" aria-live="polite">
             <div className="mb-1 flex justify-between text-xs font-semibold text-slate-600"><span>{stage}</span><span>{progress}%</span></div>
             {transferDiagnostic && <p className="mb-1 text-xs text-slate-500">{transferDiagnostic}</p>}
-            {stage === "Connecting to photo storage" && <p className="mb-1 text-xs text-slate-500">Waiting for the first upload bytes…</p>}
             <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: progress + "%" }} /></div>
           </div>}
           {stage === "Complete" && <div className="mt-2 text-xs font-semibold text-emerald-700">

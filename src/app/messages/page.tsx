@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { canAddUserToGroup, canMessageUser, hasSubAdminPermission, canOverseePrivateConversations } from "@/lib/messaging";
 import { canAccessConversation } from "@/lib/conversations";
 import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
+import { getPublicSettings } from "@/lib/settings";
 import Link from "next/link";
 import UserAvatar from "@/components/UserAvatar";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
@@ -51,6 +52,7 @@ export default async function MessagesInboxPage({
   if (!user || user.role === "LEARNER") redirect("/login");
   if (user.role === "GATEKEEPER") redirect("/gatekeeper");
   await ensureSchoolCommunicationGroups();
+  const schoolBadgeSrc = (await getPublicSettings()).logo_path;
 
   const requestedView = searchParams?.view;
   const allowedViews: View[] = ["chats", "unread", "announcements", "media", "archived", "contacts", "groups"];
@@ -350,7 +352,7 @@ export default async function MessagesInboxPage({
                 <div key={item.id} data-conversation-row={item.id} className="flex min-h-[84px] items-center gap-2 px-3 py-2.5 transition hover:bg-blue-50/60 sm:px-5">
                   <ConversationSelectionCheckbox value={item.id} label={"Select " + item.title} />
                   <Link href={"/messages/" + item.id} className="flex min-w-0 flex-1 items-center gap-3 py-1 focus:outline-none">
-                    {item.type === "DIRECT" && item.avatar ? <UserAvatar name={item.avatar.name} role={item.avatar.role} photoUrl={item.avatar.photoUrl} size={50} /> : <span className={item.type === "ANNOUNCEMENT" ? "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-amber-100 text-base font-bold text-amber-800" : "flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-violet-100 text-base font-bold text-violet-800"}>{item.type === "ANNOUNCEMENT" ? "!" : "G"}</span>}
+                    {item.type === "DIRECT" && item.avatar ? <UserAvatar name={item.avatar.name} role={item.avatar.role} photoUrl={item.avatar.photoUrl} size={50} /> : item.type === "ANNOUNCEMENT" ? <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-amber-100 text-base font-bold text-amber-800">!</span> : <img src={schoolBadgeSrc} alt="School badge" className="h-[50px] w-[50px] shrink-0 rounded-full border border-slate-200 bg-white object-contain p-1" />}
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2">
                         <span className="min-w-0 break-words text-sm font-semibold text-slate-900">{item.title}</span>
@@ -428,7 +430,7 @@ export default async function MessagesInboxPage({
                 {groupItems.map((item) => (
                   <div key={item.id} data-conversation-row={item.id} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition hover:bg-blue-50/40 sm:px-5">
                     <ConversationSelectionCheckbox value={item.id} label={"Select " + item.title} />
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-800">G</span>
+                    <img src={schoolBadgeSrc} alt="School badge" className="h-11 w-11 shrink-0 rounded-full border border-slate-200 bg-white object-contain p-1" />
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-sm font-semibold text-slate-900">{item.title}</span>
                       <span className="mt-1 line-clamp-2 break-words text-xs text-slate-500">{item.latest ? `${item.latest.sender.name}: ${displayMessageText(item.latest.content)}` : "Group created — start the conversation"}</span>

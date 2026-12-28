@@ -28,9 +28,9 @@ export default function ChatScrollManager({ latestMessageId }: { latestMessageId
       return true;
     };
 
-    const scheduleHashScroll = () => {
+    const scheduleHashScroll = (fallbackToBottom = false) => {
       requestAnimationFrame(() => {
-        if (!scrollToMessageHash() && !initialized.current) {
+        if (!scrollToMessageHash() && fallbackToBottom) {
           container.scrollTop = container.scrollHeight;
           updatePositionState();
         }
@@ -43,7 +43,7 @@ export default function ChatScrollManager({ latestMessageId }: { latestMessageId
     if (!initialized.current) {
       initialized.current = true;
       wasNearBottom.current = true;
-      scheduleHashScroll();
+      scheduleHashScroll(true);
     } else if (window.location.hash.startsWith("#message-")) {
       scheduleHashScroll();
     } else if (wasNearBottom.current) {

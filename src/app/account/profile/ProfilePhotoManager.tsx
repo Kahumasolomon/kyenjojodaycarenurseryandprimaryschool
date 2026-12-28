@@ -19,6 +19,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [stage, setStage] = useState("");
+  const [transferDiagnostic, setTransferDiagnostic] = useState("");
   const [photoUrl, setPhotoUrl] = useState(currentPhotoUrl);
   const [preparationMs, setPreparationMs] = useState<number | null>(null);
   const [uploadMs, setUploadMs] = useState<number | null>(null);
@@ -55,6 +56,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
     setBusy(true);
     setProgress(0);
     setStage("Requesting secure upload permission");
+    setTransferDiagnostic("");
     setError("");
 
     const uploadStartedAt = performance.now();
@@ -84,6 +86,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
         }, UPLOAD_TIMEOUT_MS);
 
         try {
+          console.info("[profile-photo-upload] attempt-start", { attempt, fileSize: preparedFile.size, fileType: preparedFile.type });
           blob = await upload(`profile-photos/${userId}/profile-photo.jpg`, preparedFile, {
             access: "public",
             handleUploadUrl: "/api/profile/photo/upload",
@@ -94,25 +97,33 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
                 uploadPhase = "transfer";
                 transferStartedAt = performance.now();
                 window.clearTimeout(permissionTimer);
-                setStage("Uploading photo");
               }
-              setProgress(Math.round(event.percentage));
+              const loaded = Number(event.loaded) || 0;
+              const total = Number(event.total) || preparedFile.size;
+              const percentage = Math.round(event.percentage);
+              setStage(loaded > 0 ? "Uploading photo" : "Connecting to photo storage");
+              setTransferDiagnostic(`${loaded.toLocaleString()} of ${total.toLocaleString()} bytes transferred`);
+              setProgress(percentage);
+              console.info("[profile-photo-upload] progress", { attempt, loaded, total, percentage, elapsedMs: Math.round(performance.now() - uploadStartedAt) });
             },
           });
           window.clearTimeout(permissionTimer);
           window.clearTimeout(uploadTimer);
+          console.info("[profile-photo-upload] transfer-complete", { attempt, elapsedMs: Math.round(performance.now() - uploadStartedAt), blobSize: blob.size });
           break;
         } catch (attemptError) {
           window.clearTimeout(permissionTimer);
           window.clearTimeout(uploadTimer);
 
           const message = timeoutMessage || (attemptError instanceof Error ? attemptError.message : "Photo transfer failed.");
+          console.error("[profile-photo-upload] attempt-failed", { attempt, errorName: attemptError instanceof Error ? attemptError.name : "UnknownError", message, elapsedMs: Math.round(performance.now() - uploadStartedAt), phase: uploadPhase });
           const retryable = Boolean(timeoutMessage)
             || (attemptError instanceof Error && attemptError.name === "AbortError")
             || /network|fetch|connection|timed? ?out|timeout|socket|temporar|\b(429|500|502|503|504)\b|failed to upload/i.test(message);
 
           if (attempt < MAX_UPLOAD_ATTEMPTS && retryable) {
             setProgress(0);
+            setTransferDiagnostic("");
             setStage(`Connection interrupted. Retrying photo upload (attempt ${attempt + 1} of ${MAX_UPLOAD_ATTEMPTS})…`);
             await new Promise((resolve) => window.setTimeout(resolve, 1200));
             continue;
@@ -194,6 +205,8 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
           {stage === "Saving photo" && uploadMs !== null && <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">Upload complete in {seconds(uploadMs)} at {uploadCompletedAt}. Saving your new profile photo…</p>}
           {busy && <div className="mt-3" role="status" aria-live="polite">
             <div className="mb-1 flex justify-between text-xs font-semibold text-slate-600"><span>{stage}</span><span>{progress}%</span></div>
+            {transferDiagnostic && <p className="mb-1 text-xs text-slate-500">{transferDiagnostic}</p>}
+            {stage === "Connecting to photo storage" && <p className="mb-1 text-xs text-slate-500">Waiting for the first upload bytes…</p>}
             <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: progress + "%" }} /></div>
           </div>}
           {stage === "Complete" && <div className="mt-2 text-xs font-semibold text-emerald-700">

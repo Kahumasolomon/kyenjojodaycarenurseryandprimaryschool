@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import { Prisma } from "@prisma/client";
 import { AuditLogControls } from "./AuditLogControls";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +37,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams?: Au
   const from = validDate(searchParams?.from) ? searchParams?.from : "";
   const to = validDate(searchParams?.to) ? searchParams?.to : "";
 
-  const filters: Array<Record<string, unknown>> = [];
+  const filters: Prisma.AuditLogWhereInput[] = [];
   if (query) {
     filters.push({
       OR: [

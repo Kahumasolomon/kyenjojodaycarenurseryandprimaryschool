@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import ConfirmationModal from "@/components/admin/ConfirmationModal";
 import {
   deleteConversationMessageForEveryoneAction,
   editSchoolAnnouncementAction,
@@ -22,12 +21,10 @@ export default function MessageMoreMenu({
   messageId: string; conversationId: string; content: string; canReply: boolean; contacts: Contact[];
   isAnnouncement?: boolean; canEditAnnouncement?: boolean; announcementTitle?: string; editHistory?: Revision[]; canDeleteForEveryone?: boolean;
 }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [forwardOpen, setForwardOpen] = useState(false);
   const [forwardQuery, setForwardQuery] = useState("");
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
-  const deleteFormRef = useRef<HTMLFormElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLElement | null>(null);
   
@@ -129,7 +126,7 @@ export default function MessageMoreMenu({
             <input type="hidden" name="messageId" value={messageId} />
             <button type="submit" className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50">Delete for me</button>
           </form>
-          {!isAnnouncement && canDeleteForEveryone && <button type="button" onClick={() => { closeMenu(); setConfirmDelete(true); }} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">Delete for everyone</button>}
+          {!isAnnouncement && canDeleteForEveryone && <form action={deleteConversationMessageForEveryoneAction} onSubmit={closeMenu} className="border-t border-slate-100 pt-1"><input type="hidden" name="messageId" value={messageId} /><button type="submit" className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">Delete for everyone</button></form>}
           </div>,
           document.body
         )}
@@ -200,14 +197,7 @@ export default function MessageMoreMenu({
           </section>
         </div>
       )}
-      {canDeleteForEveryone && (
-        <>
-          <form ref={deleteFormRef} action={deleteConversationMessageForEveryoneAction} className="hidden">
-            <input type="hidden" name="messageId" value={messageId} />
-          </form>
-          <ConfirmationModal isOpen={confirmDelete} title="Delete this message for everyone?" message="The message will be hidden from every participant. The deletion is recorded in the school audit log; official announcements are protected." confirmLabel="Delete message" onCancel={() => setConfirmDelete(false)} onConfirm={() => deleteFormRef.current?.requestSubmit()} />
-        </>
-      )}
+
     </>
   );
 }

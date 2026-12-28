@@ -321,7 +321,7 @@ export async function decideLearnerProgressionAction(formData: FormData) {
             where: { markId: { in: provisionalMarkIds } },
           });
           await tx.mark.deleteMany({ where: { id: { in: provisionalMarkIds } } });
-          await tx.auditLog.create({
+          const auditEntry = await tx.auditLog.create({
             data: {
               userId: user.id,
               action: "PROVISIONAL_ASSESSMENT_CLEANUP",
@@ -335,7 +335,21 @@ export async function decideLearnerProgressionAction(formData: FormData) {
                 retainedAssessment: "End of Term",
               }),
             },
+            select: { id: true },
           });
+          if (user.role !== "ADMIN") {
+            const admins = await tx.user.findMany({ where: { role: "ADMIN", status: "ACTIVE" }, select: { id: true } });
+            if (admins.length) {
+              await tx.notification.createMany({
+                data: admins.map(({ id }) => ({
+                  userId: id,
+                  title: "Audit activity recorded",
+                  message: "A non-Admin user completed provisional assessment cleanup during a progression decision. Open the audit entry to review the recorded details.",
+                  link: `/admin/audit?highlight=${auditEntry.id}`,
+                })),
+              });
+            }
+          }
         }
       }
     }

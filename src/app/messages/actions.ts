@@ -921,62 +921,78 @@ export async function deleteConversationForEveryoneAction(formData: FormData) {
   redirect("/messages");
 }
 
-/** Forward a message to a permitted contact by creating/reusing a direct chat. */
+/** Forward a message to one or more permitted contacts, using a separate direct chat for each recipient. */
 export async function forwardConversationMessageAction(formData: FormData) {
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") return;
-  const messageId = String(formData.get("messageId") || "");
-  const receiverId = String(formData.get("receiverId") || "");
-  if (!messageId || !receiverId || receiverId === user.id) return;
-  const [original, allowed] = await Promise.all([
-    prisma.conversationMessage.findFirst({
-      where: {
-        id: messageId,
-        deletedAt: null,
-        hiddenForUsers: { none: { userId: user.id } },
-        conversation: { members: { some: { userId: user.id } } },
-      },
-      select: { content: true, conversationId: true },
-    }),
-    canMessageUser(user.id, receiverId),
-  ]);
-  if (!original || !allowed || !(await canAccessConversation(user.id, original.conversationId))) return;
-  const directKey = [user.id, receiverId].sort().join(":");
-  const forwardedContent = "Forwarded message:\n" + (original.content || "[Attachment message — please ask the sender to share the attachment again]").slice(0, MAX_MESSAGE_LENGTH - 20);
-  const conversation = await prisma.conversation.upsert({
-    where: { directKey },
-    update: {},
-    create: {
-      type: "DIRECT",
-      directKey,
-      createdById: user.id,
-      members: { create: [{ userId: user.id }, { userId: receiverId }] },
-    },
-    select: { id: true },
-  });
-  await prisma.conversationMember.createMany({
-    data: [{ conversationId: conversation.id, userId: user.id }, { conversationId: conversation.id, userId: receiverId }],
-    skipDuplicates: true,
-  });
-  await prisma.$transaction([
-    prisma.conversationMessage.create({
-      data: { conversationId: conversation.id, senderId: user.id, content: forwardedContent },
-    }),
-    prisma.conversation.update({
-      where: { id: conversation.id },
-      data: { updatedAt: new Date() },
-    }),
-    prisma.conversationMember.updateMany({
-      where: { conversationId: conversation.id },
-      data: { hiddenAt: null },
-    }),
-  ]);
-  await sendNotification(receiverId, "Forwarded message", user.name + " forwarded you a message.", "/messages/" + conversation.id);
-  revalidatePath("/messages");
-  revalidatePath("/messages/" + conversation.id);
-  redirect("/messages/" + conversation.id);
-}
 
+  const messageId = String(formData.get("messageId") || "");
+  const receiverIds = [...new Set([
+    ...formData.getAll("receiverIds").map((value) => String(value)),
+    String(formData.get("receiverId") || ""),
+  ].filter((id) => id && id !== user.id))].slice(0, 50);
+  if (!messageId || !receiverIds.length) return;
+
+  const original = await prisma.conversationMessage.findFirst({
+    where: {
+      id: messageId,
+      deletedAt: null,
+      hiddenForUsers: { none: { userId: user.id } },
+      conversation: { members: { some: { userId: user.id } } },
+    },
+    select: { content: true, conversationId: true },
+  });
+  if (!original || !(await canAccessConversation(user.id, original.conversationId))) return;
+
+  const permittedReceiverIds = (await Promise.all(receiverIds.map(async (receiverId) =>
+    await canMessageUser(user.id, receiverId) ? receiverId : null
+  ))).filter((id): id is string => Boolean(id));
+  if (!permittedReceiverIds.length) return;
+
+  const forwardedContent = "Forwarded message:\\n" + (original.content || "[Attachment message — please ask the sender to share the attachment again]").slice(0, MAX_MESSAGE_LENGTH - 20);
+  const destinationConversationIds: string[] = [];
+
+  for (const receiverId of permittedReceiverIds) {
+    const directKey = [user.id, receiverId].sort().join(":");
+    const conversation = await prisma.conversation.upsert({
+      where: { directKey },
+      update: {},
+      create: {
+        type: "DIRECT",
+        directKey,
+        createdById: user.id,
+        members: { create: [{ userId: user.id }, { userId: receiverId }] },
+      },
+      select: { id: true },
+    });
+
+    await prisma.conversationMember.createMany({
+      data: [{ conversationId: conversation.id, userId: user.id }, { conversationId: conversation.id, userId: receiverId }],
+      skipDuplicates: true,
+    });
+
+    await prisma.$transaction([
+      prisma.conversationMessage.create({
+        data: { conversationId: conversation.id, senderId: user.id, content: forwardedContent },
+      }),
+      prisma.conversation.update({
+        where: { id: conversation.id },
+        data: { updatedAt: new Date() },
+      }),
+      prisma.conversationMember.updateMany({
+        where: { conversationId: conversation.id },
+        data: { hiddenAt: null },
+      }),
+    ]);
+
+    await sendNotification(receiverId, "Forwarded message", user.name + " forwarded you a message.", "/messages/" + conversation.id);
+    destinationConversationIds.push(conversation.id);
+    revalidatePath("/messages/" + conversation.id);
+  }
+
+  revalidatePath("/messages");
+  redirect("/messages/" + destinationConversationIds[0]);
+}
 
 /** Acknowledge the school's disclosed, audit-logged private-conversation oversight policy. */
 export async function acknowledgeOversightNoticeAction() {

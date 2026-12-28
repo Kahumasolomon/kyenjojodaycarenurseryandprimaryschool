@@ -171,7 +171,7 @@ export default function LearnerForm({
         } catch (uploadError) {
           const message = uploadError instanceof Error ? uploadError.message : String(uploadError);
           const retryable = (uploadError instanceof Error && uploadError.name === "AbortError")
-            || /network|fetch|connection|timed? ?out|timeout|socket|temporar|poor network|failed to upload|failed to fetch|load failed|\\b(429|500|502|503|504)\\b/i.test(message);
+            || /network|fetch|connection|timed? ?out|timeout|socket|temporar|poor network|failed to upload|failed to fetch|load failed|\b(429|500|502|503|504)\b/i.test(message);
 
           if (attempt < MAX_LEARNER_UPLOAD_ATTEMPTS && retryable) {
             setPhotoUploadProgress(0);

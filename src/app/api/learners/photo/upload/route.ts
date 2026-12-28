@@ -1,10 +1,18 @@
 import { randomUUID } from "crypto";
-import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { put } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/session";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 const MAX_PHOTO_BYTES = 200 * 1024;
-const ALLOWED_PHOTO_TYPES = ["image/jpeg"];
+
+function isJpeg(bytes: Uint8Array) {
+  return bytes.length >= 4 &&
+    bytes[0] === 0xff && bytes[1] === 0xd8 &&
+    bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
+}
 
 export async function POST(request: Request) {
   const requestId = request.headers.get("x-vercel-id") || randomUUID();
@@ -21,51 +29,48 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: HandleUploadBody;
   try {
-    body = (await request.json()) as HandleUploadBody;
-  } catch {
-    log("invalid-request-body");
-    return NextResponse.json({ error: "Invalid photo upload request." }, { status: 400 });
-  }
+    log("authorization-started");
+    await requireAdmin();
+    log("authorization-finished");
 
-  try {
-    const response = await handleUpload({
-      body,
-      request,
-      onBeforeGenerateToken: async (pathname) => {
-        log("authorization-started");
-        await requireAdmin();
-        log("authorization-finished");
+    const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (contentType !== "image/jpeg") {
+      log("rejected-content-type");
+      return NextResponse.json({ error: "Learner photos must be JPEG images." }, { status: 415 });
+    }
 
-        if (!pathname.startsWith("learners/") || pathname.includes("..") || pathname.includes("\\")) {
-          throw new Error("Invalid learner photo path.");
-        }
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (declaredLength > MAX_PHOTO_BYTES) {
+      log("rejected-content-length", { declaredLength });
+      return NextResponse.json({ error: "The learner photo must be 200 KB or smaller." }, { status: 413 });
+    }
 
-        return {
-          access: "public",
-          addRandomSuffix: true,
-          allowedContentTypes: ALLOWED_PHOTO_TYPES,
-          maximumSizeInBytes: MAX_PHOTO_BYTES,
-        };
-      },
-      onUploadCompleted: async ({ blob }) => {
-        log("blob-completion-started");
-        if (!blob.pathname.startsWith("learners/") || !ALLOWED_PHOTO_TYPES.includes(blob.contentType.split(";")[0].toLowerCase())) {
-          log("blob-completion-rejected");
-          throw new Error("Learner photos must be JPEG images no larger than 200 KB.");
-        }
-        log("blob-completion-verified");
-      },
+    log("request-body-read-started");
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    log("request-body-read-finished", { fileSize: bytes.byteLength });
+
+    if (bytes.byteLength === 0 || bytes.byteLength > MAX_PHOTO_BYTES) {
+      return NextResponse.json({ error: "The learner photo must be between 1 byte and 200 KB." }, { status: 413 });
+    }
+    if (!isJpeg(bytes)) {
+      return NextResponse.json({ error: "The uploaded file is not a valid JPEG image." }, { status: 415 });
+    }
+
+    const pathname = `learners/${randomUUID()}-passport.jpg`;
+    log("blob-upload-started", { fileSize: bytes.byteLength });
+    const blob = await put(pathname, Buffer.from(bytes), {
+      access: "public",
+      addRandomSuffix: true,
+      contentType: "image/jpeg",
     });
-
-    log("handle-upload-finished");
-    return NextResponse.json(response);
+    log("blob-upload-finished", { fileSize: bytes.byteLength });
+    return NextResponse.json({ url: blob.url });
   } catch (error) {
-    log("handle-upload-failed", { errorName: error instanceof Error ? error.name : "UnknownError" });
-    console.error("Learner photo upload authorization failed", error);
+    log("upload-failed", { errorName: error instanceof Error ? error.name : "UnknownError" });
+    console.error("Learner photo upload failed", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Photo upload could not be started." },
+      { error: error instanceof Error ? error.message : "The learner photo could not be uploaded." },
       { status: 400 },
     );
   }

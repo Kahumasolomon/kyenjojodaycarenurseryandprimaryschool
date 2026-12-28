@@ -24,7 +24,17 @@ function validateAdmissionContacts(formData: FormData): string | null {
 
 function validateLearnerPhotoUrl(value: string): string | null {
   try {
-    const url = new URL(value);
+    const base = "https://school.invalid";
+    const url = new URL(value, base);
+    if (url.origin === base) {
+      const pathname = url.searchParams.get("pathname") || "";
+      if (
+        url.pathname !== "/api/learners/photo" ||
+        !/^learners\\/[0-9a-f-]{36}-passport\\.jpg$/i.test(pathname) ||
+        [...url.searchParams.keys()].some((key) => key !== "pathname")
+      ) return null;
+      return url.pathname + url.search;
+    }
     if (
       url.protocol !== "https:" ||
       !url.hostname.endsWith(".public.blob.vercel-storage.com") ||

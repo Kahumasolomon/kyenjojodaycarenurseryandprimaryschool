@@ -7,15 +7,23 @@ import { getCurrentUser } from "@/lib/session";
 
 export type ProfilePhotoState = { error: string | null; success: boolean; cleanupUrl?: string };
 
-function isOwnedProfilePhoto(photoUrl: string, userId: string) {
+function getOwnedProfilePhotoPathname(photoUrl: string, userId: string): string | null {
   try {
-    const url = new URL(photoUrl);
-    return url.protocol === "https:" &&
-      url.hostname.endsWith(".public.blob.vercel-storage.com") &&
-      url.pathname.startsWith(`/profile-photos/${userId}/`) &&
-      !url.pathname.includes("..");
+    const url = new URL(photoUrl, "https://school.invalid");
+    let pathname = "";
+    if (url.pathname === "/api/profile/photo/file") {
+      pathname = url.searchParams.get("pathname") || "";
+    } else if (url.protocol === "https:" && url.hostname.endsWith(".blob.vercel-storage.com")) {
+      pathname = decodeURIComponent(url.pathname.replace(/^\\/+/, ""));
+    } else {
+      return null;
+    }
+    const segments = pathname.split("/");
+    if (segments.length < 3 || segments[0] !== "profile-photos" || segments[1] !== userId ||
+      segments.some((segment) => !segment || segment === "." || segment === ".." || segment.includes("\\\\"))) return null;
+    return pathname;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -23,18 +31,19 @@ export async function saveProfilePhotoAction(photoUrl: string): Promise<ProfileP
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") return { error: "Sign in with an eligible school account.", success: false };
 
-  if (!isOwnedProfilePhoto(photoUrl, user.id)) {
+  const nextPathname = getOwnedProfilePhotoPathname(photoUrl, user.id);
+  if (!nextPathname || !photoUrl.startsWith("/api/profile/photo/file?")) {
     return { error: "That photo does not belong to your account.", success: false };
   }
 
-  const next = new URL(photoUrl).toString();
+  const next = `/api/profile/photo/file?pathname=${encodeURIComponent(nextPathname)}`;
   const current = await prisma.user.findUnique({ where: { id: user.id }, select: { photoUrl: true } });
   if (!current) return { error: "Your account could not be found.", success: false };
 
   try {
     await prisma.user.update({ where: { id: user.id }, data: { photoUrl: next } });
   } catch {
-    try { await del(next); } catch (cleanupError) {
+    try { await del(nextPathname, { access: "private" }); } catch (cleanupError) {
       console.error("Could not clean up an unsaved profile photo", cleanupError);
     }
     return { error: "Your new photo could not be saved. Your current photo has been kept.", success: false };
@@ -54,15 +63,17 @@ export async function saveProfilePhotoAction(photoUrl: string): Promise<ProfileP
 
 export async function cleanupPreviousProfilePhotoAction(photoUrl: string): Promise<void> {
   const user = await getCurrentUser();
-  if (!user || user.role === "LEARNER" || !isOwnedProfilePhoto(photoUrl, user.id)) return;
+  if (!user || user.role === "LEARNER") return;
+  const previousPathname = getOwnedProfilePhotoPathname(photoUrl, user.id);
+  if (!previousPathname) return;
 
   // A newer upload may already have replaced this URL in another tab.
   // Never delete the currently active profile photo.
   const current = await prisma.user.findUnique({ where: { id: user.id }, select: { photoUrl: true } });
-  if (!current || current.photoUrl === new URL(photoUrl).toString()) return;
+  if (!current || getOwnedProfilePhotoPathname(current.photoUrl || "", user.id) === previousPathname) return;
 
   try {
-    await del(photoUrl);
+    await del(previousPathname, { access: "private" });
   } catch (error) {
     console.error("Previous profile photo cleanup failed for user", user.id, error);
   }

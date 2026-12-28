@@ -1,3 +1,4 @@
+import { getProfilePhotoDisplayUrl } from "@/lib/profile-photo-url";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
@@ -392,7 +393,7 @@ export default async function ConversationPage({ params, searchParams }: { param
               return (
                 <div key={message.id} className={`flex items-end gap-2 ${own ? "flex-row-reverse justify-start" : "justify-start"}`}>
                   <div className="mb-1 h-8 w-8 shrink-0 overflow-hidden rounded-full border border-white bg-slate-200 text-[11px] font-bold text-slate-600 shadow-sm">
-                    {message.sender.photoUrl ? <img src={message.sender.photoUrl} alt={message.sender.name} className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center">{message.sender.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}
+                    {message.sender.photoUrl ? <img src={getProfilePhotoDisplayUrl(message.sender.photoUrl) || undefined} alt={message.sender.name} className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center">{message.sender.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}
                   </div>
                   <div data-message-bubble="true" className={`group w-fit min-w-0 max-w-[min(78%,28rem)] rounded-[18px] px-3 py-2 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[min(75%,36rem)] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
                     {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-[#1E3A8A]">{message.sender.name}</p>}

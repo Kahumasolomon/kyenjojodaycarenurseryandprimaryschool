@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { cleanupPreviousProfilePhotoAction, saveProfilePhotoAction } from "./actions";
 import PhotoCropper from "@/components/shared/PhotoCropper";
+import { getProfilePhotoDisplayUrl } from "@/lib/profile-photo-url";
 
 const UPLOAD_TIMEOUT_MS = 150_000;
 const MAX_UPLOAD_ATTEMPTS = 3;
@@ -178,7 +179,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  const shownPhoto = preview || photoUrl;
+  const shownPhoto = preview || getProfilePhotoDisplayUrl(photoUrl);
   const initials = name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() || "").join("");
   const seconds = (ms: number) => (ms / 1000).toFixed(1) + "s";
 

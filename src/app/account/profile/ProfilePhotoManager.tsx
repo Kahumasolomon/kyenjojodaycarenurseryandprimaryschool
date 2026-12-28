@@ -109,7 +109,7 @@ export default function ProfilePhotoManager({ userId, name, currentPhotoUrl }: {
           });
           window.clearTimeout(permissionTimer);
           window.clearTimeout(uploadTimer);
-          console.info("[profile-photo-upload] transfer-complete", { attempt, elapsedMs: Math.round(performance.now() - uploadStartedAt), blobSize: blob.size });
+          console.info("[profile-photo-upload] transfer-complete", { attempt, elapsedMs: Math.round(performance.now() - uploadStartedAt), fileSize: preparedFile.size });
           break;
         } catch (attemptError) {
           window.clearTimeout(permissionTimer);

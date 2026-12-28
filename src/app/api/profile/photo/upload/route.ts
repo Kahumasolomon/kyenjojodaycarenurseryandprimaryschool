@@ -1,10 +1,12 @@
 import { randomUUID } from "crypto";
-import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { put } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 const MAX_PROFILE_PHOTO_BYTES = 100 * 1024;
-const ALLOWED_TYPES = ["image/jpeg"];
 const AUTH_TIMEOUT_MS = 12_000;
 const AUTH_TIMEOUT_MARKER = "PROFILE_PHOTO_AUTH_TIMEOUT";
 
@@ -16,6 +18,12 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
       (error) => { clearTimeout(timer); reject(error); },
     );
   });
+}
+
+function isJpeg(bytes: Uint8Array) {
+  return bytes.length >= 4 &&
+    bytes[0] === 0xff && bytes[1] === 0xd8 &&
+    bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
 }
 
 export async function POST(request: Request) {
@@ -30,74 +38,63 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Profile photo storage is not configured." }, { status: 503 });
   }
 
-  let body: HandleUploadBody;
+  const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (contentType !== "image/jpeg") {
+    log("rejected-content-type");
+    return NextResponse.json({ error: "Profile photos must be JPEG images." }, { status: 415 });
+  }
+
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > MAX_PROFILE_PHOTO_BYTES) {
+    log("rejected-content-length", { declaredLength });
+    return NextResponse.json({ error: "The profile photo must be 100 KB or smaller." }, { status: 413 });
+  }
+
+  let user;
   try {
-    body = (await request.json()) as HandleUploadBody;
-  } catch {
-    log("invalid-request-body");
-    return NextResponse.json({ error: "Invalid photo upload request." }, { status: 400 });
+    log("authorization-started");
+    const authStartedAt = Date.now();
+    user = await withTimeout(getCurrentUser(), AUTH_TIMEOUT_MS);
+    log("authorization-finished", { authElapsedMs: Date.now() - authStartedAt, authenticated: user ? 1 : 0 });
+  } catch (error) {
+    const timedOut = error instanceof Error && error.message === AUTH_TIMEOUT_MARKER;
+    log(timedOut ? "authorization-timeout" : "authorization-failed", {
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    });
+    return NextResponse.json(
+      { error: timedOut ? "Checking your sign-in took too long. Please try again." : "Your account could not be verified." },
+      { status: timedOut ? 504 : 401 },
+    );
+  }
+
+  if (!user || user.role === "LEARNER") {
+    log("authorization-rejected");
+    return NextResponse.json({ error: "Sign in with an eligible school account." }, { status: 401 });
   }
 
   try {
-    const response = await handleUpload({
-      body,
-      request,
-      onBeforeGenerateToken: async (pathname) => {
-        log("authorization-started");
-        const authStartedAt = Date.now();
-        let user;
-        try {
-          user = await withTimeout(getCurrentUser(), AUTH_TIMEOUT_MS);
-        } catch (error) {
-          if (error instanceof Error && error.message === AUTH_TIMEOUT_MARKER) {
-            log("authorization-timeout", { authElapsedMs: Date.now() - authStartedAt });
-          } else {
-            log("authorization-failed", { authElapsedMs: Date.now() - authStartedAt });
-          }
-          throw error;
-        }
-        log("authorization-finished", { authElapsedMs: Date.now() - authStartedAt, authenticated: user ? 1 : 0 });
-        if (!user || user.role === "LEARNER") throw new Error("Sign in with an eligible school account.");
-        if (!pathname.startsWith(`profile-photos/${user.id}/`) || pathname.includes("..") || pathname.includes("\\\\")) {
-          throw new Error("Invalid profile photo path.");
-        }
-        return {
-          access: "public",
-          addRandomSuffix: true,
-          allowedContentTypes: ALLOWED_TYPES,
-          maximumSizeInBytes: MAX_PROFILE_PHOTO_BYTES,
-          tokenPayload: JSON.stringify({ userId: user.id }),
-        };
-      },
-      onUploadCompleted: async ({ blob, tokenPayload }) => {
-        log("blob-completion-started");
-        try {
-          const payload = JSON.parse(tokenPayload || "null") as { userId?: string } | null;
-          if (!payload?.userId || !blob.pathname.startsWith(`profile-photos/${payload.userId}/`)) {
-            throw new Error("Profile photo ownership could not be verified.");
-          }
-          // The signed upload token already enforces JPEG and the 100 KB cap.
-          // Avoid an additional storage HEAD request in the completion path.
-          if (!ALLOWED_TYPES.includes(blob.contentType.split(";")[0].toLowerCase())) {
-            throw new Error("Profile photos must be JPEG images no larger than 100 KB.");
-          }
-          log("blob-completion-verified");
-        } catch (error) {
-          log("blob-completion-rejected", { errorName: error instanceof Error ? error.name : "UnknownError" });
-          throw error;
-        }
-      },
+    log("request-body-read-started");
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    log("request-body-read-finished", { fileSize: bytes.byteLength });
+
+    if (bytes.byteLength === 0 || bytes.byteLength > MAX_PROFILE_PHOTO_BYTES) {
+      return NextResponse.json({ error: "The profile photo must be between 1 byte and 100 KB." }, { status: 413 });
+    }
+    if (!isJpeg(bytes)) {
+      return NextResponse.json({ error: "The uploaded file is not a valid JPEG image." }, { status: 415 });
+    }
+
+    const pathname = `profile-photos/${user.id}/profile-photo.jpg`;
+    log("blob-upload-started", { fileSize: bytes.byteLength });
+    const blob = await put(pathname, bytes, {
+      access: "public",
+      addRandomSuffix: true,
+      contentType: "image/jpeg",
     });
-    log("handle-upload-finished");
-    return NextResponse.json(response);
+    log("blob-upload-finished", { fileSize: bytes.byteLength });
+    return NextResponse.json({ url: blob.url });
   } catch (error) {
-    const timedOut = error instanceof Error && error.message === AUTH_TIMEOUT_MARKER;
-    log(timedOut ? "authorization-timeout" : "handle-upload-failed", {
-      errorName: error instanceof Error ? error.name : "UnknownError",
-    });
-    const message = timedOut
-      ? "Checking your sign-in took too long. Please try again. Your current photo has not changed."
-      : error instanceof Error ? error.message : "Photo upload failed.";
-    return NextResponse.json({ error: message }, { status: timedOut ? 504 : 400 });
+    log("upload-failed", { errorName: error instanceof Error ? error.name : "UnknownError" });
+    return NextResponse.json({ error: "The photo could not be uploaded to storage. Your current profile photo has not changed. Please try again." }, { status: 502 });
   }
 }

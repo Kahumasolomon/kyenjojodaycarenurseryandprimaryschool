@@ -30,7 +30,7 @@ function validateLearnerPhotoUrl(value: string): string | null {
       const pathname = url.searchParams.get("pathname") || "";
       if (
         url.pathname !== "/api/learners/photo" ||
-        !/^learners\\/[0-9a-f-]{36}-passport\\.jpg$/i.test(pathname) ||
+        !new RegExp("^learners/[0-9a-f-]{36}-passport[.]jpg$", "i").test(pathname) ||
         [...url.searchParams.keys()].some((key) => key !== "pathname")
       ) return null;
       return url.pathname + url.search;

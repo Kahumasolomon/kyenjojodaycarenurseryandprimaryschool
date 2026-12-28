@@ -15,8 +15,8 @@ function storedPathname(photoUrl: string | null, ownerId: string): string | null
     else if (url.protocol === "https:" && url.hostname.endsWith(".blob.vercel-storage.com")) pathname = decodeURIComponent(url.pathname.replace(/^\\/+/, ""));
     else return null;
     const parts = pathname.split("/");
-    if (parts.length < 3 || parts[0] !== "profile-photos" || parts[1] !== ownerId ||
-      parts.some((part) => !part || part === "." || part === ".." || part.includes("\\\\"))) return null;
+    if (parts.length !== 3 || parts[0] !== "profile-photos" || parts[1] !== ownerId ||
+      parts.some((part) => !part || part === "." || part === ".." || part.includes(String.fromCharCode(92)))) return null;
     return pathname;
   } catch { return null; }
 }
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
 
   try {
     const result = await get(pathname, { access: "private" });
-    if (result.statusCode !== 200 || !result.stream) return new NextResponse("Not found", { status: 404 });
+    if (!result || result.statusCode !== 200 || !result.stream) return new NextResponse("Not found", { status: 404 });
     return new Response(result.stream, { headers: {
       "Content-Type": result.blob.contentType || "image/jpeg",
       "Cache-Control": "private, no-cache",

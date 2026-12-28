@@ -14,13 +14,13 @@ function getOwnedProfilePhotoPathname(photoUrl: string, userId: string): string 
     if (url.pathname === "/api/profile/photo/file") {
       pathname = url.searchParams.get("pathname") || "";
     } else if (url.protocol === "https:" && url.hostname.endsWith(".blob.vercel-storage.com")) {
-      pathname = decodeURIComponent(url.pathname.replace(/^\\/+/, ""));
+      pathname = decodeURIComponent(url.pathname.startsWith("/") ? url.pathname.slice(1) : url.pathname);
     } else {
       return null;
     }
     const segments = pathname.split("/");
-    if (segments.length < 3 || segments[0] !== "profile-photos" || segments[1] !== userId ||
-      segments.some((segment) => !segment || segment === "." || segment === ".." || segment.includes("\\\\"))) return null;
+    if (segments.length !== 3 || segments[0] !== "profile-photos" || segments[1] !== userId ||
+      !segments[2] || segments.some((segment) => segment === "." || segment === ".." || segment.includes(String.fromCharCode(92)))) return null;
     return pathname;
   } catch {
     return null;

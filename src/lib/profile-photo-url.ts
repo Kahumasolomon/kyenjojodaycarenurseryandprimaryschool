@@ -6,7 +6,8 @@ export function getProfilePhotoDisplayUrl(photoUrl: string | null | undefined): 
     if (url.pathname === "/api/profile/photo/file") return `/api/profile/photo/file${url.search}`;
     if (url.protocol === "https:" && url.hostname.endsWith(".blob.vercel-storage.com")) {
       const pathname = decodeURIComponent(url.pathname.replace(/^\\/+/, ""));
-      if (!pathname.startsWith("profile-photos/") || pathname.split("/").some((part) => part === "." || part === "..")) return null;
+      const parts = pathname.split("/");
+      if (parts.length !== 3 || parts[0] !== "profile-photos" || !parts[1] || !parts[2] || parts.some((part) => part === "." || part === ".." || part.includes(String.fromCharCode(92)))) return null;
       return `/api/profile/photo/file?pathname=${encodeURIComponent(pathname)}`;
     }
     return photoUrl;

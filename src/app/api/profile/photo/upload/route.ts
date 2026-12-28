@@ -86,7 +86,7 @@ export async function POST(request: Request) {
 
     const pathname = `profile-photos/${user.id}/profile-photo.jpg`;
     log("blob-upload-started", { fileSize: bytes.byteLength });
-    const blob = await put(pathname, bytes, {
+    const blob = await put(pathname, Buffer.from(bytes), {
       access: "public",
       addRandomSuffix: true,
       contentType: "image/jpeg",

@@ -99,7 +99,7 @@ export async function POST(request: Request) {
       contentType: "image/jpeg",
     });
     log("blob-upload-finished", { fileSize: bytes.byteLength });
-    const url = `/api/learners/photo?pathname=${encodeURIComponent(pathname)}`;
+    const url = `/api/learners/photo/upload?pathname=${encodeURIComponent(pathname)}`;
     return NextResponse.json({ url });
   } catch (error) {
     log("upload-failed", { errorName: error instanceof Error ? error.name : "UnknownError" });

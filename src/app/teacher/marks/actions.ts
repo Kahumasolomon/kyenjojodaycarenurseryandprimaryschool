@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
+import { sendNotificationToAdmins } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -41,7 +42,22 @@ function isClassTeacherFor(
 }
 
 async function writeMarkAudit(userId: string, action: string, details: Record<string, unknown>) {
-  await prisma.auditLog.create({ data: { userId, action, details: JSON.stringify(details) } });
+  const entry = await prisma.auditLog.create({
+    data: { userId, action, details: JSON.stringify(details) },
+    select: { id: true },
+  });
+  try {
+    const actor = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, name: true } });
+    if (actor && actor.role !== "ADMIN") {
+      await sendNotificationToAdmins(
+        "Audit activity recorded",
+        `${actor.name} (${actor.role}) performed ${action}. Open the audit entry to review the recorded details.`,
+        `/admin/audit?highlight=${entry.id}#${entry.id}`,
+      );
+    }
+  } catch (notificationError) {
+    console.error("Failed to notify Admin about mark audit activity", notificationError);
+  }
 }
 
 function refreshMarks() {

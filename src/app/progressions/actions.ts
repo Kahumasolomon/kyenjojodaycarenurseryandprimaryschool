@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { sendNotification } from "@/lib/notifications";
+import { sendNotification, sendNotificationToAdmins } from "@/lib/notifications";
 import { canMessageUser } from "@/lib/messaging";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -272,6 +272,7 @@ export async function decideLearnerProgressionAction(formData: FormData) {
   const nextStatus = decision === "APPROVE" ? "APPROVED" : "REJECTED";
   const decisionReason = decision === "APPROVE" ? (overrideReason || reason || "Parent agreed") : reason;
   let decisionFailed = false;
+  let progressionAuditEntryId: string | null = null;
   try {
   await prisma.$transaction(async (tx) => {
     const claimed = await tx.learnerProgression.updateMany({
@@ -321,7 +322,7 @@ export async function decideLearnerProgressionAction(formData: FormData) {
             where: { markId: { in: provisionalMarkIds } },
           });
           await tx.mark.deleteMany({ where: { id: { in: provisionalMarkIds } } });
-          await tx.auditLog.create({
+          const auditEntry = await tx.auditLog.create({
             data: {
               userId: user.id,
               action: "PROVISIONAL_ASSESSMENT_CLEANUP",
@@ -335,7 +336,9 @@ export async function decideLearnerProgressionAction(formData: FormData) {
                 retainedAssessment: "End of Term",
               }),
             },
+            select: { id: true },
           });
+          progressionAuditEntryId = auditEntry.id;
         }
       }
     }
@@ -369,6 +372,13 @@ export async function decideLearnerProgressionAction(formData: FormData) {
     decisionFailed = true;
   }
   if (decisionFailed) redirect((user.role === "ADMIN" ? "/admin/progressions" : "/teacher/progressions") + "?error=decision-conflict");
+  if (progressionAuditEntryId && user.role !== "ADMIN") {
+    await sendNotificationToAdmins(
+      "Audit activity recorded",
+      "A non-Admin user completed provisional assessment cleanup during a progression decision. Open the audit entry to review the recorded details.",
+      `/admin/audit?highlight=${progressionAuditEntryId}#${progressionAuditEntryId}`,
+    );
+  }
 
   const decisionMessage = decision === "APPROVE"
     ? `The school approved the ${progression.recommendationType === "REPEAT" ? "repeating" : "promotion"} proposal for ${progression.learner.firstName} ${progression.learner.lastName}. Final class for ${progression.targetAcademicYear.name}: ${progression.proposedClassLevel}. ${decisionReason}`

@@ -43,7 +43,7 @@ export async function saveProfilePhotoAction(photoUrl: string): Promise<ProfileP
   try {
     await prisma.user.update({ where: { id: user.id }, data: { photoUrl: next } });
   } catch {
-    try { await del(nextPathname, { access: "private" }); } catch (cleanupError) {
+    try { await del(nextPathname); } catch (cleanupError) {
       console.error("Could not clean up an unsaved profile photo", cleanupError);
     }
     return { error: "Your new photo could not be saved. Your current photo has been kept.", success: false };
@@ -73,7 +73,7 @@ export async function cleanupPreviousProfilePhotoAction(photoUrl: string): Promi
   if (!current || getOwnedProfilePhotoPathname(current.photoUrl || "", user.id) === previousPathname) return;
 
   try {
-    await del(previousPathname, { access: "private" });
+    await del(previousPathname);
   } catch (error) {
     console.error("Previous profile photo cleanup failed for user", user.id, error);
   }

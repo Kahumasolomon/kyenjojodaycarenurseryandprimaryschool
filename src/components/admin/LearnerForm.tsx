@@ -1,16 +1,66 @@
 "use client";
 
 import { useFormState } from "react-dom";
-import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
 import type { LearnerState } from "@/app/admin/learners/actions";
 import SearchableSelect from "./SearchableSelect";
 
 const MAX_LEARNER_PHOTO_BYTES = 200 * 1024;
-const LEARNER_UPLOAD_PERMISSION_TIMEOUT_MS = 20_000;
 const LEARNER_UPLOAD_TIMEOUT_MS = 150_000;
 const MAX_LEARNER_UPLOAD_ATTEMPTS = 3;
+
+type LearnerUploadProgress = { loaded: number; total: number; percentage: number };
+
+function uploadLearnerPhoto(
+  file: File,
+  signal: AbortSignal,
+  onProgress: (progress: LearnerUploadProgress) => void,
+): Promise<{ url: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let settled = false;
+    const finish = (callback: () => void) => {
+      if (settled) return;
+      settled = true;
+      signal.removeEventListener("abort", abortRequest);
+      callback();
+    };
+    const abortRequest = () => xhr.abort();
+
+    xhr.open("POST", "/api/learners/photo/upload");
+    xhr.responseType = "json";
+    xhr.timeout = LEARNER_UPLOAD_TIMEOUT_MS;
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Content-Type", "image/jpeg");
+    xhr.upload.onprogress = (event) => {
+      const total = event.lengthComputable ? event.total : file.size;
+      onProgress({
+        loaded: event.loaded,
+        total,
+        percentage: total > 0 ? Math.min(100, Math.round((event.loaded / total) * 100)) : 0,
+      });
+    };
+    xhr.onload = () => {
+      const response = xhr.response as { url?: string; error?: string } | null;
+      if (xhr.status >= 200 && xhr.status < 300 && response?.url) {
+        finish(() => resolve({ url: response.url as string }));
+      } else {
+        finish(() => reject(new Error(response?.error || "Learner photo upload failed (HTTP " + xhr.status + ").")));
+      }
+    };
+    xhr.onerror = () => finish(() => reject(new Error("Network connection to the school server failed.")));
+    xhr.ontimeout = () => finish(() => reject(new Error("The learner photo upload timed out.")));
+    xhr.onabort = () => finish(() => reject(new DOMException("Upload cancelled.", "AbortError")));
+
+    if (signal.aborted) {
+      abortRequest();
+      return;
+    }
+    signal.addEventListener("abort", abortRequest, { once: true });
+    xhr.send(file);
+  });
+}
 
 async function canvasToPassportFile(source: CanvasImageSource, sourceWidth: number, sourceHeight: number): Promise<File> {
   const sourceRatio = sourceWidth / sourceHeight;
@@ -98,7 +148,7 @@ export default function LearnerForm({
   async function uploadPreparedPhoto(file: File) {
     setPhotoUploading(true);
     setPhotoUploadProgress(0);
-    setPhotoUploadStage("Requesting secure upload permission");
+    setPhotoUploadStage("Connecting to the school server");
     setPhotoUploadError(null);
     const previewUrl = URL.createObjectURL(file);
     setPhotoPreview((previous) => {
@@ -108,49 +158,20 @@ export default function LearnerForm({
 
     try {
       let uploadedUrl: string | null = null;
-      const pathname = "learners/" + Date.now() + "-passport.jpg";
 
       for (let attempt = 1; attempt <= MAX_LEARNER_UPLOAD_ATTEMPTS; attempt++) {
         const controller = new AbortController();
-        let phase: "permission" | "transfer" = "permission";
-        let timeoutMessage = "";
-
-        const permissionTimer = window.setTimeout(() => {
-          if (phase !== "permission") return;
-          timeoutMessage = "The server took too long to approve the learner photo upload.";
-          controller.abort();
-        }, LEARNER_UPLOAD_PERMISSION_TIMEOUT_MS);
-        const transferTimer = window.setTimeout(() => {
-          timeoutMessage = "The learner photo transfer timed out.";
-          controller.abort();
-        }, LEARNER_UPLOAD_TIMEOUT_MS);
-
         try {
-          const blob = await upload(pathname, file, {
-            access: "public",
-            handleUploadUrl: "/api/learners/photo/upload",
-            contentType: "image/jpeg",
-            abortSignal: controller.signal,
-            onUploadProgress: (event) => {
-              if (phase === "permission") {
-                phase = "transfer";
-                window.clearTimeout(permissionTimer);
-                setPhotoUploadStage("Uploading learner photo");
-              }
-              setPhotoUploadProgress(Math.round(event.percentage));
-            },
+          const result = await uploadLearnerPhoto(file, controller.signal, (event) => {
+            setPhotoUploadStage(event.loaded > 0 ? "Uploading learner photo" : "Connecting to the school server");
+            setPhotoUploadProgress(event.percentage);
           });
-          window.clearTimeout(permissionTimer);
-          window.clearTimeout(transferTimer);
-          uploadedUrl = blob.url;
+          uploadedUrl = result.url;
           break;
         } catch (uploadError) {
-          window.clearTimeout(permissionTimer);
-          window.clearTimeout(transferTimer);
-          const message = timeoutMessage || (uploadError instanceof Error ? uploadError.message : String(uploadError));
-          const retryable = Boolean(timeoutMessage)
-            || (uploadError instanceof Error && uploadError.name === "AbortError")
-            || /network|fetch|connection|timed? ?out|timeout|socket|temporar|poor network|failed to upload|failed to fetch|load failed|\b(429|500|502|503|504)\b/i.test(message);
+          const message = uploadError instanceof Error ? uploadError.message : String(uploadError);
+          const retryable = (uploadError instanceof Error && uploadError.name === "AbortError")
+            || /network|fetch|connection|timed? ?out|timeout|socket|temporar|poor network|failed to upload|failed to fetch|load failed|\\b(429|500|502|503|504)\\b/i.test(message);
 
           if (attempt < MAX_LEARNER_UPLOAD_ATTEMPTS && retryable) {
             setPhotoUploadProgress(0);
@@ -160,7 +181,7 @@ export default function LearnerForm({
           }
 
           if (retryable) {
-            throw new Error("The connection to photo storage was interrupted. The learner photo upload was tried three times. Please try again. The learner's existing photo has been kept.");
+            throw new Error("The connection to the school server was interrupted. The learner photo upload was tried three times. Please try again. The learner's existing photo has been kept.");
           }
           throw uploadError;
         }

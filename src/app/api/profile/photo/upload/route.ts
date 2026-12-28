@@ -124,12 +124,13 @@ export async function POST(request: Request) {
     const pathname = `profile-photos/${user.id}/profile-photo.jpg`;
     log("blob-upload-started", { fileSize: bytes.byteLength });
     const blob = await put(pathname, Buffer.from(bytes), {
-      access: "public",
+      access: "private",
       addRandomSuffix: true,
       contentType: "image/jpeg",
     });
     log("blob-upload-finished", { fileSize: bytes.byteLength });
-    return NextResponse.json({ url: blob.url });
+    const deliveryUrl = `/api/profile/photo/file?pathname=${encodeURIComponent(blob.pathname)}`;
+    return NextResponse.json({ url: deliveryUrl });
   } catch (error) {
     log("upload-failed", getUploadErrorDiagnostics(error));
     return NextResponse.json({

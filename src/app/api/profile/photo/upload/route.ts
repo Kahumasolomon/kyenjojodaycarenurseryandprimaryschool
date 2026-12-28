@@ -30,10 +30,10 @@ function safeDiagnosticValue(value: unknown): string | number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value !== "string") return undefined;
   return value
-    .replace(/https?:\/\/[^\\s"'<>]+/gi, "[redacted-url]")
-    .replace(/\\b(bearer|token|secret|authorization)\\s*[:=]?\\s*[^\\s,;]+/gi, "$1=[redacted]")
-    .replace(/([?&](?:token|signature|sig|sv|authorization)=)[^&\\s]+/gi, "$1[redacted]")
-    .replace(/eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}/g, "[redacted-token]")
+    .replace(/https?:\/\/[^\s"'<>]+/gi, "[redacted-url]")
+    .replace(/\b(bearer|token|secret|authorization)\s*[:=]?\s*[^\s,;]+/gi, "$1=[redacted]")
+    .replace(/([?&](?:token|signature|sig|sv|authorization)=)[^&\s]+/gi, "$1[redacted]")
+    .replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, "[redacted-token]")
     .slice(0, 240);
 }
 

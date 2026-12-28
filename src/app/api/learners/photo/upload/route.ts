@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
-import { put } from "@vercel/blob";
+import { get, put } from "@vercel/blob";
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/session";
+import { getCurrentUser, requireAdmin } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,6 +12,40 @@ function isJpeg(bytes: Uint8Array) {
   return bytes.length >= 4 &&
     bytes[0] === 0xff && bytes[1] === 0xd8 &&
     bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
+}
+
+function isLearnerPhotoPath(pathname: string) {
+  return /^learners\/[0-9a-f-]{36}-passport\.jpg$/i.test(pathname);
+}
+
+export async function GET(request: Request) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Not authorised to view learner photos." }, { status: 403 });
+  }
+
+  const pathname = new URL(request.url).searchParams.get("pathname") || "";
+  if (!isLearnerPhotoPath(pathname)) {
+    return NextResponse.json({ error: "Invalid learner photo path." }, { status: 400 });
+  }
+
+  try {
+    const file = await get(pathname, { access: "private" });
+    if (!file || file.statusCode !== 200) {
+      return NextResponse.json({ error: "Learner photo not found." }, { status: 404 });
+    }
+    return new Response(file.stream, {
+      status: 200,
+      headers: {
+        "Content-Type": "image/jpeg",
+        "Cache-Control": "private, no-store, max-age=0",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch (error) {
+    console.error("Learner photo read failed", error);
+    return NextResponse.json({ error: "Learner photo could not be loaded." }, { status: 500 });
+  }
 }
 
 export async function POST(request: Request) {
@@ -59,13 +93,14 @@ export async function POST(request: Request) {
 
     const pathname = `learners/${randomUUID()}-passport.jpg`;
     log("blob-upload-started", { fileSize: bytes.byteLength });
-    const blob = await put(pathname, Buffer.from(bytes), {
-      access: "public",
-      addRandomSuffix: true,
+    await put(pathname, Buffer.from(bytes), {
+      access: "private",
+      addRandomSuffix: false,
       contentType: "image/jpeg",
     });
     log("blob-upload-finished", { fileSize: bytes.byteLength });
-    return NextResponse.json({ url: blob.url });
+    const url = `/api/learners/photo?pathname=${encodeURIComponent(pathname)}`;
+    return NextResponse.json({ url });
   } catch (error) {
     log("upload-failed", { errorName: error instanceof Error ? error.name : "UnknownError" });
     console.error("Learner photo upload failed", error);

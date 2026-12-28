@@ -811,7 +811,7 @@ export async function hideConversationMessageAction(formData: FormData) {
   revalidatePath("/messages/" + message.conversationId);
 }
 
-/** Only Admin can remove a message from every participant's view. */
+/** The sender (or Admin) can replace a message with a shared deleted-message placeholder. */
 export async function deleteConversationMessageForEveryoneAction(formData: FormData) {
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") return;
@@ -940,7 +940,7 @@ export async function forwardConversationMessageAction(formData: FormData) {
       hiddenForUsers: { none: { userId: user.id } },
       conversation: { members: { some: { userId: user.id } } },
     },
-    select: { content: true, conversationId: true },
+    select: { id: true, content: true, conversationId: true },
   });
   if (!original || !(await canAccessConversation(user.id, original.conversationId))) return;
 
@@ -949,7 +949,8 @@ export async function forwardConversationMessageAction(formData: FormData) {
   ))).filter((id): id is string => Boolean(id));
   if (!permittedReceiverIds.length) return;
 
-  const forwardedContent = "Forwarded message:\n" + (original.content || "[Attachment message — please ask the sender to share the attachment again]").slice(0, MAX_MESSAGE_LENGTH - 20);
+  const forwardPrefix = "Forwarded message:\n";
+  const forwardedContent = forwardPrefix + (original.content || "[Attachment message — please ask the sender to share the attachment again]").slice(0, MAX_MESSAGE_LENGTH - forwardPrefix.length);
   const destinationConversationIds: string[] = [];
 
   for (const receiverId of permittedReceiverIds) {
@@ -973,7 +974,15 @@ export async function forwardConversationMessageAction(formData: FormData) {
 
     await prisma.$transaction([
       prisma.conversationMessage.create({
-        data: { conversationId: conversation.id, senderId: user.id, content: forwardedContent },
+        data: {
+          conversationId: conversation.id,
+          senderId: user.id,
+          content: forwardedContent,
+          // Preserve the source message as a navigable reference. The UI only
+          // exposes the link when the recipient can still access its conversation.
+          replyToId: original.id,
+          deliveries: { create: [{ recipientId: receiverId }] },
+        },
       }),
       prisma.conversation.update({
         where: { id: conversation.id },

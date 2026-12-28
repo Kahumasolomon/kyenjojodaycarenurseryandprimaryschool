@@ -105,36 +105,40 @@ export default function ConversationMoreMenu({
           <div className="my-1 border-t border-slate-100" />
           <div className="my-1 border-t border-slate-100" />
           <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Manage messages</p>
-          <button type="button" onClick={() => { setSelectingMessages((value) => !value); setSelectedMessageIds([]); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50">{selectingMessages ? "Close selection" : "Select messages"}</button>
+          <button type="button" onClick={() => { setSelectingMessages((value) => !value); setSelectedMessageIds([]); closeMenu(); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50">{selectingMessages ? "Close selection" : "Select messages"}</button>
           <form ref={bulkClearFormRef} action={clearConversationMessagesAction} data-kind="clear" onSubmit={guardBulkSubmit}>
             <input type="hidden" name="conversationId" value={conversationId} />
             <button type="submit" disabled={!selectableMessages.length} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40">Clear {isAdmin ? "all messages" : "my messages"}</button>
           </form>
-          {selectingMessages && selectableMessages.length > 0 && (
-            <form ref={bulkFormRef} action={bulkDeleteConversationMessagesAction} data-kind="selected" onSubmit={guardBulkSubmit} className="mt-1 border-t border-slate-100 pt-2">
-              <input type="hidden" name="conversationId" value={conversationId} />
-              <label className="flex min-h-9 cursor-pointer items-center gap-2 px-3 text-xs font-semibold text-slate-700">
-                <input type="checkbox" checked={selectedMessageIds.length === selectableMessages.length} onChange={(event) => setSelectedMessageIds(event.target.checked ? selectableMessages.map((item) => item.id) : [])} className="h-4 w-4 rounded border-slate-300 text-[#1E40AF] focus:ring-[#1E40AF]" />
-                Select all messages <span className="ml-auto text-[10px] font-normal text-slate-500">{selectedMessageIds.length} selected</span>
-              </label>
-              <div className="max-h-44 overflow-y-auto px-1">
-                {selectableMessages.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 hover:bg-slate-50">
-                  <input type="checkbox" checked={selectedMessageIds.includes(item.id)} onChange={(event) => setSelectedMessageIds((current) => event.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id))} className="h-4 w-4 shrink-0 rounded border-slate-300 text-[#1E40AF] focus:ring-[#1E40AF]" />
-                  <span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-slate-700">{item.label}</span><span className="block truncate text-[10px] text-slate-500">{item.preview}</span></span>
-                </label>)}
-              </div>
-              {selectedMessageIds.map((id) => <input key={id} type="hidden" name="messageIds" value={id} />)}
-              <div className="flex items-center justify-between border-t border-slate-100 px-2 pt-2">
-                <button type="button" onClick={() => setSelectedMessageIds([])} className="min-h-9 rounded-lg px-2 text-[11px] font-semibold text-slate-500 hover:bg-slate-50">Deselect all</button>
-                <button type="submit" disabled={!selectedMessageIds.length} className="min-h-9 rounded-lg bg-[#1E40AF] px-3 text-[11px] font-semibold text-white hover:bg-[#1E3A8A] disabled:opacity-40">Delete selected</button>
-              </div>
-            </form>
-          )}
+
           <button type="button" onClick={() => { closeMenu(); setPending("clear"); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">Clear chat for me</button>
           <button type="button" onClick={() => { closeMenu(); setPending("hide"); }} className="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50">Delete chat for me</button>
           {isAdmin && !isSystemManaged && !hasOfficialAnnouncements && <button type="button" onClick={() => { closeMenu(); setPending("delete"); }} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">{isGroup ? "Delete group for everyone" : "Delete for everyone"}</button>}
         </div>
       </details>
+
+      {selectingMessages && selectableMessages.length > 0 && (
+        {selectingMessages && selectableMessages.length > 0 && (
+          <form ref={bulkFormRef} action={bulkDeleteConversationMessagesAction} data-kind="selected" onSubmit={guardBulkSubmit} className="mt-1 border-t border-slate-100 pt-2">
+            <input type="hidden" name="conversationId" value={conversationId} />
+            <label className="flex min-h-9 cursor-pointer items-center gap-2 px-3 text-xs font-semibold text-slate-700">
+              <input type="checkbox" checked={selectedMessageIds.length === selectableMessages.length} onChange={(event) => setSelectedMessageIds(event.target.checked ? selectableMessages.map((item) => item.id) : [])} className="h-4 w-4 rounded border-slate-300 text-[#1E40AF] focus:ring-[#1E40AF]" />
+              Select all messages <span className="ml-auto text-[10px] font-normal text-slate-500">{selectedMessageIds.length} selected</span>
+            </label>
+            <div className="max-h-44 overflow-y-auto px-1">
+              {selectableMessages.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 hover:bg-slate-50">
+                <input type="checkbox" checked={selectedMessageIds.includes(item.id)} onChange={(event) => setSelectedMessageIds((current) => event.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id))} className="h-4 w-4 shrink-0 rounded border-slate-300 text-[#1E40AF] focus:ring-[#1E40AF]" />
+                <span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-slate-700">{item.label}</span><span className="block truncate text-[10px] text-slate-500">{item.preview}</span></span>
+              </label>)}
+            </div>
+            {selectedMessageIds.map((id) => <input key={id} type="hidden" name="messageIds" value={id} />)}
+            <div className="flex items-center justify-between border-t border-slate-100 px-2 pt-2">
+              <button type="button" onClick={() => setSelectedMessageIds([])} className="min-h-9 rounded-lg px-2 text-[11px] font-semibold text-slate-500 hover:bg-slate-50">Deselect all</button>
+              <button type="submit" disabled={!selectedMessageIds.length} className="min-h-9 rounded-lg bg-[#1E40AF] px-3 text-[11px] font-semibold text-white hover:bg-[#1E3A8A] disabled:opacity-40">Delete selected</button>
+            </div>
+          </form>
+        )}
+      )}
 
       <ConfirmationModal
         isOpen={!!bulkConfirm}
@@ -149,7 +153,7 @@ export default function ConversationMoreMenu({
           <section role="dialog" aria-modal="true" aria-labelledby="rename-group-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
             <h2 id="rename-group-title" className="text-lg font-bold text-slate-900">Rename group</h2>
             <p className="mt-1 text-sm text-slate-500">The new name will be shown to every group member.</p>
-            <form action={renameGroupConversationAction} className="mt-4 space-y-3">
+            <form action={renameGroupConversationAction} onSubmit={() => setRenameOpen(false)} className="mt-4 space-y-3">
               <input type="hidden" name="conversationId" value={conversationId} />
               <label className="block text-xs font-semibold text-slate-700" htmlFor="group-new-title">Group name</label>
               <input id="group-new-title" name="title" required maxLength={100} defaultValue={currentTitle} className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
@@ -173,7 +177,7 @@ export default function ConversationMoreMenu({
             message={confirmation.body}
             confirmLabel={confirmation.button}
             onCancel={() => setPending(null)}
-            onConfirm={() => actionFormRef.current?.requestSubmit()}
+            onConfirm={() => { setPending(null); actionFormRef.current?.requestSubmit(); }}
           />
         </>
       )}

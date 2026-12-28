@@ -16,7 +16,7 @@ function validateAdmissionContacts(formData: FormData): string | null {
   const primary = ["fatherPhone", "motherPhone", "emergencyPhone"]
     .some((field) => String(formData.get(field) || "").trim());
   if (!primary) return "Enter at least one parent or emergency contact number.";
-  if (entered.some((phone) => !/^\\d{10}$/.test(phone))) {
+  if (entered.some((phone) => !/^\d{10}$/.test(phone))) {
     return "Every entered contact number must contain exactly 10 digits.";
   }
   return null;

@@ -21,6 +21,7 @@ import VoiceMessagePlayer from "./VoiceMessagePlayer";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import MessagesNavigation from "../MessagesNavigation";
 import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
+import { getPublicSettings } from "@/lib/settings";
 import { hasSubAdminPermission, canOverseePrivateConversations } from "@/lib/messaging";
 import OversightNotice from "../OversightNotice";
 import ModerateAttachmentAction from "./ModerateAttachmentAction";
@@ -54,6 +55,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   if (!user || user.role === "LEARNER") redirect("/login");
   if (user.role === "GATEKEEPER") redirect("/gatekeeper");
   await ensureSchoolCommunicationGroups();
+  const schoolBadgeSrc = (await getPublicSettings()).logo_path;
   const teacherNavigationProfile = user.role === "TEACHER"
     ? await prisma.teacherProfile.findUnique({ where: { userId: user.id }, select: { isHeadTeacher: true, classTeacherAssignment: { select: { id: true } } } })
     : null;
@@ -272,7 +274,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           <nav aria-label="Your conversations" className="min-h-0 flex-1 overflow-y-auto">
             {chatList.length ? chatList.map((item) => (
               <Link key={item.id} href={`/messages/${item.id}`} aria-current={item.id === conversationId ? "page" : undefined} className={`flex min-h-[82px] items-center gap-3 border-b border-slate-100 px-4 py-3 transition hover:bg-slate-50 ${item.id === conversationId ? "bg-blue-50/80" : "bg-white"}`}>
-                {item.type === "DIRECT" && item.avatar ? <UserAvatar name={item.avatar.name} role={item.avatar.role} photoUrl={item.avatar.photoUrl} size={44} /> : <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : "bg-violet-100 text-violet-800"}`}>{item.type === "ANNOUNCEMENT" ? "!" : "G"}</div>}
+                {item.type === "DIRECT" && item.avatar ? <UserAvatar name={item.avatar.name} role={item.avatar.role} photoUrl={item.avatar.photoUrl} size={44} /> : item.type === "ANNOUNCEMENT" ? <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-100 text-sm font-bold text-amber-800">!</div> : <img src={schoolBadgeSrc} alt="School badge" className="h-11 w-11 shrink-0 rounded-full border border-slate-200 bg-white object-contain p-1" />}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate text-sm font-semibold text-slate-900">{item.title}</p>
@@ -319,7 +321,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           <header className="flex min-h-[68px] items-center gap-2 border-b border-slate-200/80 bg-white/95 px-2 py-2 shadow-[0_1px_8px_rgba(15,23,42,0.035)] sm:gap-3 sm:px-5">
             <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF" | "SUB_ADMIN"} canAccessProgressions={canAccessProgressions} canOversee={canOversee} />
             <Link href="/messages" aria-label="Back to messages" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl text-slate-600 hover:bg-slate-100 lg:hidden">‹</Link>
-            {conversation.type === "DIRECT" && otherMembers[0]?.user ? <UserAvatar name={otherMembers[0].user.name} role={otherMembers[0].user.role} photoUrl={otherMembers[0].user.photoUrl} size={44} /> : <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 font-bold text-[#1E3A8A] ring-1 ring-blue-200/70">{conversation.type === "ANNOUNCEMENT" ? "!" : "G"}</div>}
+            {conversation.type === "DIRECT" && otherMembers[0]?.user ? <UserAvatar name={otherMembers[0].user.name} role={otherMembers[0].user.role} photoUrl={otherMembers[0].user.photoUrl} size={44} /> : conversation.type === "ANNOUNCEMENT" ? <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-100 font-bold text-amber-800">!</div> : <img src={schoolBadgeSrc} alt="School badge" className="h-11 w-11 shrink-0 rounded-full border border-slate-200 bg-white object-contain p-1" />}
             <div className="min-w-0 flex-1">
               <h2 className="break-words text-sm font-bold leading-snug text-slate-900 sm:text-base">{title}</h2>
               <p className="break-words text-xs leading-snug text-slate-500">

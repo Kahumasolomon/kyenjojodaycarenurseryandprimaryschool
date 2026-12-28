@@ -26,6 +26,43 @@ function isJpeg(bytes: Uint8Array) {
     bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
 }
 
+function safeDiagnosticValue(value: unknown): string | number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value !== "string") return undefined;
+  return value
+    .replace(/https?:\/\/[^\s"'<>]+/gi, "[redacted-url]")
+    .replace(/\b(bearer|token|secret|authorization)\s*[:=]?\s*[^\s,;]+/gi, "$1=[redacted]")
+    .replace(/([?&](?:token|signature|sig|sv|authorization)=)[^&\s]+/gi, "$1[redacted]")
+    .replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, "[redacted-token]")
+    .slice(0, 240);
+}
+
+function getUploadErrorDiagnostics(error: unknown): Record<string, string | number> {
+  const current = error && typeof error === "object" ? error as Record<string, unknown> : {};
+  const cause = current.cause && typeof current.cause === "object"
+    ? current.cause as Record<string, unknown>
+    : {};
+  const diagnostics: Record<string, string | number> = {};
+  const fields: Array<[string, unknown]> = [
+    ["errorName", current.name],
+    ["errorMessage", current.message],
+    ["errorCode", current.code],
+    ["errorStatus", current.status],
+    ["errorStatusCode", current.statusCode],
+    ["causeName", cause.name],
+    ["causeMessage", cause.message],
+    ["causeCode", cause.code],
+    ["causeStatus", cause.status],
+    ["causeStatusCode", cause.statusCode],
+  ];
+  for (const [key, value] of fields) {
+    const safeValue = safeDiagnosticValue(value);
+    if (safeValue !== undefined) diagnostics[key] = safeValue;
+  }
+  if (!diagnostics.errorName) diagnostics.errorName = "UnknownError";
+  return diagnostics;
+}
+
 export async function POST(request: Request) {
   const requestId = request.headers.get("x-vercel-id") || randomUUID();
   const startedAt = Date.now();
@@ -94,7 +131,10 @@ export async function POST(request: Request) {
     log("blob-upload-finished", { fileSize: bytes.byteLength });
     return NextResponse.json({ url: blob.url });
   } catch (error) {
-    log("upload-failed", { errorName: error instanceof Error ? error.name : "UnknownError" });
-    return NextResponse.json({ error: "The photo could not be uploaded to storage. Your current profile photo has not changed. Please try again." }, { status: 502 });
+    log("upload-failed", getUploadErrorDiagnostics(error));
+    return NextResponse.json({
+      error: "The photo could not be uploaded to storage. Your current profile photo has not changed. Please try again. Reference: " + requestId,
+      referenceId: requestId,
+    }, { status: 502 });
   }
 }

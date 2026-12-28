@@ -77,7 +77,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams?: Au
         <p className="text-sm text-gray-600">Review important activity across the school system, organised by calendar date.</p>
       </header>
 
-      <AuditLogControls initialQuery={query} initialFrom={from} initialTo={to} />
+      <AuditLogControls initialQuery={query ?? ""} initialFrom={from ?? ""} initialTo={to ?? ""} />
 
       <section className="rounded-xl border border-gray-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-3">

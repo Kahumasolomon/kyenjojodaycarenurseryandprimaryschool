@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { getProfilePhotoDisplayUrl } from "@/lib/profile-photo-url";
 
 type UserAvatarProps = {
@@ -12,7 +13,8 @@ type UserAvatarProps = {
 
 export default function UserAvatar({ name, role, photoUrl, size = 44, className = "" }: UserAvatarProps) {
   const isAdmin = role === "ADMIN";
-  const imageUrl = isAdmin ? "/logo.png" : getProfilePhotoDisplayUrl(photoUrl) || "/logo.png";
+  const [imageFailed, setImageFailed] = useState(false);
+  const imageUrl = isAdmin || imageFailed ? "/logo.png" : getProfilePhotoDisplayUrl(photoUrl) || "/logo.png";
 
   return (
     <span
@@ -22,6 +24,7 @@ export default function UserAvatar({ name, role, photoUrl, size = 44, className 
     >
       <img
         src={imageUrl}
+        onError={() => setImageFailed(true)}
         alt={isAdmin ? "School logo" : name + " profile picture"}
         className={`h-full w-full ${isAdmin || !photoUrl ? "object-contain p-1" : "object-cover"}`}
       />

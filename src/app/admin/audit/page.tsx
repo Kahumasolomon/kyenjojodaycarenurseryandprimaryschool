@@ -1,6 +1,19 @@
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
+import { AuditLogControls } from "./AuditLogControls";
+
+export const dynamic = "force-dynamic";
+
+type AuditSearchParams = { q?: string; highlight?: string; from?: string; to?: string };
+
+function validDate(value?: string) {
+  if (!value || value.length !== 10 || value[4] !== "-" || value[7] !== "-") return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}port { requireAdmin } from "@/lib/session";
+import { prisma } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
 import { AuditLogControls } from "./AuditLogControls";
 
 export const dynamic = "force-dynamic";

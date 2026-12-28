@@ -113,26 +113,6 @@ export default function MessageMoreMenu({
 
   return (
     <>
-      <button
-        type="button"
-        aria-label="Open message options"
-        title="Message options"
-        onClick={(event) => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          const margin = 8;
-          const width = Math.min(272, window.innerWidth - margin * 2);
-          const maxHeight = Math.max(160, Math.min(520, window.innerHeight - margin * 2));
-          setMenuPosition({
-            top: Math.max(margin, Math.min(rect.bottom + 6, window.innerHeight - Math.min(360, maxHeight) - margin)),
-            left: Math.max(margin, Math.min(rect.right - width, window.innerWidth - width - margin)),
-            maxHeight,
-          });
-          setMenuOpen(true);
-        }}
-        className="absolute right-1 top-1 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-base leading-none text-slate-600 shadow-sm transition hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 "
-      >
-        ⋯
-      </button>
       <div ref={menuRef} className="hidden" aria-hidden="true" />
         {menuOpen && menuPosition && typeof document !== "undefined" && createPortal(
           <div ref={menuPanelRef} style={{ position: "fixed", top: menuPosition.top, left: menuPosition.left, maxHeight: menuPosition.maxHeight }} className="z-[1000] w-[min(272px,calc(100vw-16px))] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-2 shadow-[0_18px_55px_rgba(15,23,42,0.22)] ring-1 ring-black/5">

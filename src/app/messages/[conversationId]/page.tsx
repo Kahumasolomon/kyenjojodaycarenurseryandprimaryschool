@@ -1,4 +1,4 @@
-import { getProfilePhotoDisplayUrl } from "@/lib/profile-photo-url";
+import UserAvatar from "@/components/UserAvatar";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
@@ -81,8 +81,8 @@ export default async function ConversationPage({ params, searchParams }: { param
       include: {
         conversation: {
           include: {
-            members: { include: { user: { select: { id: true, name: true, role: true } } } },
-            messages: { where: { deletedAt: null, hiddenForUsers: { none: { userId: user.id } } }, orderBy: { createdAt: "desc" }, take: 20, include: { sender: { select: { name: true } } } },
+            members: { include: { user: { select: { id: true, name: true, role: true, photoUrl: true } } } },
+            messages: { where: { deletedAt: null, hiddenForUsers: { none: { userId: user.id } } }, orderBy: { createdAt: "desc" }, take: 20, include: { sender: { select: { name: true, photoUrl: true } } } },
           },
         },
       },
@@ -130,7 +130,7 @@ export default async function ConversationPage({ params, searchParams }: { param
     candidate.role === "OTHER_STAFF" || await canAddUserToGroup(user.id, candidate.id) ? candidate : null
   ))).filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate)) : [];
   const availableGroupContacts = groupContacts.filter((candidate) => !conversation.members.some((member) => member.userId === candidate.id));
-  const infoMembers = conversation.members.map((member) => ({ id: member.userId, name: member.user.name, role: member.user.role, isCreator: member.userId === conversation.createdById, postingRestrictedUntil: member.postingRestrictedUntil?.toISOString() ?? null, postingRestrictedById: member.postingRestrictedById }));
+  const infoMembers = conversation.members.map((member) => ({ id: member.userId, name: member.user.name, role: member.user.role, photoUrl: member.user.photoUrl, isCreator: member.userId === conversation.createdById, postingRestrictedUntil: member.postingRestrictedUntil?.toISOString() ?? null, postingRestrictedById: member.postingRestrictedById }));
   const canModerateGroup = conversation.type === "GROUP" && (user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "moderate_messages")));
   const canModerateAttachments = user.role === "ADMIN" || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "moderate_attachments"));
   const canPublishAnnouncements = user.role === "ADMIN" || teacherNavigationProfile?.isHeadTeacher === true || (user.role === "SUB_ADMIN" && await hasSubAdminPermission(user.id, "publish_announcements"));
@@ -243,6 +243,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       id: item.id,
       type: item.type,
       title: itemTitle,
+      avatar: item.type === "DIRECT" ? (others[0]?.user ?? null) : null,
       latestText: latest ? (latest.content.length > 75 ? latest.content.slice(0, 75) + "…" : latest.content) : "No messages yet",
       latestSender: latest?.sender.name ?? "",
       latestTime: item.updatedAt,
@@ -271,9 +272,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           <nav aria-label="Your conversations" className="min-h-0 flex-1 overflow-y-auto">
             {chatList.length ? chatList.map((item) => (
               <Link key={item.id} href={`/messages/${item.id}`} aria-current={item.id === conversationId ? "page" : undefined} className={`flex min-h-[82px] items-center gap-3 border-b border-slate-100 px-4 py-3 transition hover:bg-slate-50 ${item.id === conversationId ? "bg-blue-50/80" : "bg-white"}`}>
-                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : item.type === "GROUP" ? "bg-violet-100 text-violet-800" : "bg-blue-100 text-[#1E3A8A]"}`}>
-                  {item.type === "ANNOUNCEMENT" ? "!" : item.type === "GROUP" ? "G" : item.title.slice(0, 1).toUpperCase()}
-                </div>
+                {item.type === "DIRECT" && item.avatar ? <UserAvatar name={item.avatar.name} role={item.avatar.role} photoUrl={item.avatar.photoUrl} size={44} /> : <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${item.type === "ANNOUNCEMENT" ? "bg-amber-100 text-amber-800" : "bg-violet-100 text-violet-800"}`}>{item.type === "ANNOUNCEMENT" ? "!" : "G"}</div>}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate text-sm font-semibold text-slate-900">{item.title}</p>
@@ -297,7 +296,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                   <form key={contact.id} action={openDirectConversationAction}>
                     <input type="hidden" name="receiverId" value={contact.id} />
                     <button className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-blue-50">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-[#1E3A8A]">{contact.name.slice(0, 1).toUpperCase()}</span>
+                      <UserAvatar name={contact.name} role={contact.role} photoUrl={contact.photoUrl} size={32} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-semibold text-slate-800">{contact.name}</span>
                         <span className="block text-[10px] text-slate-400">{contact.teacherProfile?.isHeadTeacher ? "HEAD TEACHER" : contact.role.replace("_", " ")}</span>
@@ -320,9 +319,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           <header className="flex min-h-[68px] items-center gap-2 border-b border-slate-200/80 bg-white/95 px-2 py-2 shadow-[0_1px_8px_rgba(15,23,42,0.035)] sm:gap-3 sm:px-5">
             <MessagesNavigation role={user.role as "ADMIN" | "TEACHER" | "PARENT" | "BURSAR" | "GATEKEEPER" | "OTHER_STAFF" | "SUB_ADMIN"} canAccessProgressions={canAccessProgressions} canOversee={canOversee} />
             <Link href="/messages" aria-label="Back to messages" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl text-slate-600 hover:bg-slate-100 lg:hidden">‹</Link>
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 font-bold text-[#1E3A8A] ring-1 ring-blue-200/70">
-              {conversation.type === "ANNOUNCEMENT" ? "!" : conversation.type === "GROUP" ? "G" : title.slice(0, 1).toUpperCase()}
-            </div>
+            {conversation.type === "DIRECT" && otherMembers[0]?.user ? <UserAvatar name={otherMembers[0].user.name} role={otherMembers[0].user.role} photoUrl={otherMembers[0].user.photoUrl} size={44} /> : <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 font-bold text-[#1E3A8A] ring-1 ring-blue-200/70">{conversation.type === "ANNOUNCEMENT" ? "!" : "G"}</div>}
             <div className="min-w-0 flex-1">
               <h2 className="break-words text-sm font-bold leading-snug text-slate-900 sm:text-base">{title}</h2>
               <p className="break-words text-xs leading-snug text-slate-500">
@@ -392,9 +389,7 @@ export default async function ConversationPage({ params, searchParams }: { param
               const allRecipientsDelivered = recipients.length > 0 && deliveredCount === recipients.length;
               return (
                 <div key={message.id} className={`flex items-end gap-2 ${own ? "flex-row-reverse justify-start" : "justify-start"}`}>
-                  <div className="mb-1 h-8 w-8 shrink-0 overflow-hidden rounded-full border border-white bg-slate-200 text-[11px] font-bold text-slate-600 shadow-sm">
-                    {message.sender.photoUrl ? <img src={getProfilePhotoDisplayUrl(message.sender.photoUrl) || undefined} alt={message.sender.name} className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center">{message.sender.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}
-                  </div>
+                  <UserAvatar name={message.sender.name} role={message.sender.role} photoUrl={message.sender.photoUrl} size={32} className="mb-1 border-white shadow-sm" />
                   <div data-message-bubble="true" className={`group w-fit min-w-0 max-w-[min(78%,28rem)] rounded-[18px] px-3 py-2 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[min(75%,36rem)] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
                     {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-[#1E3A8A]">{message.sender.name}</p>}
                     {message.kind === "ANNOUNCEMENT" && <p className="mb-1 rounded-md bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-900">Official announcement · {message.announcementTitle || "School update"}</p>}

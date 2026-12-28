@@ -15,6 +15,12 @@ export default function ConfirmActionButton({
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
+  function confirmAndSubmit() {
+    // Close the dialog as soon as the user confirms, including on small screens.
+    setOpen(false);
+    formRef.current?.requestSubmit();
+  }
+
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="block min-h-11 w-full rounded-md px-3 text-left text-xs font-medium text-rose-600 hover:bg-rose-50">
@@ -29,7 +35,7 @@ export default function ConfirmActionButton({
         message="It will be removed from this conversation for everyone. This cannot be undone."
         confirmLabel="Delete message"
         onCancel={() => setOpen(false)}
-        onConfirm={() => formRef.current?.requestSubmit()}
+        onConfirm={confirmAndSubmit}
       />
     </>
   );

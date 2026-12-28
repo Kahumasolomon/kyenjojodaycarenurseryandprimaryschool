@@ -949,7 +949,7 @@ export async function forwardConversationMessageAction(formData: FormData) {
   ))).filter((id): id is string => Boolean(id));
   if (!permittedReceiverIds.length) return;
 
-  const forwardedContent = "Forwarded message:\\n" + (original.content || "[Attachment message — please ask the sender to share the attachment again]").slice(0, MAX_MESSAGE_LENGTH - 20);
+  const forwardedContent = "Forwarded message:\n" + (original.content || "[Attachment message — please ask the sender to share the attachment again]").slice(0, MAX_MESSAGE_LENGTH - 20);
   const destinationConversationIds: string[] = [];
 
   for (const receiverId of permittedReceiverIds) {

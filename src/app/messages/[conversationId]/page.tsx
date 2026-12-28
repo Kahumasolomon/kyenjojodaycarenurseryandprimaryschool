@@ -75,7 +75,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       where: { id: conversationId, members: { some: { userId: user.id } } },
       include: {
         members: { include: { user: { select: { id: true, name: true, role: true, photoUrl: true } } } },
-        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined, content: searchParams?.messageQ ? { contains: searchParams.messageQ, mode: "insensitive" } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true, role: true, photoUrl: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } }, deliveries: { select: { recipientId: true, deliveredAt: true, readAt: true } }, reactions: { select: { userId: true, emoji: true } }, announcementRevisions: { orderBy: { createdAt: "desc" }, include: { editor: { select: { name: true } } } }, announcementAcknowledgements: { where: { userId: user.id }, select: { id: true } }, _count: { select: { announcementAcknowledgements: true } } } },
+        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined, content: searchParams?.messageQ ? { contains: searchParams.messageQ, mode: "insensitive" } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true, role: true, photoUrl: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, conversationId: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } }, deliveries: { select: { recipientId: true, deliveredAt: true, readAt: true } }, reactions: { select: { userId: true, emoji: true } }, announcementRevisions: { orderBy: { createdAt: "desc" }, include: { editor: { select: { name: true } } } }, announcementAcknowledgements: { where: { userId: user.id }, select: { id: true } }, _count: { select: { announcementAcknowledgements: true } } } },
       },
     }),
     prisma.conversationMember.findMany({
@@ -211,6 +211,14 @@ export default async function ConversationPage({ params, searchParams }: { param
   }
 
   const messages = [...conversation.messages].reverse();
+  // Reply and forwarded-message links may point into another conversation.
+  // Only render those links when the current user is still authorised to open it.
+  const accessibleReplyTargetIds = new Set(
+    (await Promise.all(messages.filter((message) => message.replyTo).map(async (message) => {
+      const target = message.replyTo!;
+      return await canAccessConversation(user.id, target.conversationId) ? target.id : null;
+    }))).filter((id): id is string => Boolean(id)),
+  );
   const selectableMessages = messages
     .filter((message) => !message.deletedAt && (message.senderId === user.id || user.role === "ADMIN"))
     .map((message) => ({
@@ -392,17 +400,23 @@ export default async function ConversationPage({ params, searchParams }: { param
               return (
                 <div key={message.id} className={`flex items-end gap-2 ${own ? "flex-row-reverse justify-start" : "justify-start"}`}>
                   <UserAvatar name={message.sender.name} role={message.sender.role} photoUrl={message.sender.photoUrl} size={32} className="mb-1 border-white shadow-sm" />
-                  <div data-message-bubble="true" className={`group w-fit min-w-0 max-w-[min(78%,28rem)] rounded-[18px] px-3 py-2 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[min(75%,36rem)] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
+                  <div id={`message-${message.id}`} data-message-bubble="true" className={`group w-fit min-w-0 max-w-[min(78%,28rem)] rounded-[18px] px-3 py-2 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[min(75%,36rem)] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
                     {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-[#1E3A8A]">{message.sender.name}</p>}
                     {message.kind === "ANNOUNCEMENT" && <p className="mb-1 rounded-md bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-900">Official announcement · {message.announcementTitle || "School update"}</p>}
                      {message.learner && <p className="mb-1 text-[10px] font-semibold text-indigo-700">About: {user.role === "ADMIN" ? <Link href={"/admin/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : user.role === "TEACHER" ? <Link href={"/teacher/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : <>{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</>}</p>}
                     {message.replyTo && (
                       <div className={`mb-2 rounded-lg border-l-2 px-2.5 py-1.5 text-[11px] ${own ? "border-blue-600 bg-blue-100 text-slate-700" : "border-blue-400 bg-slate-50 text-slate-600"}`}>
-                        <p className="font-semibold">Reply to {message.replyTo.sender.name}</p>
-                        <p className="mt-0.5 line-clamp-2">{message.replyTo.deletedAt ? "This message has been deleted." : message.replyTo.content}</p>
+                        <p className="font-semibold">{message.content.startsWith("Forwarded message:\\n") ? "Forwarded from" : "Reply to"} {message.replyTo.sender.name}</p>
+                        {accessibleReplyTargetIds.has(message.replyTo.id) ? (
+                          <Link href={`/messages/${message.replyTo.conversationId}#message-${message.replyTo.id}`} className="mt-0.5 block line-clamp-2 underline decoration-dotted underline-offset-2 hover:text-blue-800">
+                            {message.replyTo.deletedAt ? "This message was deleted." : message.replyTo.content}
+                          </Link>
+                        ) : (
+                          <p className="mt-0.5 line-clamp-2 text-slate-500">Original message is unavailable in your conversations.</p>
+                        )}
                       </div>
                     )}
-                    {message.deletedAt ? <p className="text-sm italic text-slate-500">This message was deleted</p> : (
+                    {message.deletedAt ? <p className="text-sm italic text-slate-500">This message was deleted.</p> : (
                       <>
                         <p className="whitespace-pre-wrap break-words text-[14px] leading-[1.55]">{renderMessageContent(message.content)}</p>
                         {message.attachments.map((attachment) => {

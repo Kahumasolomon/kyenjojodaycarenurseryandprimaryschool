@@ -400,7 +400,7 @@ export default async function ConversationPage({ params, searchParams }: { param
               return (
                 <div key={message.id} className={`flex items-end gap-2 ${own ? "flex-row-reverse justify-start" : "justify-start"}`}>
                   <UserAvatar name={message.sender.name} role={message.sender.role} photoUrl={message.sender.photoUrl} size={32} className="mb-1 border-white shadow-sm" />
-                  <div id={`message-${message.id}`} data-message-bubble="true" className={`group w-fit min-w-0 max-w-[min(78%,28rem)] rounded-[18px] px-3 py-2 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[min(75%,36rem)] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
+                  <div id={`message-${message.id}`} data-message-bubble="true" className={`group relative w-fit min-w-0 max-w-[min(78%,28rem)] rounded-[18px] px-3 py-2 pr-9 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[min(75%,36rem)] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
                     {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-[#1E3A8A]">{message.sender.name}</p>}
                     {message.kind === "ANNOUNCEMENT" && <p className="mb-1 rounded-md bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-900">Official announcement · {message.announcementTitle || "School update"}</p>}
                      {message.learner && <p className="mb-1 text-[10px] font-semibold text-indigo-700">About: {user.role === "ADMIN" ? <Link href={"/admin/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : user.role === "TEACHER" ? <Link href={"/teacher/learners/" + message.learner.id} className="underline underline-offset-2">{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</Link> : <>{[message.learner.firstName, message.learner.middleName, message.learner.lastName].filter(Boolean).join(" ")} · {message.learner.classLevel}{message.learner.stream ? " " + message.learner.stream : ""}</>}</p>}
@@ -478,7 +478,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                       >{allRecipientsDelivered ? "✓✓" : "✓"}</span>}
                     </div>
                     {!message.deletedAt && (
-                      <div className="hidden">
+                      <div className="absolute right-1 top-1 z-20">
                         <MessageMoreMenu
                           messageId={message.id}
                           conversationId={conversationId}

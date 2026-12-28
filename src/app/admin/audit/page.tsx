@@ -55,7 +55,7 @@ export default async function AuditLogPage() {
         Each download is generated directly from the latest database records and includes user names, roles, actions, recorded details, and timestamps in Uganda time. The file is a snapshot: download it again later to include newer activity. Downloading does not change or delete audit records.
       </div>
 
-      <AuditLogControls initialQuery="" initialFrom="" initialTo="" />
+      <AuditLogControls />
     </main>
   );
 }

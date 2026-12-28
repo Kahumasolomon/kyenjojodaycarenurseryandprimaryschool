@@ -37,8 +37,9 @@ export default function ChatScrollManager({ latestMessageId }: { latestMessageId
       });
     };
 
+    const handleHashChange = () => scheduleHashScroll();
     container.addEventListener("scroll", updatePositionState, { passive: true });
-    window.addEventListener("hashchange", scheduleHashScroll);
+    window.addEventListener("hashchange", handleHashChange);
 
     if (!initialized.current) {
       initialized.current = true;
@@ -55,7 +56,7 @@ export default function ChatScrollManager({ latestMessageId }: { latestMessageId
 
     return () => {
       container.removeEventListener("scroll", updatePositionState);
-      window.removeEventListener("hashchange", scheduleHashScroll);
+      window.removeEventListener("hashchange", handleHashChange);
     };
   }, [latestMessageId]);
 

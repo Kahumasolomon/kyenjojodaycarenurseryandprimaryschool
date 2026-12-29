@@ -28,7 +28,7 @@ export default async function ApplicationPrintPage({ params, searchParams }: { p
       <div><p className="text-sm font-semibold text-slate-900">Application saved</p><p className="text-xs text-slate-600">Temporary number: {application.applicationNo}</p></div>
       <div className="flex flex-wrap gap-2"><Link href={`/admissions?applicationNo=${application.applicationNo}&key=${encodeURIComponent(key)}`} className="rounded-lg border bg-white px-4 py-2 text-sm font-semibold">Edit application</Link><PrintButton /></div>
     </div>
-    <article className="mx-auto max-w-4xl bg-white p-6 shadow-sm sm:p-10 print:max-w-none print:p-0 print:shadow-none">
+    <article id="admission-print-document" className="mx-auto max-w-4xl bg-white p-6 shadow-sm sm:p-10 print:max-w-none print:p-0 print:shadow-none">
       <div className="border-b-2 border-slate-800 pb-4 text-center">
         <h1 className="text-xl font-bold uppercase">{settings.school_name || "Kyenjojo Daycare Nursery and Primary School"}</h1>
         <p className="mt-1 text-sm">{settings.location || "Kyenjojo, Uganda"}</p><p className="text-sm">{settings.phone || ""}</p>

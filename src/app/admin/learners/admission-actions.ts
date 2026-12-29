@@ -31,7 +31,7 @@ export async function approveAdmissionApplication(id: string) {
   const admissionDate = new Date();
   const calendarYear = await prisma.academicYear.findFirst({ where: { startDate: { lte: admissionDate }, endDate: { gte: admissionDate } }, include: { terms: true } });
   const calendarTerm = calendarYear?.terms.find(term => term.startDate && term.endDate && term.startDate <= admissionDate && term.endDate >= admissionDate);
-  const identityKey = admissionIdentityKey({ firstName:data.firstName, lastName:data.lastName, dateOfBirth:data.dateOfBirth, fatherPhone:data.fatherPhone, motherPhone:data.motherPhone });
+  const identityKey = admissionIdentityKey({ firstName:data.firstName, lastName:data.lastName, dateOfBirth:data.dateOfBirth });
   const learner = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${identityKey}, 0))`;
     const duplicateInsideTransaction = await tx.learnerProfile.findFirst({

@@ -40,6 +40,7 @@ export async function createTeacherAction(_prev: TeacherState, formData: FormDat
   const assignedClass = String(formData.get("assignedClass") || "").trim();
   const assignedStream = String(formData.get("assignedStream") || "").trim();
   const isHeadTeacher = formData.get("isHeadTeacher") === "true";
+  const location = Object.fromEntries(["country","region","district","county","subcounty","parish","village"].map((key) => [key, String(formData.get(key) || "").trim() || null]));
 
   if (!name || !email || !password) {
     return { error: "Name, email, and password are required.", success: false };
@@ -59,6 +60,7 @@ export async function createTeacherAction(_prev: TeacherState, formData: FormDat
         email,
         passwordHash,
         role: "TEACHER",
+        ...location,
         teacherProfile: {
           create: {
             assignedClass: assignedClass || null,
@@ -98,7 +100,7 @@ export async function updateTeacherAction(_prev: TeacherState, formData: FormDat
   }
 
   try {
-    const updateData: { name: string; email: string; passwordHash?: string } = { name, email };
+    const updateData: { name: string; email: string; passwordHash?: string; country?: string | null; region?: string | null; district?: string | null; county?: string | null; subcounty?: string | null; parish?: string | null; village?: string | null } = { name, email, ...location };
     if (password) updateData.passwordHash = await hashPassword(password);
 
     await prisma.user.update({

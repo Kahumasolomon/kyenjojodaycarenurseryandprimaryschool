@@ -61,17 +61,20 @@ export async function POST(request: Request) {
     if (!(photo instanceof File)) throw new Error("A learner photo is required.");
     photoUrl = await storePhoto(photo);
 
-    const activeDuplicate = await prisma.learnerProfile.findFirst({
-      where: { firstName: { equals: data.firstName, mode: "insensitive" }, lastName: { equals: data.lastName, mode: "insensitive" }, dateOfBirth: new Date(data.dateOfBirth + "T00:00:00.000Z") },
-      select: { id: true },
-    });
-    if (activeDuplicate) throw new Error("A learner with these identity details is already in the school records. Please contact the school office.");
     const identityKey = admissionIdentityKey({ firstName:data.firstName, lastName:data.lastName, dateOfBirth:data.dateOfBirth, fatherPhone:data.fatherPhone, motherPhone:data.motherPhone });
     const applicationNo = `TMP-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
     const accessCode = randomBytes(18).toString("base64url");
-    const application = await prisma.admissionApplication.create({
-      data: { applicationNo, accessTokenHash: digest(accessCode), pendingIdentityKey: identityKey, data, photoUrl, expiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000) },
-      select: { id: true, applicationNo: true, submittedAt: true, expiresAt: true },
+    const application = await prisma.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${identityKey}, 0))`;
+      const activeDuplicate = await tx.learnerProfile.findFirst({
+        where: { firstName: { equals: data.firstName, mode: "insensitive" }, lastName: { equals: data.lastName, mode: "insensitive" }, dateOfBirth: new Date(data.dateOfBirth + "T00:00:00.000Z") },
+        select: { id: true },
+      });
+      if (activeDuplicate) throw new Error("A learner with these identity details is already in the school records. Please contact the school office.");
+      return tx.admissionApplication.create({
+        data: { applicationNo, accessTokenHash: digest(accessCode), pendingIdentityKey: identityKey, data, photoUrl, expiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000) },
+        select: { id: true, applicationNo: true, submittedAt: true, expiresAt: true },
+      });
     });
     return NextResponse.json({ ...application, accessCode }, { status: 201 });
   } catch (error) {

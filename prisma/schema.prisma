@@ -41,6 +41,13 @@ model User {
   updatedAt    DateTime  @updatedAt
   oversightNoticeAcknowledgedAt DateTime?
   photoUrl     String?
+  country      String?
+  region       String?
+  district     String?
+  county       String?
+  subcounty    String?
+  parish       String?
+  village      String?
   securityQuestionOne String?
   securityAnswerOneHash String?
   securityQuestionTwo String?

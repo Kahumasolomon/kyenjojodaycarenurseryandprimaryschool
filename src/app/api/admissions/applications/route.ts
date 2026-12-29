@@ -30,7 +30,7 @@ function cleanData(input: unknown) {
   const dob = new Date(data.dateOfBirth + "T00:00:00.000Z");
   if (!Number.isFinite(dob.getTime()) || dob.toISOString().slice(0,10) !== data.dateOfBirth || dob > new Date()) throw new Error("Enter a valid date of birth.");
   const phones = [data.fatherPhone,data.motherPhone,data.emergencyPhone,data.lc1Contact].filter(Boolean);
-  if (phones.some((phone) => !/^\\d{10}$/.test(phone))) throw new Error("Phone numbers must contain 10 digits.");
+  if (phones.some((phone) => !/^\d{10}$/.test(phone))) throw new Error("Phone numbers must contain 10 digits.");
   if (!(data.fatherName && data.fatherPhone) && !(data.motherName && data.motherPhone)) throw new Error("Enter at least one guardian name and their 10-digit phone number.");
   if (Boolean(data.fatherName) !== Boolean(data.fatherPhone) || Boolean(data.motherName) !== Boolean(data.motherPhone)) throw new Error("Complete each guardian name and phone number together.");
   if (Boolean(data.emergencyName) !== Boolean(data.emergencyPhone)) throw new Error("Complete both emergency contact fields or leave both blank.");
@@ -97,7 +97,7 @@ export async function PATCH(request: Request) {
     const form = await request.formData();
     const applicationNo = String(form.get("applicationNo") || "");
     const accessCode = String(form.get("accessCode") || "");
-    if (!/^TMP-\\d{4}-[A-F0-9]{8}$/.test(applicationNo) || accessCode.length < 20) throw new Error("Application details could not be verified.");
+    if (!/^TMP-\d{4}-[A-F0-9]{8}$/.test(applicationNo) || accessCode.length < 20) throw new Error("Application details could not be verified.");
     const application = await prisma.admissionApplication.findUnique({ where: { applicationNo } });
     if (!application || application.status !== "PENDING" || application.expiresAt <= new Date() || application.accessTokenHash !== digest(accessCode)) throw new Error("Application details could not be verified or the application has expired.");
     const data = cleanData(JSON.parse(String(form.get("data") || "{}")));

@@ -6,6 +6,7 @@ import { logAction } from "@/lib/audit";
 import { del, get, put } from "@vercel/blob";
 import { randomUUID } from "crypto";
 import { getParentSecurityQuestionPrompt, normalizeSecurityAnswer } from "@/lib/parent-security-questions";
+import { sendNotificationToAdmins } from "@/lib/notifications";
 
 export type ParentRegistrationState = { error: string | null; success: boolean; message?: string };
 
@@ -251,7 +252,14 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
         console.error("Parent registration profile photo could not be saved:", photoError);
       }
     }
-    if (guardian.userId) await logAction(guardian.userId, "PARENT_SELF_REGISTER", `Parent ${String(formData.get("parentName") || "").trim()} registered and verified learner ${verified.learner.admissionNo}`);
+    if (guardian.userId) {
+      await logAction(guardian.userId, "PARENT_SELF_REGISTER", `Parent ${parentName} registered and verified learner ${verified.learner.admissionNo}`);
+      await sendNotificationToAdmins(
+        "Parent registered a learner",
+        `${parentName} completed parent portal registration or linked a learner to an existing account. Learner: ${verified.learner.firstName} ${verified.learner.lastName} (${verified.learner.admissionNo}).`,
+        "/admin/parents",
+      );
+    }
     return {
       error: null,
       success: true,

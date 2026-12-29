@@ -48,6 +48,7 @@ export async function updateUserAccountAction(formData: FormData): Promise<UserA
   const name = String(formData.get("name") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const adminPassword = String(formData.get("adminPassword") || "");
+  const location = Object.fromEntries(["country","region","district","county","subcounty","parish","village"].map((key) => [key, String(formData.get(key) || "").trim() || null]));
   if (!userId || !name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a valid name and email address.", success: false };
   if (!(await verifyAdminPassword(admin.id, adminPassword))) return { error: "Administrator password is incorrect.", success: false };
   if (userId === admin.id) return { error: "Use your profile settings to change your own account details.", success: false };
@@ -61,6 +62,7 @@ export async function updateUserAccountAction(formData: FormData): Promise<UserA
         data: {
           name,
           email,
+          ...location,
           ...(existing.role === "TEACHER" ? { teacherProfile: { upsert: { create: {}, update: {} } } } : {}),
         },
       });
@@ -124,6 +126,7 @@ export async function createStaffAction(_prev: StaffState, formData: FormData): 
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
   const role = String(formData.get("role") || "");
+  const location = Object.fromEntries(["country","region","district","county","subcounty","parish","village"].map((key) => [key, String(formData.get(key) || "").trim() || null]));
 
   if (!name || !email || !password || !role) return { error: "All fields are required.", success: false };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a valid email address.", success: false };

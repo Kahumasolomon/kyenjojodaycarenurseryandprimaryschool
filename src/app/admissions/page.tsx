@@ -1,5 +1,6 @@
 import PageHeader from "@/components/PageHeader";
 import AdmissionApplicationForm from "./AdmissionApplicationForm";
+import ResumeAdmissionApplication from "./ResumeAdmissionApplication";
 import { prisma } from "@/lib/db";
 import { createHash } from "crypto";
 
@@ -19,15 +20,16 @@ export default async function AdmissionsPage({ searchParams }: { searchParams: {
   return (
     <main id="main">
       <PageHeader title="Admissions & Enquiries" description="Start your child's admission application online." />
-      <div className="mx-auto w-full max-w-4xl px-4 py-7 sm:px-6 sm:py-10">
-        <div className="mb-6 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:p-5">
+      <div className="mx-auto w-full max-w-4xl px-3 py-5 sm:px-6 sm:py-10">
+        {(!searchParams.applicationNo || invalid) && <ResumeAdmissionApplication />}
+        <div className="mb-5 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:mb-6 sm:p-5">
           <h2 className="font-bold text-primary">Apply from home, then visit the school</h2>
           <p className="mt-2 text-sm leading-relaxed text-gray-700">Complete the application, print or save your application PDF, and bring it to the school office with the supporting documents for verification. Submitting this form does not guarantee admission.</p>
           <p className="mt-2 text-xs text-gray-600">You will receive a temporary application number and a private access code. Keep both safe to return and edit your application.</p>
         </div>
-        {invalid ? <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">We could not verify this application, or it has expired or is no longer pending. Please contact the school office for assistance.</div> :
-          <AdmissionApplicationForm existing={existing} applicationNo={searchParams.applicationNo} accessCode={searchParams.key} />}
-        <div className="mt-6 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+        {invalid && <div role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">We could not verify this application, or it has expired or is no longer pending. Check both details above or contact the school office for assistance.</div>}
+        {!invalid && <AdmissionApplicationForm existing={existing} applicationNo={searchParams.applicationNo} accessCode={searchParams.key} />}
+        <div className="mt-5 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700 sm:mt-6">
           <h3 className="font-semibold">Admission requirements</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5"><li>Birth certificate (copy)</li><li>Previous school report, if applicable</li><li>Printed application form and any other documents requested by the school</li></ul>
         </div>

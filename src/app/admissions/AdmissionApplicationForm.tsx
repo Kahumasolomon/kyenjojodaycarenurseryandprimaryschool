@@ -13,7 +13,7 @@ const fields: { key: string; label: string; step: number; type?: string; require
   {key:"fatherName",label:"Father / guardian name",step:4},{key:"fatherPhone",label:"Father / guardian phone (10 digits)",step:4},{key:"fatherOccupation",label:"Father / guardian occupation",step:4},
   {key:"motherName",label:"Mother / guardian name",step:4},{key:"motherPhone",label:"Mother / guardian phone (10 digits)",step:4},{key:"motherOccupation",label:"Mother / guardian occupation",step:4},
   {key:"emergencyName",label:"Emergency contact name",step:4},{key:"emergencyPhone",label:"Emergency contact phone",step:4},
-  {key:"sickness",label:"Known sickness / chronic illness",step:4},{key:"allergies",label:"Allergies",step:4},{key:"specialNeeds",label:"Special learning / support needs",step:4},{key:"bloodGroup",label:"Blood group",step:4},
+  {key:"sickness",label:"Known sickness / chronic illness",step:4},{key:"medicalAlert",label:"Important medical alert",step:4},{key:"canGoHomeAlone",label:"Parent confirms learner may go home alone",step:4},{key:"allergies",label:"Allergies",step:4},{key:"specialNeeds",label:"Special learning / support needs",step:4},{key:"bloodGroup",label:"Blood group",step:4},
   {key:"previousSchool",label:"Previous school",step:4},{key:"lastClass",label:"Last class attended",step:4},{key:"reasonForTransfer",label:"Reason for transfer",step:4},
 ];
 const blank: Values = Object.fromEntries(fields.map((f) => [f.key, f.key === "country" ? "Uganda" : f.key === "nationality" ? "Ugandan" : f.key === "boardingStatus" ? "DAY" : ""]));

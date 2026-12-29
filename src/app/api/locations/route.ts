@@ -4,9 +4,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const API = "https://opendata.ssmusoke.dev/api/v1";
-const collections: Record<string, { path: string; filter?: string }> = {
+const collections: Record<string, { path: string; filter?: string; parentType?: string }> = {
   region: { path: "regions" },
-  district: { path: "districts", filter: "region" },
+  district: { path: "districts", parentType: "regions" },
   county: { path: "counties", filter: "district" },
   subcounty: { path: "sub-counties", filter: "county" },
   parish: { path: "parishes", filter: "subCounty" },
@@ -45,7 +45,8 @@ export async function GET(request: Request) {
     const response = await fetch(endpoint.toString(), { next: { revalidate: 86400 } });
     if (!response.ok) throw new Error("Location directory unavailable");
     const payload = await response.json();
-    const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : [];
+    let rows = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : [];
+    if (config.parentType && parentId) rows = rows.filter((item: any) => Array.isArray(item.path) && item.path.some((ancestor: any) => ancestor.type === config.parentType && String(ancestor.id) === parentId));
     const locations = rows.map((item: any) => ({
       id: String(item.id ?? item.attributes?.id ?? ""),
       name: String(item.displayName ?? item.name ?? item.attributes?.displayName ?? item.attributes?.name ?? ""),

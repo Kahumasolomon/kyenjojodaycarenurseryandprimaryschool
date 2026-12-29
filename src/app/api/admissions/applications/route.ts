@@ -36,8 +36,8 @@ const digest = (value: string) => createHash("sha256").update(value).digest("hex
 
 async function storePhoto(file: File) {
   if (!file || !file.type.startsWith("image/") || file.size > 200 * 1024) throw new Error("Choose a cropped photo no larger than 200 KB.");
-  const bytes = Buffer.from(await file.arrayBuffer());
-  if (!bytes.length) throw new Error("The photo is empty.");
+  const bytes = await file.arrayBuffer();
+  if (!bytes.byteLength) throw new Error("The photo is empty.");
   const blob = await put(`admission-applications/${randomBytes(16).toString("hex")}.jpg`, new Blob([bytes], { type: "image/jpeg" }), {
     access: "public", addRandomSuffix: false, contentType: "image/jpeg",
   });

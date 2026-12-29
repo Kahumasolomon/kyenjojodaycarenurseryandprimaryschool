@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { logAction } from "@/lib/audit";
 
 function normalize(value: string) {
   return value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
@@ -46,6 +47,7 @@ export async function linkAdditionalLearnerAction(formData: FormData) {
     data: [{ learnerId: learner.id, guardianId: guardian.id }],
     skipDuplicates: true,
   });
+  await logAction(user.id, "PARENT_LINK_LEARNER", `Parent ${user.name} linked learner ${learner.id} (${learner.admissionNo})`);
   revalidatePath("/parent");
   redirect("/parent?childLinked=1");
 }

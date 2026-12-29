@@ -6,6 +6,7 @@ import { logAction } from "@/lib/audit";
 import { isConfiguredStream } from "@/lib/streams";
 import { admissionIdentityKey } from "@/lib/admission";
 import { revalidatePath } from "next/cache";
+import { del } from "@vercel/blob";
 
 export async function approveAdmissionApplication(id: string) {
   const admin = await requireAdmin();
@@ -93,4 +94,41 @@ export async function rejectAdmissionApplication(id: string, reason: string) {
   if(rejected.count!==1) throw new Error("This application has already been processed or expired.");
   await logAction(admin.id,"REJECT_ADMISSION_APPLICATION",`Rejected ${application.applicationNo}`);
   revalidatePath("/admin/learners");
+}
+
+
+export async function restoreRejectedAdmissionApplication(id: string) {
+  const admin = await requireAdmin();
+  const application = await prisma.admissionApplication.findUnique({ where: { id } });
+  if (!application || application.status !== "REJECTED") throw new Error("This rejected application is no longer available.");
+  await prisma.admissionApplication.update({
+    where: { id },
+    data: {
+      status: "PENDING",
+      rejectedAt: null,
+      rejectionReason: null,
+      expiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+      pendingIdentityKey: admissionIdentityKey({
+        firstName: String((application.data as Record<string, unknown>).firstName || ""),
+        lastName: String((application.data as Record<string, unknown>).lastName || ""),
+        dateOfBirth: String((application.data as Record<string, unknown>).dateOfBirth || ""),
+      }),
+    },
+  });
+  await logAction(admin.id, "RESTORE_REJECTED_ADMISSION_APPLICATION", `Restored ${application.applicationNo}`);
+  revalidatePath("/admin/learners");
+  return { applicationNo: application.applicationNo };
+}
+
+export async function permanentlyDeleteRejectedAdmissionApplication(id: string) {
+  const admin = await requireAdmin();
+  const application = await prisma.admissionApplication.findUnique({ where: { id } });
+  if (!application || application.status !== "REJECTED") throw new Error("Only rejected applications can be permanently deleted here.");
+  await del(application.photoUrl).catch((error) => {
+    throw new Error("The learner photo could not be removed from storage. Nothing was deleted; please try again.");
+  });
+  await prisma.admissionApplication.delete({ where: { id } });
+  await logAction(admin.id, "PERMANENTLY_DELETE_REJECTED_ADMISSION_APPLICATION", `Permanently deleted ${application.applicationNo}`);
+  revalidatePath("/admin/learners");
+  return { applicationNo: application.applicationNo };
 }

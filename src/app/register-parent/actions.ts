@@ -120,7 +120,7 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
           phone: cleanPhone(String(formData.get("phone") || "")),
           relationship: verified.relationship,
           user: { create: { name: String(formData.get("parentName") || "").trim(), email, passwordHash, role: "PARENT", status: "PENDING" } },
-          learners: { create: { learnerId: verified.learner.id } },
+          learners: { create: { learner: { connect: { id: verified.learner.id } } } },
         },
         select: { id: true },
       });

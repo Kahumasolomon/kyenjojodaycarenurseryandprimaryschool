@@ -91,7 +91,7 @@ export async function PATCH(request: Request) {
     const data = cleanData(JSON.parse(String(form.get("data") || "{}")));
     const photo = form.get("photo");
     const photoUrl = photo instanceof File && photo.size ? (replacementPhoto = await storePhoto(photo)) : application.photoUrl;
-    const identityKey = pendingIdentityKey(data);
+    const identityKey = admissionIdentityKey({ firstName:data.firstName, lastName:data.lastName, dateOfBirth:data.dateOfBirth, fatherPhone:data.fatherPhone, motherPhone:data.motherPhone });
     await prisma.admissionApplication.update({ where: { id: application.id }, data: { pendingIdentityKey: identityKey, data, photoUrl, pdfVersion: { increment: 1 }, expiresAt: application.expiresAt } });
     if (replacementPhoto) await del(application.photoUrl).catch(() => undefined);
     return NextResponse.json({ applicationNo, photoUrl, pdfVersion: application.pdfVersion + 1, expiresAt: application.expiresAt });

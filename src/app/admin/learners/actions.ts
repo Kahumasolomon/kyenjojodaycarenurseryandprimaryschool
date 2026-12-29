@@ -45,7 +45,7 @@ function validateRequiredAdmissionFields(formData: FormData, photoUrl: string | 
   const sex = value("sex");
   const dobRaw = value("dateOfBirth");
   const admissionDateRaw = value("admissionDate");
-  if (!admissionNo || !firstName || !lastName || !classLevel || !sex || !dobRaw || !admissionDateRaw) {
+  if (!firstName || !lastName || !classLevel || !sex || !dobRaw || !admissionDateRaw) {
     return "Complete all required learner identity, class and admission details.";
   }
   if (!["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"].includes(classLevel)) {
@@ -93,6 +93,20 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
   const firstName = String(formData.get("firstName") || "").trim();
   const lastName = String(formData.get("lastName") || "").trim();
   const classLevel = String(formData.get("classLevel") || "").trim();
+
+  // Generate a temporary school admission number when one is not supplied.
+  // The original admission number remains on the learner record when a government LIN is added later.
+  if (!admissionNo) {
+    const existingNumbers = await prisma.learnerProfile.findMany({
+      where: { admissionNo: { startsWith: "KDC" } },
+      select: { admissionNo: true },
+    });
+    const highestNumber = existingNumbers.reduce((highest, learner) => {
+      const match = learner.admissionNo.match(/^KDC(\\d+)$/i);
+      return match ? Math.max(highest, Number(match[1])) : highest;
+    }, 0);
+    admissionNo = `KDC${String(highestNumber + 1).padStart(3, "0")}`;
+  }
 
   if (!firstName || !lastName || !classLevel) {
     return { error: "First Name, Last Name, and Class are required.", success: false };

@@ -1,0 +1,84 @@
+"use server";
+
+import { prisma } from "@/lib/db";
+import { requireAdmin } from "@/lib/session";
+import { logAction } from "@/lib/audit";
+import { isConfiguredStream } from "@/lib/streams";
+import { revalidatePath } from "next/cache";
+
+export async function approveAdmissionApplication(id: string) {
+  const admin = await requireAdmin();
+  const application = await prisma.admissionApplication.findUnique({ where: { id } });
+  if (!application || application.status !== "PENDING" || application.expiresAt <= new Date()) throw new Error("This application is no longer pending or has expired.");
+  const data = application.data as Record<string,string>;
+  if (!data.firstName || !data.lastName || !data.sex || !data.dateOfBirth || !data.classLevel || !application.photoUrl) throw new Error("The application is missing required learner details.");
+  if (data.stream && !(await isConfiguredStream(data.classLevel, data.stream))) throw new Error("The selected stream is not configured. Update the application or configure the stream before approval.");
+  const dob = new Date(data.dateOfBirth + "T00:00:00.000Z");
+  if (!Number.isFinite(dob.getTime())) throw new Error("The learner date of birth is invalid.");
+  const duplicate = await prisma.learnerProfile.findFirst({
+    where: { firstName: { equals: data.firstName, mode: "insensitive" }, lastName: { equals: data.lastName, mode: "insensitive" }, dateOfBirth: dob },
+    select: { id: true, admissionNo: true },
+  });
+  if (duplicate) throw new Error(`A learner with matching identity details already exists (${duplicate.admissionNo}). Please review before approving.`);
+
+  const admissionNumbers = await prisma.learnerProfile.findMany({ where: { admissionNo: { startsWith: "KDC" } }, select: { admissionNo: true } });
+  const highest = admissionNumbers.reduce((max,row) => {
+    const match = row.admissionNo.match(/^KDC(\d+)$/i);
+    return match ? Math.max(max,Number(match[1])) : max;
+  },0);
+  const admissionNo = `KDC${String(highest+1).padStart(3,"0")}`;
+  const admissionDate = new Date();
+  const calendarYear = await prisma.academicYear.findFirst({ where: { startDate: { lte: admissionDate }, endDate: { gte: admissionDate } }, include: { terms: true } });
+  const calendarTerm = calendarYear?.terms.find(term => term.startDate && term.endDate && term.startDate <= admissionDate && term.endDate >= admissionDate);
+  const learner = await prisma.$transaction(async tx => {
+    const claimed = await tx.admissionApplication.updateMany({ where: { id, status: "PENDING", expiresAt: { gt: new Date() } }, data: { status: "APPROVING", approvedById: admin.id } });
+    if (claimed.count !== 1) throw new Error("This application has already been processed.");
+    const created = await tx.learnerProfile.create({ data: {
+      admissionNo, firstName:data.firstName, middleName:data.middleName || null, lastName:data.lastName, sex:data.sex,
+      dateOfBirth:dob, photoUrl:application.photoUrl, applicationDate:application.submittedAt, admissionDate,
+      admissionAcademicYearId:calendarYear?.id || null, admissionTermId:calendarTerm?.id || null,
+      classLevel:data.classLevel, stream:data.stream || null, boardingStatus:data.boardingStatus || "DAY",
+      busRoute:data.busRoute || null, house:data.house || null, country:data.country || null, district:data.district || null,
+      subcounty:data.subcounty || null, parish:data.parish || null, village:data.village || null, lc1Name:data.lc1Name || null, lc1Contact:data.lc1Contact || null,
+      sickness:data.sickness || null, allergies:data.allergies || null, specialNeeds:data.specialNeeds || null, bloodGroup:data.bloodGroup || null,
+      emergencyName:data.emergencyName || null, emergencyPhone:data.emergencyPhone || null,
+      fatherName:data.fatherName || null, fatherPhone:data.fatherPhone || null, fatherOccupation:data.fatherOccupation || null,
+      motherName:data.motherName || null, motherPhone:data.motherPhone || null, motherOccupation:data.motherOccupation || null,
+      previousSchool:data.previousSchool || null, lastClass:data.lastClass || null, reasonForTransfer:data.reasonForTransfer || null,
+      religion:data.religion || null, nationality:data.nationality || null, status:"ACTIVE",
+    }});
+    const contacts = [
+      { name:data.fatherName, phone:data.fatherPhone, relationship:"Father / Guardian" },
+      { name:data.motherName, phone:data.motherPhone, relationship:"Mother / Guardian" },
+    ];
+    const seen = new Set<string>();
+    for (const contact of contacts) {
+      if (!contact.name || !contact.phone) continue;
+      const key = contact.name.trim().toLowerCase()+"|"+contact.phone.trim();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const matches = await tx.guardianProfile.findMany({
+        where: { phone:contact.phone.trim(), user:{is:{role:"PARENT",name:{equals:contact.name.trim(),mode:"insensitive"}}} },
+        select:{id:true}, take:2,
+      });
+      if (matches.length===1) await tx.learnerGuardian.create({data:{learnerId:created.id,guardianId:matches[0].id}});
+      else await tx.guardianProfile.create({data:{phone:contact.phone.trim(),relationship:contact.relationship,learners:{create:{learner:{connect:{id:created.id}}}}}});
+    }
+    const currentYear = await tx.academicYear.findFirst({where:{isCurrent:true},select:{id:true}});
+    if(currentYear) await tx.enrollment.create({data:{learnerId:created.id,academicYearId:currentYear.id,classLevel:data.classLevel,stream:data.stream || null,status:"ACTIVE"}});
+    await tx.admissionApplication.update({where:{id},data:{status:"APPROVED",approvedAt:new Date(),officialLearnerId:created.id}});
+    return created;
+  });
+  await logAction(admin.id,"APPROVE_ADMISSION_APPLICATION",`Approved ${application.applicationNo} as ${admissionNo}`);
+  revalidatePath("/admin/learners");
+  return { admissionNo, learnerId:learner.id };
+}
+
+export async function rejectAdmissionApplication(id: string, reason: string) {
+  const admin = await requireAdmin();
+  const application = await prisma.admissionApplication.findUnique({where:{id}});
+  if(!application || application.status!=="PENDING") throw new Error("This application is no longer pending.");
+  await prisma.admissionApplication.update({where:{id},data:{status:"REJECTED",rejectedAt:new Date(),rejectionReason:reason.trim().slice(0,500) || "Not approved by the school."}});
+  await logAction(admin.id,"REJECT_ADMISSION_APPLICATION",`Rejected ${application.applicationNo}`);
+  revalidatePath("/admin/learners");
+}

@@ -94,6 +94,7 @@ export default function LearnerForm({
       setPhotoError("Please wait for the learner photo upload to finish before saving.");
       return;
     }
+    if (!validateAllSteps()) return;
     if (isEdit) {
       setShowConfirm(true);
     } else {

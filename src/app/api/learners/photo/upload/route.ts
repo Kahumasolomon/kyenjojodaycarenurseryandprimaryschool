@@ -16,7 +16,7 @@ function isJpeg(bytes: Uint8Array) {
 }
 
 function isLearnerPhotoPath(pathname: string) {
-  return /^learners\/[0-9a-f-]{36}-passport\.jpg$/i.test(pathname);
+  return /^learners\/[0-9a-f-]{36}-passport\.jpg$/i.test(pathname) || /^admission-applications\/[0-9a-f]{32}\.jpg$/i.test(pathname);
 }
 
 export async function GET(request: Request) {

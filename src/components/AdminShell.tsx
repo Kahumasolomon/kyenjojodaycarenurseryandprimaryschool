@@ -20,7 +20,7 @@ export default function AdminShell({
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   return (
     <div className="min-h-screen bg-slate-50">
-      <AdminSidebar isOpen={isOpen} setIsOpen={setIsOpen} triggerRef={menuTriggerRef} />
+      <AdminSidebar isOpen={isOpen} setIsOpen={setIsOpen} triggerRef={menuTriggerRef} settings={settings} />
       <div className="min-h-screen lg:pl-64">
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
           <div className="flex min-h-16 items-center justify-between gap-3 px-3 sm:px-5 lg:px-8">
@@ -30,7 +30,7 @@ export default function AdminShell({
                 <svg aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
               </button>
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-900 sm:text-base">School management</p>
+                <p className="truncate text-sm font-bold text-slate-900 sm:text-base">{settings.school_name}</p>
                 <p className="truncate text-[11px] text-slate-500 sm:text-xs">{settings.motto || settings.school_name}</p>
               </div>
             </div>

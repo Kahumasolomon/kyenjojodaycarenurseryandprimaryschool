@@ -1,13 +1,15 @@
 "use client";
 
 import { useFormState } from "react-dom";
+import { useState } from "react";
 import { genericLoginAction, type LoginState } from "./actions";
 import { school } from "@/lib/content";
 
 const initial: LoginState = { error: null };
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: { searchParams?: { registered?: string; passwordReset?: string } }) {
   const [state, formAction] = useFormState(genericLoginAction, initial);
+  const [showPassword, setShowPassword] = useState(false);
 
   return (
     <main className="mx-auto min-h-[70dvh] max-w-md px-3 py-10 sm:px-4 sm:py-16">
@@ -17,6 +19,8 @@ export default function LoginPage() {
       <p className="mt-1 text-sm text-gray-600">
         Sign in to access your dashboard. Parents can use their email address or any linked learner's admission number.
       </p>
+      {searchParams?.registered === "1" && <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Your parent registration is complete. You can now sign in.</p>}
+      {searchParams?.passwordReset === "1" && <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Your password has been updated. Sign in with your new password.</p>}
       <form action={formAction} onSubmit={(event) => { const field = event.currentTarget.elements.namedItem("mobileFirst") as HTMLInputElement | null; if (field) field.value = window.matchMedia("(max-width: 1023px)").matches ? "1" : "0"; }} className="mt-6 space-y-4">
         <input type="hidden" name="mobileFirst" value="0" />
         <div>
@@ -25,7 +29,8 @@ export default function LoginPage() {
         </div>
         <div>
           <label htmlFor="login-password" className="block text-sm font-semibold text-gray-700">Password</label>
-          <input id="login-password" name="password" type="password" autoComplete="current-password" required className="mt-1 min-h-12 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+          <input id="login-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required className="mt-1 min-h-12 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+          <button type="button" onClick={() => setShowPassword((value) => !value)} className="mt-1 text-xs font-semibold text-primary">{showPassword ? "Hide password" : "Show password"}</button>
         </div>
         {state.error && <p role="alert" aria-live="assertive" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">{state.error}</p>}
         <button type="submit" className="min-h-12 w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">

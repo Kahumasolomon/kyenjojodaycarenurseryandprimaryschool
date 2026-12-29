@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createHash } from "crypto";
 import { prisma } from "@/lib/db";
 import { getPublicSettings } from "@/lib/settings";
+import PrintButton from "./PrintButton";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function ApplicationPrintPage({ params, searchParams }: { p
   return <main className="min-h-screen bg-slate-100 px-3 py-6 sm:px-6">
     <div className="mx-auto mb-4 flex max-w-4xl flex-wrap items-center justify-between gap-3 print:hidden">
       <div><p className="text-sm font-semibold text-slate-900">Application saved</p><p className="text-xs text-slate-600">Temporary number: {application.applicationNo}</p></div>
-      <div className="flex flex-wrap gap-2"><Link href={`/admissions?applicationNo=${application.applicationNo}&key=${encodeURIComponent(key)}`} className="rounded-lg border bg-white px-4 py-2 text-sm font-semibold">Edit application</Link><button onClick={undefined as never} className="hidden"> </button><a href="#" onClick="return false" className="hidden"> </a><PrintButton /></div>
+      <div className="flex flex-wrap gap-2"><Link href={`/admissions?applicationNo=${application.applicationNo}&key=${encodeURIComponent(key)}`} className="rounded-lg border bg-white px-4 py-2 text-sm font-semibold">Edit application</Link><PrintButton /></div>
     </div>
     <article className="mx-auto max-w-4xl bg-white p-6 shadow-sm sm:p-10 print:max-w-none print:p-0 print:shadow-none">
       <div className="border-b-2 border-slate-800 pb-4 text-center">
@@ -43,5 +44,5 @@ export default async function ApplicationPrintPage({ params, searchParams }: { p
 }
 
 function PrintButton() {
-  return <button type="button" onClick={undefined as never} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white print:hidden" data-print-button="true">Print / Save PDF</button>;
+  return <button type="button" onClick={undefined as never} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white print:hidden">Print / Save PDF</button>;
 }

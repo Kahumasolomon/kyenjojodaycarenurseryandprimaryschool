@@ -2,7 +2,7 @@ import { requireAdmin } from "@/lib/session";
 import { getAllSettings } from "@/lib/settings";
 import SettingsForm from "./SettingsForm";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams?: { saved?: string } }) {
   await requireAdmin();
   const initialValues = await getAllSettings();
   return (
@@ -11,6 +11,7 @@ export default async function SettingsPage() {
       <p className="mt-1 text-sm text-gray-600">
         Manage the school identity, contact details and the sections displayed on the public About Us page. Changes publish across the website after saving.
       </p>
+      {searchParams?.saved === "1" && <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">School settings saved successfully.</p>}
       <SettingsForm initialValues={initialValues} />
     </div>
   );

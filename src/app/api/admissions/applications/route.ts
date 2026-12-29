@@ -59,7 +59,8 @@ export async function POST(request: Request) {
     const data = cleanData(JSON.parse(String(form.get("data") || "{}")));
     const photo = form.get("photo");
     if (!(photo instanceof File)) throw new Error("A learner photo is required.");
-    photoUrl = await storePhoto(photo);
+    const uploadedPhotoUrl = await storePhoto(photo);
+    photoUrl = uploadedPhotoUrl;
 
     const identityKey = admissionIdentityKey({ firstName:data.firstName, lastName:data.lastName, dateOfBirth:data.dateOfBirth });
     const applicationNo = `TMP-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
       });
       if (activeDuplicate) throw new Error("A learner with these identity details is already in the school records. Please contact the school office.");
       return tx.admissionApplication.create({
-        data: { applicationNo, accessTokenHash: digest(accessCode), pendingIdentityKey: identityKey, data, photoUrl, expiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000) },
+        data: { applicationNo, accessTokenHash: digest(accessCode), pendingIdentityKey: identityKey, data, photoUrl: uploadedPhotoUrl, expiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000) },
         select: { id: true, applicationNo: true, submittedAt: true, expiresAt: true },
       });
     });

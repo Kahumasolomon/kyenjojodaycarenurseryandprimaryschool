@@ -330,6 +330,60 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
   try {
     await prisma.$transaction(async (tx) => {
       await tx.learnerProfile.update({ where: { id }, data });
+
+      // Keep the learner's admission guardian links aligned with the parent
+      // contact numbers entered by Admin. A changed contact must not leave an
+      // outdated guardian account linked to this learner.
+      const currentContacts = [
+        { name: data.fatherName.trim(), phone: data.fatherPhone.trim(), relationship: "Father / Guardian" },
+        { name: data.motherName.trim(), phone: data.motherPhone.trim(), relationship: "Mother / Guardian" },
+      ].filter((contact) => contact.name && contact.phone);
+      const currentPhones = new Set(currentContacts.map((contact) => contact.phone.replace(/\\D/g, "")));
+      const linkedGuardians = await tx.learnerGuardian.findMany({
+        where: { learnerId: id },
+        include: { guardian: { select: { id: true, phone: true } } },
+      });
+      for (const link of linkedGuardians) {
+        const linkedPhone = (link.guardian.phone || "").replace(/\\D/g, "");
+        if (!linkedPhone || !currentPhones.has(linkedPhone)) {
+          await tx.learnerGuardian.delete({
+            where: { learnerId_guardianId: { learnerId: id, guardianId: link.guardianId } },
+          });
+        }
+      }
+
+      const refreshedLinks = await tx.learnerGuardian.findMany({
+        where: { learnerId: id },
+        include: { guardian: { select: { phone: true } } },
+      });
+      const linkedPhones = new Set(refreshedLinks.map((link) => (link.guardian.phone || "").replace(/\\D/g, "")));
+      for (const contact of currentContacts) {
+        const phone = contact.phone.replace(/\\D/g, "");
+        if (linkedPhones.has(phone)) continue;
+        const matchingParentAccount = await tx.guardianProfile.findFirst({
+          where: {
+            phone,
+            user: { is: { role: "PARENT", name: { equals: contact.name, mode: "insensitive" } } },
+          },
+          select: { id: true },
+        });
+        if (matchingParentAccount) {
+          await tx.learnerGuardian.createMany({
+            data: [{ learnerId: id, guardianId: matchingParentAccount.id }],
+            skipDuplicates: true,
+          });
+        } else {
+          await tx.guardianProfile.create({
+            data: {
+              phone,
+              relationship: contact.relationship,
+              learners: { create: { learner: { connect: { id } } } },
+            },
+          });
+        }
+        linkedPhones.add(phone);
+      }
+
       const currentYear = await tx.academicYear.findFirst({ where: { isCurrent: true }, select: { id: true } });
       if (currentYear) {
         await tx.enrollment.upsert({
@@ -356,6 +410,8 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
   }
 
   revalidatePath("/admin/learners");
+  revalidatePath("/admin/parents");
+  revalidatePath("/parent");
   return { error: null, success: true };
 }
 

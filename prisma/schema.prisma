@@ -1082,3 +1082,24 @@ model SubAdminPermission {
   @@unique([userId, permission])
   @@index([grantedById, createdAt])
 }
+
+model AdmissionApplication {
+  id              String   @id @default(cuid())
+  applicationNo   String   @unique
+  accessTokenHash String
+  status          String   @default("PENDING")
+  pendingIdentityKey String? @unique
+  data            Json
+  photoUrl        String
+  pdfVersion      Int      @default(1)
+  submittedAt     DateTime @default(now())
+  expiresAt       DateTime
+  approvedAt      DateTime?
+  approvedById    String?
+  officialLearnerId String?
+  rejectedAt      DateTime?
+  rejectionReason String?
+
+  @@index([status, expiresAt])
+  @@index([submittedAt])
+}

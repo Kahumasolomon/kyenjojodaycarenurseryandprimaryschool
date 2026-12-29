@@ -8,16 +8,32 @@ import Pagination from "@/components/admin/Pagination";
 import LearnerListClient from "./LearnerListClient";
 import YearSelector from "@/components/admin/YearSelector";
 import { Suspense } from "react";
+import PendingApplications from "./PendingApplications";
 
 export const dynamic = "force-dynamic";
 
 export default async function LearnersListPage({
   searchParams,
 }: {
-  searchParams: { q?: string; class?: string; sex?: string; fees?: string; att?: string; date?: string; page?: string; year?: string; status?: string };
+  searchParams: { q?: string; class?: string; sex?: string; fees?: string; att?: string; date?: string; page?: string; year?: string; status?: string; view?: string };
 }) {
   await requireAdmin();
   const settings = await getPublicSettings();
+  const pendingCount = await prisma.admissionApplication.count({ where: { status: "PENDING", expiresAt: { gt: new Date() } } });
+  if (searchParams.view === "applications") {
+    const applications = await prisma.admissionApplication.findMany({
+      where: { status: "PENDING", expiresAt: { gt: new Date() } },
+      orderBy: { submittedAt: "desc" },
+      take: 200,
+    });
+    return <div className="mx-auto w-full min-w-0 max-w-6xl">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div><h1 className="font-serif text-2xl font-bold text-primary">Learner Admissions</h1><p className="mt-1 text-sm text-gray-500">Review and verify public applications before creating official learner records.</p></div>
+        <Link href="/admin/learners" className="rounded-md border bg-white px-4 py-2 text-sm font-semibold">Learner Records</Link>
+      </div>
+      <PendingApplications items={applications.map(item => ({ id: item.id, applicationNo: item.applicationNo, submittedAt: item.submittedAt.toISOString(), expiresAt: item.expiresAt.toISOString(), photoUrl: item.photoUrl, data: item.data as Record<string,string>, pdfVersion: item.pdfVersion }))} />
+    </div>;
+  }
 
   try {
     const query = (searchParams.q || "").trim();
@@ -182,6 +198,7 @@ export default async function LearnersListPage({
             <p className="mt-1 text-sm text-gray-500">{totalFiltered} learner(s) found</p>
           </div>
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <Link href="/admin/learners?view=applications" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">Pending Applications ({pendingCount})</Link>
             <YearSelector academicYears={academicYears} selectedYear={selectedYearStr} />
             <PrintMenu filters={printFilters} logoPath={settings.logo_path} motto={settings.motto} schoolName={settings.school_name} location={settings.location} phone={settings.phone} email={settings.email} />
             <Link href="/admin/learners/new" className="min-h-11 flex-1 rounded-md bg-gray-900 px-4 py-2 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-black sm:flex-none">

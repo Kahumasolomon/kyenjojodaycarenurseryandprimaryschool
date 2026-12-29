@@ -4,11 +4,12 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { hashPassword } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { logAction } from "@/lib/audit";
 
 export type ParentState = { error: string | null; success: boolean };
 
 export async function createParentAction(_prev: ParentState, formData: FormData): Promise<ParentState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   const name = String(formData.get("name") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
@@ -106,6 +107,7 @@ export async function createParentAction(_prev: ParentState, formData: FormData)
     return { error: "Could not create the parent account. Please check the details and try again.", success: false };
   }
 
+  await logAction(admin.id, "CREATE_PARENT_ACCOUNT", `Created parent account ${name}; linked learners: ${learnerIds.length}`);
   revalidatePath("/admin/parents");
   return { error: null, success: true };
 }

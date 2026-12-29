@@ -90,7 +90,7 @@ export async function PATCH(request: Request) {
     const form = await request.formData();
     const applicationNo = String(form.get("applicationNo") || "");
     const accessCode = String(form.get("accessCode") || "");
-    if (!/^TMP-\d{4}-[A-F0-9]{6}$/.test(applicationNo) || accessCode.length < 20) throw new Error("Application details could not be verified.");
+    if (!/^TMP-\d{4}-[A-F0-9]{8}$/.test(applicationNo) || accessCode.length < 20) throw new Error("Application details could not be verified.");
     const application = await prisma.admissionApplication.findUnique({ where: { applicationNo } });
     if (!application || application.status !== "PENDING" || application.expiresAt <= new Date() || application.accessTokenHash !== digest(accessCode)) throw new Error("Application details could not be verified or the application has expired.");
     const data = cleanData(JSON.parse(String(form.get("data") || "{}")));

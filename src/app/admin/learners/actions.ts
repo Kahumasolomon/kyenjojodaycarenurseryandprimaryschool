@@ -182,6 +182,37 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
   try {
     await prisma.$transaction(async (tx) => {
       const learner = await tx.learnerProfile.create({ data });
+      const guardianDetails = [
+        { name: data.fatherName, phone: data.fatherPhone, relationship: "Father / Guardian" },
+        { name: data.motherName, phone: data.motherPhone, relationship: "Mother / Guardian" },
+      ];
+      const linkedGuardianKeys = new Set<string>();
+      for (const guardian of guardianDetails) {
+        const guardianName = guardian.name.trim();
+        const guardianPhone = guardian.phone.trim();
+        if (!guardianName || !guardianPhone) continue;
+        const key = guardianName.toLocaleLowerCase() + "|" + guardianPhone;
+        if (linkedGuardianKeys.has(key)) continue;
+        linkedGuardianKeys.add(key);
+        const existingParent = await tx.guardianProfile.findFirst({
+          where: {
+            phone: guardianPhone,
+            user: { is: { role: "PARENT", name: { equals: guardianName, mode: "insensitive" } } },
+          },
+          select: { id: true },
+        });
+        if (existingParent) {
+          await tx.learnerGuardian.create({ data: { learnerId: learner.id, guardianId: existingParent.id } });
+        } else {
+          await tx.guardianProfile.create({
+            data: {
+              phone: guardianPhone,
+              relationship: guardian.relationship,
+              learners: { create: { learnerId: learner.id } },
+            },
+          });
+        }
+      }
       const currentYear = await tx.academicYear.findFirst({ where: { isCurrent: true }, select: { id: true } });
       if (currentYear) {
         await tx.enrollment.create({

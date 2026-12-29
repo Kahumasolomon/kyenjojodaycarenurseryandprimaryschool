@@ -117,8 +117,6 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
     if (!verified) return { error: "We could not verify those details. Check them and try again, or contact the school office for help.", success: false };
 
     const existingUser = await prisma.user.findUnique({ where: { email }, select: { id: true } });
-    if (existingUser) return { error: "That email address is already in use. Sign in or use Forgot your password.", success: false };
-
     const passwordHash = await hashPassword(password);
     const parentName = String(formData.get("parentName") || "").trim();
     const parentPhone = cleanPhone(String(formData.get("phone") || ""));
@@ -138,6 +136,7 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
       if (matchingAccounts.length > 1) throw new Error("PARENT_ACCOUNT_MATCH_NEEDS_REVIEW");
       if (matchingAccounts.length === 1) {
         const accountProfile = matchingAccounts[0];
+        if (existingUser && existingUser.id !== accountProfile.userId) throw new Error("PARENT_EMAIL_ALREADY_IN_USE");
         reusedExistingAccount = true;
         await tx.learnerGuardian.createMany({
           data: [{ learnerId: verified.learner.id, guardianId: accountProfile.id }],
@@ -159,6 +158,8 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
         }
         return accountProfile;
       }
+
+      if (existingUser) throw new Error("PARENT_EMAIL_ALREADY_IN_USE");
 
       const existingGuardian = await tx.guardianProfile.findFirst({
         where: { phone: parentPhone, learners: { some: { learnerId: verified.learner.id } } },
@@ -197,6 +198,9 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
         : "Your parent account is active. You can now sign in using the email address and password you created.",
     };
   } catch (error) {
+    if (error instanceof Error && error.message === "PARENT_EMAIL_ALREADY_IN_USE") {
+      return { error: "That email address is already in use by another account. Sign in with the correct parent account or use a different email address.", success: false };
+    }
     if (error instanceof Error && error.message === "PARENT_ACCOUNT_ALREADY_EXISTS") {
       return { error: "A parent portal account is already linked to these details. Please sign in or use Forgot your password.", success: false };
     }

@@ -189,6 +189,14 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
 
   try {
     await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${pendingIdentity}, 0))`;
+      const duplicateLearner = await tx.learnerProfile.findFirst({
+        where: { firstName: { equals: data.firstName, mode: "insensitive" }, lastName: { equals: data.lastName, mode: "insensitive" }, dateOfBirth: data.dateOfBirth },
+        select: { admissionNo: true },
+      });
+      if (duplicateLearner) throw new Error(`A learner with these identity details already exists (${duplicateLearner.admissionNo}).`);
+      const onlineApplication = await tx.admissionApplication.findUnique({ where: { pendingIdentityKey: pendingIdentity }, select: { applicationNo: true } });
+      if (onlineApplication) throw new Error(`A matching online application (${onlineApplication.applicationNo}) is waiting for review.`);
       const learner = await tx.learnerProfile.create({ data });
       const guardianDetails = [
         { name: data.fatherName, phone: data.fatherPhone, relationship: "Father / Guardian" },

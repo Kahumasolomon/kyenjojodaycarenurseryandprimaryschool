@@ -3,6 +3,7 @@ CREATE TABLE "AdmissionApplication" (
     "applicationNo" TEXT NOT NULL,
     "accessTokenHash" TEXT NOT NULL,
     "status" TEXT NOT NULL DEFAULT 'PENDING',
+    "pendingIdentityKey" TEXT,
     "data" JSONB NOT NULL,
     "photoUrl" TEXT NOT NULL,
     "pdfVersion" INTEGER NOT NULL DEFAULT 1,
@@ -17,5 +18,6 @@ CREATE TABLE "AdmissionApplication" (
 );
 
 CREATE UNIQUE INDEX "AdmissionApplication_applicationNo_key" ON "AdmissionApplication"("applicationNo");
+CREATE UNIQUE INDEX "AdmissionApplication_pendingIdentityKey_key" ON "AdmissionApplication"("pendingIdentityKey");
 CREATE INDEX "AdmissionApplication_status_expiresAt_idx" ON "AdmissionApplication"("status", "expiresAt");
 CREATE INDEX "AdmissionApplication_submittedAt_idx" ON "AdmissionApplication"("submittedAt");

@@ -31,7 +31,7 @@ export async function approveAdmissionApplication(id: string) {
   const calendarYear = await prisma.academicYear.findFirst({ where: { startDate: { lte: admissionDate }, endDate: { gte: admissionDate } }, include: { terms: true } });
   const calendarTerm = calendarYear?.terms.find(term => term.startDate && term.endDate && term.startDate <= admissionDate && term.endDate >= admissionDate);
   const learner = await prisma.$transaction(async tx => {
-    const claimed = await tx.admissionApplication.updateMany({ where: { id, status: "PENDING", expiresAt: { gt: new Date() } }, data: { status: "APPROVING", approvedById: admin.id } });
+    const claimed = await tx.admissionApplication.updateMany({ where: { id, status: "PENDING", expiresAt: { gt: new Date() } }, data: { status: "APPROVING", approvedById: admin.id, pendingIdentityKey: null } });
     if (claimed.count !== 1) throw new Error("This application has already been processed.");
     const created = await tx.learnerProfile.create({ data: {
       admissionNo, firstName:data.firstName, middleName:data.middleName || null, lastName:data.lastName, sex:data.sex,
@@ -78,7 +78,7 @@ export async function rejectAdmissionApplication(id: string, reason: string) {
   const admin = await requireAdmin();
   const application = await prisma.admissionApplication.findUnique({where:{id}});
   if(!application || application.status!=="PENDING") throw new Error("This application is no longer pending.");
-  await prisma.admissionApplication.update({where:{id},data:{status:"REJECTED",rejectedAt:new Date(),rejectionReason:reason.trim().slice(0,500) || "Not approved by the school."}});
+  await prisma.admissionApplication.update({where:{id},data:{status:"REJECTED",pendingIdentityKey:null,rejectedAt:new Date(),rejectionReason:reason.trim().slice(0,500) || "Not approved by the school."}});
   await logAction(admin.id,"REJECT_ADMISSION_APPLICATION",`Rejected ${application.applicationNo}`);
   revalidatePath("/admin/learners");
 }

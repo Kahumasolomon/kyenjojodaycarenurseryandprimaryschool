@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useFormState } from "react-dom";
 import { lookupParentRegistrationAction, registerParentAction, type ParentRegistrationState } from "./actions";
 
@@ -13,7 +13,7 @@ export default function ParentRegistrationForm() {
   const [state, formAction] = useFormState(registerParentAction, initial);
   const [busy, setBusy] = useState(false);
 
-  async function findLearner(event: React.FormEvent<HTMLFormElement>) {
+  async function findLearner(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setLookup({ error: null, learner: null });

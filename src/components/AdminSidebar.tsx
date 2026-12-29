@@ -139,7 +139,7 @@ export default function AdminSidebar({ isOpen, setIsOpen, triggerRef, settings }
             );
           })}
         </nav>
-        <div className="border-t border-slate-100 px-5 py-3 text-[11px] leading-4 text-slate-500">{school.motto}</div>
+        <div className="border-t border-slate-100 px-5 py-3 text-[11px] leading-4 text-slate-500">{settings.motto || settings.school_name}</div>
       </aside>
     </>
   );

@@ -78,7 +78,11 @@ export async function rejectAdmissionApplication(id: string, reason: string) {
   const admin = await requireAdmin();
   const application = await prisma.admissionApplication.findUnique({where:{id}});
   if(!application || application.status!=="PENDING") throw new Error("This application is no longer pending.");
-  await prisma.admissionApplication.update({where:{id},data:{status:"REJECTED",pendingIdentityKey:null,rejectedAt:new Date(),rejectionReason:reason.trim().slice(0,500) || "Not approved by the school."}});
+  const rejected = await prisma.admissionApplication.updateMany({
+    where:{id,status:"PENDING",expiresAt:{gt:new Date()}},
+    data:{status:"REJECTED",pendingIdentityKey:null,rejectedAt:new Date(),rejectionReason:reason.trim().slice(0,500) || "Not approved by the school."},
+  });
+  if(rejected.count!==1) throw new Error("This application has already been processed or expired.");
   await logAction(admin.id,"REJECT_ADMISSION_APPLICATION",`Rejected ${application.applicationNo}`);
   revalidatePath("/admin/learners");
 }

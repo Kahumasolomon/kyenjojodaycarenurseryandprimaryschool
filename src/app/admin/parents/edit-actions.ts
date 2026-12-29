@@ -21,7 +21,7 @@ export async function updateParentAction(formData: FormData) {
   if (!guardianId || !name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error("Enter a valid name and email address.");
   }
-  if (!["ACTIVE", "INACTIVE"].includes(status)) {
+  if (!["PENDING", "ACTIVE", "INACTIVE"].includes(status)) {
     throw new Error("Choose a valid account status.");
   }
   if (temporaryPassword && temporaryPassword.length < 8) {
@@ -58,7 +58,7 @@ export async function updateParentAction(formData: FormData) {
         data: learnerIds.map((learnerId) => ({ guardianId, learnerId })),
       });
     }
-    if (passwordHash || status === "INACTIVE") {
+    if (passwordHash || status !== "ACTIVE") {
       await tx.session.deleteMany({ where: { userId: guardian.userId! } });
     }
   });

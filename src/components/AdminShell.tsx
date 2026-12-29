@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import AdminSidebar from "./AdminSidebar";
 import AdminBackButton from "@/components/admin/AdminBackButton";
-import { school } from "@/lib/content";
+import type { PublicSettings } from "@/lib/settings";
 
 export default function AdminShell({
   user,
@@ -30,7 +30,7 @@ export default function AdminShell({
               </button>
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-slate-900 sm:text-base">School management</p>
-                <p className="text-[11px] text-slate-500 sm:text-xs">{school.motto}</p>
+                <p className="text-[11px] text-slate-500 sm:text-xs">{settings.motto || settings.school_name}</p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-4">

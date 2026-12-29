@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
 import { logAction } from "@/lib/audit";
+import { get } from "@vercel/blob";
 
 export type ParentRegistrationState = { error: string | null; success: boolean; message?: string };
 
@@ -59,10 +60,32 @@ async function verifyAdmissionDetails(formData: FormData): Promise<{ learner: Ve
   return null;
 }
 
+async function loadVerifiedLearnerPhoto(photoUrl: string | null): Promise<string | null> {
+  if (!photoUrl) return null;
+  try {
+    const pathname = new URL(photoUrl, "https://school.invalid").searchParams.get("pathname") || "";
+    if (!/^learners\/[0-9a-f-]{36}-passport\.jpg$/i.test(pathname)) return null;
+    const file = await get(pathname, { access: "private" });
+    if (!file || file.statusCode !== 200) return null;
+    const bytes = Buffer.from(await new Response(file.stream).arrayBuffer());
+    if (bytes.length === 0 || bytes.length > 200 * 1024) return null;
+    return `data:image/jpeg;base64,${bytes.toString("base64")}`;
+  } catch (error) {
+    console.error("Verified learner photo could not be loaded:", error);
+    return null;
+  }
+}
 export async function lookupParentRegistrationAction(formData: FormData) {
   try {
     const verified = await verifyAdmissionDetails(formData);
     if (!verified) return { error: "We could not verify those details. Check the learner's school admission number, date of birth, and the parent name and phone number recorded by the school.", learner: null };
+    const photoDataUrl = await loadVerifiedLearnerPhoto(verified.learner.photoUrl);
+    if (!photoDataUrl) {
+      return {
+        error: "The school record matches, but the learner photo is missing or unavailable. Please contact the school office to add or restore the learner photo before completing registration.",
+        learner: null,
+      };
+    }
     return {
       error: null,
       learner: {
@@ -70,7 +93,7 @@ export async function lookupParentRegistrationAction(formData: FormData) {
         admissionNo: verified.learner.admissionNo,
         classLevel: verified.learner.classLevel,
         stream: verified.learner.stream,
-        photoUrl: verified.learner.photoUrl,
+        photoDataUrl,
       },
     };
   } catch (error) {

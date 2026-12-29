@@ -612,7 +612,7 @@ export default function LearnerForm({
           {/* STEP 4: HEALTH & PARENTS */}
           <div data-step="4" className={step === 4 ? "block" : "hidden"}>
             <h2 className="text-lg font-bold text-primary mb-2">Health & Parents</h2>
-            <p className="mb-4 text-xs leading-relaxed text-gray-600">Enter at least one parent or guardian full name together with their own contact number. Every phone number entered must contain exactly 10 digits. Emergency contact details are separate.</p>
+            <p className="mb-4 text-xs leading-relaxed text-gray-600">Enter each parent or guardian name exactly as the family uses it, together with that person’s own 10-digit contact number. These are the details the parent will use to verify their self-registration. Keep them accurate. After a parent account exists, Admin can update the account and its linked learners in the existing Parent section. Emergency contact details are separate.</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium mb-1">Known Sickness / Chronic Illness</label>
@@ -632,7 +632,7 @@ export default function LearnerForm({
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Father / Guardian Full Name</label>
-                <input name="fatherName" defaultValue={initialData?.fatherName} placeholder="Enter parent or guardian’s full name" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <input name="fatherName" defaultValue={initialData?.fatherName} placeholder="Enter the first parent / guardian full name as recorded" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Father / Guardian Contact Number</label>
@@ -640,7 +640,7 @@ export default function LearnerForm({
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Mother / Second Guardian Full Name</label>
-                <input name="motherName" defaultValue={initialData?.motherName} placeholder="Enter second guardian’s full name" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <input name="motherName" defaultValue={initialData?.motherName} placeholder="Enter the second parent / guardian full name as recorded" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Mother / Second Guardian Contact Number</label>

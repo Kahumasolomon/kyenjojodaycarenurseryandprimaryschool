@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
-import { sendNotificationToAdmins } from "@/lib/notifications";
+import { logAction } from "@/lib/audit";
 
 export type ParentRegistrationState = { error: string | null; success: boolean; message?: string };
 
@@ -109,9 +109,9 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
           where: { id: existingGuardian.id },
           data: {
             relationship: verified.relationship,
-            user: { create: { name: String(formData.get("parentName") || "").trim(), email, passwordHash, role: "PARENT", status: "PENDING" } },
+            user: { create: { name: String(formData.get("parentName") || "").trim(), email, passwordHash, role: "PARENT", status: "ACTIVE" } },
           },
-          select: { id: true },
+          select: { id: true, userId: true },
         });
       }
 
@@ -119,19 +119,15 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
         data: {
           phone: cleanPhone(String(formData.get("phone") || "")),
           relationship: verified.relationship,
-          user: { create: { name: String(formData.get("parentName") || "").trim(), email, passwordHash, role: "PARENT", status: "PENDING" } },
+          user: { create: { name: String(formData.get("parentName") || "").trim(), email, passwordHash, role: "PARENT", status: "ACTIVE" } },
           learners: { create: { learner: { connect: { id: verified.learner.id } } } },
         },
-        select: { id: true },
+        select: { id: true, userId: true },
       });
     });
 
-    await sendNotificationToAdmins(
-      "New parent registration awaiting review",
-      "A parent has submitted a portal registration request. Review the account and confirm the learner link before activating access.",
-      "/admin/parents/" + guardian.id,
-    );
-    return { error: null, success: true, message: "Your registration has been received. The school office must review and approve your account before you can sign in." };
+    if (guardian.userId) await logAction(guardian.userId, "PARENT_SELF_REGISTER", `Parent ${String(formData.get("parentName") || "").trim()} registered and verified learner ${verified.learner.admissionNo}`);
+    return { error: null, success: true, message: "Your parent account is active. You can now sign in using the email address and password you created." };
   } catch (error) {
     if (error instanceof Error && error.message === "PARENT_ACCOUNT_ALREADY_EXISTS") {
       return { error: "A parent portal account is already linked to these details. Please sign in or use Forgot your password.", success: false };

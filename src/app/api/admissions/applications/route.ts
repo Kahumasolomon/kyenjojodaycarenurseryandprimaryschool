@@ -34,6 +34,10 @@ function cleanData(input: unknown) {
   return data;
 }
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+function publicError(error: unknown, fallback: string) {
+  if (error && typeof error === "object" && "code" in error && (error as {code?:string}).code === "P2002") return "A similar application is already waiting for review. Please contact the school office.";
+  return error instanceof Error ? error.message : fallback;
+}
 async function storePhoto(file: File) {
   if (!file || file.type !== "image/jpeg" || file.size > 200 * 1024) throw new Error("Choose a cropped JPEG photo no larger than 200 KB.");
   const bytes = await file.arrayBuffer();
@@ -70,7 +74,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ...application, accessCode }, { status: 201 });
   } catch (error) {
     if (photoUrl) await del(photoUrl).catch(() => undefined);
-    const message = error instanceof Error && error.message.includes("P2002") ? "A similar application is already waiting for review. Please contact the school office." : error instanceof Error ? error.message : "Could not submit the application.";
+    const message = publicError(error, "Could not submit the application.");
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }
@@ -93,6 +97,6 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ applicationNo, photoUrl, pdfVersion: application.pdfVersion + 1, expiresAt: application.expiresAt });
   } catch (error) {
     if (replacementPhoto) await del(replacementPhoto).catch(() => undefined);
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not update the application." }, { status: 400 });
+    return NextResponse.json({ error: publicError(error, "Could not update the application.") }, { status: 400 });
   }
 }

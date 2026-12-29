@@ -36,8 +36,8 @@ async function main() {
   }
 
   const defaults: Record<string, string> = {
-    school_name: "Lords Care Junior School",
-    motto: "We Trust God For Success",
+    school_name: "Kyenjojo Daycare Nursery and Primary School",
+    motto: "Education is an Investment",
     location: "Kyenjojo, Uganda",
     phone: "",
     email: "",

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useFormState } from "react-dom";
 import type { TeacherState } from "@/app/admin/teachers/actions";
 import PasswordInput from "@/components/shared/PasswordInput";
+import LocationFields from "@/components/shared/LocationFields";
 
 type Props = {
   action: (prev: TeacherState, fd: FormData) => Promise<TeacherState>;
@@ -14,6 +15,7 @@ type Props = {
     assignedClass: string;
     assignedStream: string;
     isHeadTeacher: boolean;
+    country?: string | null; region?: string | null; district?: string | null; county?: string | null; subcounty?: string | null; parish?: string | null; village?: string | null;
   };
 };
 
@@ -90,6 +92,7 @@ export default function TeacherForm({ action, initial }: Props) {
           </label>
         </div>
 
+        <div className="border-t border-gray-100 pt-4"><h2 className="text-base font-semibold text-gray-900">Home location (optional)</h2><LocationFields idPrefix="teacher-location" initialValue={{country: initial?.country || "Uganda", region: initial?.region || "", district: initial?.district || "", county: initial?.county || "", subcounty: initial?.subcounty || "", parish: initial?.parish || "", village: initial?.village || ""}} /></div>
         <div className="border-t border-gray-100 pt-4">
           <h2 className="text-base font-semibold text-gray-900">School responsibilities</h2>
           <p className="mt-1 text-sm text-gray-600">These are the teacher's default profile details. You can manage class-teacher and subject assignments separately.</p>

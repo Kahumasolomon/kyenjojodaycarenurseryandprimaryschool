@@ -4,6 +4,7 @@ import { useFormState } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { StaffState } from "@/app/admin/users/actions";
+import PasswordInput from "@/components/shared/PasswordInput";
 
 export default function StaffUserForm({ action }: { action: (prev: StaffState, fd: FormData) => Promise<StaffState> }) {
   const [state, formAction] = useFormState(action, { error: null, success: false });
@@ -28,7 +29,7 @@ export default function StaffUserForm({ action }: { action: (prev: StaffState, f
       </div>
       <div>
         <label htmlFor="staff-user-password" className="mb-1 block text-sm font-semibold">Password</label>
-        <input id="staff-user-password" name="password" type="password" autoComplete="new-password" required minLength={8} className="w-full rounded border p-2.5 text-sm" />
+        <PasswordInput id="staff-user-password" name="password" autoComplete="new-password" required minLength={8} className="w-full rounded border p-2.5 text-sm" />
       </div>
       <div>
         <label htmlFor="staff-user-role" className="mb-1 block text-sm font-semibold">Role</label>

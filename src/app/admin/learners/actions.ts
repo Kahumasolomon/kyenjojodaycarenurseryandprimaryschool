@@ -102,7 +102,7 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
       select: { admissionNo: true },
     });
     const highestNumber = existingNumbers.reduce((highest, learner) => {
-      const match = learner.admissionNo.match(/^KDC(\\d+)$/i);
+      const match = learner.admissionNo.match(/^KDC(\d+)$/i);
       return match ? Math.max(highest, Number(match[1])) : highest;
     }, 0);
     admissionNo = `KDC${String(highestNumber + 1).padStart(3, "0")}`;

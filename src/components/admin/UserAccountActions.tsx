@@ -112,6 +112,10 @@ export default function UserAccountActions({ userId, name, email, status, isCurr
                 <label className="block text-sm font-semibold text-slate-700">Email address
                   <input type="email" value={nextEmail} onChange={(e) => setNextEmail(e.target.value)} required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base font-normal" />
                 </label>
+                <div className="rounded-xl border border-slate-200 p-3">
+                  <p className="mb-3 text-sm font-semibold text-slate-700">Home location (optional)</p>
+                  <LocationFields idPrefix="user-account-location" value={locationValues} onChange={setLocationValues} />
+                </div>
               </>}
               {mode === "password" && <label className="block text-sm font-semibold text-slate-700">New password
                 <PasswordInput value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} autoComplete="new-password" required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base font-normal" placeholder="At least 8 characters" />

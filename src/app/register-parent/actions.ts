@@ -150,6 +150,7 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
     ]);
     const parentName = String(formData.get("parentName") || "").trim();
     const parentPhone = cleanPhone(String(formData.get("phone") || ""));
+    const location = Object.fromEntries(["country","region","district","county","subcounty","parish","village"].map((key) => [key, String(formData.get(key) || "").trim() || null]));
     let reusedExistingAccount = false;
     const guardian = await prisma.$transaction(async (tx) => {
       // The admission details above verify this exact adult against this exact
@@ -206,6 +207,7 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
               id: userId, name: parentName, email, passwordHash, role: "PARENT", status: "ACTIVE",
               securityQuestionOne: questionOne, securityAnswerOneHash: answerOneHash,
               securityQuestionTwo: questionTwo, securityAnswerTwoHash: answerTwoHash,
+              ...location,
             } },
           },
           select: { id: true, userId: true },

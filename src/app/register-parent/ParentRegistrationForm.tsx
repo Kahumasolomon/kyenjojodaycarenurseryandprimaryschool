@@ -9,7 +9,7 @@ const initial: ParentRegistrationState = { error: null, success: false };
 
 type SecurityQuestion = { id: string; prompt: string };
 
-export default function ParentRegistrationForm({ securityQuestions }: { securityQuestions: [SecurityQuestion, SecurityQuestion] }) {
+export default function ParentRegistrationForm({ securityQuestions }: { securityQuestions: SecurityQuestion[] }) {
   const [lookup, setLookup] = useState<{ error: string | null; learner: { name: string; admissionNo: string; classLevel: string; stream: string | null; photoDataUrl: string | null } | null }>({ error: null, learner: null });
   const [verified, setVerified] = useState(false);
   const [verifiedInput, setVerifiedInput] = useState({ admissionNo: "", dateOfBirth: "", parentName: "", phone: "" });

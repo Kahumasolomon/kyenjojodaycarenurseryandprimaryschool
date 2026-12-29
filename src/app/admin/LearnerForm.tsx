@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
 import type { LearnerState } from "@/app/admin/learners/actions";
 import PhotoCropper from "@/components/shared/PhotoCropper";
-import LocationFields from "@/components/shared/LocationFields";
+import LocationFields, { type LocationValues } from "@/components/shared/LocationFields";
 
 export default function LearnerForm({ 
   action, 
@@ -28,7 +28,7 @@ export default function LearnerForm({
   const [photoError, setPhotoError] = useState("");
   const [photoUploading, setPhotoUploading] = useState(false);
   const [stepError, setStepError] = useState("");
-  const [locationValues, setLocationValues] = useState({ country: initialData?.country || "Uganda", region: initialData?.region || "", district: initialData?.district || "", county: initialData?.county || "", subcounty: initialData?.subcounty || "", parish: initialData?.parish || "", village: initialData?.village || "" });
+  const [locationValues, setLocationValues] = useState<LocationValues>({ country: initialData?.country || "Uganda", region: initialData?.region || "", district: initialData?.district || "", county: initialData?.county || "", subcounty: initialData?.subcounty || "", parish: initialData?.parish || "", village: initialData?.village || "" });
   const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
 

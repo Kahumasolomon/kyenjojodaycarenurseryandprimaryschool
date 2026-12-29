@@ -6,6 +6,7 @@ import LearningMaterials from "@/components/parent/LearningMaterials";
 import NotificationBell from "@/components/NotificationBell";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 import { school } from "@/lib/content";
+import { linkAdditionalLearnerAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ function displayLessonTime(value: string) {
   return String(hour % 12 || 12) + ":" + match[2] + " " + (hour >= 12 ? "PM" : "AM");
 }
 
-export default async function ParentDashboard() {
+export default async function ParentDashboard({ searchParams }: { searchParams?: { childLinked?: string; childLinkError?: string } }) {
   const user = await getCurrentUser();
   if (!user || user.role !== "PARENT") redirect("/login");
 
@@ -55,6 +56,21 @@ export default async function ParentDashboard() {
     }),
   ]);
 
+  const linkedLearnerIds = guardian.learners.map((item) => item.learner.id);
+  const siblingSuggestions = guardian.phone ? await prisma.learnerProfile.findMany({
+    where: {
+      id: { notIn: linkedLearnerIds },
+      status: "ACTIVE",
+      OR: [
+        { fatherPhone: guardian.phone, fatherName: { equals: user.name, mode: "insensitive" } },
+        { motherPhone: guardian.phone, motherName: { equals: user.name, mode: "insensitive" } },
+      ],
+    },
+    select: { id: true, firstName: true, lastName: true, admissionNo: true, classLevel: true, stream: true, dateOfBirth: true },
+    take: 10,
+    orderBy: { firstName: "asc" },
+  }) : [];
+
 
 
 
@@ -71,6 +87,36 @@ export default async function ParentDashboard() {
       </div>
 
       <div className="mb-6 rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-sm text-indigo-950"><span className="font-semibold">Current academic period:</span> {currentAcademicYear ? currentAcademicYear.name + (activeTerm ? " · " + activeTerm.name : " · No active term set") : "No current academic year set"}</div>
+      {searchParams?.childLinked && <p role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">The learner has been linked to your parent account.</p>}
+      {searchParams?.childLinkError && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">We could not link that learner. Check the admission number and date of birth, and make sure your name and registered phone number match the school record. Contact the school office if the details need correction.</p>}
+      <section className="mb-6 space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div>
+          <h2 className="font-semibold text-slate-900">Add another child</h2>
+          <p className="mt-1 text-sm text-slate-600">Possible sibling matches are suggestions only. Review each learner and choose to link them. You can also add a child manually using the school admission number and date of birth.</p>
+        </div>
+        {siblingSuggestions.length > 0 && (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {siblingSuggestions.map((learner) => (
+              <form key={learner.id} action={linkAdditionalLearnerAction} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
+                <div className="min-w-0 text-sm">
+                  <p className="break-words font-semibold text-slate-900">{learner.firstName} {learner.lastName}</p>
+                  <p className="text-xs text-slate-600">{learner.admissionNo} · {learner.classLevel}{learner.stream ? " " + learner.stream : ""}</p>
+                </div>
+                <input type="hidden" name="admissionNo" value={learner.admissionNo} />
+                <input type="hidden" name="dateOfBirth" value={learner.dateOfBirth ? learner.dateOfBirth.toISOString().slice(0, 10) : ""} />
+                <button type="submit" className="min-h-9 shrink-0 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white">Confirm link</button>
+              </form>
+            ))}
+          </div>
+        )}
+        <form action={linkAdditionalLearnerAction} className="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <label className="block text-sm font-medium text-slate-700">School admission number
+            <input name="admissionNo" required placeholder="e.g. KDC012" className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
+          <label className="block text-sm font-medium text-slate-700">Learner date of birth
+            <input name="dateOfBirth" type="date" required className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
+          <button type="submit" className="min-h-10 rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/5">Verify and add child</button>
+        </form>
+      </section>
       <div className="space-y-5">
         {guardian.learners.length === 0 && (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">

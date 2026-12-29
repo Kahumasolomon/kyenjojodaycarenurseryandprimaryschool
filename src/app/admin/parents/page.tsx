@@ -14,6 +14,10 @@ export default async function AdminParentsPage({ searchParams }: { searchParams:
     { phone: { contains: query, mode: "insensitive" } },
     { user: { is: { name: { contains: query, mode: "insensitive" } } } },
     { user: { is: { email: { contains: query, mode: "insensitive" } } } },
+    { learners: { some: { learner: { is: { OR: [
+      { fatherName: { contains: query, mode: "insensitive" } },
+      { motherName: { contains: query, mode: "insensitive" } },
+    ] } } } } },
   ] } : {};
   const [guardians, totalGuardians] = await Promise.all([
     prisma.guardianProfile.findMany({
@@ -29,6 +33,10 @@ export default async function AdminParentsPage({ searchParams }: { searchParams:
               admissionNo: true,
               classLevel: true,
               stream: true,
+              fatherName: true,
+              fatherPhone: true,
+              motherName: true,
+              motherPhone: true,
             },
           },
         },
@@ -58,7 +66,7 @@ export default async function AdminParentsPage({ searchParams }: { searchParams:
       <div className="mb-4 rounded-xl border border-gray-200 bg-white p-3">
         <LiveSearchInput placeholder="Search parent name, email or phone" ariaLabel="Search parent accounts" className="min-h-11 w-full rounded-lg border border-gray-300 px-3 text-sm" />
       </div>
-      <p className="mb-3 text-xs text-gray-500">{totalGuardians} matching parent account(s)</p>
+      <p className="mb-3 text-xs text-gray-500">{totalGuardians} matching parent/guardian profile(s)</p>
       {guardians.length === 0 ? (
         <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">
           <h2 className="font-semibold text-gray-800">No parent accounts yet</h2>
@@ -69,15 +77,24 @@ export default async function AdminParentsPage({ searchParams }: { searchParams:
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {guardians.map((guardian) => (
+          {guardians.map((guardian) => {
+            const matchedLink = guardian.learners.find(({ learner }) =>
+              Boolean(guardian.phone && (learner.fatherPhone === guardian.phone || learner.motherPhone === guardian.phone))
+            );
+            const displayName = guardian.user?.name || (
+              matchedLink?.learner.fatherPhone === guardian.phone
+                ? matchedLink?.learner.fatherName
+                : matchedLink?.learner.motherName
+            ) || "Parent profile";
+            return (
             <article key={guardian.id} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="break-words font-semibold text-gray-900">{guardian.user ? <Link href={`/admin/parents/${guardian.id}`} className="hover:text-primary hover:underline">{guardian.user.name}</Link> : "Unlinked parent profile"}</h2>
+                  <h2 className="break-words font-semibold text-gray-900">{guardian.user ? <Link href={`/admin/parents/${guardian.id}`} className="hover:text-primary hover:underline">{displayName}</Link> : displayName}</h2>
                   <p className="break-all text-sm text-gray-600">{guardian.user?.email || "No login account linked"}</p>
                 </div>
-                <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${guardian.user?.status === "ACTIVE" ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-600"}`}>
-                  {guardian.user?.status || "No account"}
+                <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${guardian.user?.status === "ACTIVE" ? "bg-green-50 text-green-700" : guardian.user?.status === "PENDING" ? "bg-amber-50 text-amber-800" : "bg-gray-100 text-gray-600"}`}>
+                  {guardian.user?.status || "No login"}
                 </span>
               </div>
 
@@ -93,10 +110,14 @@ export default async function AdminParentsPage({ searchParams }: { searchParams:
               </dl>
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
-                <span className="text-xs text-gray-500">Manage this parent account</span>
-                <Link href={`/admin/parents/${guardian.id}`} className="inline-flex min-h-9 items-center rounded-md border border-primary px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/5">
-                  Edit Account
-                </Link>
+                <span className="text-xs text-gray-500">{guardian.user ? "Review or manage this parent account" : "Profile created from learner admission"}</span>
+                {guardian.user ? (
+                  <Link href={`/admin/parents/${guardian.id}`} className="inline-flex min-h-9 items-center rounded-md border border-primary px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/5">
+                    {guardian.user.status === "PENDING" ? "Review Registration" : "Edit Account"}
+                  </Link>
+                ) : (
+                  <Link href="/admin/parents/new" className="inline-flex min-h-9 items-center rounded-md border border-primary px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/5">Create Login</Link>
+                )}
               </div>
 
               <details className="mt-3 border-t border-gray-100 pt-3">
@@ -120,7 +141,8 @@ export default async function AdminParentsPage({ searchParams }: { searchParams:
                 </div>
               </details>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
       <nav aria-label="Parent account pages" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 text-sm">

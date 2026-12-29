@@ -4,11 +4,12 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { hashPassword } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { logAction } from "@/lib/audit";
 
 export type ParentState = { error: string | null; success: boolean };
 
 export async function createParentAction(_prev: ParentState, formData: FormData): Promise<ParentState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   const name = String(formData.get("name") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
@@ -44,31 +45,69 @@ export async function createParentAction(_prev: ParentState, formData: FormData)
     }
 
     const passwordHash = await hashPassword(password);
-    await prisma.user.create({
-      data: {
-        name,
-        email,
-        passwordHash,
-        role: "PARENT",
-        status: "ACTIVE",
-        guardianProfile: {
-          create: {
-            phone: phone || null,
+    await prisma.$transaction(async (tx) => {
+      const matchingAccount = phone ? await tx.guardianProfile.findFirst({
+        where: {
+          phone,
+          user: { is: { role: "PARENT", name: { equals: name, mode: "insensitive" } } },
+        },
+        select: { id: true },
+      }) : null;
+      if (matchingAccount) throw new Error("PARENT_ACCOUNT_EXISTS");
+
+      const existingAdmissionProfile = phone ? await tx.guardianProfile.findFirst({
+        where: {
+          phone,
+          userId: null,
+          learners: { some: { learnerId: { in: learnerIds } } },
+        },
+        select: { id: true },
+      }) : null;
+
+      if (existingAdmissionProfile) {
+        await tx.guardianProfile.update({
+          where: { id: existingAdmissionProfile.id },
+          data: {
             relationship: relationship || null,
-            learners: {
-              create: learnerIds.map((learnerId) => ({ learnerId })),
+            user: { create: { name, email, passwordHash, role: "PARENT", status: "ACTIVE" } },
+          },
+        });
+        await tx.learnerGuardian.createMany({
+          data: learnerIds.map((learnerId) => ({ learnerId, guardianId: existingAdmissionProfile.id })),
+          skipDuplicates: true,
+        });
+      } else {
+        await tx.user.create({
+          data: {
+            name,
+            email,
+            passwordHash,
+            role: "PARENT",
+            status: "ACTIVE",
+            guardianProfile: {
+              create: {
+                phone: phone || null,
+                relationship: relationship || null,
+                learners: {
+                  create: learnerIds.map((learnerId) => ({ learner: { connect: { id: learnerId } } })),
+                },
+              },
             },
           },
-        },
-      },
+        });
+      }
     });
   } catch (error: unknown) {
+    if (error instanceof Error && error.message === "PARENT_ACCOUNT_EXISTS") {
+      return { error: "This parent already has an account linked to the registered contact. Open the existing account instead of creating a duplicate.", success: false };
+    }
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       return { error: "A user with this email already exists.", success: false };
     }
     return { error: "Could not create the parent account. Please check the details and try again.", success: false };
   }
 
+  await logAction(admin.id, "CREATE_PARENT_ACCOUNT", `Created parent account ${name}; linked learners: ${learnerIds.length}`);
   revalidatePath("/admin/parents");
   return { error: null, success: true };
 }

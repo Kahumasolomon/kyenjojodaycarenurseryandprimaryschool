@@ -15,13 +15,13 @@ export default function LoginPage() {
       <h1 className="font-serif text-2xl font-bold text-primary">Portal Login</h1>
       <p className="mt-1 text-xs font-semibold text-indigo-700">{school.motto}</p>
       <p className="mt-1 text-sm text-gray-600">
-        Sign in to access your dashboard.
+        Sign in to access your dashboard. Parents can use their email address or any linked learner's admission number.
       </p>
       <form action={formAction} onSubmit={(event) => { const field = event.currentTarget.elements.namedItem("mobileFirst") as HTMLInputElement | null; if (field) field.value = window.matchMedia("(max-width: 1023px)").matches ? "1" : "0"; }} className="mt-6 space-y-4">
         <input type="hidden" name="mobileFirst" value="0" />
         <div>
-          <label htmlFor="login-email" className="block text-sm font-semibold text-gray-700">Email</label>
-          <input id="login-email" name="email" type="email" autoComplete="username" required className="mt-1 min-h-12 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+          <label htmlFor="login-identifier" className="block text-sm font-semibold text-gray-700">Email or learner admission number (parents)</label>
+          <input id="login-identifier" name="identifier" type="text" autoComplete="username" required autoCapitalize="none" spellCheck={false} placeholder="Enter email or learner admission number" className="mt-1 min-h-12 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
         </div>
         <div>
           <label htmlFor="login-password" className="block text-sm font-semibold text-gray-700">Password</label>

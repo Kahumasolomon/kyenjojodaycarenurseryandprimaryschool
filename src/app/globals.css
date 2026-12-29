@@ -71,3 +71,39 @@ body {
     box-shadow: none !important;
   }
 }
+
+
+/* Admin admission form: keep only the A4 document and its content in browser print. */
+@media print {
+  body:has(#admin-admission-print-document) {
+    display: block !important;
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+
+  body:has(#admin-admission-print-document) > :not(#main-content) {
+    display: none !important;
+  }
+
+  body:has(#admin-admission-print-document) #main-content *:has(#admin-admission-print-document) > :not(:has(#admin-admission-print-document)):not(#admin-admission-print-document) {
+    display: none !important;
+  }
+
+  body:has(#admin-admission-print-document) #main-content,
+  body:has(#admin-admission-print-document) #admin-admission-print-document {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #111827 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  body:has(#admin-admission-print-document) #admin-admission-print-document img {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

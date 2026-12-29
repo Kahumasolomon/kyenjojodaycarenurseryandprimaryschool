@@ -14,7 +14,7 @@ export default function ResumeAdmissionApplication() {
     event.preventDefault();
     const number = applicationNo.trim().toUpperCase();
     const code = accessCode.trim();
-    if (!/^TMP-\\d{4}-[A-F0-9]{8}$/.test(number)) {
+    if (!/^TMP-\d{4}-[A-F0-9]{8}$/.test(number)) {
       setError("Enter the temporary application number in the format TMP-2026-XXXXXXXX.");
       return;
     }

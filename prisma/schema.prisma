@@ -458,7 +458,9 @@ model LearnerProfile {
   busRoute        String?
 
   country         String?
+  region          String?
   district        String?
+  county          String?
   subcounty       String?
   parish          String?
   village         String?

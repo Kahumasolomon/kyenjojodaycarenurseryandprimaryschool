@@ -24,7 +24,7 @@ export async function approveAdmissionApplication(id: string) {
 
   const admissionNumbers = await prisma.learnerProfile.findMany({ where: { admissionNo: { startsWith: "KDC" } }, select: { admissionNo: true } });
   const highest = admissionNumbers.reduce((max,row) => {
-    const match = row.admissionNo.match(/^KDC(\\d+)$/i);
+    const match = row.admissionNo.match(/^KDC(\d+)$/i);
     return match ? Math.max(max,Number(match[1])) : max;
   },0);
   const admissionNo = `KDC${String(highest+1).padStart(3,"0")}`;

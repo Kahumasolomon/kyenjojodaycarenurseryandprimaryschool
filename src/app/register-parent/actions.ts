@@ -111,7 +111,7 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
             relationship: verified.relationship,
             user: { create: { name: String(formData.get("parentName") || "").trim(), email, passwordHash, role: "PARENT", status: "ACTIVE" } },
           },
-          select: { id: true },
+          select: { id: true, userId: true },
         });
       }
 

@@ -8,15 +8,16 @@ import type { PublicSettings } from "@/lib/settings";
 export default function AdminShell({
   user,
   bell,
+  settings,
   children,
 }: {
   user: any;
   bell: React.ReactNode;
+  settings: PublicSettings;
   children: React.ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
-
   return (
     <div className="min-h-screen bg-slate-50">
       <AdminSidebar isOpen={isOpen} setIsOpen={setIsOpen} triggerRef={menuTriggerRef} />
@@ -30,7 +31,7 @@ export default function AdminShell({
               </button>
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-slate-900 sm:text-base">School management</p>
-                <p className="text-[11px] text-slate-500 sm:text-xs">{settings.motto || settings.school_name}</p>
+                <p className="truncate text-[11px] text-slate-500 sm:text-xs">{settings.motto || settings.school_name}</p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-4">

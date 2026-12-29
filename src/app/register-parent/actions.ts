@@ -122,6 +122,7 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
     const passwordHash = await hashPassword(password);
     const parentName = String(formData.get("parentName") || "").trim();
     const parentPhone = cleanPhone(String(formData.get("phone") || ""));
+    let reusedExistingAccount = false;
     const guardian = await prisma.$transaction(async (tx) => {
       // The admission details above verify this exact adult against this exact
       // learner. Reuse that adult's existing parent account across children,
@@ -137,6 +138,7 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
       if (matchingAccounts.length > 1) throw new Error("PARENT_ACCOUNT_MATCH_NEEDS_REVIEW");
       if (matchingAccounts.length === 1) {
         const accountProfile = matchingAccounts[0];
+        reusedExistingAccount = true;
         await tx.learnerGuardian.createMany({
           data: [{ learnerId: verified.learner.id, guardianId: accountProfile.id }],
           skipDuplicates: true,
@@ -187,7 +189,13 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
     });
 
     if (guardian.userId) await logAction(guardian.userId, "PARENT_SELF_REGISTER", `Parent ${String(formData.get("parentName") || "").trim()} registered and verified learner ${verified.learner.admissionNo}`);
-    return { error: null, success: true, message: "Your parent account is active. You can now sign in using the email address and password you created." };
+    return {
+      error: null,
+      success: true,
+      message: reusedExistingAccount
+        ? "This child has been linked to your existing parent account. Sign in using the email address and password you already use."
+        : "Your parent account is active. You can now sign in using the email address and password you created.",
+    };
   } catch (error) {
     if (error instanceof Error && error.message === "PARENT_ACCOUNT_ALREADY_EXISTS") {
       return { error: "A parent portal account is already linked to these details. Please sign in or use Forgot your password.", success: false };

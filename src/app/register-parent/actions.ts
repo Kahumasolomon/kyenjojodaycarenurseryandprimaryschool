@@ -120,9 +120,46 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
     if (existingUser) return { error: "That email address is already in use. Sign in or use Forgot your password.", success: false };
 
     const passwordHash = await hashPassword(password);
+    const parentName = String(formData.get("parentName") || "").trim();
+    const parentPhone = cleanPhone(String(formData.get("phone") || ""));
     const guardian = await prisma.$transaction(async (tx) => {
+      // The admission details above verify this exact adult against this exact
+      // learner. Reuse that adult's existing parent account across children,
+      // rather than creating a second account for each different co-parent.
+      const matchingAccounts = await tx.guardianProfile.findMany({
+        where: {
+          phone: parentPhone,
+          user: { is: { role: "PARENT", name: { equals: parentName, mode: "insensitive" } } },
+        },
+        select: { id: true, userId: true },
+        take: 3,
+      });
+      if (matchingAccounts.length > 1) throw new Error("PARENT_ACCOUNT_MATCH_NEEDS_REVIEW");
+      if (matchingAccounts.length === 1) {
+        const accountProfile = matchingAccounts[0];
+        await tx.learnerGuardian.createMany({
+          data: [{ learnerId: verified.learner.id, guardianId: accountProfile.id }],
+          skipDuplicates: true,
+        });
+        // Remove only this learner's duplicate, unclaimed admission placeholder.
+        const placeholder = await tx.guardianProfile.findFirst({
+          where: {
+            phone: parentPhone,
+            userId: null,
+            learners: { some: { learnerId: verified.learner.id } },
+          },
+          select: { id: true },
+        });
+        if (placeholder && placeholder.id !== accountProfile.id) {
+          await tx.learnerGuardian.deleteMany({ where: { learnerId: verified.learner.id, guardianId: placeholder.id } });
+          const remaining = await tx.learnerGuardian.count({ where: { guardianId: placeholder.id } });
+          if (remaining === 0) await tx.guardianProfile.delete({ where: { id: placeholder.id } });
+        }
+        return accountProfile;
+      }
+
       const existingGuardian = await tx.guardianProfile.findFirst({
-        where: { phone: cleanPhone(String(formData.get("phone") || "")), learners: { some: { learnerId: verified.learner.id } } },
+        where: { phone: parentPhone, learners: { some: { learnerId: verified.learner.id } } },
         select: { id: true, userId: true },
       });
       if (existingGuardian?.userId) throw new Error("PARENT_ACCOUNT_ALREADY_EXISTS");
@@ -132,7 +169,7 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
           where: { id: existingGuardian.id },
           data: {
             relationship: verified.relationship,
-            user: { create: { name: String(formData.get("parentName") || "").trim(), email, passwordHash, role: "PARENT", status: "ACTIVE" } },
+            user: { create: { name: parentName, email, passwordHash, role: "PARENT", status: "ACTIVE" } },
           },
           select: { id: true, userId: true },
         });
@@ -140,9 +177,9 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
 
       return tx.guardianProfile.create({
         data: {
-          phone: cleanPhone(String(formData.get("phone") || "")),
+          phone: parentPhone,
           relationship: verified.relationship,
-          user: { create: { name: String(formData.get("parentName") || "").trim(), email, passwordHash, role: "PARENT", status: "ACTIVE" } },
+          user: { create: { name: parentName, email, passwordHash, role: "PARENT", status: "ACTIVE" } },
           learners: { create: { learner: { connect: { id: verified.learner.id } } } },
         },
         select: { id: true, userId: true },
@@ -154,6 +191,9 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
   } catch (error) {
     if (error instanceof Error && error.message === "PARENT_ACCOUNT_ALREADY_EXISTS") {
       return { error: "A parent portal account is already linked to these details. Please sign in or use Forgot your password.", success: false };
+    }
+    if (error instanceof Error && error.message === "PARENT_ACCOUNT_MATCH_NEEDS_REVIEW") {
+      return { error: "More than one parent account matches these admission details. Please contact the school office to verify and link the correct account.", success: false };
     }
     console.error("Parent registration failed:", error);
     return { error: "We could not submit your registration. Please try again or contact the school office.", success: false };

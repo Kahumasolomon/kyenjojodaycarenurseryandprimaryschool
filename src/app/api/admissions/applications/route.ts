@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { createHash, createHmac, randomBytes } from "crypto";
+import { createHash, randomBytes } from "crypto";
+import { admissionIdentityKey } from "@/lib/admission";
 import { put, del } from "@vercel/blob";
 import { prisma } from "@/lib/db";
 
@@ -33,14 +34,6 @@ function cleanData(input: unknown) {
   return data;
 }
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
-function pendingIdentityKey(data: Record<string,string>) {
-  const secret = process.env.SESSION_SECRET;
-  if (!secret || secret.length < 32) throw new Error("Application security is not configured.");
-  const phones = [data.fatherPhone,data.motherPhone].filter(Boolean).sort().join("|");
-  const identity = [data.firstName,data.lastName].map(value=>value.trim().replace(/\\s+/g," ").toLowerCase()).join("|") + "|" + data.dateOfBirth + "|" + phones;
-  return createHmac("sha256",secret).update(identity).digest("hex");
-}
-
 async function storePhoto(file: File) {
   if (!file || file.type !== "image/jpeg" || file.size > 200 * 1024) throw new Error("Choose a cropped JPEG photo no larger than 200 KB.");
   const bytes = await file.arrayBuffer();
@@ -67,7 +60,7 @@ export async function POST(request: Request) {
       select: { id: true },
     });
     if (activeDuplicate) throw new Error("A learner with these identity details is already in the school records. Please contact the school office.");
-    const identityKey = pendingIdentityKey(data);
+    const identityKey = admissionIdentityKey({ firstName:data.firstName, lastName:data.lastName, dateOfBirth:data.dateOfBirth, fatherPhone:data.fatherPhone, motherPhone:data.motherPhone });
     const applicationNo = `TMP-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
     const accessCode = randomBytes(18).toString("base64url");
     const application = await prisma.admissionApplication.create({

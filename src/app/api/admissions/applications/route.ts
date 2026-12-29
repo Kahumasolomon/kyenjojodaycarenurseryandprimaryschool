@@ -10,7 +10,7 @@ const fields = [
   "firstName","middleName","lastName","sex","dateOfBirth","religion","nationality",
   "classLevel","stream","boardingStatus","busRoute","house","country","district",
   "subcounty","parish","village","lc1Name","lc1Contact","sickness","allergies",
-  "specialNeeds","bloodGroup","emergencyName","emergencyPhone","fatherName",
+  "specialNeeds","medicalAlert","canGoHomeAlone","bloodGroup","emergencyName","emergencyPhone","fatherName",
   "fatherPhone","fatherOccupation","motherName","motherPhone","motherOccupation",
   "previousSchool","lastClass","reasonForTransfer"
 ] as const;

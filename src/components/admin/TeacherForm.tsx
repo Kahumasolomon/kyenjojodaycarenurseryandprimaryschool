@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useFormState } from "react-dom";
 import type { TeacherState } from "@/app/admin/teachers/actions";
+import PasswordInput from "@/components/shared/PasswordInput";
 
 type Props = {
   action: (prev: TeacherState, fd: FormData) => Promise<TeacherState>;
@@ -74,13 +75,12 @@ export default function TeacherForm({ action, initial }: Props) {
 
           <label htmlFor="teacher-password" className="min-w-0 text-sm font-medium text-gray-700 sm:col-span-2">
             {initial?.id ? "Set a new password (optional)" : "Initial password"}
-            <input
+            <PasswordInput
               id="teacher-password"
               name="password"
-              type="password"
               required={!initial?.id}
               minLength={8}
-              autoComplete={initial?.id ? "new-password" : "new-password"}
+              autoComplete="new-password"
               className={fieldClass}
               aria-describedby="teacher-password-help"
             />

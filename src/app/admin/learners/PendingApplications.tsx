@@ -2,10 +2,12 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { approveAdmissionApplication, rejectAdmissionApplication } from "./admission-actions";
 
 type Item = {id:string;applicationNo:string;submittedAt:string;expiresAt:string;photoUrl:string;data:Record<string,string>;pdfVersion:number};
 export default function PendingApplications({items}:{items:Item[]}) {
+  const router=useRouter();
   const [query,setQuery]=useState("");
   const [busy,startTransition]=useTransition();
   const [message,setMessage]=useState("");
@@ -16,13 +18,13 @@ export default function PendingApplications({items}:{items:Item[]}) {
   function approve(id:string){
     if(!window.confirm("Approve this application and create an official learner record with the next available School Admission Number?"))return;
     setMessage("");
-    startTransition(()=>{void approveAdmissionApplication(id).then(result=>setMessage(`Approved successfully. Official School ID: ${result.admissionNo}`)).catch(e=>setMessage(e instanceof Error?e.message:"Approval failed."));});
+    startTransition(()=>{void approveAdmissionApplication(id).then(result=>{setMessage(`Approved successfully. Official School ID: ${result.admissionNo}`);router.refresh();}).catch(e=>setMessage(e instanceof Error?e.message:"Approval failed."));});
   }
   function reject(id:string){
     const reason=window.prompt("Optional reason for rejection:")||"";
     if(!window.confirm("Reject this pending application?"))return;
     setMessage("");
-    startTransition(()=>{void rejectAdmissionApplication(id,reason).then(()=>setMessage("Application rejected.")).catch(e=>setMessage(e instanceof Error?e.message:"Could not reject application."));});
+    startTransition(()=>{void rejectAdmissionApplication(id,reason).then(()=>{setMessage("Application rejected.");router.refresh();}).catch(e=>setMessage(e instanceof Error?e.message:"Could not reject application."));});
   }
   return <div className="space-y-4">
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-xl font-bold text-primary">Pending Applications</h2><p className="text-sm text-slate-500">{items.length} waiting for school verification</p></div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search applicant, learner or phone…" className="w-full rounded-lg border p-3 text-sm sm:max-w-sm"/></div>

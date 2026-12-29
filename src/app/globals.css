@@ -37,3 +37,37 @@ body {
 .skip-link:focus-visible {
   @apply outline-none ring-2 ring-accent ring-offset-2;
 }
+
+/* The admission document prints as a clean A4 sheet without the site chrome. */
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
+@media print {
+  body:has(#admission-print-document) {
+    display: block !important;
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+
+  body:has(#admission-print-document) > .skip-link,
+  body:has(#admission-print-document) > header,
+  body:has(#admission-print-document) > footer {
+    display: none !important;
+  }
+
+  body:has(#admission-print-document) > #main-content {
+    display: block !important;
+    min-height: 0 !important;
+  }
+
+  body:has(#admission-print-document) #admission-print-document {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    color: #111827 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+}

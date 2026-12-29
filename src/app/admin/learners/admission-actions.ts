@@ -43,7 +43,7 @@ export async function approveAdmissionApplication(id: string) {
     if (claimed.count !== 1) throw new Error("This application has already been processed.");
     const created = await tx.learnerProfile.create({ data: {
       admissionNo, firstName:data.firstName, middleName:data.middleName || null, lastName:data.lastName, sex:data.sex,
-      dateOfBirth:dob, photoUrl:application.photoUrl, applicationDate:application.submittedAt, admissionDate,
+      dateOfBirth:dob, photoUrl:`/api/learners/photo/upload?pathname=${encodeURIComponent(application.photoUrl)}`, applicationDate:application.submittedAt, admissionDate,
       admissionAcademicYearId:calendarYear?.id || null, admissionTermId:calendarTerm?.id || null,
       classLevel:data.classLevel, stream:data.stream || null, boardingStatus:data.boardingStatus || "DAY",
       busRoute:data.busRoute || null, house:data.house || null, country:data.country || null, district:data.district || null,

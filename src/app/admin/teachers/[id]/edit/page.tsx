@@ -29,6 +29,7 @@ export default async function EditTeacherPage({ params }: { params: { id: string
           assignedClass: teacher.teacherProfile?.assignedClass || "",
           assignedStream: teacher.teacherProfile?.assignedStream || "",
           isHeadTeacher: teacher.teacherProfile?.isHeadTeacher || false,
+          country: teacher.country, region: teacher.region, district: teacher.district, county: teacher.county, subcounty: teacher.subcounty, parish: teacher.parish, village: teacher.village,
         }}
       />
     </div>

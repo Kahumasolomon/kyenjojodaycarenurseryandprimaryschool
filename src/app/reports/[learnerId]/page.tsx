@@ -225,7 +225,7 @@ export default async function ReportCardPage({ params, searchParams }: { params:
               </table>
             ) : (
               <table>
-                <thead><tr><th style={{width:"23%"}}>Learning Area</th><th style={{width:"9%",textAlign:"center"}}>Score</th><th style={{width:"9%",textAlign:"center"}}>Out of</th><th style={{width:"25%"}}>Comment</th><th style={{width:"10%"}}>Grade</th><th style={{width:"24%"}}>Teacher</th></tr></thead>
+                <thead><tr><th style={{width:"23%"}}>Subjects</th><th style={{width:"9%",textAlign:"center"}}>Score</th><th style={{width:"9%",textAlign:"center"}}>Out of</th><th style={{width:"25%"}}>Comment</th><th style={{width:"10%"}}>Grade</th><th style={{width:"24%"}}>Teacher</th></tr></thead>
                 <tbody>
                   {learner.marks.map((mark) => <tr key={mark.id}><td className="font-semibold">{mark.subject.name}</td><td style={{textAlign:"center"}}>{mark.score}</td><td style={{textAlign:"center"}}>100</td><td>{getGradeComment(mark.score)}</td><td className="font-bold">{getGrade(mark.score)}</td><td>{mark.teacher.user?.name || "—"}</td></tr>)}
                   <tr className="font-bold"><td>Total / Average</td><td style={{textAlign:"center"}}>{totalScore} / {averageScore}</td><td style={{textAlign:"center"}}>{learner.marks.length * 100}</td><td>Overall performance</td><td>{getGrade(Number(averageScore))}</td><td>—</td></tr>

@@ -338,13 +338,13 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
         { name: data.fatherName.trim(), phone: data.fatherPhone.trim(), relationship: "Father / Guardian" },
         { name: data.motherName.trim(), phone: data.motherPhone.trim(), relationship: "Mother / Guardian" },
       ].filter((contact) => contact.name && contact.phone);
-      const currentPhones = new Set(currentContacts.map((contact) => contact.phone.replace(/\\D/g, "")));
+      const currentPhones = new Set(currentContacts.map((contact) => contact.phone.replace(/\D/g, "")));
       const linkedGuardians = await tx.learnerGuardian.findMany({
         where: { learnerId: id },
         include: { guardian: { select: { id: true, phone: true } } },
       });
       for (const link of linkedGuardians) {
-        const linkedPhone = (link.guardian.phone || "").replace(/\\D/g, "");
+        const linkedPhone = (link.guardian.phone || "").replace(/\D/g, "");
         if (!linkedPhone || !currentPhones.has(linkedPhone)) {
           await tx.learnerGuardian.delete({
             where: { learnerId_guardianId: { learnerId: id, guardianId: link.guardianId } },
@@ -356,9 +356,9 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
         where: { learnerId: id },
         include: { guardian: { select: { phone: true } } },
       });
-      const linkedPhones = new Set(refreshedLinks.map((link) => (link.guardian.phone || "").replace(/\\D/g, "")));
+      const linkedPhones = new Set(refreshedLinks.map((link) => (link.guardian.phone || "").replace(/\D/g, "")));
       for (const contact of currentContacts) {
-        const phone = contact.phone.replace(/\\D/g, "");
+        const phone = contact.phone.replace(/\D/g, "");
         if (linkedPhones.has(phone)) continue;
         const matchingParentAccount = await tx.guardianProfile.findFirst({
           where: {

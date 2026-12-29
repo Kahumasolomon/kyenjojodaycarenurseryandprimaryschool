@@ -128,9 +128,20 @@ export default async function ParentDashboard({ searchParams }: { searchParams?:
           return (
             <div key={learner.id} id={`learner-${learner.id}`} className="overflow-hidden rounded-lg border border-primary/20 bg-white shadow-sm">
               <div className="flex flex-col gap-3 bg-primary px-4 py-3 text-white sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <h2 className="break-words text-lg font-semibold">{learner.firstName} {learner.lastName}</h2>
-                  <p className="break-words text-xs leading-5 text-white/80">Adm No: {learner.admissionNo} | Class: {learner.classLevel}{learner.stream ? ` ${learner.stream}` : ""}</p>
+                <div className="flex min-w-0 items-center gap-3">
+                  {learner.photoUrl ? (
+                    <img
+                      src={learner.photoUrl}
+                      alt={`${learner.firstName} ${learner.lastName}`}
+                      className="h-14 w-14 shrink-0 rounded-lg border border-white/30 object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-white/30 bg-white/10 text-[10px] text-white/80">No photo</div>
+                  )}
+                  <div className="min-w-0">
+                    <h2 className="break-words text-lg font-semibold">{learner.firstName} {learner.lastName}</h2>
+                    <p className="break-words text-xs leading-5 text-white/80">Adm No: {learner.admissionNo} | Class: {learner.classLevel}{learner.stream ? ` ${learner.stream}` : ""}</p>
+                  </div>
                 </div>
                 <Link href={`/reports/${learner.id}`} className="inline-flex min-h-10 w-full items-center justify-center rounded bg-accent px-3 py-2 text-sm font-bold text-primary-dark transition hover:bg-accent-light sm:w-auto">
                   View Report Card

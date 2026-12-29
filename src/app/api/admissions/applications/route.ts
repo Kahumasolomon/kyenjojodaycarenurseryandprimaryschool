@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     const applicationNo = `TMP-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
     const accessCode = randomBytes(18).toString("base64url");
     const application = await prisma.$transaction(async tx => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${identityKey}, 0))`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${identityKey}, 0))::text AS locked`;
       const activeDuplicate = await tx.learnerProfile.findFirst({
         where: { firstName: { equals: data.firstName, mode: "insensitive" }, lastName: { equals: data.lastName, mode: "insensitive" }, dateOfBirth: new Date(data.dateOfBirth + "T00:00:00.000Z") },
         select: { id: true },

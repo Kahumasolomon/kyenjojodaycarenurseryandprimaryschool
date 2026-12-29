@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { school, academics } from "@/lib/content";
+import { academics } from "@/lib/content";
 import { getPublicSettings } from "@/lib/settings";
 import { prisma } from "@/lib/db";
 import Gallery from "@/components/Gallery";
@@ -28,13 +28,13 @@ export default async function HomePage() {
         
         <div className="relative mx-auto flex max-w-7xl flex-col items-center px-4 py-14 text-center sm:py-20 lg:py-28">
           <span className="bg-accent/20 text-accent-light text-xs font-bold px-3 py-1 rounded-full mb-6 tracking-widest uppercase border border-accent/30">
-            Welcome to Kyenjojo Day Care
+            Welcome to {settings.school_name}
           </span>
           <h1 className="max-w-4xl font-serif text-3xl font-bold leading-tight sm:text-5xl lg:text-6xl">
             Nurturing Bright Futures with <span className="text-accent">Love and Excellence</span>
           </h1>
           <p className="mt-4 max-w-2xl text-base text-blue-100 sm:mt-6 sm:text-xl">
-            {school.motto} — A safe, child-centred environment for Daycare, Nursery, and Primary education in {settings.location}.
+            {settings.motto ? `${settings.motto} — ` : ""}A safe, child-centred environment for Daycare, Nursery, and Primary education in {settings.location}.
           </p>
           <div className="mt-7 flex w-full flex-col gap-3 sm:mt-10 sm:w-auto sm:flex-row sm:gap-4">
             <Link href="/admissions" className="rounded-lg bg-accent px-8 py-3.5 text-base font-bold text-white shadow-lg hover:bg-accent-dark transition transform hover:-translate-y-1">
@@ -91,7 +91,7 @@ export default async function HomePage() {
 
       {/* ABOUT SUMMARY */}
       <section className="mx-auto max-w-7xl px-4 py-12 text-center sm:py-20">
-        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-primary mb-4">Why Choose Kyenjojo Day Care?</h2>
+        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-primary mb-4">Why Choose {settings.school_name}?</h2>
         <p className="mx-auto mb-8 max-w-3xl text-base text-gray-600 sm:mb-12 sm:text-lg">
           We provide a warm, safe, and stimulating environment where every child can thrive. Our dedicated teachers focus on both academic excellence and strong moral values.
         </p>

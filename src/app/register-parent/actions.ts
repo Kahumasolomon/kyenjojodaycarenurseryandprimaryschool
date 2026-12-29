@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
+import { logAction } from "@/lib/audit";
 
 export type ParentRegistrationState = { error: string | null; success: boolean; message?: string };
 
@@ -121,10 +122,11 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
           user: { create: { name: String(formData.get("parentName") || "").trim(), email, passwordHash, role: "PARENT", status: "ACTIVE" } },
           learners: { create: { learner: { connect: { id: verified.learner.id } } } },
         },
-        select: { id: true },
+        select: { id: true, userId: true },
       });
     });
 
+    if (guardian.userId) await logAction(guardian.userId, "PARENT_SELF_REGISTER", `Parent ${String(formData.get("parentName") || "").trim()} registered and verified learner ${verified.learner.admissionNo}`);
     return { error: null, success: true, message: "Your parent account is active. You can now sign in using the email address and password you created." };
   } catch (error) {
     if (error instanceof Error && error.message === "PARENT_ACCOUNT_ALREADY_EXISTS") {

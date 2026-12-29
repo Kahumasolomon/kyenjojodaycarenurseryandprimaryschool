@@ -6,6 +6,7 @@ on:
       - feature/self-service-admission-applications
   pull_request:
     branches:
+      - fix-messaging-forward-delete-menus
       - main
       - master
 

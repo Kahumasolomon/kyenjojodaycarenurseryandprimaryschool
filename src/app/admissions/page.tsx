@@ -28,7 +28,7 @@ export default async function AdmissionsPage({ searchParams }: { searchParams: {
           <p className="mt-2 text-xs text-gray-600">You will receive a temporary application number and a private access code. Keep both safe to return and edit your application.</p>
         </div>
         {invalid && <div role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">We could not verify this application, or it has expired or is no longer pending. Check both details above or contact the school office for assistance.</div>}
-        {!invalid && <AdmissionApplicationForm existing={existing} applicationNo={searchParams.applicationNo} accessCode={searchParams.key} />}
+        {!invalid && <AdmissionApplicationForm key={searchParams.applicationNo || "new"} existing={existing} applicationNo={searchParams.applicationNo} accessCode={searchParams.key} />}
         <div className="mt-5 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700 sm:mt-6">
           <h3 className="font-semibold">Admission requirements</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5"><li>Birth certificate (copy)</li><li>Previous school report, if applicable</li><li>Printed application form and any other documents requested by the school</li></ul>

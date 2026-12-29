@@ -222,6 +222,7 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
             id: userId, name: parentName, email, passwordHash, role: "PARENT", status: "ACTIVE",
             securityQuestionOne: questionOne, securityAnswerOneHash: answerOneHash,
             securityQuestionTwo: questionTwo, securityAnswerTwoHash: answerTwoHash,
+            ...location,
           } },
           learners: { create: { learner: { connect: { id: verified.learner.id } } } },
         },

@@ -33,7 +33,7 @@ export async function linkAdditionalLearnerAction(formData: FormData) {
 
   const learner = await prisma.learnerProfile.findFirst({
     where: { admissionNo, dateOfBirth: dob, status: "ACTIVE" },
-    select: { id: true, fatherName: true, fatherPhone: true, motherName: true, motherPhone: true },
+    select: { id: true, admissionNo: true, fatherName: true, fatherPhone: true, motherName: true, motherPhone: true },
   });
   if (!learner) redirect("/parent?childLinkError=verification");
 

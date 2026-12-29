@@ -377,6 +377,7 @@ export default function LearnerForm({
   return (
     <>
       <form 
+        noValidate
         ref={formRef}
         action={formAction} 
         onSubmit={handleFormSubmit}

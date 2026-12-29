@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const applicationNo = url.searchParams.get("applicationNo") || "";
   const key = url.searchParams.get("key") || "";
-  if (!/^TMP-\\d{4}-[A-F0-9]{8}$/.test(applicationNo)) {
+  if (!/^TMP-\d{4}-[A-F0-9]{8}$/.test(applicationNo)) {
     return NextResponse.json({ error: "Application photo not found." }, { status: 404 });
   }
 

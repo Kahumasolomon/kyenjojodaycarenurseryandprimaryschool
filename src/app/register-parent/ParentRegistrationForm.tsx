@@ -63,20 +63,20 @@ export default function ParentRegistrationForm() {
       {verified && lookup.learner && (
         <form action={formAction} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <h2 className="font-semibold text-gray-900">Step 2: Create your parent portal login</h2>
-          <p className="text-sm text-gray-600">Your registration will be reviewed by the school before portal access is activated.</p>
+          <p className="text-sm text-gray-600">Your account becomes active immediately after the school-record details are matched. No SMS code or email verification link is required. The email address is used only as your login ID.</p>
           <input type="hidden" name="admissionNo" value={verifiedInput.admissionNo} />
           <input type="hidden" name="dateOfBirth" value={verifiedInput.dateOfBirth} />
           <input type="hidden" name="parentName" value={verifiedInput.parentName} />
           <input type="hidden" name="phone" value={verifiedInput.phone} />
           <label className="block text-sm font-medium text-gray-700">Email address
-            <input name="email" type="email" required autoComplete="email" placeholder="Enter an email address you can access" className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2" /></label>
+            <input name="email" type="email" required autoComplete="email" placeholder="Choose an email address to use as your login ID" className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2" /></label>
           <label className="block text-sm font-medium text-gray-700">Create password
             <input name="password" type="password" required minLength={10} autoComplete="new-password" className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2" /></label>
           <label className="block text-sm font-medium text-gray-700">Confirm password
             <input name="confirmPassword" type="password" required minLength={10} autoComplete="new-password" className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2" /></label>
           {state.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{state.error}</p>}
           {state.success && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{state.message}</p>}
-          <button type="submit" disabled={state.success} className="min-h-11 w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">Submit registration for review</button>
+          <button type="submit" disabled={state.success} className="min-h-11 w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">Create parent account</button>
         </form>
       )}
     </div>

@@ -208,7 +208,7 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
             data: {
               phone: guardianPhone,
               relationship: guardian.relationship,
-              learners: { create: { learnerId: learner.id } },
+              learners: { create: { learner: { connect: { id: learner.id } } } },
             },
           });
         }

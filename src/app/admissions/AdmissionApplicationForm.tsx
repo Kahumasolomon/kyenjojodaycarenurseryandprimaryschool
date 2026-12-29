@@ -44,7 +44,7 @@ export default function AdmissionApplicationForm({ existing, applicationNo, acce
       else response=await fetch("/api/admissions/applications",{method:"POST",body});
       const payload=await response.json();
       if(!response.ok) throw new Error(payload.error || "Could not save the application.");
-      if(applicationNo && accessCode){setResult("Your application has been updated. The previous printed copy is now outdated.");router.refresh();}
+      if(applicationNo && accessCode){router.push(`/admissions/application/${applicationNo}?key=${encodeURIComponent(accessCode)}`);}
       else router.push(`/admissions/application/${payload.applicationNo}?key=${encodeURIComponent(payload.accessCode)}`);
     }catch(e){setError(e instanceof Error?e.message:"Could not save the application.");}
     finally{setBusy(false);}

@@ -15,8 +15,9 @@ function kampalaDayBounds(now: Date) {
     day: "2-digit",
   }).formatToParts(now);
   const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
+  const dateKey = `${part("year")}-${String(part("month")).padStart(2, "0")}-${String(part("day")).padStart(2, "0")}`;
   const start = new Date(Date.UTC(part("year"), part("month") - 1, part("day")) - 3 * 60 * 60 * 1000);
-  return { start, end: new Date(start.getTime() + 24 * 60 * 60 * 1000) };
+  return { start, end: new Date(start.getTime() + 24 * 60 * 60 * 1000), dateKey };
 }
 
 export async function scanGateAction(_prev: GateState, formData: FormData): Promise<GateState> {
@@ -69,7 +70,7 @@ export async function scanGateAction(_prev: GateState, formData: FormData): Prom
 
   try {
     const now = new Date();
-    const { start, end } = kampalaDayBounds(now);
+    const { start, end, dateKey } = kampalaDayBounds(now);
     const outcome = await prisma.$transaction(async (tx) => {
       const latestToday = await tx.gateLog.findFirst({
         where: { learnerId: learner.id, timestamp: { gte: start, lt: end } },
@@ -88,7 +89,7 @@ export async function scanGateAction(_prev: GateState, formData: FormData): Prom
         data: { learnerId: learner.id, type, loggedBy: user.id, collectorId, vehiclePlate: vehiclePlate || null }
       });
       if (type === "ARRIVAL") {
-        const schoolDate = new Date(start.toISOString().slice(0, 10) + "T00:00:00.000Z");
+        const schoolDate = new Date(dateKey + "T00:00:00.000Z");
         await tx.schoolAttendance.upsert({
           where: { learnerId_date: { learnerId: learner.id, date: schoolDate } },
           update: { status: "PRESENT", source: "GATE" },

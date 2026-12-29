@@ -23,6 +23,8 @@ function cleanData(input: unknown) {
   for (const key of fields) data[key] = typeof raw[key] === "string" ? String(raw[key]).trim().slice(0, 500) : "";
   if (!data.firstName || !data.lastName || !data.sex || !data.dateOfBirth || !data.classLevel) throw new Error("Complete the learner's name, sex, date of birth and class.");
   if (!["Male", "Female"].includes(data.sex)) throw new Error("Choose a valid sex.");
+  if (data.boardingStatus && !["DAY","BOARDER"].includes(data.boardingStatus)) throw new Error("Choose a valid boarding status.");
+  if (data.canGoHomeAlone && !["true","false"].includes(data.canGoHomeAlone)) throw new Error("Choose yes or no for independent departure permission.");
   if (!["Daycare","Baby Class","Middle Class","Top Class","P1","P2","P3","P4","P5","P6","P7"].includes(data.classLevel)) throw new Error("Choose a valid class.");
   const dob = new Date(data.dateOfBirth + "T00:00:00.000Z");
   if (!Number.isFinite(dob.getTime()) || dob.toISOString().slice(0,10) !== data.dateOfBirth || dob > new Date()) throw new Error("Enter a valid date of birth.");

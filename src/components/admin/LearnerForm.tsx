@@ -309,7 +309,6 @@ export default function LearnerForm({
     const form = formRef.current;
     const value = (name: string) => String((form.elements.namedItem(name) as HTMLInputElement | null)?.value || "").trim();
     const required = [
-      { name: "admissionNo", label: "Admission number", step: 1 },
       { name: "firstName", label: "First name", step: 1 },
       { name: "lastName", label: "Last name", step: 1 },
       { name: "sex", label: "Sex", step: 1 },
@@ -434,8 +433,8 @@ export default function LearnerForm({
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Admission Number *</label>
-                <input name="admissionNo" defaultValue={initialData?.admissionNo} required className="min-h-11 w-full min-w-0 rounded-lg border border-primary/50 bg-blue-50/30 px-3 py-2.5 text-sm font-bold text-primary" />
+                <label className="block text-sm font-medium mb-1">Admission Number <span className="font-normal text-gray-500">(optional — auto-generated if blank)</span></label>
+                <input name="admissionNo" defaultValue={initialData?.admissionNo} placeholder="Leave blank to generate the next KDC number" className="min-h-11 w-full min-w-0 rounded-lg border border-primary/50 bg-blue-50/30 px-3 py-2.5 text-sm font-bold text-primary" />
                 <p className="text-[10px] text-gray-500 mt-1">Auto-generated, but you can override if needed.</p>
               </div>
               <div>

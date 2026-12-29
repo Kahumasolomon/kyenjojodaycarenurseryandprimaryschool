@@ -120,6 +120,7 @@ export default function LocationFields({ value, onChange, idPrefix = "location",
     reset.forEach(k => { delete nextIds[k]; });
     const next: LocationValues = { ...value, [key]: selected?.name || "" };
     reset.forEach(k => { (next as any)[k] = ""; });
+    setManual(current => ({ ...current, [key]: selected?.name || "" }));
     setIds(nextIds);
     setPlaces(current => {
       const copy = { ...current };
@@ -130,7 +131,13 @@ export default function LocationFields({ value, onChange, idPrefix = "location",
   }
   function updateManual(key: typeof levels[number]["key"], text: string) {
     setManual(s => ({ ...s, [key]: text }));
+    const order = ["region", "district", "county", "subcounty", "parish", "village"];
+    const index = order.indexOf(key);
+    const reset = order.slice(index + 1);
+    setIds(current => { const next = { ...current, [key]: "" }; reset.forEach(k => delete next[k]); return next; });
+    setPlaces(current => { const next = { ...current }; reset.forEach(k => delete next[k]); return next; });
     const next: LocationValues = { ...value, [key]: text };
+    reset.forEach(k => { (next as any)[k] = ""; });
     onChange(next);
   }
 
@@ -163,6 +170,6 @@ export default function LocationFields({ value, onChange, idPrefix = "location",
         {(!available || !options.length || loadError) && <input aria-label={`Enter ${label.toLowerCase()} manually`} value={manual[key] ?? (selectedValue && !options.some(p => p.name === selectedValue) ? selectedValue : "")} onChange={e => updateManual(key, e.target.value)} placeholder={`Or type ${label.toLowerCase()} if not listed`} className="mt-2 w-full rounded-lg border border-slate-200 p-2.5 text-sm" />}
       </div>;
     })}
-    {isUganda && loadError && <p role="status" className="text-xs text-amber-700 sm:col-span-2">{loadError}</p>}
+    {!isUganda && levels.map(({ key, label }) => <div key={key}>\n      <label htmlFor={`${idPrefix}-${key}-manual`} className="mb-1 block text-sm font-medium">{key === "region" ? "State / Province / Region" : key === "district" ? "District / City" : key === "county" ? "County / Municipality" : key === "subcounty" ? "Sub-county / Area" : key === "parish" ? "Parish / Neighbourhood" : "Village / Locality"}</label>\n      <input id={`${idPrefix}-${key}-manual`} name={key} value={value[key] || ""} onChange={e => onChange({ ...value, [key]: e.target.value })} placeholder="Enter if applicable" className="w-full rounded-lg border border-slate-300 p-3" />\n    </div>)}\n    {loadError && <p role="status" className="text-xs text-amber-700 sm:col-span-2">{loadError}</p>}
   </div>;
 }

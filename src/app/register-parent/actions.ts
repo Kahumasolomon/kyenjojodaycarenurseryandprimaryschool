@@ -22,11 +22,11 @@ type VerifiedLearner = {
 };
 
 function cleanName(value: string) {
-  return value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  return value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
 function cleanPhone(value: string) {
-  return value.replace(/\\D/g, "");
+  return value.replace(/\D/g, "");
 }
 
 async function verifyAdmissionDetails(formData: FormData): Promise<{ learner: VerifiedLearner; relationship: string } | null> {
@@ -35,7 +35,7 @@ async function verifyAdmissionDetails(formData: FormData): Promise<{ learner: Ve
   const parentName = String(formData.get("parentName") || "").trim();
   const phone = cleanPhone(String(formData.get("phone") || ""));
 
-  if (!admissionNo || !/^\\d{4}-\\d{2}-\\d{2}$/.test(dobRaw) || !parentName || !/^\\d{10}$/.test(phone)) return null;
+  if (!admissionNo || !/^\d{4}-\d{2}-\d{2}$/.test(dobRaw) || !parentName || !/^\d{10}$/.test(phone)) return null;
   const dob = new Date(dobRaw + "T00:00:00.000Z");
   if (!Number.isFinite(dob.getTime()) || dob.toISOString().slice(0, 10) !== dobRaw) return null;
 
@@ -83,7 +83,7 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
   const confirmPassword = String(formData.get("confirmPassword") || "");
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
     return { error: "Enter a valid email address.", success: false };
   }
   if (password.length < 10) return { error: "Use a password with at least 10 characters.", success: false };

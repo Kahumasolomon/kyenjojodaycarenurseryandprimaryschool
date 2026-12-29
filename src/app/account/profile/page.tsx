@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { randomInt } from "crypto";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import ProfilePhotoManager from "./ProfilePhotoManager";
+import ParentSecurityQuestionSetup from "./ParentSecurityQuestionSetup";
+import { PARENT_SECURITY_QUESTIONS } from "@/lib/parent-security-questions";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +13,15 @@ export default async function AccountProfilePage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.role === "LEARNER") redirect("/login");
+
+  const questionPair = user.role === "PARENT" && !user.securityQuestionOne && !user.securityQuestionTwo
+    ? (() => {
+        const first = randomInt(PARENT_SECURITY_QUESTIONS.length);
+        let second = randomInt(PARENT_SECURITY_QUESTIONS.length - 1);
+        if (second >= first) second += 1;
+        return [PARENT_SECURITY_QUESTIONS[first], PARENT_SECURITY_QUESTIONS[second]] as const;
+      })()
+    : null;
 
   const guardian = user.role === "PARENT"
     ? await prisma.guardianProfile.findUnique({
@@ -50,6 +62,18 @@ export default async function AccountProfilePage() {
       </section>
 
       <ProfilePhotoManager userId={user.id} name={user.name} currentPhotoUrl={user.photoUrl} />
+      {user.role === "PARENT" && questionPair && <ParentSecurityQuestionSetup
+        questionOne={questionPair[0].id}
+        questionTwo={questionPair[1].id}
+        promptOne={questionPair[0].prompt}
+        promptTwo={questionPair[1].prompt}
+      />}
+      {user.role === "PARENT" && user.securityQuestionOne && user.securityQuestionTwo && (
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+          <h2 className="font-bold">Password recovery questions are set up</h2>
+          <p className="mt-1">Your account has two security questions configured for forgotten-password recovery.</p>
+        </section>
+      )}
 
       {guardian && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <h2 className="text-base font-bold text-slate-900">Linked children</h2>

@@ -3,7 +3,9 @@
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
 import { logAction } from "@/lib/audit";
-import { get } from "@vercel/blob";
+import { del, get, put } from "@vercel/blob";
+import { randomUUID } from "crypto";
+import { getParentSecurityQuestionPrompt, normalizeSecurityAnswer } from "@/lib/parent-security-questions";
 
 export type ParentRegistrationState = { error: string | null; success: boolean; message?: string };
 
@@ -21,6 +23,10 @@ type VerifiedLearner = {
   motherName: string | null;
   motherPhone: string | null;
 };
+
+function isJpeg(bytes: Uint8Array) {
+  return bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
+}
 
 function cleanName(value: string) {
   return value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
@@ -111,13 +117,37 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
   }
   if (password.length < 10) return { error: "Use a password with at least 10 characters.", success: false };
   if (password !== confirmPassword) return { error: "The passwords do not match.", success: false };
+  const questionOne = String(formData.get("securityQuestionOne") || "");
+  const questionTwo = String(formData.get("securityQuestionTwo") || "");
+  const answerOne = normalizeSecurityAnswer(String(formData.get("securityAnswerOne") || ""));
+  const answerTwo = normalizeSecurityAnswer(String(formData.get("securityAnswerTwo") || ""));
+  if (!getParentSecurityQuestionPrompt(questionOne) || !getParentSecurityQuestionPrompt(questionTwo) || questionOne === questionTwo) {
+    return { error: "The assigned recovery questions are invalid. Refresh the page and try again.", success: false };
+  }
+  if (answerOne.length < 3 || answerTwo.length < 3 || answerOne.length > 100 || answerTwo.length > 100) {
+    return { error: "Enter answers between 3 and 100 characters.", success: false };
+  }
+  const photoEntry = formData.get("profilePhoto");
+  const profilePhoto = photoEntry instanceof File && photoEntry.size > 0 ? photoEntry : null;
+  if (profilePhoto && (profilePhoto.type !== "image/jpeg" || profilePhoto.size > 100 * 1024)) {
+    return { error: "Your profile photo must be a JPEG image no larger than 100 KB.", success: false };
+  }
+  if (profilePhoto) {
+    const photoBytes = new Uint8Array(await profilePhoto.arrayBuffer());
+    if (!isJpeg(photoBytes)) return { error: "The uploaded profile photo is not a valid JPEG image.", success: false };
+  }
 
   try {
     const verified = await verifyAdmissionDetails(formData);
     if (!verified) return { error: "We could not verify those details. Check them and try again, or contact the school office for help.", success: false };
 
     const existingUser = await prisma.user.findUnique({ where: { email }, select: { id: true } });
-    const passwordHash = await hashPassword(password);
+    const userId = randomUUID();
+    const [passwordHash, answerOneHash, answerTwoHash] = await Promise.all([
+      hashPassword(password),
+      hashPassword(answerOne),
+      hashPassword(answerTwo),
+    ]);
     const parentName = String(formData.get("parentName") || "").trim();
     const parentPhone = cleanPhone(String(formData.get("phone") || ""));
     let reusedExistingAccount = false;
@@ -172,7 +202,11 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
           where: { id: existingGuardian.id },
           data: {
             relationship: verified.relationship,
-            user: { create: { name: parentName, email, passwordHash, role: "PARENT", status: "ACTIVE" } },
+            user: { create: {
+              id: userId, name: parentName, email, passwordHash, role: "PARENT", status: "ACTIVE",
+              securityQuestionOne: questionOne, securityAnswerOneHash: answerOneHash,
+              securityQuestionTwo: questionTwo, securityAnswerTwoHash: answerTwoHash,
+            } },
           },
           select: { id: true, userId: true },
         });
@@ -182,20 +216,49 @@ export async function registerParentAction(_prev: ParentRegistrationState, formD
         data: {
           phone: parentPhone,
           relationship: verified.relationship,
-          user: { create: { name: parentName, email, passwordHash, role: "PARENT", status: "ACTIVE" } },
+          user: { create: {
+            id: userId, name: parentName, email, passwordHash, role: "PARENT", status: "ACTIVE",
+            securityQuestionOne: questionOne, securityAnswerOneHash: answerOneHash,
+            securityQuestionTwo: questionTwo, securityAnswerTwoHash: answerTwoHash,
+          } },
           learners: { create: { learner: { connect: { id: verified.learner.id } } } },
         },
         select: { id: true, userId: true },
       });
     });
 
+    let photoSaved = false;
+    if (!reusedExistingAccount && profilePhoto && guardian.userId) {
+      let uploadedPathname: string | null = null;
+      try {
+        const bytes = Buffer.from(await profilePhoto.arrayBuffer());
+        const blob = await put(`profile-photos/${guardian.userId}/profile-photo.jpg`, bytes, {
+          access: "private", addRandomSuffix: true, contentType: "image/jpeg",
+        });
+        uploadedPathname = blob.pathname;
+        await prisma.user.update({
+          where: { id: guardian.userId },
+          data: { photoUrl: `/api/profile/photo/file?pathname=${encodeURIComponent(blob.pathname)}` },
+        });
+        photoSaved = true;
+      } catch (photoError) {
+        if (uploadedPathname) {
+          try { await del(uploadedPathname); } catch (cleanupError) { console.error("Registration profile photo cleanup failed:", cleanupError); }
+        }
+        console.error("Parent registration profile photo could not be saved:", photoError);
+      }
+    }
     if (guardian.userId) await logAction(guardian.userId, "PARENT_SELF_REGISTER", `Parent ${String(formData.get("parentName") || "").trim()} registered and verified learner ${verified.learner.admissionNo}`);
     return {
       error: null,
       success: true,
       message: reusedExistingAccount
-        ? "This child has been linked to your existing parent account. Sign in using the email address and password you already use."
-        : "Your parent account is active. You can now sign in using the email address and password you created.",
+        ? "This child has been linked to your existing parent account. Sign in using the email address and password you already use. Your existing recovery questions and profile photo have not been changed."
+        : photoSaved
+          ? "Your parent account is active and your profile photo has been saved. You can now sign in using the email address and password you created."
+          : profilePhoto
+            ? "Your parent account is active. Your profile photo could not be saved this time; you can upload it later in Profile Settings."
+            : "Your parent account is active. You can now sign in using the email address and password you created.",
     };
   } catch (error) {
     if (error instanceof Error && error.message === "PARENT_EMAIL_ALREADY_IN_USE") {

@@ -3,6 +3,8 @@
 import { del } from "@vercel/blob";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
+import { hashPassword } from "@/lib/auth";
+import { getParentSecurityQuestionPrompt, normalizeSecurityAnswer } from "@/lib/parent-security-questions";
 import { getCurrentUser } from "@/lib/session";
 
 export type ProfilePhotoState = { error: string | null; success: boolean; cleanupUrl?: string };
@@ -77,4 +79,41 @@ export async function cleanupPreviousProfilePhotoAction(photoUrl: string): Promi
   } catch (error) {
     console.error("Previous profile photo cleanup failed for user", user.id, error);
   }
+}
+
+
+export type SecurityQuestionSetupState = { error: string | null; success: boolean };
+
+export async function saveParentSecurityQuestionsAction(
+  _prev: SecurityQuestionSetupState,
+  formData: FormData,
+): Promise<SecurityQuestionSetupState> {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "PARENT") return { error: "Sign in to your parent account to set up recovery questions.", success: false };
+
+  const questionOne = String(formData.get("questionOne") || "");
+  const questionTwo = String(formData.get("questionTwo") || "");
+  const answerOne = normalizeSecurityAnswer(String(formData.get("answerOne") || ""));
+  const answerTwo = normalizeSecurityAnswer(String(formData.get("answerTwo") || ""));
+  if (!getParentSecurityQuestionPrompt(questionOne) || !getParentSecurityQuestionPrompt(questionTwo) || questionOne === questionTwo) {
+    return { error: "The assigned security questions are invalid. Refresh the page and try again.", success: false };
+  }
+  if (answerOne.length < 3 || answerTwo.length < 3 || answerOne.length > 100 || answerTwo.length > 100) {
+    return { error: "Enter answers between 3 and 100 characters.", success: false };
+  }
+
+  const [answerOneHash, answerTwoHash] = await Promise.all([hashPassword(answerOne), hashPassword(answerTwo)]);
+  const saved = await prisma.user.updateMany({
+    where: { id: user.id, role: "PARENT", securityQuestionOne: null, securityQuestionTwo: null },
+    data: {
+      securityQuestionOne: questionOne,
+      securityAnswerOneHash: answerOneHash,
+      securityQuestionTwo: questionTwo,
+      securityAnswerTwoHash: answerTwoHash,
+    },
+  });
+  if (saved.count !== 1) return { error: "Recovery questions are already set up or your account could not be updated. Contact the school office if you need help.", success: false };
+
+  revalidatePath("/account/profile");
+  return { error: null, success: true };
 }

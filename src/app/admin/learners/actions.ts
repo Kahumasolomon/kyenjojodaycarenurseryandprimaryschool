@@ -194,15 +194,18 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
         const key = guardianName.toLocaleLowerCase() + "|" + guardianPhone;
         if (linkedGuardianKeys.has(key)) continue;
         linkedGuardianKeys.add(key);
-        const existingParent = await tx.guardianProfile.findFirst({
+        const matchingParents = await tx.guardianProfile.findMany({
           where: {
             phone: guardianPhone,
             user: { is: { role: "PARENT", name: { equals: guardianName, mode: "insensitive" } } },
           },
           select: { id: true },
+          take: 2,
         });
-        if (existingParent) {
-          await tx.learnerGuardian.create({ data: { learnerId: learner.id, guardianId: existingParent.id } });
+        // Only attach automatically when the admission record identifies one
+        // unambiguous existing parent account. Duplicate accounts need Admin review.
+        if (matchingParents.length === 1) {
+          await tx.learnerGuardian.create({ data: { learnerId: learner.id, guardianId: matchingParents[0].id } });
         } else {
           await tx.guardianProfile.create({
             data: {
@@ -394,9 +397,6 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
           select: { id: true },
           take: 2,
         });
-        if (matchingParentAccounts.length > 1) {
-          throw new Error("Multiple parent accounts match this learner admission contact. Please resolve the duplicate accounts before saving.");
-        }
         if (matchingParentAccounts.length === 1) {
           await tx.learnerGuardian.createMany({
             data: [{ learnerId: id, guardianId: matchingParentAccounts[0].id }],

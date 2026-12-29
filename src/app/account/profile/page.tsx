@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import ProfilePhotoManager from "./ProfilePhotoManager";
 import ParentSecurityQuestionSetup from "./ParentSecurityQuestionSetup";
-import { PARENT_SECURITY_QUESTIONS, getParentSecurityQuestionPrompt } from "@/lib/parent-security-questions";
+import { PARENT_SECURITY_QUESTIONS } from "@/lib/parent-security-questions";
 
 export const dynamic = "force-dynamic";
 

@@ -62,7 +62,7 @@ export async function updateUserAccountAction(formData: FormData): Promise<UserA
         data: {
           name,
           email,
-          ...location,
+          ...(formData.has("country") ? location : {}),
           ...(existing.role === "TEACHER" ? { teacherProfile: { upsert: { create: {}, update: {} } } } : {}),
         },
       });

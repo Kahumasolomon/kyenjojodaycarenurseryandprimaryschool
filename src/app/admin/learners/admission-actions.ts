@@ -24,7 +24,7 @@ export async function approveAdmissionApplication(id: string) {
 
   const admissionNumbers = await prisma.learnerProfile.findMany({ where: { admissionNo: { startsWith: "KDC" } }, select: { admissionNo: true } });
   const highest = admissionNumbers.reduce((max,row) => {
-    const match = row.admissionNo.match(/^KDC(\d+)$/i);
+    const match = row.admissionNo.match(/^KDC(\\d+)$/i);
     return match ? Math.max(max,Number(match[1])) : max;
   },0);
   const admissionNo = `KDC${String(highest+1).padStart(3,"0")}`;
@@ -33,7 +33,7 @@ export async function approveAdmissionApplication(id: string) {
   const calendarTerm = calendarYear?.terms.find(term => term.startDate && term.endDate && term.startDate <= admissionDate && term.endDate >= admissionDate);
   const identityKey = admissionIdentityKey({ firstName:data.firstName, lastName:data.lastName, dateOfBirth:data.dateOfBirth });
   const learner = await prisma.$transaction(async tx => {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${identityKey}, 0))`;
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${identityKey}, 0))::text AS locked`;
     const duplicateInsideTransaction = await tx.learnerProfile.findFirst({
       where: { firstName: { equals: data.firstName, mode: "insensitive" }, lastName: { equals: data.lastName, mode: "insensitive" }, dateOfBirth: dob },
       select: { id: true, admissionNo: true },

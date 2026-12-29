@@ -14,7 +14,7 @@ export default async function ApplicationPrintPage({ params, searchParams }: { p
   if (!application || application.status !== "PENDING" || application.expiresAt <= new Date() || application.accessTokenHash !== digest) notFound();
   const data = application.data as Record<string,string>;
   const settings = await getPublicSettings();
-  const rows = ([[
+  const rows = ([
     ["First name",data.firstName],["Middle name",data.middleName],["Last name",data.lastName],["Sex",data.sex],["Date of birth",data.dateOfBirth],
     ["Religion",data.religion],["Nationality",data.nationality],["Class",data.classLevel],["Stream",data.stream],["Boarding",data.boardingStatus === "BOARDER" ? "Boarder" : "Day scholar"],["Bus route",data.busRoute],
     ["Country",data.country],["District",data.district],["Subcounty / town council",data.subcounty],["Parish",data.parish],["Village",data.village],["LC1 chairperson",data.lc1Name],["LC1 contact",data.lc1Contact],

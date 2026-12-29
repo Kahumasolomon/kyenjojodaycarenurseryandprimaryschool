@@ -35,9 +35,11 @@ function cleanData(input: unknown) {
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 
 async function storePhoto(file: File) {
-  if (!file || !file.type.startsWith("image/") || file.size > 200 * 1024) throw new Error("Choose a cropped photo no larger than 200 KB.");
+  if (!file || file.type !== "image/jpeg" || file.size > 200 * 1024) throw new Error("Choose a cropped JPEG photo no larger than 200 KB.");
   const bytes = await file.arrayBuffer();
-  if (!bytes.byteLength) throw new Error("The photo is empty.");
+  if (bytes.byteLength < 4) throw new Error("The photo is empty.");
+  const signature = new Uint8Array(bytes.slice(0, 3));
+  if (signature[0] !== 0xff || signature[1] !== 0xd8 || signature[2] !== 0xff) throw new Error("The photo must be a valid JPEG image.");
   const blob = await put(`admission-applications/${randomBytes(16).toString("hex")}.jpg`, new Blob([bytes], { type: "image/jpeg" }), {
     access: "public", addRandomSuffix: false, contentType: "image/jpeg",
   });
@@ -68,7 +70,7 @@ export async function POST(request: Request) {
     });
     if (duplicate) throw new Error("A similar application is already waiting for review. Please contact the school office instead of submitting it again.");
 
-    const applicationNo = `TMP-${new Date().getFullYear()}-${randomBytes(3).toString("hex").toUpperCase()}`;
+    const applicationNo = `TMP-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
     const accessCode = randomBytes(18).toString("base64url");
     const application = await prisma.admissionApplication.create({
       data: { applicationNo, accessTokenHash: digest(accessCode), data, photoUrl, expiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000) },

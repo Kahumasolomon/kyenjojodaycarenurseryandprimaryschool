@@ -14,6 +14,10 @@ export default async function AdminParentsPage({ searchParams }: { searchParams:
     { phone: { contains: query, mode: "insensitive" } },
     { user: { is: { name: { contains: query, mode: "insensitive" } } } },
     { user: { is: { email: { contains: query, mode: "insensitive" } } } },
+    { learners: { some: { learner: { is: { OR: [
+      { fatherName: { contains: query, mode: "insensitive" } },
+      { motherName: { contains: query, mode: "insensitive" } },
+    ] } } } } },
   ] } : {};
   const [guardians, totalGuardians] = await Promise.all([
     prisma.guardianProfile.findMany({
@@ -62,7 +66,7 @@ export default async function AdminParentsPage({ searchParams }: { searchParams:
       <div className="mb-4 rounded-xl border border-gray-200 bg-white p-3">
         <LiveSearchInput placeholder="Search parent name, email or phone" ariaLabel="Search parent accounts" className="min-h-11 w-full rounded-lg border border-gray-300 px-3 text-sm" />
       </div>
-      <p className="mb-3 text-xs text-gray-500">{totalGuardians} matching parent account(s)</p>
+      <p className="mb-3 text-xs text-gray-500">{totalGuardians} matching parent/guardian profile(s)</p>
       {guardians.length === 0 ? (
         <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">
           <h2 className="font-semibold text-gray-800">No parent accounts yet</h2>

@@ -40,7 +40,7 @@ export async function approveAdmissionApplication(id: string) {
       classLevel:data.classLevel, stream:data.stream || null, boardingStatus:data.boardingStatus || "DAY",
       busRoute:data.busRoute || null, house:data.house || null, country:data.country || null, district:data.district || null,
       subcounty:data.subcounty || null, parish:data.parish || null, village:data.village || null, lc1Name:data.lc1Name || null, lc1Contact:data.lc1Contact || null,
-      sickness:data.sickness || null, allergies:data.allergies || null, specialNeeds:data.specialNeeds || null, bloodGroup:data.bloodGroup || null,
+      sickness:data.sickness || null, allergies:data.allergies || null, specialNeeds:data.specialNeeds || null, medicalAlert:data.medicalAlert || null, canGoHomeAlone:data.canGoHomeAlone === "true", bloodGroup:data.bloodGroup || null,
       emergencyName:data.emergencyName || null, emergencyPhone:data.emergencyPhone || null,
       fatherName:data.fatherName || null, fatherPhone:data.fatherPhone || null, fatherOccupation:data.fatherOccupation || null,
       motherName:data.motherName || null, motherPhone:data.motherPhone || null, motherOccupation:data.motherOccupation || null,

@@ -9,6 +9,7 @@ const initial: ParentRegistrationState = { error: null, success: false };
 export default function ParentRegistrationForm() {
   const [lookup, setLookup] = useState<{ error: string | null; learner: { name: string; admissionNo: string; classLevel: string; stream: string | null; photoUrl: string | null } | null }>({ error: null, learner: null });
   const [verified, setVerified] = useState(false);
+  const [verifiedInput, setVerifiedInput] = useState({ admissionNo: "", dateOfBirth: "", parentName: "", phone: "" });
   const [state, formAction] = useFormState(registerParentAction, initial);
   const [busy, setBusy] = useState(false);
 
@@ -16,9 +17,17 @@ export default function ParentRegistrationForm() {
     event.preventDefault();
     setBusy(true);
     setLookup({ error: null, learner: null });
-    const result = await lookupParentRegistrationAction(new FormData(event.currentTarget));
+    const formData = new FormData(event.currentTarget);
+    const input = {
+      admissionNo: String(formData.get("admissionNo") || ""),
+      dateOfBirth: String(formData.get("dateOfBirth") || ""),
+      parentName: String(formData.get("parentName") || ""),
+      phone: String(formData.get("phone") || ""),
+    };
+    const result = await lookupParentRegistrationAction(formData);
     setLookup(result);
     setVerified(Boolean(result.learner));
+    if (result.learner) setVerifiedInput(input);
     setBusy(false);
   }
 
@@ -55,10 +64,10 @@ export default function ParentRegistrationForm() {
         <form action={formAction} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <h2 className="font-semibold text-gray-900">Step 2: Create your parent portal login</h2>
           <p className="text-sm text-gray-600">Your registration will be reviewed by the school before portal access is activated.</p>
-          <input type="hidden" name="admissionNo" value={lookup.learner.admissionNo} />
-          <input type="hidden" name="dateOfBirth" value={(document.querySelector('input[name="dateOfBirth"]') as HTMLInputElement | null)?.value || ""} />
-          <input type="hidden" name="parentName" value={(document.querySelector('input[name="parentName"]') as HTMLInputElement | null)?.value || ""} />
-          <input type="hidden" name="phone" value={(document.querySelector('input[name="phone"]') as HTMLInputElement | null)?.value || ""} />
+          <input type="hidden" name="admissionNo" value={verifiedInput.admissionNo} />
+          <input type="hidden" name="dateOfBirth" value={verifiedInput.dateOfBirth} />
+          <input type="hidden" name="parentName" value={verifiedInput.parentName} />
+          <input type="hidden" name="phone" value={verifiedInput.phone} />
           <label className="block text-sm font-medium text-gray-700">Email address
             <input name="email" type="email" required autoComplete="email" placeholder="Enter an email address you can access" className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2" /></label>
           <label className="block text-sm font-medium text-gray-700">Create password

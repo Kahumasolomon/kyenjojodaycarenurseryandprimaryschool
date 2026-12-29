@@ -24,7 +24,11 @@ type VerifiedLearner = {
   motherPhone: string | null;
 };
 
-function isJpeg(bytes: Uint8Array) {\n  return bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;\n}\n\nfunction cleanName(value: string) {
+function isJpeg(bytes: Uint8Array) {
+  return bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
+}
+
+function cleanName(value: string) {
   return value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 

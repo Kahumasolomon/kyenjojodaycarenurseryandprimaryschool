@@ -32,25 +32,39 @@ export async function verifyParentRecoveryDetailsAction(
   if (!Number.isFinite(dob.getTime()) || dob.toISOString().slice(0, 10) !== dobRaw) return { error: genericError };
 
   try {
-    const matches = await prisma.guardianProfile.findMany({
-      where: {
-        phone,
-        user: { is: { role: "PARENT", status: "ACTIVE", name: { equals: parentName, mode: "insensitive" } } },
-        learners: { some: { learner: { is: { admissionNo, dateOfBirth: dob, status: "ACTIVE" } } } },
-      },
+    const learner = await prisma.learnerProfile.findFirst({
+      where: { admissionNo, dateOfBirth: dob, status: "ACTIVE" },
       select: {
-        user: {
+        guardians: {
           select: {
-            id: true,
-            securityQuestionOne: true,
-            securityAnswerOneHash: true,
-            securityQuestionTwo: true,
-            securityAnswerTwoHash: true,
+            guardian: {
+              select: {
+                phone: true,
+                user: {
+                  select: {
+                    id: true,
+                    name: true,
+                    role: true,
+                    status: true,
+                    securityQuestionOne: true,
+                    securityAnswerOneHash: true,
+                    securityQuestionTwo: true,
+                    securityAnswerTwoHash: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
-      take: 2,
     });
+    const normalizeName = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase("en-US");
+    const matches = learner?.guardians
+      .map(({ guardian }) => guardian)
+      .filter((guardian) => guardian.user?.role === "PARENT" &&
+        guardian.user.status === "ACTIVE" &&
+        normalizeName(guardian.user.name) === normalizeName(parentName) &&
+        (guardian.phone || "").replace(/\\D/g, "") === phone) ?? [];
     if (matches.length !== 1 || !matches[0].user) return { error: genericError };
     const account = matches[0].user;
     const questionOne = account.securityQuestionOne ? getParentSecurityQuestionPrompt(account.securityQuestionOne) : null;

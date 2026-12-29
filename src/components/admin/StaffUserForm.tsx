@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { StaffState } from "@/app/admin/users/actions";
 import PasswordInput from "@/components/shared/PasswordInput";
+import LocationFields from "@/components/shared/LocationFields";
 
 export default function StaffUserForm({ action }: { action: (prev: StaffState, fd: FormData) => Promise<StaffState> }) {
   const [state, formAction] = useFormState(action, { error: null, success: false });
@@ -44,6 +45,7 @@ export default function StaffUserForm({ action }: { action: (prev: StaffState, f
         </select>
       </div>
 
+      <section className="space-y-3 rounded-lg border border-gray-200 p-3"><h2 className="text-sm font-semibold text-gray-800">Home location (optional)</h2><LocationFields idPrefix="staff-location" /></section>
       {state?.error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{state.error}</p>}
       <button type="submit" className="min-h-11 w-full rounded-xl bg-gray-900 px-4 py-2.5 font-bold text-white transition hover:bg-black">
         Create Account

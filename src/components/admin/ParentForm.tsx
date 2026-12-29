@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import type { ParentState } from "@/app/admin/parents/actions";
 import LearnerMultiSelect from "@/components/admin/LearnerMultiSelect";
 import PasswordInput from "@/components/shared/PasswordInput";
+import LocationFields from "@/components/shared/LocationFields";
 
 export default function ParentForm({ action }: { action: (prev: ParentState, fd: FormData) => Promise<ParentState> }) {
   const [state, formAction] = useFormState(action, { error: null, success: false });
@@ -29,6 +30,7 @@ export default function ParentForm({ action }: { action: (prev: ParentState, fd:
         <div className="sm:col-span-2"><label htmlFor="parent-relationship" className="block text-sm font-medium text-gray-700">Relationship to Learner</label>
           <input id="parent-relationship" name="relationship" placeholder="e.g. Mother, Father, Guardian" className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2" /></div>
       </div>
+      <section className="space-y-3 rounded-lg border border-gray-200 p-3"><h2 className="text-sm font-semibold text-gray-800">Home location (optional)</h2><LocationFields idPrefix="new-parent-location" /></section>
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold text-gray-800">Link learners to this parent</legend>
         <p className="text-xs text-gray-500">Select at least one learner. Search the register and select each child to link to this account.</p>

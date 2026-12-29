@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const fields = [
   "firstName","middleName","lastName","sex","dateOfBirth","religion","nationality",
-  "classLevel","stream","boardingStatus","busRoute","house","country","district",
+  "classLevel","stream","boardingStatus","busRoute","house","country","region","district","county",
   "subcounty","parish","village","lc1Name","lc1Contact","sickness","allergies",
   "specialNeeds","medicalAlert","canGoHomeAlone","bloodGroup","emergencyName","emergencyPhone","fatherName",
   "fatherPhone","fatherOccupation","motherName","motherPhone","motherOccupation",

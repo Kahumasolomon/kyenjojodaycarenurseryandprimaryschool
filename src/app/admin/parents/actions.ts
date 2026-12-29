@@ -16,6 +16,7 @@ export async function createParentAction(_prev: ParentState, formData: FormData)
   const password = String(formData.get("password") || "");
   const phone = String(formData.get("phone") || "").trim();
   const relationship = String(formData.get("relationship") || "").trim();
+  const location = Object.fromEntries(["country","region","district","county","subcounty","parish","village"].map((key) => [key, String(formData.get(key) || "").trim() || null]));
   const learnerIds = [...new Set(formData.getAll("learnerIds").map((value) => String(value).trim()).filter(Boolean))];
 
   if (!name || !email || !password) {
@@ -69,7 +70,7 @@ export async function createParentAction(_prev: ParentState, formData: FormData)
           where: { id: existingAdmissionProfile.id },
           data: {
             relationship: relationship || null,
-            user: { create: { name, email, passwordHash, role: "PARENT", status: "ACTIVE" } },
+            user: { create: { name, email, passwordHash, role: "PARENT", status: "ACTIVE", ...location } },
           },
         });
         await tx.learnerGuardian.createMany({
@@ -84,6 +85,7 @@ export async function createParentAction(_prev: ParentState, formData: FormData)
             passwordHash,
             role: "PARENT",
             status: "ACTIVE",
+            ...location,
             guardianProfile: {
               create: {
                 phone: phone || null,

@@ -1,0 +1,3 @@
+ALTER TABLE "LearnerProfile"
+  ADD COLUMN IF NOT EXISTS "region" TEXT,
+  ADD COLUMN IF NOT EXISTS "county" TEXT;

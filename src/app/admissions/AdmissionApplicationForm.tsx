@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import PhotoCropper from "@/components/shared/PhotoCropper";
+import LocationFields from "@/components/shared/LocationFields";
 
 type Values = Record<string, string>;
 type Field = { key: string; label: string; step: number; type?: string; required?: boolean };
@@ -10,14 +11,14 @@ const fields: Field[] = [
   {key:"firstName",label:"First name",step:1,required:true},{key:"middleName",label:"Middle name",step:1},{key:"lastName",label:"Last name",step:1,required:true},
   {key:"sex",label:"Sex",step:1,required:true},{key:"dateOfBirth",label:"Date of birth",step:1,type:"date",required:true},{key:"religion",label:"Religion",step:1},{key:"nationality",label:"Nationality",step:1},
   {key:"classLevel",label:"Class applying for",step:2,required:true},{key:"stream",label:"Stream (if known)",step:2},{key:"boardingStatus",label:"Boarding status",step:2},{key:"busRoute",label:"Bus route",step:2},{key:"house",label:"House / team",step:2},
-  {key:"country",label:"Country",step:3},{key:"district",label:"District",step:3},{key:"subcounty",label:"Subcounty / town council",step:3},{key:"parish",label:"Parish",step:3},{key:"village",label:"Village",step:3},{key:"lc1Name",label:"LC1 chairperson",step:3},{key:"lc1Contact",label:"LC1 contact (10 digits)",step:3},
+  {key:"lc1Name",label:"LC1 chairperson",step:3},{key:"lc1Contact",label:"LC1 contact (10 digits)",step:3},
   {key:"fatherName",label:"Father / guardian name",step:4},{key:"fatherPhone",label:"Father / guardian phone (10 digits)",step:4},{key:"fatherOccupation",label:"Father / guardian occupation",step:4},
   {key:"motherName",label:"Mother / guardian name",step:4},{key:"motherPhone",label:"Mother / guardian phone (10 digits)",step:4},{key:"motherOccupation",label:"Mother / guardian occupation",step:4},
   {key:"emergencyName",label:"Emergency contact name",step:4},{key:"emergencyPhone",label:"Emergency contact phone (10 digits)",step:4},
   {key:"sickness",label:"Known sickness / chronic illness",step:4},{key:"medicalAlert",label:"Important medical alert",step:4},{key:"canGoHomeAlone",label:"Parent confirms learner may go home alone",step:4},{key:"allergies",label:"Allergies",step:4},{key:"specialNeeds",label:"Special learning / support needs",step:4},{key:"bloodGroup",label:"Blood group",step:4},
   {key:"previousSchool",label:"Previous school",step:4},{key:"lastClass",label:"Last class attended",step:4},{key:"reasonForTransfer",label:"Reason for transfer",step:4},
 ];
-const blank: Values = Object.fromEntries(fields.map((f) => [f.key, f.key === "country" ? "Uganda" : f.key === "nationality" ? "Ugandan" : f.key === "boardingStatus" ? "DAY" : ""]));
+const blank: Values = { ...Object.fromEntries(fields.map((f) => [f.key, f.key === "nationality" ? "Ugandan" : f.key === "boardingStatus" ? "DAY" : ""])), country: "Uganda", region: "", district: "", county: "", subcounty: "", parish: "", village: "" };
 const phoneValid = (value: string) => !value || /^\d{10}$/.test(value);
 
 export default function AdmissionApplicationForm({ existing, applicationNo, accessCode }: { existing?: Values; applicationNo?: string; accessCode?: string }) {
@@ -138,7 +139,7 @@ export default function AdmissionApplicationForm({ existing, applicationNo, acce
         {errors.photo&&<p id="admission-photo-error" role="alert" className="mt-1 text-xs font-medium text-red-700">{errors.photo}</p>}
         <p className="mt-1 text-xs text-slate-500">Use a clear portrait photo against a plain, light background. The school will reuse this photo if admission is approved.</p>
       </div>}
-      <div className="grid gap-4 sm:grid-cols-2">{shown.map(field=>{
+      {step===3&&<div className="mb-5"><LocationFields idPrefix="admission-location" value={{country:values.country,region:values.region,district:values.district,county:values.county,subcounty:values.subcounty,parish:values.parish,village:values.village}} onChange={location=>setValues(current=>({...current,...location}))}/></div>}\n      <div className="grid gap-4 sm:grid-cols-2">{shown.map(field=>{
         const message=fieldError(field.key);
         const common=`w-full rounded-lg border p-3 outline-none focus:ring-2 focus:ring-primary/30 ${message?"border-red-500 bg-red-50":"border-slate-300"}`;
         return <div key={field.key}>

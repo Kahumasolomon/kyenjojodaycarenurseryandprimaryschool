@@ -46,7 +46,7 @@ export async function approveAdmissionApplication(id: string) {
       dateOfBirth:dob, photoUrl:`/api/learners/photo/upload?pathname=${encodeURIComponent(application.photoUrl)}`, applicationDate:application.submittedAt, admissionDate,
       admissionAcademicYearId:calendarYear?.id || null, admissionTermId:calendarTerm?.id || null,
       classLevel:data.classLevel, stream:data.stream || null, boardingStatus:data.boardingStatus || "DAY",
-      busRoute:data.busRoute || null, house:data.house || null, country:data.country || null, district:data.district || null,
+      busRoute:data.busRoute || null, house:data.house || null, country:data.country || null, region:data.region || null, district:data.district || null, county:data.county || null,
       subcounty:data.subcounty || null, parish:data.parish || null, village:data.village || null, lc1Name:data.lc1Name || null, lc1Contact:data.lc1Contact || null,
       sickness:data.sickness || null, allergies:data.allergies || null, specialNeeds:data.specialNeeds || null, medicalAlert:data.medicalAlert || null, canGoHomeAlone:data.canGoHomeAlone === "true", bloodGroup:data.bloodGroup || null,
       emergencyName:data.emergencyName || null, emergencyPhone:data.emergencyPhone || null,

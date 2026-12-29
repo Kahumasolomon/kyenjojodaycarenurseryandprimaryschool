@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
 import type { LearnerState } from "@/app/admin/learners/actions";
 import PhotoCropper from "@/components/shared/PhotoCropper";
+import LocationFields, { type LocationValues } from "@/components/shared/LocationFields";
 
 export default function LearnerForm({ 
   action, 
@@ -27,6 +28,7 @@ export default function LearnerForm({
   const [photoError, setPhotoError] = useState("");
   const [photoUploading, setPhotoUploading] = useState(false);
   const [stepError, setStepError] = useState("");
+  const [locationValues, setLocationValues] = useState<LocationValues>({ country: initialData?.country || "Uganda", region: initialData?.region || "", district: initialData?.district || "", county: initialData?.county || "", subcounty: initialData?.subcounty || "", parish: initialData?.parish || "", village: initialData?.village || "" });
   const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
 
@@ -269,27 +271,8 @@ export default function LearnerForm({
           {/* STEP 3: LOCATION */}
           <div data-form-step="3" className={step === 3 ? "block" : "hidden"}>
             <h2 className="text-lg font-bold text-primary mb-4">Location & Origin</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-sm font-medium mb-1">Country</label>
-                <input name="country" defaultValue={initialData?.country || "Uganda"} className="w-full rounded border p-2.5 text-sm" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">District</label>
-                <input name="district" defaultValue={initialData?.district} className="w-full rounded border p-2.5 text-sm" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Subcounty / Town Council</label>
-                <input name="subcounty" defaultValue={initialData?.subcounty} className="w-full rounded border p-2.5 text-sm" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Parish</label>
-                <input name="parish" defaultValue={initialData?.parish} className="w-full rounded border p-2.5 text-sm" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Village</label>
-                <input name="village" defaultValue={initialData?.village} className="w-full rounded border p-2.5 text-sm" />
-              </div>
+            <LocationFields idPrefix="learner-location" value={locationValues} onChange={setLocationValues} />
+            <div className="grid gap-4 sm:grid-cols-2 mt-4">
               <div>
                 <label className="block text-sm font-medium mb-1">LC1 Chairperson Name</label>
                 <input name="lc1Name" defaultValue={initialData?.lc1Name} className="w-full rounded border p-2.5 text-sm" />

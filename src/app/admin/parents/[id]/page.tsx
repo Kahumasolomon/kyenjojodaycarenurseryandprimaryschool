@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { updateParentAction } from "../edit-actions";
 import LearnerMultiSelect from "@/components/admin/LearnerMultiSelect";
 import PasswordInput from "@/components/shared/PasswordInput";
+import LocationFields from "@/components/shared/LocationFields";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export default async function EditParentPage({ params }: { params: { id: string 
   const guardian = await prisma.guardianProfile.findUnique({
     where: { id: params.id },
     include: {
-      user: { select: { id: true, name: true, email: true, status: true } },
+      user: { select: { id: true, name: true, email: true, status: true, country: true, region: true, district: true, county: true, subcounty: true, parish: true, village: true } },
       learners: { include: { learner: { select: {
         id: true, firstName: true, lastName: true, admissionNo: true, classLevel: true, stream: true,
       } } } },
@@ -43,6 +44,7 @@ export default async function EditParentPage({ params }: { params: { id: string 
               <option value="PENDING">Pending review — sign-in blocked</option><option value="ACTIVE">Active — can sign in</option><option value="INACTIVE">Inactive — sign-in blocked</option><option value="DELETED">Deleted login — records retained</option>
             </select></label>
         </div>
+        <section className="space-y-3 rounded-lg border border-gray-200 p-3"><h2 className="text-sm font-semibold text-gray-800">Home location (optional)</h2><LocationFields idPrefix="edit-parent-location" initialValue={{country: guardian.user.country || "Uganda", region: guardian.user.region || "", district: guardian.user.district || "", county: guardian.user.county || "", subcounty: guardian.user.subcounty || "", parish: guardian.user.parish || "", village: guardian.user.village || ""}} /></section>
         <fieldset className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
           <legend className="px-1 text-sm font-semibold text-gray-800">Reset parent password (optional)</legend>
           <label className="block text-sm font-medium">Temporary password

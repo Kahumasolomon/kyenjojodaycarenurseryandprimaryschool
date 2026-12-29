@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createHash, randomBytes } from "crypto";
+import { createHash, createHmac, randomBytes } from "crypto";
 import { put, del } from "@vercel/blob";
 import { prisma } from "@/lib/db";
 
@@ -33,6 +33,13 @@ function cleanData(input: unknown) {
   return data;
 }
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+function pendingIdentityKey(data: Record<string,string>) {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret || secret.length < 32) throw new Error("Application security is not configured.");
+  const phones = [data.fatherPhone,data.motherPhone].filter(Boolean).sort().join("|");
+  const identity = [data.firstName,data.lastName].map(value=>value.trim().replace(/\\s+/g," ").toLowerCase()).join("|") + "|" + data.dateOfBirth + "|" + phones;
+  return createHmac("sha256",secret).update(identity).digest("hex");
+}
 
 async function storePhoto(file: File) {
   if (!file || file.type !== "image/jpeg" || file.size > 200 * 1024) throw new Error("Choose a cropped JPEG photo no larger than 200 KB.");
@@ -60,26 +67,17 @@ export async function POST(request: Request) {
       select: { id: true },
     });
     if (activeDuplicate) throw new Error("A learner with these identity details is already in the school records. Please contact the school office.");
-    const recent = await prisma.admissionApplication.findMany({ where: { status: "PENDING", expiresAt: { gt: new Date() } }, orderBy: { submittedAt: "desc" }, take: 500, select: { data: true } });
-    const duplicate = recent.some((item) => {
-      const existing = item.data as Record<string, string>;
-      return existing.firstName?.toLowerCase() === data.firstName.toLowerCase() &&
-        existing.lastName?.toLowerCase() === data.lastName.toLowerCase() &&
-        existing.dateOfBirth === data.dateOfBirth &&
-        (existing.fatherPhone === data.fatherPhone || existing.motherPhone === data.motherPhone);
-    });
-    if (duplicate) throw new Error("A similar application is already waiting for review. Please contact the school office instead of submitting it again.");
-
+    const identityKey = pendingIdentityKey(data);
     const applicationNo = `TMP-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
     const accessCode = randomBytes(18).toString("base64url");
     const application = await prisma.admissionApplication.create({
-      data: { applicationNo, accessTokenHash: digest(accessCode), data, photoUrl, expiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000) },
+      data: { applicationNo, accessTokenHash: digest(accessCode), pendingIdentityKey: identityKey, data, photoUrl, expiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000) },
       select: { id: true, applicationNo: true, submittedAt: true, expiresAt: true },
     });
     return NextResponse.json({ ...application, accessCode }, { status: 201 });
   } catch (error) {
     if (photoUrl) await del(photoUrl).catch(() => undefined);
-    const message = error instanceof Error ? error.message : "Could not submit the application.";
+    const message = error instanceof Error && error.message.includes("P2002") ? "A similar application is already waiting for review. Please contact the school office." : error instanceof Error ? error.message : "Could not submit the application.";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }
@@ -96,7 +94,8 @@ export async function PATCH(request: Request) {
     const data = cleanData(JSON.parse(String(form.get("data") || "{}")));
     const photo = form.get("photo");
     const photoUrl = photo instanceof File && photo.size ? (replacementPhoto = await storePhoto(photo)) : application.photoUrl;
-    await prisma.admissionApplication.update({ where: { id: application.id }, data: { data, photoUrl, pdfVersion: { increment: 1 }, expiresAt: application.expiresAt } });
+    const identityKey = pendingIdentityKey(data);
+    await prisma.admissionApplication.update({ where: { id: application.id }, data: { pendingIdentityKey: identityKey, data, photoUrl, pdfVersion: { increment: 1 }, expiresAt: application.expiresAt } });
     if (replacementPhoto) await del(application.photoUrl).catch(() => undefined);
     return NextResponse.json({ applicationNo, photoUrl, pdfVersion: application.pdfVersion + 1, expiresAt: application.expiresAt });
   } catch (error) {

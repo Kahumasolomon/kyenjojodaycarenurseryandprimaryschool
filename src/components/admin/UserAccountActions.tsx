@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import PasswordInput from "@/components/shared/PasswordInput";
+import LocationFields, { type LocationValues } from "@/components/shared/LocationFields";
 import { useRouter } from "next/navigation";
 import { changeUserStatusAction, resetPasswordAction, updateUserAccountAction } from "@/app/admin/users/actions";
 
@@ -11,15 +12,17 @@ type Props = {
   email: string;
   status: string;
   isCurrentUser: boolean;
+  location: LocationValues;
 };
 
 type Mode = "edit" | "password" | "status" | null;
 
-export default function UserAccountActions({ userId, name, email, status, isCurrentUser }: Props) {
+export default function UserAccountActions({ userId, name, email, status, isCurrentUser, location }: Props) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(null);
   const [nextName, setNextName] = useState(name);
   const [nextEmail, setNextEmail] = useState(email);
+  const [locationValues, setLocationValues] = useState<LocationValues>(location);
   const [newPassword, setNewPassword] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
   const [error, setError] = useState("");
@@ -31,6 +34,7 @@ export default function UserAccountActions({ userId, name, email, status, isCurr
     setNewPassword("");
     setNextName(name);
     setNextEmail(email);
+    setLocationValues(location);
     setMode(next);
   }
 
@@ -47,6 +51,7 @@ export default function UserAccountActions({ userId, name, email, status, isCurr
       if (mode === "edit") {
         data.set("name", nextName);
         data.set("email", nextEmail);
+        for (const [key, value] of Object.entries(locationValues)) data.set(key, value || "");
         result = await updateUserAccountAction(data);
       } else if (mode === "password") {
         data.set("newPassword", newPassword);

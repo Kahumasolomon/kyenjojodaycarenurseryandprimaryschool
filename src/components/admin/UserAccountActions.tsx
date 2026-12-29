@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import PasswordInput from "@/components/shared/PasswordInput";
 import { useRouter } from "next/navigation";
 import { changeUserStatusAction, resetPasswordAction, updateUserAccountAction } from "@/app/admin/users/actions";
 
@@ -108,10 +109,10 @@ export default function UserAccountActions({ userId, name, email, status, isCurr
                 </label>
               </>}
               {mode === "password" && <label className="block text-sm font-semibold text-slate-700">New password
-                <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} autoComplete="new-password" required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base font-normal" placeholder="At least 8 characters" />
+                <PasswordInput value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} autoComplete="new-password" required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base font-normal" placeholder="At least 8 characters" />
               </label>}
               <label className="block text-sm font-semibold text-slate-700">Confirm with your administrator password
-                <input type="password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} autoComplete="current-password" required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base font-normal" placeholder="Your current admin password" />
+                <PasswordInput value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} autoComplete="current-password" required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base font-normal" placeholder="Your current admin password" />
               </label>
               {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
               <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">

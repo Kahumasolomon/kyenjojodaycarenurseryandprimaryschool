@@ -31,7 +31,8 @@ export async function createPhotoAction(_prev: GalleryState, fd: FormData): Prom
   try {
     const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
     const filename = `gallery-${crypto.randomBytes(8).toString("hex")}.${ext}`;
-    const blob = await put(filename, file, { access: "public" });
+    // The connected Blob store is private, so the upload access must also be private.
+    const blob = await put(filename, file, { access: "private" });
     await prisma.galleryPhoto.create({ data: { caption, imagePath: blob.url } });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not save photo.", success: false };

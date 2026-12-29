@@ -186,7 +186,7 @@ export default function LearnerForm({
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">First Name *</label>
-                <input name="firstName" defaultValue={initialData?.firstName} required className="w-full rounded border p-2.5 text-sm" />
+                <input name="firstName" defaultValue={initialData?.firstName} required className="w-full rounded border p-2.5 text-sm invalid:border-red-500 invalid:bg-red-50" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Middle Name</label>
@@ -194,7 +194,7 @@ export default function LearnerForm({
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Last Name *</label>
-                <input name="lastName" defaultValue={initialData?.lastName} required className="w-full rounded border p-2.5 text-sm" />
+                <input name="lastName" defaultValue={initialData?.lastName} required className="w-full rounded border p-2.5 text-sm invalid:border-red-500 invalid:bg-red-50" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Sex</label>
@@ -229,7 +229,7 @@ export default function LearnerForm({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium mb-1">Class Level *</label>
-                <select name="classLevel" defaultValue={initialData?.classLevel} required className="w-full rounded border p-2.5 text-sm">
+                <select name="classLevel" defaultValue={initialData?.classLevel} required className="w-full rounded border p-2.5 text-sm invalid:border-red-500 invalid:bg-red-50">
                   <option value="">Select Class...</option>
                   <option value="Daycare">Daycare</option>
                   <option value="Baby Class">Baby Class</option>

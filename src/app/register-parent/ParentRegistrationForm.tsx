@@ -50,7 +50,7 @@ export default function ParentRegistrationForm() {
         <button type="submit" disabled={busy} className="min-h-11 w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Checking details…" : "Find learner"}</button>
         {lookup.learner && (
           <div className="flex items-center gap-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-            {lookup.learner.photoDataUrl ? <img src={lookup.learner.photoUrl} alt="Verified learner photo from the school admission record" className="h-20 w-20 rounded-lg object-cover" /> : <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-white text-xs text-gray-500">No photo</div>}
+            {lookup.learner.photoDataUrl ? <img src={lookup.learner.photoDataUrl} alt="Verified learner photo from the school admission record" className="h-20 w-20 rounded-lg object-cover" /> : <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-white text-xs text-gray-500">No photo</div>}
             <div className="min-w-0 text-sm">
               <p className="font-semibold text-emerald-900">Learner details matched</p>
               <p className="font-medium text-gray-900">{lookup.learner.name}</p>

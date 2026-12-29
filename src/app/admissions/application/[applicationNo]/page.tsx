@@ -14,14 +14,14 @@ export default async function ApplicationPrintPage({ params, searchParams }: { p
   if (!application || application.status !== "PENDING" || application.expiresAt <= new Date() || application.accessTokenHash !== digest) notFound();
   const data = application.data as Record<string,string>;
   const settings = await getPublicSettings();
-  const rows: [string,string][] = [
+  const rows = ([[
     ["First name",data.firstName],["Middle name",data.middleName],["Last name",data.lastName],["Sex",data.sex],["Date of birth",data.dateOfBirth],
     ["Religion",data.religion],["Nationality",data.nationality],["Class",data.classLevel],["Stream",data.stream],["Boarding",data.boardingStatus === "BOARDER" ? "Boarder" : "Day scholar"],["Bus route",data.busRoute],
     ["Country",data.country],["District",data.district],["Subcounty / town council",data.subcounty],["Parish",data.parish],["Village",data.village],["LC1 chairperson",data.lc1Name],["LC1 contact",data.lc1Contact],
     ["Father / guardian",data.fatherName],["Father phone",data.fatherPhone],["Father occupation",data.fatherOccupation],["Mother / guardian",data.motherName],["Mother phone",data.motherPhone],["Mother occupation",data.motherOccupation],
     ["Emergency contact",data.emergencyName],["Emergency phone",data.emergencyPhone],["Medical alert",data.medicalAlert],["Can go home alone",data.canGoHomeAlone === "true" ? "Yes" : "No"],["Known sickness",data.sickness],["Allergies",data.allergies],["Special needs",data.specialNeeds],["Blood group",data.bloodGroup],
     ["Previous school",data.previousSchool],["Last class",data.lastClass],["Reason for transfer",data.reasonForTransfer],
-  ].filter((row)=>Boolean(row[1]));
+  ] as [string,string][]).filter((row)=>Boolean(row[1]));
   return <main className="min-h-screen bg-slate-100 px-3 py-6 sm:px-6">
     <div className="mx-auto mb-4 max-w-4xl rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950 print:hidden"><p className="font-semibold">Keep your private edit code safe</p><p className="mt-1">Temporary application number: <strong>{application.applicationNo}</strong></p><p className="mt-1 break-all">Private access code: <strong>{key}</strong></p><p className="mt-1 text-xs">Save this page or keep the access code somewhere private. You need both details to edit your pending application. Do not share the code with anyone.</p></div>\n    <div className="mx-auto mb-4 flex max-w-4xl flex-wrap items-center justify-between gap-3 print:hidden">
       <div><p className="text-sm font-semibold text-slate-900">Application saved</p><p className="text-xs text-slate-600">Temporary number: {application.applicationNo}</p></div>

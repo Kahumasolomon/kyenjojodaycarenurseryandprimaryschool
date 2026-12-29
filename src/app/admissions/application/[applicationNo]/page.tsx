@@ -33,7 +33,7 @@ export default async function ApplicationPrintPage({ params, searchParams }: { p
         <p className="mt-1 text-sm">{settings.location || "Kyenjojo, Uganda"}</p><p className="text-sm">{settings.phone || ""}</p>
         <h2 className="mt-4 text-lg font-bold tracking-wide">LEARNER ADMISSION APPLICATION</h2>
         <p className="mt-1 text-sm font-semibold">TEMPORARY APPLICATION NUMBER: {application.applicationNo}</p>
-        <p className="text-xs text-amber-800">STATUS: WAITING FOR SCHOOL VERIFICATION — NOT AN OFFICIAL SCHOOL ID</p>
+        <p className="text-xs text-amber-800">STATUS: WAITING FOR SCHOOL VERIFICATION — NOT AN OFFICIAL SCHOOL ID</p>{application.pdfVersion > 1 && <p className="mt-1 text-xs font-semibold text-red-700">UPDATED APPLICATION — ALL EARLIER PRINTED VERSIONS ARE OUTDATED</p>}
       </div>
       <div className="mt-5 flex items-start gap-5"><div className="min-w-0 flex-1"><h3 className="mb-2 font-bold">Learner details</h3><div className="grid grid-cols-2 gap-x-5 gap-y-2 text-sm">{rows.slice(0,18).map(([label,value])=><p key={label}><span className="font-semibold">{label}: </span>{value}</p>)}</div></div><img src={application.photoUrl} alt="Learner passport photo" className="h-36 w-28 border object-cover"/></div>
       <div className="mt-6 border-t pt-4"><h3 className="mb-2 font-bold">Guardian, health and previous school details</h3><div className="grid grid-cols-2 gap-x-5 gap-y-2 text-sm">{rows.slice(18).map(([label,value])=><p key={label}><span className="font-semibold">{label}: </span>{value}</p>)}</div></div>

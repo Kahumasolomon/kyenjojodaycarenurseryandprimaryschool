@@ -349,6 +349,7 @@ export default function LearnerForm({
       setValidationError("A learner passport photo is required before admission can be submitted.");
       return;
     }
+    const phones = ["fatherPhone", "motherPhone", "emergencyPhone", "lc1Contact"].map((name) => ({ name, value: value(name) })).filter((item) => item.value);
     const invalidPhone = phones.find((phone) => !/^\d{10}$/.test(phone.value));
     if (invalidPhone) {
       setStep(invalidPhone.name === "lc1Contact" ? 3 : 4);

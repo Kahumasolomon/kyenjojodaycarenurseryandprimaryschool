@@ -19,6 +19,21 @@ export default async function LearnersListPage({
 }) {
   await requireAdmin();
   const settings = await getPublicSettings();
+  const pendingCount = await prisma.admissionApplication.count({ where: { status: "PENDING", expiresAt: { gt: new Date() } } });
+  if (searchParams.view === "applications") {
+    const applications = await prisma.admissionApplication.findMany({
+      where: { status: "PENDING", expiresAt: { gt: new Date() } },
+      orderBy: { submittedAt: "desc" },
+      take: 200,
+    });
+    return <div className="mx-auto w-full min-w-0 max-w-6xl">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div><h1 className="font-serif text-2xl font-bold text-primary">Learner Admissions</h1><p className="mt-1 text-sm text-gray-500">Review and verify public applications before creating official learner records.</p></div>
+        <Link href="/admin/learners" className="rounded-md border bg-white px-4 py-2 text-sm font-semibold">Learner Records</Link>
+      </div>
+      <PendingApplications items={applications.map(item => ({ id: item.id, applicationNo: item.applicationNo, submittedAt: item.submittedAt.toISOString(), expiresAt: item.expiresAt.toISOString(), photoUrl: item.photoUrl, data: item.data as Record<string,string>, pdfVersion: item.pdfVersion }))} />
+    </div>;
+  }
 
   try {
     const query = (searchParams.q || "").trim();

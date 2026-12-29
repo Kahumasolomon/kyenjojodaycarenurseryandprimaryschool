@@ -5,7 +5,7 @@ import { upload } from "@vercel/blob/client";
 import { useFormState } from "react-dom";
 import { saveSettings, type SettingsState } from "./actions";
 import PhotoCropper from "@/components/shared/PhotoCropper";
-import { DEFAULT_ABOUT_SECTIONS, type AboutSection } from "@/lib/settings";
+import { DEFAULT_ABOUT_SECTIONS, type AboutSection } from "@/lib/school-content";
 
 const initial: SettingsState = { error: null };
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;

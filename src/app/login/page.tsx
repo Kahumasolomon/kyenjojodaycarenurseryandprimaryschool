@@ -33,10 +33,17 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <div className="mt-5 text-center text-sm">
-        <a href="/forgot-password" className="font-medium text-primary underline underline-offset-2">
-          Forgot your password?
-        </a>
+      <div className="mt-5 space-y-3 text-center text-sm">
+        <p>
+          <a href="/register-parent" className="font-semibold text-primary underline underline-offset-2">
+            Register as a Parent
+          </a>
+        </p>
+        <p>
+          <a href="/forgot-password" className="font-medium text-primary underline underline-offset-2">
+            Forgot your password?
+          </a>
+        </p>
       </div>
       </section>
     </main>

@@ -1,6 +1,6 @@
 import { prisma } from "./db";
+import { DEFAULT_ABOUT_SECTIONS, type AboutSection } from "./school-content";
 
-export type AboutSection = { id: string; title: string; content: string };
 export type PublicSettings = {
   school_name: string; motto: string; location: string; phone: string; email: string;
   whatsapp: string; map_url: string; youtube: string; tiktok: string; facebook: string;

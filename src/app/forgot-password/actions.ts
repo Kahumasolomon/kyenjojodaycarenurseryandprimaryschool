@@ -23,9 +23,9 @@ export async function verifyParentRecoveryDetailsAction(
 ): Promise<RecoveryDetailsState> {
   const admissionNo = String(formData.get("admissionNo") || "").trim().toUpperCase();
   const dobRaw = String(formData.get("dateOfBirth") || "").trim();
-  const parentName = String(formData.get("parentName") || "").trim().replace(/\\s+/g, " ");
-  const phone = String(formData.get("phone") || "").replace(/\\D/g, "");
-  if (!admissionNo || !/^\\d{4}-\\d{2}-\\d{2}$/.test(dobRaw) || !parentName || !/^\\d{10}$/.test(phone)) {
+  const parentName = String(formData.get("parentName") || "").trim().replace(/\s+/g, " ");
+  const phone = String(formData.get("phone") || "").replace(/\D/g, "");
+  if (!admissionNo || !/^\d{4}-\d{2}-\d{2}$/.test(dobRaw) || !parentName || !/^\d{10}$/.test(phone)) {
     return { error: genericError };
   }
   const dob = new Date(dobRaw + "T00:00:00.000Z");
@@ -58,13 +58,13 @@ export async function verifyParentRecoveryDetailsAction(
         },
       },
     });
-    const normalizeName = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase("en-US");
+    const normalizeName = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
     const matches = learner?.guardians
       .map(({ guardian }) => guardian)
       .filter((guardian) => guardian.user?.role === "PARENT" &&
         guardian.user.status === "ACTIVE" &&
         normalizeName(guardian.user.name) === normalizeName(parentName) &&
-        (guardian.phone || "").replace(/\\D/g, "") === phone) ?? [];
+        (guardian.phone || "").replace(/\D/g, "") === phone) ?? [];
     if (matches.length !== 1 || !matches[0].user) return { error: genericError };
     const account = matches[0].user;
     const questionOne = account.securityQuestionOne ? getParentSecurityQuestionPrompt(account.securityQuestionOne) : null;

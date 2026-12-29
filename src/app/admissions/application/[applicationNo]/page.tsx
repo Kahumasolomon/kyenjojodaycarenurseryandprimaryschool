@@ -42,7 +42,3 @@ export default async function ApplicationPrintPage({ params, searchParams }: { p
     </article>
   </main>;
 }
-
-function PrintButton() {
-  return <button type="button" onClick={undefined as never} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white print:hidden">Print / Save PDF</button>;
-}

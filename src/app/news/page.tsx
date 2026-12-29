@@ -6,7 +6,10 @@ import { getPublicSettings } from "@/lib/settings";
 export const dynamic = "force-dynamic";
 
 export default async function NewsPage() {
-  const [news, settings] = await Promise.all([\n    prisma.newsItem.findMany({ orderBy: { publishedAt: "desc" } }),\n    getPublicSettings(),\n  ]);
+  const [news, settings] = await Promise.all([
+    prisma.newsItem.findMany({ orderBy: { publishedAt: "desc" } }),
+    getPublicSettings(),
+  ]);
   return (
     <main id="main">
       <PageHeader title="News & Events" description={`Stay updated with the latest happenings at ${settings.school_name}.`} />

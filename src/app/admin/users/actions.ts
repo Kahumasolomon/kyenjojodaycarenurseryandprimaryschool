@@ -137,7 +137,7 @@ export async function createStaffAction(_prev: StaffState, formData: FormData): 
     const passwordHash = await hashPassword(password);
     await prisma.user.create({
       data: {
-        name, email, passwordHash, role: role as any, status: "ACTIVE",
+        name, email, passwordHash, role: role as any, status: "ACTIVE", ...location,
         ...(role === "TEACHER" ? { teacherProfile: { create: {} } } : {}),
       },
     });

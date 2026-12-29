@@ -11,17 +11,56 @@ import { isConfiguredStream } from "@/lib/streams";
 export type LearnerState = { error: string | null; success: boolean };
 
 function validateAdmissionContacts(formData: FormData): string | null {
-  const fields = ["fatherPhone", "motherPhone", "emergencyPhone", "lc1Contact"];
-  const entered = fields.map((field) => String(formData.get(field) || "").trim()).filter(Boolean);
-  const primary = ["fatherPhone", "motherPhone", "emergencyPhone"]
-    .some((field) => String(formData.get(field) || "").trim());
-  if (!primary) return "Enter at least one parent or emergency contact number.";
+  const value = (field: string) => String(formData.get(field) || "").trim();
+  const phoneFields = ["fatherPhone", "motherPhone", "emergencyPhone", "lc1Contact"];
+  const entered = phoneFields.map(value).filter(Boolean);
   if (entered.some((phone) => !/^\d{10}$/.test(phone))) {
     return "Every entered contact number must contain exactly 10 digits.";
+  }
+  const fatherName = value("fatherName");
+  const fatherPhone = value("fatherPhone");
+  const motherName = value("motherName");
+  const motherPhone = value("motherPhone");
+  if (!(fatherName && fatherPhone) && !(motherName && motherPhone)) {
+    return "Enter at least one parent or guardian full name together with their own contact number.";
+  }
+  if (Boolean(fatherName) !== Boolean(fatherPhone)) {
+    return "Complete both the first guardian name and contact number, or leave both blank.";
+  }
+  if (Boolean(motherName) !== Boolean(motherPhone)) {
+    return "Complete both the second guardian name and contact number, or leave both blank.";
+  }
+  if (Boolean(value("emergencyName")) !== Boolean(value("emergencyPhone"))) {
+    return "Enter both the emergency contact name and phone number, or leave both blank.";
   }
   return null;
 }
 
+function validateRequiredAdmissionFields(formData: FormData, photoUrl: string | null): string | null {
+  const value = (field: string) => String(formData.get(field) || "").trim();
+  const admissionNo = value("admissionNo");
+  const firstName = value("firstName");
+  const lastName = value("lastName");
+  const classLevel = value("classLevel");
+  const sex = value("sex");
+  const dobRaw = value("dateOfBirth");
+  const admissionDateRaw = value("admissionDate");
+  if (!firstName || !lastName || !classLevel || !sex || !dobRaw || !admissionDateRaw) {
+    return "Complete all required learner identity, class and admission details.";
+  }
+  if (!["Daycare", "Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3", "P4", "P5", "P6", "P7"].includes(classLevel)) {
+    return "Choose a valid class from the school list.";
+  }
+  if (!["Male", "Female"].includes(sex)) return "Choose the learner sex from the list.";
+  const dob = new Date(dobRaw + "T00:00:00.000Z");
+  const admissionDate = new Date(admissionDateRaw + "T00:00:00.000Z");
+  if (!Number.isFinite(dob.getTime()) || dob.toISOString().slice(0, 10) !== dobRaw) return "Enter a valid date of birth.";
+  if (!Number.isFinite(admissionDate.getTime()) || admissionDate.toISOString().slice(0, 10) !== admissionDateRaw) return "Enter a valid admission date.";
+  const today = new Date(); today.setUTCHours(0, 0, 0, 0);
+  if (dob > today) return "Date of birth cannot be in the future.";
+  if (!photoUrl) return "A learner passport photo is required before admission can be saved.";
+  return validateAdmissionContacts(formData);
+}
 function validateLearnerPhotoUrl(value: string): string | null {
   try {
     const base = "https://school.invalid";
@@ -55,27 +94,23 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
   const lastName = String(formData.get("lastName") || "").trim();
   const classLevel = String(formData.get("classLevel") || "").trim();
 
-  // FALLBACK: Auto-generate if left blank
+  // Generate a temporary school admission number when one is not supplied.
+  // The original admission number remains on the learner record when a government LIN is added later.
   if (!admissionNo) {
-    const lastLearner = await prisma.learnerProfile.findFirst({ orderBy: { admissionDate: "desc" } });
-    if (lastLearner && lastLearner.admissionNo) {
-      const match = lastLearner.admissionNo.match(/\d+$/);
-      if (match) {
-        const lastNum = parseInt(match[0], 10);
-        admissionNo = `KDC${(lastNum + 1).toString().padStart(3, '0')}`;
-      } else {
-        admissionNo = "KDC001";
-      }
-    } else {
-      admissionNo = "KDC001";
-    }
+    const existingNumbers = await prisma.learnerProfile.findMany({
+      where: { admissionNo: { startsWith: "KDC" } },
+      select: { admissionNo: true },
+    });
+    const highestNumber = existingNumbers.reduce((highest, learner) => {
+      const match = learner.admissionNo.match(/^KDC(\d+)$/i);
+      return match ? Math.max(highest, Number(match[1])) : highest;
+    }, 0);
+    admissionNo = `KDC${String(highestNumber + 1).padStart(3, "0")}`;
   }
 
   if (!firstName || !lastName || !classLevel) {
     return { error: "First Name, Last Name, and Class are required.", success: false };
   }
-  const contactError = validateAdmissionContacts(formData);
-  if (contactError) return { error: contactError, success: false };
   const stream = String(formData.get("stream") || "").trim();
   if (stream && !(await isConfiguredStream(classLevel, stream))) {
     return { error: "Choose a stream created by Admin for the selected class.", success: false };
@@ -86,6 +121,8 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
   if (photoUrlInput && !photoUrl) {
     return { error: "The uploaded photo link is invalid. Please upload the photo again.", success: false };
   }
+  const requiredError = validateRequiredAdmissionFields(formData, photoUrl);
+  if (requiredError) return { error: requiredError, success: false };
 
   const dobRaw = String(formData.get("dateOfBirth") || "");
   const dateOfBirth = dobRaw ? new Date(dobRaw) : null;
@@ -186,8 +223,6 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
   if (requestedClassLevel && requestedClassLevel !== existingLearner.classLevel) {
     return { error: "Class changes must go through the Learner Progression workflow so parent response and approval history are preserved.", success: false };
   }
-  const contactError = validateAdmissionContacts(formData);
-  if (contactError) return { error: contactError, success: false };
   if (requestedStream && requestedStream !== (existingLearner.stream || "") && !(await isConfiguredStream(existingLearner.classLevel, requestedStream))) {
     return { error: "Choose a stream created by Admin for this learner's current class.", success: false };
   }
@@ -201,6 +236,8 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
   if (isNewPhoto && !photoUrl) {
     return { error: "The uploaded photo link is invalid. Please upload the photo again.", success: false };
   }
+  const requiredError = validateRequiredAdmissionFields(formData, photoUrl);
+  if (requiredError) return { error: requiredError, success: false };
 
   const dobRaw = String(formData.get("dateOfBirth") || "");
   const dateOfBirth = dobRaw ? new Date(dobRaw) : null;

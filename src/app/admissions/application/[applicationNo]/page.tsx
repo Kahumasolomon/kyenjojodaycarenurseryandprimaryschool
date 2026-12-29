@@ -16,7 +16,7 @@ export default async function ApplicationPrintPage({ params, searchParams }: { p
   const settings = await getPublicSettings();
   const rows = ([
     ["First name",data.firstName],["Middle name",data.middleName],["Last name",data.lastName],["Sex",data.sex],["Date of birth",data.dateOfBirth],
-    ["Religion",data.religion],["Nationality",data.nationality],["Class",data.classLevel],["Stream",data.stream],["Boarding",data.boardingStatus === "BOARDER" ? "Boarder" : "Day scholar"],["Bus route",data.busRoute],
+    ["Religion",data.religion],["Nationality",data.nationality],["Class",data.classLevel],["Stream",data.stream],["Boarding",data.boardingStatus === "BOARDER" ? "Boarder" : "Day scholar"],["Bus route",data.busRoute],["House / team",data.house],
     ["Country",data.country],["District",data.district],["Subcounty / town council",data.subcounty],["Parish",data.parish],["Village",data.village],["LC1 chairperson",data.lc1Name],["LC1 contact",data.lc1Contact],
     ["Father / guardian",data.fatherName],["Father phone",data.fatherPhone],["Father occupation",data.fatherOccupation],["Mother / guardian",data.motherName],["Mother phone",data.motherPhone],["Mother occupation",data.motherOccupation],
     ["Emergency contact",data.emergencyName],["Emergency phone",data.emergencyPhone],["Medical alert",data.medicalAlert],["Can go home alone",data.canGoHomeAlone === "true" ? "Yes" : "No"],["Known sickness",data.sickness],["Allergies",data.allergies],["Special needs",data.specialNeeds],["Blood group",data.bloodGroup],

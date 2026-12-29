@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { school, navItems } from "@/lib/content";
+import { navItems } from "@/lib/content";
+import type { PublicSettings } from "@/lib/settings";
 import SessionActivityMonitor from "@/components/SessionActivityMonitor";
 
 type SessionUser = {
@@ -39,7 +40,7 @@ const roleNavItems: Record<SessionUser["role"], { label: string; href: string }[
   LEARNER: [{ label: "Learner Portal", href: "/learner" }],
 };
 
-export default function Header() {
+export default function Header({ settings }: { settings: PublicSettings }) {
   const [open, setOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const mobileNavRef = useRef<HTMLElement>(null);
@@ -114,10 +115,10 @@ export default function Header() {
     <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-4">
         <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-3" onClick={() => setOpen(false)}>
-          <img src="/logo.png" alt="School Logo" className="h-9 w-auto shrink-0 object-contain sm:h-12" />
+          <img src={settings.logo_path || "/logo.png"} alt="School Logo" className="h-9 w-auto shrink-0 object-contain sm:h-12" />
           <span className="min-w-0 leading-tight">
-            <span className="block max-w-[190px] truncate text-xs font-bold text-primary sm:max-w-none sm:text-lg">{school.name}</span>
-            <span className="mt-0.5 block truncate text-[8px] font-semibold uppercase tracking-wider text-accent sm:text-[10px]">{school.motto}</span>
+            <span className="block max-w-[190px] truncate text-xs font-bold text-primary sm:max-w-none sm:text-lg">{settings.school_name}</span>
+            <span className="mt-0.5 block truncate text-[8px] font-semibold uppercase tracking-wider text-accent sm:text-[10px]">{settings.motto}</span>
           </span>
         </Link>
 

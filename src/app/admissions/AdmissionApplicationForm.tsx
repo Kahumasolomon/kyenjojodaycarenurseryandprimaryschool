@@ -139,7 +139,8 @@ export default function AdmissionApplicationForm({ existing, applicationNo, acce
         {errors.photo&&<p id="admission-photo-error" role="alert" className="mt-1 text-xs font-medium text-red-700">{errors.photo}</p>}
         <p className="mt-1 text-xs text-slate-500">Use a clear portrait photo against a plain, light background. The school will reuse this photo if admission is approved.</p>
       </div>}
-      {step===3&&<div className="mb-5"><LocationFields idPrefix="admission-location" value={{country:values.country,region:values.region,district:values.district,county:values.county,subcounty:values.subcounty,parish:values.parish,village:values.village}} onChange={location=>setValues(current=>({...current,...location}))}/></div>}\n      <div className="grid gap-4 sm:grid-cols-2">{shown.map(field=>{
+      {step===3&&<div className="mb-5"><LocationFields idPrefix="admission-location" value={{country:values.country,region:values.region,district:values.district,county:values.county,subcounty:values.subcounty,parish:values.parish,village:values.village}} onChange={location=>setValues(current=>({...current,...location}))}/></div>}
+      <div className="grid gap-4 sm:grid-cols-2">{shown.map(field=>{
         const message=fieldError(field.key);
         const common=`w-full rounded-lg border p-3 outline-none focus:ring-2 focus:ring-primary/30 ${message?"border-red-500 bg-red-50":"border-slate-300"}`;
         return <div key={field.key}>

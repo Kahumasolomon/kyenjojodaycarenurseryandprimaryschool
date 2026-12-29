@@ -4,6 +4,8 @@ import ParentRegistrationForm from "./ParentRegistrationForm";
 import { school } from "@/lib/content";
 import { PARENT_SECURITY_QUESTIONS } from "@/lib/parent-security-questions";
 
+export const dynamic = "force-dynamic";
+
 export default function ParentRegistrationPage() {
   const first = randomInt(PARENT_SECURITY_QUESTIONS.length);
   let second = randomInt(PARENT_SECURITY_QUESTIONS.length - 1);

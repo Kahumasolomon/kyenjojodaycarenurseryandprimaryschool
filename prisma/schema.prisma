@@ -41,6 +41,10 @@ model User {
   updatedAt    DateTime  @updatedAt
   oversightNoticeAcknowledgedAt DateTime?
   photoUrl     String?
+  securityQuestionOne String?
+  securityAnswerOneHash String?
+  securityQuestionTwo String?
+  securityAnswerTwoHash String?
   
   sessions        Session[]
   passwordResetTokens PasswordResetToken[]

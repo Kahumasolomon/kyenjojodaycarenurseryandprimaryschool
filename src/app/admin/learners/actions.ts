@@ -7,6 +7,7 @@ import { logAction } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isConfiguredStream } from "@/lib/streams";
+import { admissionIdentityKey } from "@/lib/admission";
 
 export type LearnerState = { error: string | null; success: boolean };
 
@@ -178,6 +179,10 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
     lastClass: String(formData.get("lastClass") || ""),
     reasonForTransfer: String(formData.get("reasonForTransfer") || ""),
   };
+
+  const pendingIdentity = admissionIdentityKey({ firstName: data.firstName, lastName: data.lastName, dateOfBirth: data.dateOfBirth, fatherPhone: data.fatherPhone, motherPhone: data.motherPhone });
+  const matchingApplication = await prisma.admissionApplication.findUnique({ where: { pendingIdentityKey: pendingIdentity }, select: { applicationNo: true } });
+  if (matchingApplication) return { error: `A matching online application (${matchingApplication.applicationNo}) is waiting for review. Open Admin → Learners → Pending Applications and resolve it before creating a second learner record.`, success: false };
 
   try {
     await prisma.$transaction(async (tx) => {

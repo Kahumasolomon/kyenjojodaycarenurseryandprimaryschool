@@ -47,9 +47,9 @@ async function storePhoto(file: File) {
   const signature = new Uint8Array(bytes.slice(0, 3));
   if (signature[0] !== 0xff || signature[1] !== 0xd8 || signature[2] !== 0xff) throw new Error("The photo must be a valid JPEG image.");
   const blob = await put(`admission-applications/${randomBytes(16).toString("hex")}.jpg`, new Blob([bytes], { type: "image/jpeg" }), {
-    access: "public", addRandomSuffix: false, contentType: "image/jpeg",
+    access: "private", addRandomSuffix: false, contentType: "image/jpeg",
   });
-  return blob.url;
+  return blob.pathname;
 }
 
 export async function POST(request: Request) {

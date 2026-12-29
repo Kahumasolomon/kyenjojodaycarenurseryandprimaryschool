@@ -194,15 +194,18 @@ export async function createLearnerAction(_prev: LearnerState, formData: FormDat
         const key = guardianName.toLocaleLowerCase() + "|" + guardianPhone;
         if (linkedGuardianKeys.has(key)) continue;
         linkedGuardianKeys.add(key);
-        const existingParent = await tx.guardianProfile.findFirst({
+        const matchingParents = await tx.guardianProfile.findMany({
           where: {
             phone: guardianPhone,
             user: { is: { role: "PARENT", name: { equals: guardianName, mode: "insensitive" } } },
           },
           select: { id: true },
+          take: 2,
         });
-        if (existingParent) {
-          await tx.learnerGuardian.create({ data: { learnerId: learner.id, guardianId: existingParent.id } });
+        // Only attach automatically when the admission record identifies one
+        // unambiguous existing parent account. Duplicate accounts need Admin review.
+        if (matchingParents.length === 1) {
+          await tx.learnerGuardian.create({ data: { learnerId: learner.id, guardianId: matchingParents[0].id } });
         } else {
           await tx.guardianProfile.create({
             data: {
@@ -247,7 +250,13 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
   const lastName = String(formData.get("lastName") || "").trim();
   const admissionNo = String(formData.get("admissionNo") || "").trim();
   if (!firstName || !lastName || !admissionNo) return { error: "Admission number, first name, and last name are required.", success: false };
-  const existingLearner = await prisma.learnerProfile.findUnique({ where: { id }, select: { classLevel: true, stream: true } });
+  const existingLearner = await prisma.learnerProfile.findUnique({
+    where: { id },
+    select: {
+      classLevel: true, stream: true,
+      fatherName: true, fatherPhone: true, motherName: true, motherPhone: true,
+    },
+  });
   if (!existingLearner) return { error: "Learner record not found.", success: false };
   const requestedClassLevel = String(formData.get("classLevel") || "").trim();
   const requestedStream = String(formData.get("stream") || "").trim();
@@ -331,21 +340,36 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
     await prisma.$transaction(async (tx) => {
       await tx.learnerProfile.update({ where: { id }, data });
 
-      // Keep the learner's admission guardian links aligned with the parent
-      // contact numbers entered by Admin. A changed contact must not leave an
-      // outdated guardian account linked to this learner.
+      // Guardian relationships are per learner. Remove a link automatically
+      // only when it represents one of the learner's previous admission contacts
+      // and that exact name/phone pair was changed or removed. Other authorised
+      // guardians and links belonging to other learners remain untouched.
+      const previousContacts = [
+        { name: existingLearner.fatherName || "", phone: existingLearner.fatherPhone || "" },
+        { name: existingLearner.motherName || "", phone: existingLearner.motherPhone || "" },
+      ].filter((contact) => contact.name.trim() && contact.phone.trim());
       const currentContacts = [
         { name: data.fatherName.trim(), phone: data.fatherPhone.trim(), relationship: "Father / Guardian" },
         { name: data.motherName.trim(), phone: data.motherPhone.trim(), relationship: "Mother / Guardian" },
       ].filter((contact) => contact.name && contact.phone);
-      const currentPhones = new Set(currentContacts.map((contact) => contact.phone.replace(/\D/g, "")));
+      const normalizeName = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+      const normalizePhone = (value: string) => value.replace(/\D/g, "");
       const linkedGuardians = await tx.learnerGuardian.findMany({
         where: { learnerId: id },
-        include: { guardian: { select: { id: true, phone: true } } },
+        include: { guardian: { select: { id: true, phone: true, user: { select: { name: true, role: true } } } } },
       });
       for (const link of linkedGuardians) {
-        const linkedPhone = (link.guardian.phone || "").replace(/\D/g, "");
-        if (!linkedPhone || !currentPhones.has(linkedPhone)) {
+        const linkedPhone = normalizePhone(link.guardian.phone || "");
+        const linkedName = link.guardian.user?.name || "";
+        const wasAdmissionContact = previousContacts.some((contact) =>
+          normalizePhone(contact.phone) === linkedPhone &&
+          (!linkedName || normalizeName(contact.name) === normalizeName(linkedName))
+        );
+        const remainsAdmissionContact = currentContacts.some((contact) =>
+          normalizePhone(contact.phone) === linkedPhone &&
+          (!linkedName || normalizeName(contact.name) === normalizeName(linkedName))
+        );
+        if (wasAdmissionContact && !remainsAdmissionContact) {
           await tx.learnerGuardian.delete({
             where: { learnerId_guardianId: { learnerId: id, guardianId: link.guardianId } },
           });
@@ -354,34 +378,45 @@ export async function updateLearnerAction(_prev: LearnerState, formData: FormDat
 
       const refreshedLinks = await tx.learnerGuardian.findMany({
         where: { learnerId: id },
-        include: { guardian: { select: { phone: true } } },
+        include: { guardian: { select: { id: true, phone: true, user: { select: { name: true, role: true } } } } },
       });
-      const linkedPhones = new Set(refreshedLinks.map((link) => (link.guardian.phone || "").replace(/\D/g, "")));
       for (const contact of currentContacts) {
-        const phone = contact.phone.replace(/\D/g, "");
-        if (linkedPhones.has(phone)) continue;
-        const matchingParentAccount = await tx.guardianProfile.findFirst({
+        const phone = normalizePhone(contact.phone);
+        const name = normalizeName(contact.name);
+        const alreadyLinked = refreshedLinks.some((link) =>
+          normalizePhone(link.guardian.phone || "") === phone &&
+          (!link.guardian.user || (link.guardian.user.role === "PARENT" && normalizeName(link.guardian.user.name) === name))
+        );
+        if (alreadyLinked) continue;
+
+        const matchingParentAccounts = await tx.guardianProfile.findMany({
           where: {
             phone,
             user: { is: { role: "PARENT", name: { equals: contact.name, mode: "insensitive" } } },
           },
           select: { id: true },
+          take: 2,
         });
-        if (matchingParentAccount) {
+        if (matchingParentAccounts.length === 1) {
           await tx.learnerGuardian.createMany({
-            data: [{ learnerId: id, guardianId: matchingParentAccount.id }],
+            data: [{ learnerId: id, guardianId: matchingParentAccounts[0].id }],
             skipDuplicates: true,
           });
         } else {
-          await tx.guardianProfile.create({
-            data: {
-              phone,
-              relationship: contact.relationship,
-              learners: { create: { learner: { connect: { id } } } },
-            },
+          const admissionPlaceholder = await tx.guardianProfile.findFirst({
+            where: { phone, userId: null, learners: { some: { learnerId: id } } },
+            select: { id: true },
           });
+          if (!admissionPlaceholder) {
+            await tx.guardianProfile.create({
+              data: {
+                phone,
+                relationship: contact.relationship,
+                learners: { create: { learner: { connect: { id } } } },
+              },
+            });
+          }
         }
-        linkedPhones.add(phone);
       }
 
       const currentYear = await tx.academicYear.findFirst({ where: { isCurrent: true }, select: { id: true } });

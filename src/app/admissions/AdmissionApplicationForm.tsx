@@ -18,7 +18,7 @@ const fields: Field[] = [
   {key:"previousSchool",label:"Previous school",step:4},{key:"lastClass",label:"Last class attended",step:4},{key:"reasonForTransfer",label:"Reason for transfer",step:4},
 ];
 const blank: Values = Object.fromEntries(fields.map((f) => [f.key, f.key === "country" ? "Uganda" : f.key === "nationality" ? "Ugandan" : f.key === "boardingStatus" ? "DAY" : ""]));
-const phoneValid = (value: string) => !value || /^\\d{10}$/.test(value);
+const phoneValid = (value: string) => !value || /^\d{10}$/.test(value);
 
 export default function AdmissionApplicationForm({ existing, applicationNo, accessCode }: { existing?: Values; applicationNo?: string; accessCode?: string }) {
   const router = useRouter();

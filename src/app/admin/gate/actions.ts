@@ -30,6 +30,18 @@ export async function scanGateAction(_prev: GateState, formData: FormData): Prom
   if (!["ARRIVAL", "DEPARTURE"].includes(type)) return { error: "Please choose a valid gate action.", success: false, message: null };
   if (!admissionNo) return { error: "Enter or scan a learner Admission Number.", success: false, message: null };
 
+  if (type === "ARRIVAL") {
+    const clock = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Africa/Kampala", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(new Date());
+    const hour = Number(clock.find((part) => part.type === "hour")?.value || 0);
+    const minute = Number(clock.find((part) => part.type === "minute")?.value || 0);
+    const minutes = hour * 60 + minute;
+    if (minutes < 360 || minutes > 1200) {
+      return { error: "Arrival scanning is open from 6:00 AM to 8:00 PM Uganda time. This arrival was not recorded.", success: false, message: null };
+    }
+  }
+
   const learner = await prisma.learnerProfile.findUnique({ where: { admissionNo } });
   if (!learner) return { error: "No active learner matches that Admission Number. Check the number and try again.", success: false, message: null };
   if (learner.status !== "ACTIVE") {
@@ -75,6 +87,14 @@ export async function scanGateAction(_prev: GateState, formData: FormData): Prom
       await tx.gateLog.create({
         data: { learnerId: learner.id, type, loggedBy: user.id, collectorId, vehiclePlate: vehiclePlate || null }
       });
+      if (type === "ARRIVAL") {
+        const schoolDate = new Date(start.toISOString().slice(0, 10) + "T00:00:00.000Z");
+        await tx.schoolAttendance.upsert({
+          where: { learnerId_date: { learnerId: learner.id, date: schoolDate } },
+          update: { status: "PRESENT", source: "GATE" },
+          create: { learnerId: learner.id, date: schoolDate, status: "PRESENT", source: "GATE" },
+        });
+      }
       return "RECORDED" as const;
     }, { isolationLevel: "Serializable" });
 

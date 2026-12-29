@@ -15,6 +15,7 @@ export async function updateParentAction(formData: FormData) {
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const phone = String(formData.get("phone") || "").trim();
   const relationship = String(formData.get("relationship") || "").trim();
+  const location = Object.fromEntries(["country","region","district","county","subcounty","parish","village"].map((key) => [key, String(formData.get(key) || "").trim() || null]));
   const status = String(formData.get("status") || "");
   const temporaryPassword = String(formData.get("temporaryPassword") || "");
   const learnerIds = [...new Set(formData.getAll("learnerIds").map((value) => String(value).trim()).filter(Boolean))];
@@ -47,7 +48,7 @@ export async function updateParentAction(formData: FormData) {
   await prisma.$transaction(async (tx) => {
     await tx.user.update({
       where: { id: guardian.userId! },
-      data: { name, email, status, ...(passwordHash ? { passwordHash } : {}) },
+      data: { name, email, status, ...location, ...(passwordHash ? { passwordHash } : {}) },
     });
     await tx.guardianProfile.update({
       where: { id: guardianId },

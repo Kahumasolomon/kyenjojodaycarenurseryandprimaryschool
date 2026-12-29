@@ -111,12 +111,18 @@ export async function verifyParentRecoveryAnswersAction(
     }
 
     const resetToken = randomBytes(32).toString("hex");
-    await prisma.$transaction([
-      prisma.passwordResetToken.updateMany({ where: { id: challenge.id, usedAt: null, expiresAt: { gt: now } }, data: { usedAt: now } }),
-      prisma.passwordResetToken.create({
+    const issued = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.passwordResetToken.updateMany({
+        where: { id: challenge.id, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      });
+      if (claimed.count !== 1) return false;
+      await tx.passwordResetToken.create({
         data: { userId: challenge.userId, tokenHash: hashToken(resetToken), expiresAt: new Date(now.getTime() + 10 * 60 * 1000) },
-      }),
-    ]);
+      });
+      return true;
+    });
+    if (!issued) return { error: genericError };
     return { error: null, resetToken };
   } catch (error) {
     console.error("Parent recovery answer verification failed:", error);

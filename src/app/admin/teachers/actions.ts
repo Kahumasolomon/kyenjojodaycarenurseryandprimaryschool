@@ -88,6 +88,7 @@ export async function updateTeacherAction(_prev: TeacherState, formData: FormDat
   const assignedClass = String(formData.get("assignedClass") || "").trim();
   const assignedStream = String(formData.get("assignedStream") || "").trim();
   const isHeadTeacher = formData.get("isHeadTeacher") === "true";
+  const location = Object.fromEntries(["country","region","district","county","subcounty","parish","village"].map((key) => [key, String(formData.get(key) || "").trim() || null]));
 
   if (!id || !name || !email) {
     return { error: "Teacher name and email are required.", success: false };

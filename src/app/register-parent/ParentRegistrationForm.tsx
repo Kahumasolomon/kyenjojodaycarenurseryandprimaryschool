@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useFormState } from "react-dom";
 import PhotoCropper from "@/components/shared/PhotoCropper";
+import LocationFields from "@/components/shared/LocationFields";
 import { lookupParentRegistrationAction, registerParentAction, type ParentRegistrationState } from "./actions";
 
 const initial: ParentRegistrationState = { error: null, success: false };
@@ -108,6 +109,7 @@ export default function ParentRegistrationForm({ securityQuestions }: { security
             <label className="block text-sm font-medium text-gray-700">{securityQuestions[1].prompt}
               <input name="securityAnswerTwo" required minLength={3} maxLength={100} autoComplete="off" className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2" /></label>
           </div>
+          <div className="space-y-3 rounded-xl border border-slate-200 p-3"><h3 className="text-sm font-semibold text-gray-900">Home location (optional)</h3><p className="text-xs text-gray-600">Choose your country and, if you live in Uganda, select your district, sub-county, parish and village. You can type a location if it is not listed.</p><LocationFields idPrefix="parent-registration-location" /></div>
           <div className="space-y-2 rounded-xl border border-slate-200 p-3">
             <h3 className="text-sm font-semibold text-gray-900">Your profile photo (optional)</h3>
             <p className="text-xs text-gray-600">Choose or take your own photo. It will be saved to your parent account using the school's existing private profile-photo system. Your child's verified photo remains separate.</p>

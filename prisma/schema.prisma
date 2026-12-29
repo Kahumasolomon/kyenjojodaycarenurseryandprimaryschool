@@ -1088,6 +1088,7 @@ model AdmissionApplication {
   applicationNo   String   @unique
   accessTokenHash String
   status          String   @default("PENDING")
+  pendingIdentityKey String? @unique
   data            Json
   photoUrl        String
   pdfVersion      Int      @default(1)

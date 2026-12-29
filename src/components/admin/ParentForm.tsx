@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { ParentState } from "@/app/admin/parents/actions";
 import LearnerMultiSelect from "@/components/admin/LearnerMultiSelect";
+import PasswordInput from "@/components/shared/PasswordInput";
 
 export default function ParentForm({ action }: { action: (prev: ParentState, fd: FormData) => Promise<ParentState> }) {
   const [state, formAction] = useFormState(action, { error: null, success: false });
@@ -23,7 +24,7 @@ export default function ParentForm({ action }: { action: (prev: ParentState, fd:
         <div><label htmlFor="parent-email" className="block text-sm font-medium text-gray-700">Email (Login)</label>
           <input id="parent-email" name="email" type="email" required autoComplete="email" className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2" /></div>
         <div><label htmlFor="parent-password" className="block text-sm font-medium text-gray-700">Temporary Password</label>
-          <input id="parent-password" name="password" type="password" required minLength={8} autoComplete="new-password" className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2" />
+          <PasswordInput id="parent-password" name="password" required minLength={8} autoComplete="new-password" className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2" />
           <p className="mt-1 text-xs text-gray-500">At least 8 characters. Share it privately with the parent.</p></div>
         <div className="sm:col-span-2"><label htmlFor="parent-relationship" className="block text-sm font-medium text-gray-700">Relationship to Learner</label>
           <input id="parent-relationship" name="relationship" placeholder="e.g. Mother, Father, Guardian" className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2" /></div>

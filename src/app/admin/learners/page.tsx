@@ -214,6 +214,7 @@ export default async function LearnersListPage({
           </div>
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Link href="/admin/learners?view=applications" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">Admissions · Pending ({pendingCount})</Link>
+            <Link href="/admin/learners?view=rejected" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">Rejected ({rejectedCount})</Link>
             <YearSelector academicYears={academicYears} selectedYear={selectedYearStr} />
             <PrintMenu filters={printFilters} logoPath={settings.logo_path} motto={settings.motto} schoolName={settings.school_name} location={settings.location} phone={settings.phone} email={settings.email} />
             <Link href="/admin/learners/new" className="min-h-11 flex-1 rounded-md bg-gray-900 px-4 py-2 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-black sm:flex-none">

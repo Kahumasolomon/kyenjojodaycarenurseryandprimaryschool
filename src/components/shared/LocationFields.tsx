@@ -155,7 +155,7 @@ export default function LocationFields({ value, onChange, idPrefix = "location",
       const labelId = `${idPrefix}-${key}`;
       return <div key={key}>
         <label htmlFor={labelId} className="mb-1 block text-sm font-medium">{label} <span className="font-normal text-slate-500">(optional)</span></label>
-        <select id={labelId} name={key} disabled={disabled || !available || loading[key]} value={ids[key] || ""} onChange={e => selectPlace(key, e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white p-3 disabled:bg-slate-100">
+        <select id={labelId} name={`${key}Id`} disabled={disabled || !available || loading[key]} value={ids[key] || ""} onChange={e => selectPlace(key, e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white p-3 disabled:bg-slate-100">
           <option value="">{loading[key] ? "Loading…" : `Select ${label.toLowerCase()}`}</option>
           {options.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
         </select>

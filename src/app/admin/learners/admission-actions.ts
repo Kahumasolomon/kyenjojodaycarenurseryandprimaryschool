@@ -31,7 +31,7 @@ export async function approveAdmissionApplication(id: string) {
   const calendarYear = await prisma.academicYear.findFirst({ where: { startDate: { lte: admissionDate }, endDate: { gte: admissionDate } }, include: { terms: true } });
   const calendarTerm = calendarYear?.terms.find(term => term.startDate && term.endDate && term.startDate <= admissionDate && term.endDate >= admissionDate);
   const learner = await prisma.$transaction(async tx => {
-    const claimed = await tx.admissionApplication.updateMany({ where: { id, status: "PENDING", expiresAt: { gt: new Date() } }, data: { status: "APPROVING", approvedById: admin.id, pendingIdentityKey: null } });
+    const claimed = await tx.admissionApplication.updateMany({ where: { id, status: "PENDING", expiresAt: { gt: new Date() } }, data: { status: "APPROVING", approvedById: admin.id } });
     if (claimed.count !== 1) throw new Error("This application has already been processed.");
     const created = await tx.learnerProfile.create({ data: {
       admissionNo, firstName:data.firstName, middleName:data.middleName || null, lastName:data.lastName, sex:data.sex,
@@ -66,7 +66,7 @@ export async function approveAdmissionApplication(id: string) {
     }
     const currentYear = await tx.academicYear.findFirst({where:{isCurrent:true},select:{id:true}});
     if(currentYear) await tx.enrollment.create({data:{learnerId:created.id,academicYearId:currentYear.id,classLevel:data.classLevel,stream:data.stream || null,status:"ACTIVE"}});
-    await tx.admissionApplication.update({where:{id},data:{status:"APPROVED",approvedAt:new Date(),officialLearnerId:created.id}});
+    await tx.admissionApplication.update({where:{id},data:{status:"APPROVED",approvedAt:new Date(),officialLearnerId:created.id,pendingIdentityKey:null}});
     return created;
   });
   await logAction(admin.id,"APPROVE_ADMISSION_APPLICATION",`Approved ${application.applicationNo} as ${admissionNo}`);

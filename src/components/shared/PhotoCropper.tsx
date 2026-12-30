@@ -14,6 +14,7 @@ type Props = {
 };
 
 function getCropRect(width: number, height: number, aspectRatio: number, zoom: number, horizontal: number, vertical: number) {
+  if (aspectRatio <= 0) return { sx: 0, sy: 0, cropWidth: width, cropHeight: height };
   const sourceRatio = width / height;
   let cropWidth = width;
   let cropHeight = height;
@@ -38,6 +39,7 @@ export default function PhotoCropper({
   const [vertical, setVertical] = useState(0);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState("");
+  const [previewAspectRatio, setPreviewAspectRatio] = useState(aspectRatio > 0 ? aspectRatio : 4 / 3);
 
   // Render the crop preview with the exact same source rectangle used by the
   // saved file, so the image the user approves is the image that gets uploaded.
@@ -51,9 +53,11 @@ export default function PhotoCropper({
         const canvas = previewCanvasRef.current;
         const context = canvas?.getContext("2d");
         if (!canvas || !context) return;
-        const { sx, sy, cropWidth, cropHeight } = getCropRect(bitmap.width, bitmap.height, aspectRatio, zoom, horizontal, vertical);
+        const effectiveAspectRatio = aspectRatio > 0 ? aspectRatio : bitmap.width / bitmap.height;
+        setPreviewAspectRatio(effectiveAspectRatio);
+        const { sx, sy, cropWidth, cropHeight } = getCropRect(bitmap.width, bitmap.height, effectiveAspectRatio, zoom, horizontal, vertical);
         const width = 420;
-        const height = Math.max(1, Math.round(width / aspectRatio));
+        const height = Math.max(1, Math.round(width / effectiveAspectRatio));
         canvas.width = width;
         canvas.height = height;
         context.clearRect(0, 0, width, height);
@@ -76,7 +80,8 @@ export default function PhotoCropper({
       if (!file.type.startsWith("image/")) throw new Error("Choose an image file.");
       const bitmap = await createImageBitmap(file);
       try {
-        const { sx, sy, cropWidth, cropHeight } = getCropRect(bitmap.width, bitmap.height, aspectRatio, zoom, horizontal, vertical);
+        const effectiveAspectRatio = aspectRatio > 0 ? aspectRatio : bitmap.width / bitmap.height;
+        const { sx, sy, cropWidth, cropHeight } = getCropRect(bitmap.width, bitmap.height, effectiveAspectRatio, zoom, horizontal, vertical);
 
         // Profile pictures are tiny on screen; a 640px output is plenty and
         // avoids spending time encoding thousands of mostly invisible pixels.
@@ -128,7 +133,7 @@ export default function PhotoCropper({
       <div className="w-full max-w-lg rounded-2xl bg-white p-4 shadow-2xl sm:p-6">
         <h2 id="photo-crop-title" className="text-lg font-bold text-slate-900">Adjust and crop {label}</h2>
         <p className="mt-1 text-sm text-slate-600">Move the framing and zoom in before the image is compressed and uploaded.</p>
-        <div className="mx-auto mt-4 overflow-hidden rounded-xl bg-slate-900" style={{ aspectRatio: String(aspectRatio), maxHeight: "min(52vh, 420px)" }}>
+        <div className="mx-auto mt-4 overflow-hidden rounded-xl bg-slate-900" style={{ aspectRatio: String(previewAspectRatio), maxHeight: "min(52vh, 420px)" }}>
           <canvas ref={previewCanvasRef} aria-label="Preview of the exact cropped photo that will be saved" className="h-full w-full object-cover" />
         </div>
         <div className="mt-4 space-y-3">

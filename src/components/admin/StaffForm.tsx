@@ -45,7 +45,7 @@ export default function StaffForm({ action, initial }: Props) {
 
   return (
     <>
-      {cropFile && <PhotoCropper file={cropFile} maxBytes={200 * 1024} maxDimension={1200} aspectRatio={1} label="staff or prefect photo" onCancel={() => setCropFile(null)} onPrepared={acceptPrepared} />}
+      {cropFile && <PhotoCropper file={cropFile} maxBytes={200 * 1024} maxDimension={1200} aspectRatio={1} label="staff or prefect photo" onCancel={() => { setCropFile(null); setPreparedName(""); if (inputRef.current) inputRef.current.value = ""; }} onPrepared={acceptPrepared} />}
       <form action={formAction} className="w-full min-w-0 space-y-4 rounded-xl border border-gray-200 bg-white p-3 sm:p-5">
         {initial.id && <input type="hidden" name="id" value={initial.id} />}
         <div>

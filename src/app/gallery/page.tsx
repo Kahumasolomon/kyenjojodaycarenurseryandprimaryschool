@@ -52,9 +52,9 @@ export default async function GalleryPage() {
         {photos.length === 0 ? <p className="text-sm text-gray-600">No photos uploaded yet.</p> : (
           <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {photos.map(p => (
-              <div key={p.id} className="overflow-hidden rounded-lg border border-primary/20 bg-white">
-                <img src={`/api/gallery/${encodeURIComponent(p.id)}`} alt={p.caption} className="gallery-photo h-48 w-full object-cover" />
-                <div className="p-3"><p className="break-words text-xs font-medium text-gray-700">{p.caption}</p></div>
+              <div key={p.id} className="min-w-0">
+                <img src={`/api/gallery/${encodeURIComponent(p.id)}`} alt={p.caption} className="gallery-photo block h-48 w-full rounded-none border-0 object-cover shadow-none" />
+                <div className="pt-2"><p className="break-words text-xs font-medium text-gray-700">{p.caption}</p></div>
               </div>
             ))}
           </div>

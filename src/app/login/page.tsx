@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormState } from "react-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { genericLoginAction, type LoginState } from "./actions";
 import { school } from "@/lib/content";
 
@@ -10,12 +10,22 @@ const initial: LoginState = { error: null };
 export default function LoginPage({ searchParams }: { searchParams?: { registered?: string; passwordReset?: string } }) {
   const [state, formAction] = useFormState(genericLoginAction, initial);
   const [showPassword, setShowPassword] = useState(false);
+  const [motto, setMotto] = useState(school.motto);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/public-settings", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => { if (active && typeof data?.motto === "string") setMotto(data.motto); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   return (
     <main className="mx-auto min-h-[70dvh] max-w-md px-3 py-10 sm:px-4 sm:py-16">
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <h1 className="font-serif text-2xl font-bold text-primary">Portal Login</h1>
-      <p className="mt-1 text-xs font-semibold text-indigo-700">{school.motto}</p>
+      <p className="mt-1 text-xs font-semibold text-indigo-700">{motto}</p>
       <p className="mt-1 text-sm text-gray-600">
         Sign in to access your dashboard. Parents can use their email address or any linked learner's admission number.
       </p>

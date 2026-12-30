@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
-import { school } from "@/lib/content";
+import type { PublicSettings } from "@/lib/settings";
 
 const menuGroups = [
   { title: "Overview", items: [
@@ -44,7 +44,7 @@ const menuGroups = [
   ]},
 ];
 
-export default function AdminSidebar({ isOpen, setIsOpen, triggerRef }: { isOpen: boolean; setIsOpen: (value: boolean) => void; triggerRef: React.RefObject<HTMLButtonElement | null> }) {
+export default function AdminSidebar({ isOpen, setIsOpen, triggerRef, settings }: { isOpen: boolean; setIsOpen: (value: boolean) => void; triggerRef: React.RefObject<HTMLButtonElement | null>; settings: PublicSettings }) {
   const pathname = usePathname();
   const sidebarRef = useRef<HTMLElement>(null);
 
@@ -104,11 +104,11 @@ export default function AdminSidebar({ isOpen, setIsOpen, triggerRef }: { isOpen
       <aside ref={sidebarRef} id="admin-navigation" aria-label="Admin navigation" tabIndex={-1} className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,86vw)] flex-col border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 print:hidden lg:w-64 lg:translate-x-0 lg:shadow-none ${isOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex min-h-[76px] items-center justify-between border-b border-slate-100 px-5">
           <Link href="/admin" onClick={() => closeMenu(false)} className="flex min-w-0 items-center gap-3">
-            <img src="/logo.png" alt="Kyenjojo Daycare" className="h-10 w-10 shrink-0 object-contain" />
+            <img src={settings.logo_path || "/logo.png"} alt={settings.school_name} className="h-10 w-10 shrink-0 object-contain" />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-bold text-slate-900">{school.name}</span>
+              <span className="block truncate text-sm font-bold text-slate-900">{settings.school_name}</span>
               <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Admin workspace</span>
-              <span className="mt-1 block text-[10px] leading-4 text-indigo-700">{school.motto}</span>
+              <span className="mt-1 block text-[10px] leading-4 text-indigo-700">{settings.motto}</span>
             </span>
           </Link>
           <button type="button" onClick={() => closeMenu()} aria-label="Close menu" className="flex h-11 w-11 items-center justify-center rounded-xl text-2xl text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 lg:hidden">×</button>
@@ -139,7 +139,7 @@ export default function AdminSidebar({ isOpen, setIsOpen, triggerRef }: { isOpen
             );
           })}
         </nav>
-        <div className="border-t border-slate-100 px-5 py-3 text-[11px] leading-4 text-slate-500">{school.motto}</div>
+        <div className="border-t border-slate-100 px-5 py-3 text-[11px] leading-4 text-slate-500">{settings.motto || settings.school_name}</div>
       </aside>
     </>
   );

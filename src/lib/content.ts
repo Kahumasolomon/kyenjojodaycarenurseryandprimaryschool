@@ -1,6 +1,6 @@
 export const school = {
   name: "Kyenjojo Daycare Nursery and Primary School",
-  motto: "Education is an investment",
+  motto: "Education is an Investment",
   location: "Kyenjojo, Uganda",
   contacts: ["0783763036", "0780448005", "0778134691"],
 };

@@ -150,7 +150,7 @@ export default function PhotoCropper({
         {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <button type="button" onClick={onCancel} disabled={preparing} className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700">Cancel</button>
-          <button type="button" onClick={cropAndCompress} disabled={preparing} className="min-h-11 rounded-xl bg-indigo-600 px-4 text-sm font-bold text-white disabled:opacity-60">{preparing ? "Cropping and compressing…" : "Crop and prepare"}</button>
+          <button type="button" onClick={cropAndCompress} disabled={preparing} className="min-h-11 rounded-xl bg-indigo-600 px-4 text-sm font-bold text-white disabled:opacity-60">{preparing ? "Compressing photo…" : aspectRatio > 0 ? "Crop and prepare" : "Compress and prepare"}</button>
         </div>
       </div>
     </div>

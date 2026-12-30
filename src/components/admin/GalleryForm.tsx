@@ -37,7 +37,7 @@ export default function GalleryForm({ action }: { action: (prev: GalleryState, f
 
   return (
     <>
-      {cropFile && <PhotoCropper file={cropFile} maxBytes={200 * 1024} maxDimension={1200} aspectRatio={0} label="gallery photo" onCancel={() => setCropFile(null)} onPrepared={acceptPrepared} />}
+      {cropFile && <PhotoCropper file={cropFile} maxBytes={200 * 1024} maxDimension={1200} aspectRatio={0} label="gallery photo" onCancel={() => { setCropFile(null); if (photoInputRef.current) photoInputRef.current.value = ""; }} onPrepared={acceptPrepared} />}
       <form action={formAction} className="w-full min-w-0 space-y-4 rounded-xl border border-gray-200 bg-white p-3 sm:p-5">
         <div>
           <label htmlFor="gallery-caption" className="block text-sm font-semibold text-gray-800">Photo caption</label>

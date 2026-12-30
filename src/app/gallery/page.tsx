@@ -53,8 +53,8 @@ export default async function GalleryPage() {
           <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {photos.map(p => (
               <div key={p.id} className="min-w-0">
-                <img src={`/api/gallery/${encodeURIComponent(p.id)}`} alt={p.caption} className="gallery-photo block h-48 w-full rounded-none border-0 object-cover shadow-none" />
-                <div className="pt-2"><p className="break-words text-xs font-medium text-gray-700">{p.caption}</p></div>
+                <img src={`/api/gallery/${encodeURIComponent(p.id)}`} alt={p.caption} className="block h-48 w-full rounded-lg object-cover shadow-sm" />
+                <div className="pt-3"><p className="break-words text-sm font-semibold leading-relaxed text-gray-800">{p.caption}</p></div>
               </div>
             ))}
           </div>

@@ -27,7 +27,7 @@ export default function CommunityForm({ action }: { action: (prev: CommunityStat
 
   return (
     <>
-      {cropFile && <PhotoCropper file={cropFile} maxBytes={200 * 1024} maxDimension={1200} aspectRatio={1} label="PTA or prefect photo" onCancel={() => setCropFile(null)} onPrepared={acceptPrepared} />}
+      {cropFile && <PhotoCropper file={cropFile} maxBytes={200 * 1024} maxDimension={1200} aspectRatio={1} label="PTA or prefect photo" onCancel={() => { setCropFile(null); setPreparedName(""); if (inputRef.current) inputRef.current.value = ""; }} onPrepared={acceptPrepared} />}
       <form action={formAction} className="w-full min-w-0 space-y-4 rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
         <h2 className="text-lg font-bold text-primary">Add New Profile</h2>
         <div><label className="block text-sm font-medium">Profile Type</label><select name="type" required className="mt-1 min-h-11 w-full min-w-0 rounded-lg border p-2 text-sm"><option value="PTA">PTA Member</option><option value="PREFECT">Prefect</option></select></div>

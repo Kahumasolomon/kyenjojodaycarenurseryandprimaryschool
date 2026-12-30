@@ -5,10 +5,10 @@ import { useEffect, useState } from "react";
 type GalleryItem = { id: string; caption: string };
 
 export default function Gallery({ items }: { items: GalleryItem[] }) {
-  const [interactionPaused, setInteractionPaused] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [direction, setDirection] = useState<"next" | "previous">("next");
+  const [hovered, setHovered] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [direction, setDirection] = useState<"normal" | "reverse">("normal");
-  const [speedBoost, setSpeedBoost] = useState(false);
   const [selected, setSelected] = useState<GalleryItem | null>(null);
 
   useEffect(() => {
@@ -20,107 +20,116 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
   }, []);
 
   useEffect(() => {
-    if (!speedBoost) return;
-    const timeout = window.setTimeout(() => setSpeedBoost(false), 1800);
-    return () => window.clearTimeout(timeout);
-  }, [speedBoost]);
+    if (items.length < 2 || hovered || selected || reducedMotion) return;
+    const timer = window.setInterval(() => {
+      setDirection("next");
+      setActiveIndex((current) => (current + 1) % items.length);
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [items.length, hovered, selected, reducedMotion]);
 
   useEffect(() => {
     if (!selected) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setSelected(null);
+      if (event.key === "ArrowRight") step(1);
+      if (event.key === "ArrowLeft") step(-1);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selected]);
+  }, [selected, items.length]);
 
   if (!items?.length) return null;
 
-  const duplicated = [...items, ...items];
+  const active = items[activeIndex % items.length];
   const imageUrl = (item: GalleryItem) => `/api/gallery/${encodeURIComponent(item.id)}`;
-  const moveGallery = (nextDirection: "normal" | "reverse") => {
-    setDirection(nextDirection);
-    setSpeedBoost(true);
-  };
+  function step(amount: number) {
+    setDirection(amount > 0 ? "next" : "previous");
+    setActiveIndex((current) => (current + amount + items.length) % items.length);
+  }
 
   return (
     <section aria-labelledby="gallery-heading" className="mx-auto max-w-7xl px-4 py-14 sm:py-16">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-accent">Our school in pictures</p>
-          <h2 id="gallery-heading" className="font-serif text-3xl font-bold text-primary sm:text-4xl">
-            Moments at Our School
-          </h2>
-          <p className="mt-2 max-w-xl text-sm text-gray-600 sm:text-base">
-            A glimpse of learning, friendship, discovery and everyday school life.
-          </p>
-        </div>
-        <div className="flex items-center gap-2" aria-label="Gallery navigation">
-          <button
-            type="button"
-            onClick={() => moveGallery("reverse")}
-            aria-label="Move gallery left"
-            title="Previous photos"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-primary/25 bg-white text-2xl font-semibold text-primary shadow-sm transition hover:-translate-y-0.5 hover:bg-primary hover:text-white focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
-          >
-            <span aria-hidden="true">←</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => moveGallery("normal")}
-            aria-label="Move gallery right"
-            title="Next photos"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-primary/25 bg-white text-2xl font-semibold text-primary shadow-sm transition hover:-translate-y-0.5 hover:bg-primary hover:text-white focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
-          >
-            <span aria-hidden="true">→</span>
-          </button>
-        </div>
+      <div className="mb-5">
+        <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-accent">Our school in pictures</p>
+        <h2 id="gallery-heading" className="font-serif text-3xl font-bold text-primary sm:text-4xl">
+          Moments at Our School
+        </h2>
+        <p className="mt-2 max-w-xl text-sm text-gray-600 sm:text-base">
+          A glimpse of learning, friendship, discovery and everyday school life.
+        </p>
       </div>
 
       <div
-        className="gallery-motion-window -my-5 overflow-hidden py-5"
-        onMouseEnter={() => setInteractionPaused(true)}
-        onMouseLeave={() => setInteractionPaused(false)}
-        onFocus={() => setInteractionPaused(true)}
+        className="relative mx-auto w-full max-w-5xl"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocus={() => setHovered(true)}
         onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInteractionPaused(false);
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHovered(false);
         }}
-        onTouchStart={() => setInteractionPaused(true)}
-        onTouchEnd={() => setInteractionPaused(false)}
+        onTouchStart={() => setHovered(true)}
+        onTouchEnd={() => setHovered(false)}
       >
-        <ul
-          className="gallery-motion-track flex w-max items-stretch gap-4 py-2 sm:gap-5"
-          style={{
-            animationPlayState: interactionPaused || reducedMotion ? "paused" : "running",
-            animationDirection: direction,
-            animationDuration: speedBoost ? "1.8s" : "38s",
-          }}
+        <button
+          type="button"
+          onClick={() => setSelected(active)}
+          aria-label={`View photo: ${active.caption || "School moment"}`}
+          className="group relative block h-[19rem] w-full overflow-hidden rounded-2xl bg-slate-100 text-left shadow-lg sm:h-[30rem]"
         >
-          {duplicated.map((item, index) => (
-            <li key={`${item.id}-${index}`} className="w-72 shrink-0 sm:w-[26rem]">
+          <img
+            key={active.id}
+            src={imageUrl(active)}
+            alt={active.caption || "School moment"}
+            loading="eager"
+            className={`gallery-photo gallery-photo-${direction} h-full w-full object-cover`}
+          />
+          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/10" />
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 px-6 pb-6 text-xl font-bold leading-snug text-white drop-shadow-lg transition-all duration-300 group-hover:pb-8 group-hover:text-2xl sm:px-9 sm:pb-9 sm:text-2xl sm:group-hover:text-3xl">
+            {active.caption || "A moment at our school"}
+          </span>
+          <span className="pointer-events-none absolute right-5 top-5 rounded-full bg-black/35 px-3 py-1.5 text-xs font-semibold text-white opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
+            View photo
+          </span>
+        </button>
+
+        {items.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => step(-1)}
+              aria-label="Previous photo"
+              className="absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/35 bg-slate-950/20 text-2xl text-white shadow-lg backdrop-blur-md transition hover:scale-110 hover:bg-slate-950/45 focus:outline-none focus:ring-2 focus:ring-white sm:left-5 sm:h-14 sm:w-14"
+            >
+              <span aria-hidden="true">‹</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => step(1)}
+              aria-label="Next photo"
+              className="absolute right-3 top-1/2 z-10 flex h-11 w-11 translate-y-[-50%] items-center justify-center rounded-full border border-white/35 bg-slate-950/20 text-2xl text-white shadow-lg backdrop-blur-md transition hover:scale-110 hover:bg-slate-950/45 focus:outline-none focus:ring-2 focus:ring-white sm:right-5 sm:h-14 sm:w-14"
+            >
+              <span aria-hidden="true">›</span>
+            </button>
+          </>
+        )}
+        {items.length > 1 && (
+          <div className="mt-3 flex items-center justify-center gap-1.5" aria-label={`Photo ${activeIndex + 1} of ${items.length}`}>
+            {items.map((item, index) => (
               <button
+                key={item.id}
                 type="button"
-                onClick={() => setSelected(item)}
-                aria-label={`View photo: ${item.caption || "School moment"}`}
-                className="group relative block h-52 w-full overflow-hidden rounded-2xl bg-gray-100 text-left shadow-md transition duration-500 ease-out hover:-translate-y-2 hover:shadow-2xl focus-visible:-translate-y-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/50 sm:h-64"
-              >
-                <img
-                  src={imageUrl(item)}
-                  alt={item.caption || "School moment"}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-110 group-focus-visible:scale-110"
-                />
-                <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-transparent opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
-                <span className="absolute inset-x-0 bottom-0 p-4 text-base font-semibold leading-snug text-white drop-shadow-md transition-all duration-500 group-hover:px-5 group-hover:pb-5 group-hover:text-xl sm:text-lg sm:group-hover:text-2xl">
-                  {item.caption || "A moment at our school"}
-                </span>
-                <span className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-primary opacity-0 shadow transition duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
-                  View photo
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+                onClick={() => {
+                  setDirection(index >= activeIndex ? "next" : "previous");
+                  setActiveIndex(index);
+                }}
+                aria-label={`Show photo ${index + 1}`}
+                aria-current={index === activeIndex ? "true" : undefined}
+                className={`h-1.5 rounded-full transition-all ${index === activeIndex ? "w-7 bg-primary" : "w-1.5 bg-primary/25 hover:bg-primary/55"}`}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {selected && (
@@ -131,10 +140,7 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
           aria-label={selected.caption || "School gallery photo"}
           onClick={() => setSelected(null)}
         >
-          <div
-            className="relative w-full max-w-5xl animate-[galleryRiseIn_320ms_cubic-bezier(0.2,0.8,0.2,1)]"
-            onClick={(event) => event.stopPropagation()}
-          >
+          <div className="relative w-full max-w-5xl animate-[galleryRiseIn_320ms_cubic-bezier(0.2,0.8,0.2,1)]" onClick={(event) => event.stopPropagation()}>
             <button
               type="button"
               onClick={() => setSelected(null)}
@@ -143,31 +149,24 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
             >
               Close ✕
             </button>
-            <img
-              src={imageUrl(selected)}
-              alt={selected.caption || "School moment"}
-              className="max-h-[76vh] w-full rounded-2xl bg-black object-contain shadow-2xl"
-            />
-            {selected.caption && (
-              <p className="px-2 pt-4 text-center text-lg font-semibold text-white sm:text-2xl">
-                {selected.caption}
-              </p>
-            )}
+            <img src={imageUrl(selected)} alt={selected.caption || "School moment"} className="max-h-[76vh] w-full rounded-2xl bg-black object-contain shadow-2xl" />
+            {selected.caption && <p className="px-2 pt-4 text-center text-lg font-semibold text-white sm:text-2xl">{selected.caption}</p>}
           </div>
         </div>
       )}
 
       <style jsx>{`
-        @keyframes galleryDrift {
-          0% { transform: translateX(0); }
-          25% { transform: translateX(-30%); }
-          75% { transform: translateX(-40%); }
-          100% { transform: translateX(-50%); }
+        .gallery-photo-next { animation: galleryPushNext 680ms cubic-bezier(.2,.75,.25,1) both; }
+        .gallery-photo-previous { animation: galleryPushPrevious 680ms cubic-bezier(.2,.75,.25,1) both; }
+        @keyframes galleryPushNext {
+          0% { opacity: .25; transform: translateX(7%) scale(1.045); filter: blur(9px); }
+          55% { opacity: .8; filter: blur(3px); }
+          100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
         }
-        .gallery-motion-track {
-          animation-name: galleryDrift;
-          animation-timing-function: linear;
-          animation-iteration-count: infinite;
+        @keyframes galleryPushPrevious {
+          0% { opacity: .25; transform: translateX(-7%) scale(.96); filter: blur(9px); }
+          55% { opacity: .8; filter: blur(3px); }
+          100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
         }
         @keyframes galleryFadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes galleryRiseIn {
@@ -175,8 +174,7 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
           to { opacity: 1; transform: translateY(0) scale(1); }
         }
         @media (prefers-reduced-motion: reduce) {
-          .gallery-motion-track { animation: none !important; }
-          .gallery-motion-window :global(*) { transition: none !important; }
+          .gallery-photo-next, .gallery-photo-previous { animation: none !important; }
         }
       `}</style>
     </section>

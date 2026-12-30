@@ -37,3 +37,73 @@ body {
 .skip-link:focus-visible {
   @apply outline-none ring-2 ring-accent ring-offset-2;
 }
+
+/* The admission document prints as a clean A4 sheet without the site chrome. */
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
+@media print {
+  body:has(#admission-print-document) {
+    display: block !important;
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+
+  body:has(#admission-print-document) > .skip-link,
+  body:has(#admission-print-document) > header,
+  body:has(#admission-print-document) > footer {
+    display: none !important;
+  }
+
+  body:has(#admission-print-document) > #main-content {
+    display: block !important;
+    min-height: 0 !important;
+  }
+
+  body:has(#admission-print-document) #admission-print-document {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    color: #111827 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+}
+
+
+/* Admin admission form: keep only the A4 document and its content in browser print. */
+@media print {
+  body:has(#admin-admission-print-document) {
+    display: block !important;
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+
+  body:has(#admin-admission-print-document) > :not(#main-content) {
+    display: none !important;
+  }
+
+  body:has(#admin-admission-print-document) #main-content *:has(#admin-admission-print-document) > :not(:has(#admin-admission-print-document)):not(#admin-admission-print-document) {
+    display: none !important;
+  }
+
+  body:has(#admin-admission-print-document) #main-content,
+  body:has(#admin-admission-print-document) #admin-admission-print-document {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #111827 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  body:has(#admin-admission-print-document) #admin-admission-print-document img {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

@@ -130,6 +130,8 @@ export default function LearnerForm({
   const [classLevel, setClassLevel] = useState(initialData?.classLevel || "");
   const [selectedStream, setSelectedStream] = useState(initialData?.stream || "");
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [serverErrorDismissed, setServerErrorDismissed] = useState(false);
+  const errorSummaryRef = useRef<HTMLDivElement>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const confirmedSubmitRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -291,8 +293,21 @@ export default function LearnerForm({
     return () => window.clearTimeout(timer);
   }, [state?.success, router, isEdit]);
 
-  const nextStep = () => setStep((s) => Math.min(s + 1, 4));
-  const prevStep = () => setStep((s) => Math.max(s - 1, 1));
+  const nextStep = () => { setValidationError(null); setStep((s) => Math.min(s + 1, 4)); };
+  const prevStep = () => { setValidationError(null); setStep((s) => Math.max(s - 1, 1)); };
+
+  useEffect(() => {
+    if (state?.error) {
+      const message = state.error.toLowerCase();
+      if (/guardian|parent|contact|phone|emergency/.test(message)) setStep(4);
+      else if (/class|stream/.test(message)) setStep(2);
+      else setStep(1);
+    }
+  }, [state?.error]);
+
+  useEffect(() => {
+    if (validationError || (state?.error && !serverErrorDismissed)) errorSummaryRef.current?.focus();
+  }, [validationError, state?.error, serverErrorDismissed]);
 
   const dob = initialData?.dateOfBirth ? new Date(initialData.dateOfBirth).toISOString().split('T')[0] : "";
   const appDate = initialData?.applicationDate ? new Date(initialData.applicationDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
@@ -306,12 +321,15 @@ export default function LearnerForm({
 
   const handleSubmitClick = () => {
     if (photoUploading || !formRef.current) return;
+    setServerErrorDismissed(false);
     const form = formRef.current;
     const value = (name: string) => String((form.elements.namedItem(name) as HTMLInputElement | null)?.value || "").trim();
     const required = [
-      { name: "admissionNo", label: "Admission number", step: 1 },
       { name: "firstName", label: "First name", step: 1 },
       { name: "lastName", label: "Last name", step: 1 },
+      { name: "sex", label: "Sex", step: 1 },
+      { name: "dateOfBirth", label: "Date of birth", step: 1 },
+      { name: "admissionDate", label: "Admission date", step: 1 },
       { name: "classLevel", label: "Class", step: 2 },
     ];
     const missing = required.find((field) => !value(field.name));
@@ -320,12 +338,33 @@ export default function LearnerForm({
       setValidationError(missing.label + " is required. Complete it before submitting.");
       return;
     }
-    const phones = ["fatherPhone", "motherPhone", "emergencyPhone", "lc1Contact"].map((name) => ({ name, value: value(name) })).filter((item) => item.value);
-    if (!phones.some((phone) => ["fatherPhone", "motherPhone", "emergencyPhone"].includes(phone.name))) {
+    const parentPairs = [
+      { name: "fatherName", phone: "fatherPhone", label: "Father / first guardian" },
+      { name: "motherName", phone: "motherPhone", label: "Mother / second guardian" },
+    ];
+    const hasParentContact = parentPairs.some((parent) => value(parent.name) && value(parent.phone));
+    if (!hasParentContact) {
       setStep(4);
-      setValidationError("Enter at least one parent or emergency contact number.");
+      setValidationError("Enter at least one parent or guardian full name and their own contact number.");
       return;
     }
+    const incompleteParent = parentPairs.find((parent) => Boolean(value(parent.name)) !== Boolean(value(parent.phone)));
+    if (incompleteParent) {
+      setStep(4);
+      setValidationError("Complete both the name and contact number for " + incompleteParent.label + ", or leave both blank.");
+      return;
+    }
+    if (Boolean(value("emergencyName")) !== Boolean(value("emergencyPhone"))) {
+      setStep(4);
+      setValidationError("Enter both the emergency contact name and phone number, or leave both blank.");
+      return;
+    }
+    if (!photoUrl) {
+      setStep(1);
+      setValidationError("A learner passport photo is required before admission can be submitted.");
+      return;
+    }
+    const phones = ["fatherPhone", "motherPhone", "emergencyPhone", "lc1Contact"].map((name) => ({ name, value: value(name) })).filter((item) => item.value);
     const invalidPhone = phones.find((phone) => !/^\d{10}$/.test(phone.value));
     if (invalidPhone) {
       setStep(invalidPhone.name === "lc1Contact" ? 3 : 4);
@@ -354,9 +393,11 @@ export default function LearnerForm({
   return (
     <>
       <form 
+        noValidate
         ref={formRef}
         action={formAction} 
         onSubmit={handleFormSubmit}
+        onChange={() => { setValidationError(null); if (state?.error) setServerErrorDismissed(true); }}
         onKeyDown={handleKeyDown} 
         className="w-full min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm"
       >
@@ -371,6 +412,13 @@ export default function LearnerForm({
           <span className={step >= 4 ? "text-primary" : ""}>4. Health & Parents</span>
         </div>
 
+        {(validationError || (state?.error && !serverErrorDismissed)) && (
+          <div ref={errorSummaryRef} tabIndex={-1} role="alert" aria-live="assertive" className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 outline-none">
+            <p className="font-bold">Please check the admission form</p>
+            <p className="mt-1">{validationError || state?.error}</p>
+            <p className="mt-1 text-xs">The form has moved to the relevant section. Correct the information and try again. Your entered details have not been cleared.</p>
+          </div>
+        )}
         <div className="min-w-0 space-y-6 p-3 sm:p-6">
           
           {/* STEP 1: BIO */}
@@ -378,7 +426,7 @@ export default function LearnerForm({
             <h2 className="text-lg font-bold text-primary mb-4">Learner Bio & Photo</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium mb-1">Learner Passport Photo (Optional)</label>
+                <label className="block text-sm font-medium mb-1">Learner Passport Photo *</label>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => { setCameraError(null); setCameraOpen(true); }} disabled={photoUploading} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-60">
                     Take Photo
@@ -394,7 +442,7 @@ export default function LearnerForm({
                     />
                   </label>
                 </div>
-                <p className="mt-2 text-xs text-gray-500">Portrait 3:4 photo, automatically resized and compressed to 200 KB or less.</p>
+                <p className="mt-2 text-xs text-gray-500">Required for admission. Portrait 3:4 photo, automatically resized and compressed to 200 KB or less.</p>
                 {photoUploading && <div role="status" aria-live="polite" className="mt-2 space-y-1 text-xs font-semibold text-blue-700"><div className="flex justify-between gap-2"><span>{photoUploadStage || "Preparing and uploading photo…"}</span><span>{photoUploadProgress}%</span></div><div className="h-2 overflow-hidden rounded-full bg-blue-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: photoUploadProgress + "%" }} /></div></div>}
                 {photoUploadError && <p role="alert" className="mt-2 text-xs font-semibold text-red-700">{photoUploadError}</p>}
                 {(photoPreview || photoUrl) && (
@@ -409,17 +457,19 @@ export default function LearnerForm({
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Admission Number *</label>
-                <input name="admissionNo" defaultValue={initialData?.admissionNo} required className="min-h-11 w-full min-w-0 rounded-lg border border-primary/50 bg-blue-50/30 px-3 py-2.5 text-sm font-bold text-primary" />
+                <label className="block text-sm font-medium mb-1">Admission Number <span className="font-normal text-gray-500">(optional — auto-generated if blank)</span></label>
+                <input name="admissionNo" defaultValue={initialData?.admissionNo} placeholder="Leave blank to generate the next KDC number" className="min-h-11 w-full min-w-0 rounded-lg border border-primary/50 bg-blue-50/30 px-3 py-2.5 text-sm font-bold text-primary" />
                 <p className="text-[10px] text-gray-500 mt-1">Auto-generated, but you can override if needed.</p>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Application Date</label>
+                <label className="block text-sm font-medium mb-1">Application Date <span className="font-normal text-gray-500">(optional)</span></label>
+                <p className="mb-1 text-xs text-gray-500">Date the learner applied to join the school.</p>
                 <input type="date" name="applicationDate" defaultValue={appDate} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Admission Date</label>
-                <input type="date" name="admissionDate" defaultValue={admDate} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <label className="block text-sm font-medium mb-1">Admission Date *</label>
+                <p className="mb-1 text-xs text-gray-500">The date the learner officially starts at the school.</p>
+                <input type="date" name="admissionDate" defaultValue={admDate} required className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Status</label>
@@ -432,35 +482,35 @@ export default function LearnerForm({
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">First Name *</label>
-                <input name="firstName" defaultValue={initialData?.firstName} required className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <input name="firstName" defaultValue={initialData?.firstName} placeholder="Enter learner’s first name" required className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Middle Name</label>
-                <input name="middleName" defaultValue={initialData?.middleName} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <input name="middleName" defaultValue={initialData?.middleName} placeholder="Enter middle name, if any" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Last Name *</label>
-                <input name="lastName" defaultValue={initialData?.lastName} required className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <input name="lastName" defaultValue={initialData?.lastName} placeholder="Enter learner’s surname" required className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Sex</label>
-                <select name="sex" defaultValue={initialData?.sex} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <label className="block text-sm font-medium mb-1">Sex *</label>
+                <select name="sex" defaultValue={initialData?.sex || ""} required className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                   <option value="">Select...</option>
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Date of Birth</label>
-                <input type="date" name="dateOfBirth" defaultValue={dob} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <label className="block text-sm font-medium mb-1">Date of Birth *</label>
+                <input type="date" name="dateOfBirth" defaultValue={dob} max={new Date().toISOString().split("T")[0]} required className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Religion</label>
-                <input name="religion" defaultValue={initialData?.religion} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <input name="religion" defaultValue={initialData?.religion} placeholder="Enter religion, if provided" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Nationality</label>
-                <input name="nationality" defaultValue={initialData?.nationality || "Ugandan"} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <input name="nationality" defaultValue={initialData?.nationality || "Ugandan"} placeholder="e.g. Ugandan" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium mb-1 text-red-600">Medical Alert / Allergies</label>
@@ -490,7 +540,7 @@ export default function LearnerForm({
                   {streams.filter((stream) => stream.classLevel === classLevel).map((stream) => <option key={stream.classLevel + "-" + stream.name} value={stream.name}>{stream.classLevel} {stream.name}</option>)}
                   {initialData?.stream && !streams.some((stream) => stream.classLevel === classLevel && stream.name === initialData.stream) && <option value={initialData.stream}>{initialData.stream} (current allocation)</option>}
                 </select>
-                <p className="mt-1 text-xs text-gray-500">Streams are managed by Admin. You can allocate one now or assign it later.</p>
+                <p className="mt-1 text-xs text-gray-500">Choose a class first. Streams are managed by Admin; you can allocate one now or assign it later.</p>
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Boarding Status</label>
@@ -534,23 +584,23 @@ export default function LearnerForm({
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">District</label>
-                <input name="district" defaultValue={initialData?.district} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <input name="district" defaultValue={initialData?.district} placeholder="e.g. Kyenjojo" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Subcounty / Town Council</label>
-                <input name="subcounty" defaultValue={initialData?.subcounty} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <input name="subcounty" defaultValue={initialData?.subcounty} placeholder="Enter subcounty or town council" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Parish</label>
-                <input name="parish" defaultValue={initialData?.parish} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <input name="parish" defaultValue={initialData?.parish} placeholder="Enter parish" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Village</label>
-                <input name="village" defaultValue={initialData?.village} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <input name="village" defaultValue={initialData?.village} placeholder="Enter village" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">LC1 Chairperson Name</label>
-                <input name="lc1Name" defaultValue={initialData?.lc1Name} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <input name="lc1Name" defaultValue={initialData?.lc1Name} placeholder="Enter LC1 chairperson’s name" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">LC1 Contact</label>
@@ -562,7 +612,7 @@ export default function LearnerForm({
           {/* STEP 4: HEALTH & PARENTS */}
           <div data-step="4" className={step === 4 ? "block" : "hidden"}>
             <h2 className="text-lg font-bold text-primary mb-2">Health & Parents</h2>
-            <p className="mb-4 text-xs leading-relaxed text-gray-600">At least one parent or emergency contact number is required. Every phone number entered must contain exactly 10 digits.</p>
+            <p className="mb-4 text-xs leading-relaxed text-gray-600">Enter each parent or guardian name exactly as the family uses it, together with that person’s own 10-digit contact number. These are the details the parent will use to verify their self-registration. Keep them accurate. After a parent account exists, Admin can update the account and its linked learners in the existing Parent section. Emergency contact details are separate.</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium mb-1">Known Sickness / Chronic Illness</label>
@@ -570,30 +620,30 @@ export default function LearnerForm({
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Blood Group</label>
-                <input name="bloodGroup" defaultValue={initialData?.bloodGroup} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <input name="bloodGroup" defaultValue={initialData?.bloodGroup} placeholder="e.g. O+, if known" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Emergency Contact Name</label>
-                <input name="emergencyName" defaultValue={initialData?.emergencyName} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <input name="emergencyName" defaultValue={initialData?.emergencyName} placeholder="Enter emergency contact’s full name" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Emergency Contact Phone</label>
                 <input name="emergencyPhone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} pattern="[0-9]{10}" defaultValue={initialData?.emergencyPhone} placeholder="10-digit phone number" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Father's Full Name</label>
-                <input name="fatherName" defaultValue={initialData?.fatherName} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <label className="block text-sm font-medium mb-1">Father / Guardian Full Name</label>
+                <input name="fatherName" defaultValue={initialData?.fatherName} placeholder="Enter the first parent / guardian full name as recorded" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Father's Phone</label>
+                <label className="block text-sm font-medium mb-1">Father / Guardian Contact Number</label>
                 <input name="fatherPhone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} pattern="[0-9]{10}" defaultValue={initialData?.fatherPhone} placeholder="10-digit phone number" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Mother's Full Name</label>
-                <input name="motherName" defaultValue={initialData?.motherName} className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <label className="block text-sm font-medium mb-1">Mother / Second Guardian Full Name</label>
+                <input name="motherName" defaultValue={initialData?.motherName} placeholder="Enter the second parent / guardian full name as recorded" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Mother's Phone</label>
+                <label className="block text-sm font-medium mb-1">Mother / Second Guardian Contact Number</label>
                 <input name="motherPhone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} pattern="[0-9]{10}" defaultValue={initialData?.motherPhone} placeholder="10-digit phone number" className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
               </div>
             </div>
@@ -601,7 +651,6 @@ export default function LearnerForm({
 
         </div>
 
-        {validationError && <p role="alert" className="border-t border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">{validationError}</p>}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 px-3 py-4 sm:px-4">
           <div>
             {step > 1 && (
@@ -624,7 +673,6 @@ export default function LearnerForm({
           </div>
         </div>
 
-        {state?.error && <p role="alert" className="text-sm text-red-600 font-bold bg-red-50 p-3 text-center border-t border-red-200">{state.error}</p>}
         {successMessage && <p role="status" aria-live="polite" className="border-t border-emerald-200 bg-emerald-50 p-3 text-center text-sm font-semibold text-emerald-800">{successMessage} Returning to learner records…</p>}
       </form>
 

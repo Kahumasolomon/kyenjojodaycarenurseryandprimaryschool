@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormState } from "react-dom";
+import PasswordInput from "@/components/shared/PasswordInput";
 import { loginAction, type LoginState } from "./actions";
 
 const initial: LoginState = { error: null };
@@ -28,10 +29,9 @@ export default function LoginForm() {
         <label htmlFor="password" className="block text-sm font-medium text-gray-700">
           Password
         </label>
-        <input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           required
           autoComplete="current-password"
           className="mt-1 w-full rounded border border-gray-300 px-3 py-2"

@@ -24,7 +24,7 @@ export default function MessageMoreMenu({
   const [editOpen, setEditOpen] = useState(false);
   const [forwardOpen, setForwardOpen] = useState(false);
   const [forwardQuery, setForwardQuery] = useState("");
-  const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
+  const [selectedContactIds, setSelectedContactIds] = useState<string[]>([]);
   const menuRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLElement | null>(null);
   
@@ -109,6 +109,8 @@ export default function MessageMoreMenu({
     catch { window.prompt("Copy this message:", content); }
   }
 
+  const selectedContacts = contacts.filter((contact) => selectedContactIds.includes(contact.id));
+
   return (
     <>
       <div ref={menuRef} className="hidden" aria-hidden="true" />
@@ -118,7 +120,7 @@ export default function MessageMoreMenu({
           <div className="border-b border-slate-100 px-3 pb-2 pt-1"><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Message options</p></div>
           {canReply && <Link onClick={closeMenu} href={`/messages/${conversationId}?replyTo=${messageId}#composer`} className="flex min-h-10 items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-blue-50"><span className="text-base text-blue-700">↩</span>Reply</Link>}
           <button type="button" onClick={() => { closeMenu(); void copyMessage(); }} className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-slate-50"><span className="text-base text-slate-500">▢</span>Copy message</button>
-          {contacts.length > 0 && <button type="button" onClick={() => { closeMenu(); setForwardOpen(true); setForwardQuery(""); setSelectedContact(null); }} className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-blue-50"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-sm text-blue-700">➦</span>Forward message<span className="ml-auto text-slate-400">›</span></button>}
+          {contacts.length > 0 && <button type="button" onClick={() => { closeMenu(); setForwardOpen(true); setForwardQuery(""); setSelectedContactIds([]); }} className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-blue-50"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-sm text-blue-700">➦</span>Forward message<span className="ml-auto text-slate-400">›</span></button>}
           <div className="flex items-center gap-1 border-t border-slate-100 px-2 py-2">{["👍","❤️","😂","😮","😢","🙏"].map((emoji) => <form key={emoji} action={toggleConversationMessageReactionAction} onSubmit={closeMenu}><input type="hidden" name="messageId" value={messageId} /><input type="hidden" name="emoji" value={emoji} /><button type="submit" aria-label={"React " + emoji} className="flex h-8 w-8 items-center justify-center rounded-full text-base hover:bg-emerald-50">{emoji}</button></form>)}</div>
           {isAnnouncement && canEditAnnouncement && <button type="button" onClick={() => { closeMenu(); setEditOpen(true); }} className="block min-h-10 w-full rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Edit announcement</button>}
           {isAnnouncement && editHistory.length > 0 && <a href={`#announcement-history-${messageId}`} onClick={closeMenu} className="block min-h-10 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">View edit history ({editHistory.length})</a>}
@@ -157,20 +159,20 @@ export default function MessageMoreMenu({
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
               {contacts.filter((contact) => (contact.name + " " + contact.role.replaceAll("_", " ")).toLocaleLowerCase().includes(forwardQuery.trim().toLocaleLowerCase())).map((contact) => (
-                <button key={contact.id} type="button" onClick={() => setSelectedContact(contact)} className={`flex min-h-[60px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition ${selectedContact?.id === contact.id ? "bg-blue-50 ring-1 ring-blue-200" : "hover:bg-slate-50"}`}>
+                <button key={contact.id} type="button" onClick={() => setSelectedContactIds((current) => current.includes(contact.id) ? current.filter((id) => id !== contact.id) : [...current, contact.id])} className={`flex min-h-[60px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition ${selectedContactIds.includes(contact.id) ? "bg-blue-50 ring-1 ring-blue-200" : "hover:bg-slate-50"}`}>
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 text-sm font-bold text-blue-800">{contact.name.slice(0,1).toUpperCase()}</span>
                   <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-800">{contact.name}</span><span className="mt-0.5 block text-[11px] text-slate-500">{contact.role.replaceAll("_", " ")}</span></span>
-                  <span className={`flex h-5 w-5 items-center justify-center rounded-full border text-xs ${selectedContact?.id === contact.id ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 text-transparent"}`}>✓</span>
+                  <span className={`flex h-5 w-5 items-center justify-center rounded-full border text-xs ${selectedContactIds.includes(contact.id) ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 text-transparent"}`}>✓</span>
                 </button>
               ))}
               {!contacts.some((contact) => (contact.name + " " + contact.role.replaceAll("_", " ")).toLocaleLowerCase().includes(forwardQuery.trim().toLocaleLowerCase())) && <p className="px-4 py-10 text-center text-sm text-slate-500">No matching contacts found.</p>}
             </div>
             <footer className="flex items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/70 px-4 py-3">
-              <p className="min-w-0 truncate text-xs text-slate-500">{selectedContact ? "To: " + selectedContact.name : "Select a contact to continue"}</p>
+              <p className="min-w-0 truncate text-xs text-slate-500">{selectedContacts.length ? `${selectedContacts.length} recipient${selectedContacts.length === 1 ? "" : "s"} selected` : "Select one or more contacts"}</p>
               <form action={forwardConversationMessageAction} onSubmit={() => setForwardOpen(false)}>
                 <input type="hidden" name="messageId" value={messageId} />
-                <input type="hidden" name="receiverId" value={selectedContact?.id ?? ""} />
-                <button type="submit" disabled={!selectedContact} className="min-h-10 rounded-xl bg-blue-700 px-5 text-xs font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300">Forward message</button>
+                {selectedContactIds.map((id) => <input key={id} type="hidden" name="receiverIds" value={id} />)}
+                <button type="submit" disabled={!selectedContactIds.length} className="min-h-10 rounded-xl bg-blue-700 px-5 text-xs font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300">Forward message</button>
               </form>
             </footer>
           </section>

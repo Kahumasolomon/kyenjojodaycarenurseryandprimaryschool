@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { school, navItems } from "@/lib/content";
+import { navItems } from "@/lib/content";
 import { getPublicSettings } from "@/lib/settings";
 
 export default async function Footer() {
@@ -12,14 +12,14 @@ export default async function Footer() {
         <div className="col-span-2 sm:col-span-1">
           <div className="mb-2 flex items-center gap-2 sm:mb-4 sm:gap-3">
             <div className="rounded-lg bg-white p-1">
-              <img src="/logo.png" alt="Logo" className="h-10 w-auto object-contain sm:h-12" />
+              <img src={settings.logo_path || "/logo.png"} alt="Logo" className="h-10 w-auto object-contain sm:h-12" />
             </div>
             <div className="max-w-[180px] text-sm font-bold leading-tight">
-              Kyenjojo Daycare Nursery and Primary School
+              {settings.school_name}
             </div>
           </div>
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent-light sm:mb-3 sm:text-xs">
-            {school.motto}
+            {settings.motto}
           </p>
           <p className="text-xs leading-relaxed text-blue-200 sm:text-sm">
             Providing quality education and a safe environment for your children to learn, play, and grow.
@@ -65,14 +65,14 @@ export default async function Footer() {
               </div>
             </li>
             <li className="flex items-start gap-2">
-              <span className="text-accent">✉️</span><span>info@kyenjojodaycare.online</span>
+              <span className="text-accent">✉️</span><span>{settings.email || "Email address to be updated"}</span>
             </li>
           </ul>
         </div>
       </div>
 
       <div className="mx-auto mt-5 flex max-w-7xl flex-col gap-2 border-t border-blue-900/50 px-4 pt-4 text-[11px] text-blue-300 sm:mt-12 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-8 sm:text-xs">
-        <p>© {new Date().getFullYear()} {school.name}. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} {settings.school_name}. All rights reserved.</p>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           <Link href="/policies" className="hover:text-white">Policies & Protection</Link>
           <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>

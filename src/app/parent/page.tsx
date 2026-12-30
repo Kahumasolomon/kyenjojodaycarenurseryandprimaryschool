@@ -6,6 +6,7 @@ import LearningMaterials from "@/components/parent/LearningMaterials";
 import NotificationBell from "@/components/NotificationBell";
 import { getCurrentAcademicTerm } from "@/lib/academic-terms";
 import { school } from "@/lib/content";
+import { linkAdditionalLearnerAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ function displayLessonTime(value: string) {
   return String(hour % 12 || 12) + ":" + match[2] + " " + (hour >= 12 ? "PM" : "AM");
 }
 
-export default async function ParentDashboard() {
+export default async function ParentDashboard({ searchParams }: { searchParams?: { childLinked?: string; childLinkError?: string } }) {
   const user = await getCurrentUser();
   if (!user || user.role !== "PARENT") redirect("/login");
 
@@ -55,6 +56,21 @@ export default async function ParentDashboard() {
     }),
   ]);
 
+  const linkedLearnerIds = guardian.learners.map((item) => item.learner.id);
+  const siblingSuggestions = guardian.phone ? await prisma.learnerProfile.findMany({
+    where: {
+      id: { notIn: linkedLearnerIds },
+      status: "ACTIVE",
+      OR: [
+        { fatherPhone: guardian.phone, fatherName: { equals: user.name, mode: "insensitive" } },
+        { motherPhone: guardian.phone, motherName: { equals: user.name, mode: "insensitive" } },
+      ],
+    },
+    select: { id: true, firstName: true, lastName: true, admissionNo: true, classLevel: true, stream: true, dateOfBirth: true },
+    take: 10,
+    orderBy: { firstName: "asc" },
+  }) : [];
+
 
 
 
@@ -65,12 +81,42 @@ export default async function ParentDashboard() {
           <h1 className="break-words font-serif text-2xl font-bold text-primary">Welcome, {user.name}</h1>
           <p className="text-sm text-gray-600">Parent Portal</p>
           <p className="mt-1 text-xs font-medium text-indigo-700">{school.motto}</p>
-          <Link href="/parent/change-password" className="mt-2 inline-flex min-h-9 items-center rounded-md border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/5">Change Password</Link>
+          <div className="mt-2 flex flex-wrap gap-2"><Link href="/account/profile" className="inline-flex min-h-9 items-center rounded-md border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/5">My Profile</Link><Link href="/parent/change-password" className="inline-flex min-h-9 items-center rounded-md border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/5">Change Password</Link></div>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end"><Link href="/parent/progressions" className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-700 sm:flex-none sm:px-4 sm:text-sm">Progression</Link><Link href="/messages" className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 sm:flex-none sm:px-4 sm:text-sm">Messages</Link><NotificationBell /></div>
       </div>
 
       <div className="mb-6 rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-sm text-indigo-950"><span className="font-semibold">Current academic period:</span> {currentAcademicYear ? currentAcademicYear.name + (activeTerm ? " · " + activeTerm.name : " · No active term set") : "No current academic year set"}</div>
+      {searchParams?.childLinked && <p role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">The learner has been linked to your parent account.</p>}
+      {searchParams?.childLinkError && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">We could not link that learner. Check the admission number and date of birth, and make sure your name and registered phone number match the school record. Contact the school office if the details need correction.</p>}
+      <section className="mb-6 space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div>
+          <h2 className="font-semibold text-slate-900">Add another child</h2>
+          <p className="mt-1 text-sm text-slate-600">Possible sibling matches are suggestions only. Review each learner and choose to link them. You can also add a child manually using the school admission number and date of birth.</p>
+        </div>
+        {siblingSuggestions.length > 0 && (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {siblingSuggestions.map((learner) => (
+              <form key={learner.id} action={linkAdditionalLearnerAction} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
+                <div className="min-w-0 text-sm">
+                  <p className="break-words font-semibold text-slate-900">{learner.firstName} {learner.lastName}</p>
+                  <p className="text-xs text-slate-600">{learner.admissionNo} · {learner.classLevel}{learner.stream ? " " + learner.stream : ""}</p>
+                </div>
+                <input type="hidden" name="admissionNo" value={learner.admissionNo} />
+                <input type="hidden" name="dateOfBirth" value={learner.dateOfBirth ? learner.dateOfBirth.toISOString().slice(0, 10) : ""} />
+                <button type="submit" className="min-h-9 shrink-0 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white">Confirm link</button>
+              </form>
+            ))}
+          </div>
+        )}
+        <form action={linkAdditionalLearnerAction} className="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <label className="block text-sm font-medium text-slate-700">School admission number
+            <input name="admissionNo" required placeholder="e.g. KDC012" className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
+          <label className="block text-sm font-medium text-slate-700">Learner date of birth
+            <input name="dateOfBirth" type="date" required className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
+          <button type="submit" className="min-h-10 rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/5">Verify and add child</button>
+        </form>
+      </section>
       <div className="space-y-5">
         {guardian.learners.length === 0 && (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
@@ -82,9 +128,20 @@ export default async function ParentDashboard() {
           return (
             <div key={learner.id} id={`learner-${learner.id}`} className="overflow-hidden rounded-lg border border-primary/20 bg-white shadow-sm">
               <div className="flex flex-col gap-3 bg-primary px-4 py-3 text-white sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <h2 className="break-words text-lg font-semibold">{learner.firstName} {learner.lastName}</h2>
-                  <p className="break-words text-xs leading-5 text-white/80">Adm No: {learner.admissionNo} | Class: {learner.classLevel}{learner.stream ? ` ${learner.stream}` : ""}</p>
+                <div className="flex min-w-0 items-center gap-3">
+                  {learner.photoUrl ? (
+                    <img
+                      src={learner.photoUrl}
+                      alt={`${learner.firstName} ${learner.lastName}`}
+                      className="h-14 w-14 shrink-0 rounded-lg border border-white/30 object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-white/30 bg-white/10 text-[10px] text-white/80">No photo</div>
+                  )}
+                  <div className="min-w-0">
+                    <h2 className="break-words text-lg font-semibold">{learner.firstName} {learner.lastName}</h2>
+                    <p className="break-words text-xs leading-5 text-white/80">Adm No: {learner.admissionNo} | Class: {learner.classLevel}{learner.stream ? ` ${learner.stream}` : ""}</p>
+                  </div>
                 </div>
                 <Link href={`/reports/${learner.id}`} className="inline-flex min-h-10 w-full items-center justify-center rounded bg-accent px-3 py-2 text-sm font-bold text-primary-dark transition hover:bg-accent-light sm:w-auto">
                   View Report Card

@@ -9,6 +9,9 @@ import crypto from "crypto";
 
 export type GalleryState = { error: string | null; success: boolean };
 
+const MAX_PHOTO_BYTES = 200 * 1024;
+function isJpeg(bytes: Uint8Array) { return bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9; }
+
 function refreshGallery() {
   revalidatePath("/admin/gallery");
   revalidatePath("/gallery");
@@ -24,14 +27,14 @@ export async function createPhotoAction(_prev: GalleryState, fd: FormData): Prom
   if (caption.length > 160) return { error: "Caption must be 160 characters or fewer.", success: false };
   if (!file || file.size === 0) return { error: "Photo is required.", success: false };
 
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-  if (!allowedTypes.includes(file.type)) return { error: "Choose a JPG, PNG or WebP image.", success: false };
-  if (file.size > 5 * 1024 * 1024) return { error: "Image must be 5 MB or smaller.", success: false };
+  if (file.size > MAX_PHOTO_BYTES) return { error: "Photo must be 200 KB or smaller after compression.", success: false };
 
   try {
-    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-    const filename = `gallery-${crypto.randomBytes(8).toString("hex")}.${ext}`;
-    const blob = await put(filename, file, { access: "public" });
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!isJpeg(bytes)) return { error: "The compressed photo must be a valid JPEG image.", success: false };
+    const filename = `gallery-${crypto.randomBytes(8).toString("hex")}.jpg`;
+    // The connected Blob store is private, so the upload access must also be private.
+    const blob = await put(filename, Buffer.from(bytes), { access: "private", contentType: "image/jpeg" });
     await prisma.galleryPhoto.create({ data: { caption, imagePath: blob.url } });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not save photo.", success: false };

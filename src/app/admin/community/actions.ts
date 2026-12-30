@@ -8,6 +8,9 @@ import crypto from "crypto";
 
 export type CommunityState = { error: string | null; success: boolean };
 
+const MAX_PHOTO_BYTES = 200 * 1024;
+function isJpeg(bytes: Uint8Array) { return bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9; }
+
 export async function createProfileAction(_prev: CommunityState, formData: FormData): Promise<CommunityState> {
   await requireAdmin();
 
@@ -24,11 +27,12 @@ export async function createProfileAction(_prev: CommunityState, formData: FormD
   let photoUrl = null;
 
   if (file && file.size > 0) {
-    if (file.size > 5 * 1024 * 1024) return { error: "Image must be under 5MB.", success: false };
+    if (file.size > MAX_PHOTO_BYTES) return { error: "Photo must be 200 KB or smaller after compression.", success: false };
     try {
-      const ext = file.name.split('.').pop() || "jpg";
-      const filename = `community-${crypto.randomBytes(8).toString("hex")}.${ext}`;
-      const blob = await put(filename, file, { access: 'public' });
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (!isJpeg(bytes)) return { error: "The compressed photo must be a valid JPEG image.", success: false };
+      const filename = `community-${crypto.randomBytes(8).toString("hex")}.jpg`;
+      const blob = await put(filename, Buffer.from(bytes), { access: "public", contentType: "image/jpeg" });
       photoUrl = blob.url;
     } catch (err) {
       return { error: "Failed to upload photo.", success: false };

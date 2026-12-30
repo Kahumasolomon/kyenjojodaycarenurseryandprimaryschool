@@ -1,16 +1,18 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { sendNotificationToGuardians, sendDailyClassSummaryToAdmins } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function kampalaParts(date: Date) {
+function kampalaDay(date: Date) {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23",
+    timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", hourCycle: "h23",
   }).formatToParts(date);
   const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  return { date: `${get("year")}-${get("month")}-${get("day")}`, hour: Number(get("hour")) };
+  const dateKey = `${get("year")}-${get("month")}-${get("day")}`;
+  const start = new Date(Date.UTC(Number(get("year")), Number(get("month")) - 1, Number(get("day"))) - 3 * 60 * 60 * 1000);
+  return { dateKey, hour: Number(get("hour")), start, end: new Date(start.getTime() + 24 * 60 * 60 * 1000) };
 }
 
 export async function GET(request: Request) {
@@ -18,70 +20,53 @@ export async function GET(request: Request) {
   if (!secret) return NextResponse.json({ error: "Cron authentication is not configured." }, { status: 500 });
   if (request.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
 
-  const now = new Date();
-  const cutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  const cleanup = await prisma.notification.deleteMany({
-    where: { createdAt: { lte: cutoff }, title: { contains: "attendance", mode: "insensitive" } },
-  });
+  const local = kampalaDay(new Date());
+  if (local.hour !== 12) {
+    return NextResponse.json({ localDate: local.dateKey, localHour: local.hour, action: "outside_noon_window" });
+  }
 
-  const local = kampalaParts(now);
-  if (local.hour !== 12) return NextResponse.json({ localDate: local.date, localHour: local.hour, expiredAttendanceNotifications: cleanup.count, attendanceMarked: false });
-
-  const attendanceDate = new Date(local.date + "T00:00:00.000Z");
   const learners = await prisma.learnerProfile.findMany({
     where: { status: "ACTIVE" },
-    select: { id: true, firstName: true, lastName: true, classLevel: true, stream: true },
-    orderBy: [{ classLevel: "asc" }, { stream: "asc" }],
+    select: { id: true, firstName: true, lastName: true, classLevel: true },
+    orderBy: [{ classLevel: "asc" }, { firstName: "asc" }],
   });
-  const [existing, assignments, headTeacher] = await Promise.all([
-    prisma.attendance.findMany({ where: { date: attendanceDate }, select: { learnerId: true, status: true } }),
-    prisma.classTeacherAssignment.findMany({ include: { teacher: { select: { id: true } } } }),
-    prisma.teacherProfile.findFirst({ where: { isHeadTeacher: true }, select: { id: true } }),
-  ]);
-  const recorded = new Set(existing.map((item) => item.learnerId));
-  const teacherByClass = new Map(assignments.map((item) => [item.classLevel, item.teacherId]));
-  const newlyAbsent: typeof learners = [];
-  const skippedClasses = new Set<string>();
+  const arrivals = await prisma.gateLog.findMany({
+    where: { type: "ARRIVAL", timestamp: { gte: local.start, lt: local.end } },
+    select: { learnerId: true },
+  });
+  const arrivedIds = new Set(arrivals.map((item) => item.learnerId));
+  const notYetArrived = learners.filter((learner) => !arrivedIds.has(learner.id));
+  let notificationsCreated = 0;
 
-  for (const learner of learners) {
-    if (recorded.has(learner.id)) continue;
-    const teacherId = teacherByClass.get(learner.classLevel) ?? headTeacher?.id;
-    if (!teacherId) { skippedClasses.add(learner.classLevel); continue; }
-    try {
-      await prisma.attendance.create({
-        data: { learnerId: learner.id, date: attendanceDate, status: "ABSENT", teacherId },
+  for (const learner of notYetArrived) {
+    const guardians = await prisma.learnerGuardian.findMany({
+      where: { learnerId: learner.id },
+      include: { guardian: { select: { userId: true } } },
+    });
+    const marker = `arrival-check-${local.dateKey}-${learner.id}`;
+    const message = `Our school records show that ${learner.firstName} ${learner.lastName} (${learner.classLevel}) has not yet been scanned as having arrived today. Your child may be delayed or experiencing difficulties on the way. Kindly confirm their whereabouts and contact the school if you need assistance. This is an early safety check-in, not a final absence decision.`;
+    for (const item of guardians) {
+      const userId = item.guardian.userId;
+      if (!userId) continue;
+      const link = `/parent?arrivalCheck=${encodeURIComponent(local.dateKey)}#learner-${learner.id}&${marker}`;
+      const existing = await prisma.notification.findFirst({
+        where: { userId, title: "Arrival safety check-in", link: { contains: marker } },
+        select: { id: true },
       });
-      newlyAbsent.push(learner);
-      recorded.add(learner.id);
-    } catch (error) {
-      console.error("Automatic noon absence record failed", learner.id, error);
+      if (existing) continue;
+      await prisma.notification.create({
+        data: { userId, title: "Arrival safety check-in", message, link },
+      });
+      notificationsCreated += 1;
     }
   }
 
-  await Promise.all(newlyAbsent.map((learner) =>
-    sendNotificationToGuardians(
-      learner.id,
-      "Attendance alert",
-      `${learner.firstName} ${learner.lastName} (${learner.classLevel}) has not been recorded present at school by 12:00 noon. The learner is marked absent.`
-    )
-  ));
-
-  const classNames = Array.from(new Set(learners.map((learner) => learner.classLevel)));
-  const summaries = await Promise.all(classNames.map(async (classLevel) => {
-    const members = learners.filter((learner) => learner.classLevel === classLevel);
-    const rows = members.length ? await prisma.attendance.findMany({
-      where: { learnerId: { in: members.map((learner) => learner.id) }, date: attendanceDate },
-      select: { status: true },
-    }) : [];
-    const present = rows.filter((row) => row.status === "PRESENT" || row.status === "LATE").length;
-    const absent = members.length - present;
-    await sendDailyClassSummaryToAdmins(`${classLevel} attendance summary`, `${classLevel}: ${present} present, ${absent} absent out of ${members.length} active learners.`);
-    return { classLevel, present, absent, total: members.length };
-  }));
-
   return NextResponse.json({
-    localDate: local.date, localHour: local.hour, attendanceMarked: true,
-    automaticallyMarkedAbsent: newlyAbsent.length, skippedClasses: Array.from(skippedClasses), summaries,
-    expiredAttendanceNotifications: cleanup.count,
+    localDate: local.dateKey,
+    localTime: "12:00",
+    action: "parent_safety_check_in",
+    learnersWithoutArrivalScan: notYetArrived.length,
+    notificationsCreated,
+    attendanceFinalized: false,
   });
 }

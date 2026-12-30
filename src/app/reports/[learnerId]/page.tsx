@@ -42,7 +42,7 @@ export default async function ReportCardPage({ params, searchParams }: { params:
         where: selectedTerm ? { exam: { academicTermId: selectedTerm.id, name: assessment }, approvalStatus: "APPROVED" } : { id: "__no_selected_term__" },
         include: { subject: true, exam: true, teacher: { include: { user: { select: { name: true } } } } },
       },
-      attendances: {
+      schoolAttendances: {
         where: selectedTerm?.startDate && selectedTerm?.endDate
           ? { date: { gte: selectedTerm.startDate, lte: selectedTerm.endDate } }
           : { id: "__no_selected_term__" },
@@ -86,10 +86,10 @@ export default async function ReportCardPage({ params, searchParams }: { params:
   const settings = await getPublicSettings();
   const primaryReport = isPrimaryClass(reportClassLevel);
   const gradingScales = await prisma.gradingScale.findMany({ where: { classGroup: primaryReport ? "PRIMARY" : "EARLY_YEARS" }, orderBy: { maxScore: "desc" } });
-  const totalDays = learner.attendances.length;
-  const presentDays = learner.attendances.filter((a) => a.status === "PRESENT").length;
-  const absentDays = learner.attendances.filter((a) => a.status === "ABSENT").length;
-  const lateDays = learner.attendances.filter((a) => a.status === "LATE").length;
+  const totalDays = learner.schoolAttendances.length;
+  const presentDays = learner.schoolAttendances.filter((a) => a.status === "PRESENT").length;
+  const absentDays = learner.schoolAttendances.filter((a) => a.status === "ABSENT").length;
+  const lateDays = learner.schoolAttendances.filter((a) => a.status === "LATE").length;
   const totalScore = learner.marks.reduce((sum, mark) => sum + mark.score, 0);
   const averageScore = learner.marks.length ? (totalScore / learner.marks.length).toFixed(1) : "0.0";
   const getBand = (score: number) => gradingScales.find((item) => score >= item.minScore && score <= item.maxScore);
@@ -225,7 +225,7 @@ export default async function ReportCardPage({ params, searchParams }: { params:
               </table>
             ) : (
               <table>
-                <thead><tr><th style={{width:"23%"}}>Learning Area</th><th style={{width:"9%",textAlign:"center"}}>Score</th><th style={{width:"9%",textAlign:"center"}}>Out of</th><th style={{width:"25%"}}>Comment</th><th style={{width:"10%"}}>Grade</th><th style={{width:"24%"}}>Teacher</th></tr></thead>
+                <thead><tr><th style={{width:"23%"}}>Subjects</th><th style={{width:"9%",textAlign:"center"}}>Score</th><th style={{width:"9%",textAlign:"center"}}>Out of</th><th style={{width:"25%"}}>Comment</th><th style={{width:"10%"}}>Grade</th><th style={{width:"24%"}}>Teacher</th></tr></thead>
                 <tbody>
                   {learner.marks.map((mark) => <tr key={mark.id}><td className="font-semibold">{mark.subject.name}</td><td style={{textAlign:"center"}}>{mark.score}</td><td style={{textAlign:"center"}}>100</td><td>{getGradeComment(mark.score)}</td><td className="font-bold">{getGrade(mark.score)}</td><td>{mark.teacher.user?.name || "—"}</td></tr>)}
                   <tr className="font-bold"><td>Total / Average</td><td style={{textAlign:"center"}}>{totalScore} / {averageScore}</td><td style={{textAlign:"center"}}>{learner.marks.length * 100}</td><td>Overall performance</td><td>{getGrade(Number(averageScore))}</td><td>—</td></tr>

@@ -124,7 +124,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: {
                   {u.id === admin.id && <p className="mt-2 text-xs font-semibold text-indigo-700">Your current administrator account</p>}
                 </div>
                 <div className="sm:max-w-[360px] sm:shrink-0">
-                  <UserAccountActions userId={u.id} name={u.name} email={u.email} status={u.status} isCurrentUser={u.id === admin.id} />
+                  <UserAccountActions userId={u.id} name={u.name} email={u.email} status={u.status} isCurrentUser={u.id === admin.id} location={{country:u.country || "Uganda",region:u.region || "",district:u.district || "",county:u.county || "",subcounty:u.subcounty || "",parish:u.parish || "",village:u.village || ""}} />
                 </div>
               </div>
             </article>

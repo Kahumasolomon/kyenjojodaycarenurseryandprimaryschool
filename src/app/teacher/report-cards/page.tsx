@@ -101,7 +101,7 @@ export default async function TeacherReportCardsPage({
   const scoreMap = new Map(marks.map((mark) => [mark.learnerId + ":" + mark.subjectId, mark]));
   const [attendanceRecords, feeInvoices, progressionRecords, reportRecords] = await Promise.all([
     learners.length && selectedTerm?.startDate && selectedTerm?.endDate
-      ? prisma.attendance.findMany({ where: { learnerId: { in: learners.map((learner) => learner.id) }, date: { gte: selectedTerm.startDate, lte: selectedTerm.endDate } }, select: { learnerId: true, status: true } })
+      ? prisma.schoolAttendance.findMany({ where: { learnerId: { in: learners.map((learner) => learner.id) }, date: { gte: selectedTerm.startDate, lte: selectedTerm.endDate } }, select: { learnerId: true, status: true } })
       : Promise.resolve([]),
     learners.length && selectedTerm
       ? prisma.feeInvoice.findMany({ where: { learnerId: { in: learners.map((learner) => learner.id) }, academicYearId: selectedTerm.academicYearId, term: selectedTerm.name }, include: { payments: { select: { amount: true } } } })

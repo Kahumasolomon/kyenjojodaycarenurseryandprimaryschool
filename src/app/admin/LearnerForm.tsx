@@ -4,8 +4,8 @@ import { useFormState } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
 import type { LearnerState } from "@/app/admin/learners/actions";
-import { upload } from "@vercel/blob/client";
 import PhotoCropper from "@/components/shared/PhotoCropper";
+import LocationFields, { type LocationValues } from "@/components/shared/LocationFields";
 
 export default function LearnerForm({ 
   action, 
@@ -27,6 +27,8 @@ export default function LearnerForm({
   const [photoStatus, setPhotoStatus] = useState("");
   const [photoError, setPhotoError] = useState("");
   const [photoUploading, setPhotoUploading] = useState(false);
+  const [stepError, setStepError] = useState("");
+  const [locationValues, setLocationValues] = useState<LocationValues>({ country: initialData?.country || "Uganda", region: initialData?.region || "", district: initialData?.district || "", county: initialData?.county || "", subcounty: initialData?.subcounty || "", parish: initialData?.parish || "", village: initialData?.village || "" });
   const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
 
@@ -37,7 +39,18 @@ export default function LearnerForm({
     }
   }, [state?.success, router]);
 
-  const nextStep = () => setStep((s) => Math.min(s + 1, 4));
+  const nextStep = () => {
+    const section = formRef.current?.querySelector<HTMLElement>(`[data-form-step="${step}"]`);
+    const invalid = section?.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(":invalid");
+    if (invalid?.length) {
+      setStepError("Please complete the highlighted required fields before continuing.");
+      invalid[0].focus();
+      invalid[0].reportValidity();
+      return;
+    }
+    setStepError("");
+    setStep((current) => Math.min(current + 1, 4));
+  };
 
   async function uploadLearnerPhoto(file: File) {
     setPreparedPhoto(file);
@@ -46,11 +59,18 @@ export default function LearnerForm({
     setPhotoStatus("Uploading cropped photo");
     setPhotoProgress(0);
     try {
-      const blob = await upload("learners/" + Date.now() + "-learner-photo.jpg", file, {
-        access: "public", handleUploadUrl: "/api/learners/photo/upload", contentType: "image/jpeg",
-        onUploadProgress: (event) => setPhotoProgress(Math.round(event.percentage)),
+      setPhotoProgress(10);
+      const response = await fetch("/api/learners/photo/upload", {
+        method: "POST",
+        headers: { "Content-Type": "image/jpeg" },
+        body: file,
       });
-      setPhotoUrl(blob.url);
+      const payload = await response.json();
+      if (!response.ok || typeof payload.url !== "string") {
+        throw new Error(payload.error || "Photo upload failed. Please try again.");
+      }
+      setPhotoProgress(100);
+      setPhotoUrl(payload.url);
       setPhotoStatus("Photo uploaded — save the learner form to apply it");
       setPreparedPhoto(null);
     } catch (error) {
@@ -76,11 +96,30 @@ export default function LearnerForm({
       setPhotoError("Please wait for the learner photo upload to finish before saving.");
       return;
     }
+    if (!validateAllSteps()) return;
     if (isEdit) {
       setShowConfirm(true);
     } else {
       formRef.current?.requestSubmit();
     }
+  };
+
+  const validateAllSteps = () => {
+    for (let current = 1; current <= 4; current += 1) {
+      const section = formRef.current?.querySelector<HTMLElement>(`[data-form-step="${current}"]`);
+      const invalid = section?.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(":invalid");
+      if (invalid?.length) {
+        setStep(current);
+        setStepError("Please complete the highlighted required fields before saving.");
+        window.setTimeout(() => {
+          invalid[0].focus();
+          invalid[0].reportValidity();
+        }, 0);
+        return false;
+      }
+    }
+    setStepError("");
+    return true;
   };
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -97,6 +136,7 @@ export default function LearnerForm({
   return (
     <>
       <form 
+        noValidate
         ref={formRef}
         action={formAction} 
         onSubmit={handleFormSubmit}
@@ -117,7 +157,7 @@ export default function LearnerForm({
         <div className="p-4 sm:p-6 space-y-6">
           
           {/* STEP 1: BIO */}
-          <div className={step === 1 ? "block" : "hidden"}>
+          <div data-form-step="1" className={step === 1 ? "block" : "hidden"}>
             <h2 className="text-lg font-bold text-primary mb-4">Learner Bio & Photo</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -132,7 +172,7 @@ export default function LearnerForm({
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Admission Number *</label>
-                <input name="admissionNo" defaultValue={initialData?.admissionNo} required className="w-full rounded border p-2.5 text-sm" />
+                <input name="admissionNo" defaultValue={initialData?.admissionNo} required className="w-full rounded border p-2.5 text-sm invalid:border-red-500 invalid:bg-red-50" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Admission Date</label>
@@ -140,7 +180,7 @@ export default function LearnerForm({
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Status</label>
-                <select name="status" defaultValue={initialData?.status || "ACTIVE"} className="w-full rounded border p-2.5 text-sm">
+                <select name="status" defaultValue={initialData?.status || "ACTIVE"} className="w-full rounded border p-2.5 text-sm invalid:border-red-500 invalid:bg-red-50">
                   <option value="ACTIVE">Active</option>
                   <option value="GRADUATED">Graduated</option>
                   <option value="TRANSFERRED">Transferred</option>
@@ -148,7 +188,7 @@ export default function LearnerForm({
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">First Name *</label>
-                <input name="firstName" defaultValue={initialData?.firstName} required className="w-full rounded border p-2.5 text-sm" />
+                <input name="firstName" defaultValue={initialData?.firstName} required className="w-full rounded border p-2.5 text-sm invalid:border-red-500 invalid:bg-red-50" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Middle Name</label>
@@ -156,7 +196,7 @@ export default function LearnerForm({
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Last Name *</label>
-                <input name="lastName" defaultValue={initialData?.lastName} required className="w-full rounded border p-2.5 text-sm" />
+                <input name="lastName" defaultValue={initialData?.lastName} required className="w-full rounded border p-2.5 text-sm invalid:border-red-500 invalid:bg-red-50" />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Sex</label>
@@ -186,12 +226,12 @@ export default function LearnerForm({
           </div>
 
           {/* STEP 2: CLASS & TRANSPORT */}
-          <div className={step === 2 ? "block" : "hidden"}>
+          <div data-form-step="2" className={step === 2 ? "block" : "hidden"}>
             <h2 className="text-lg font-bold text-primary mb-4">Class & Transport</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium mb-1">Class Level *</label>
-                <select name="classLevel" defaultValue={initialData?.classLevel} required className="w-full rounded border p-2.5 text-sm">
+                <select name="classLevel" defaultValue={initialData?.classLevel} required className="w-full rounded border p-2.5 text-sm invalid:border-red-500 invalid:bg-red-50">
                   <option value="">Select Class...</option>
                   <option value="Daycare">Daycare</option>
                   <option value="Baby Class">Baby Class</option>
@@ -229,29 +269,10 @@ export default function LearnerForm({
           </div>
 
           {/* STEP 3: LOCATION */}
-          <div className={step === 3 ? "block" : "hidden"}>
+          <div data-form-step="3" className={step === 3 ? "block" : "hidden"}>
             <h2 className="text-lg font-bold text-primary mb-4">Location & Origin</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-sm font-medium mb-1">Country</label>
-                <input name="country" defaultValue={initialData?.country || "Uganda"} className="w-full rounded border p-2.5 text-sm" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">District</label>
-                <input name="district" defaultValue={initialData?.district} className="w-full rounded border p-2.5 text-sm" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Subcounty / Town Council</label>
-                <input name="subcounty" defaultValue={initialData?.subcounty} className="w-full rounded border p-2.5 text-sm" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Parish</label>
-                <input name="parish" defaultValue={initialData?.parish} className="w-full rounded border p-2.5 text-sm" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Village</label>
-                <input name="village" defaultValue={initialData?.village} className="w-full rounded border p-2.5 text-sm" />
-              </div>
+            <LocationFields idPrefix="learner-location" value={locationValues} onChange={setLocationValues} />
+            <div className="grid gap-4 sm:grid-cols-2 mt-4">
               <div>
                 <label className="block text-sm font-medium mb-1">LC1 Chairperson Name</label>
                 <input name="lc1Name" defaultValue={initialData?.lc1Name} className="w-full rounded border p-2.5 text-sm" />
@@ -264,7 +285,7 @@ export default function LearnerForm({
           </div>
 
           {/* STEP 4: HEALTH & PARENTS */}
-          <div className={step === 4 ? "block" : "hidden"}>
+          <div data-form-step="4" className={step === 4 ? "block" : "hidden"}>
             <h2 className="text-lg font-bold text-primary mb-4">Health & Parents</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -304,7 +325,7 @@ export default function LearnerForm({
 
         </div>
 
-        <div className="bg-gray-50 px-4 py-4 border-t border-gray-200 flex items-center justify-between">
+        {stepError && <p role="alert" className="mx-4 mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700 sm:mx-6">{stepError}</p>}\n        <div className="bg-gray-50 px-4 py-4 border-t border-gray-200 flex items-center justify-between">
           <div>
             {step > 1 && (
               <button type="button" onClick={prevStep} className="rounded bg-white border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100">

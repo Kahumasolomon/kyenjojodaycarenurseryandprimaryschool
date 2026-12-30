@@ -9,16 +9,16 @@ import crypto from "crypto";
 
 export type StaffState = { error: string | null; success: boolean };
 
+const MAX_PHOTO_BYTES = 200 * 1024;
+function isJpeg(bytes: Uint8Array) { return bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9; }
+
 async function savePhoto(file: File | null): Promise<string | null> {
   if (!file || file.size === 0) return null;
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-  if (!allowedTypes.includes(file.type)) throw new Error("Invalid image type. Use JPG, PNG or WebP.");
-  if (file.size > 5 * 1024 * 1024) throw new Error("Image must be less than 5MB.");
-
-  const ext = file.name.split('.').pop() || "jpg";
-  const filename = `staff-${crypto.randomBytes(8).toString("hex")}.${ext}`;
-  
-  const blob = await put(filename, file, { access: 'public' });
+  if (file.size > MAX_PHOTO_BYTES) throw new Error("Photo must be 200 KB or smaller after compression.");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!isJpeg(bytes)) throw new Error("The compressed photo must be a valid JPEG image.");
+  const filename = `staff-${crypto.randomBytes(8).toString("hex")}.jpg`;
+  const blob = await put(filename, Buffer.from(bytes), { access: "public", contentType: "image/jpeg" });
   return blob.url;
 }
 

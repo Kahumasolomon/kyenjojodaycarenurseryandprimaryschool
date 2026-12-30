@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import PasswordInput from "@/components/shared/PasswordInput";
+import LocationFields, { type LocationValues } from "@/components/shared/LocationFields";
 import { useRouter } from "next/navigation";
 import { changeUserStatusAction, resetPasswordAction, updateUserAccountAction } from "@/app/admin/users/actions";
 
@@ -10,15 +12,17 @@ type Props = {
   email: string;
   status: string;
   isCurrentUser: boolean;
+  location: LocationValues;
 };
 
 type Mode = "edit" | "password" | "status" | null;
 
-export default function UserAccountActions({ userId, name, email, status, isCurrentUser }: Props) {
+export default function UserAccountActions({ userId, name, email, status, isCurrentUser, location }: Props) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(null);
   const [nextName, setNextName] = useState(name);
   const [nextEmail, setNextEmail] = useState(email);
+  const [locationValues, setLocationValues] = useState<LocationValues>(location);
   const [newPassword, setNewPassword] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
   const [error, setError] = useState("");
@@ -30,6 +34,7 @@ export default function UserAccountActions({ userId, name, email, status, isCurr
     setNewPassword("");
     setNextName(name);
     setNextEmail(email);
+    setLocationValues(location);
     setMode(next);
   }
 
@@ -46,6 +51,7 @@ export default function UserAccountActions({ userId, name, email, status, isCurr
       if (mode === "edit") {
         data.set("name", nextName);
         data.set("email", nextEmail);
+        for (const [key, value] of Object.entries(locationValues)) data.set(key, value || "");
         result = await updateUserAccountAction(data);
       } else if (mode === "password") {
         data.set("newPassword", newPassword);
@@ -106,12 +112,16 @@ export default function UserAccountActions({ userId, name, email, status, isCurr
                 <label className="block text-sm font-semibold text-slate-700">Email address
                   <input type="email" value={nextEmail} onChange={(e) => setNextEmail(e.target.value)} required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base font-normal" />
                 </label>
+                <div className="rounded-xl border border-slate-200 p-3">
+                  <p className="mb-3 text-sm font-semibold text-slate-700">Home location (optional)</p>
+                  <LocationFields idPrefix="user-account-location" value={locationValues} onChange={setLocationValues} />
+                </div>
               </>}
               {mode === "password" && <label className="block text-sm font-semibold text-slate-700">New password
-                <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} autoComplete="new-password" required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base font-normal" placeholder="At least 8 characters" />
+                <PasswordInput value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} autoComplete="new-password" required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base font-normal" placeholder="At least 8 characters" />
               </label>}
               <label className="block text-sm font-semibold text-slate-700">Confirm with your administrator password
-                <input type="password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} autoComplete="current-password" required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base font-normal" placeholder="Your current admin password" />
+                <PasswordInput value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} autoComplete="current-password" required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base font-normal" placeholder="Your current admin password" />
               </label>
               {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
               <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">

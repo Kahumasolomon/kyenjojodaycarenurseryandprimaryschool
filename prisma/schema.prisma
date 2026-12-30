@@ -41,6 +41,17 @@ model User {
   updatedAt    DateTime  @updatedAt
   oversightNoticeAcknowledgedAt DateTime?
   photoUrl     String?
+  country      String?
+  region       String?
+  district     String?
+  county       String?
+  subcounty    String?
+  parish       String?
+  village      String?
+  securityQuestionOne String?
+  securityAnswerOneHash String?
+  securityQuestionTwo String?
+  securityAnswerTwoHash String?
   
   sessions        Session[]
   passwordResetTokens PasswordResetToken[]
@@ -454,7 +465,9 @@ model LearnerProfile {
   busRoute        String?
 
   country         String?
+  region          String?
   district        String?
+  county          String?
   subcounty       String?
   parish          String?
   village         String?
@@ -482,6 +495,7 @@ model LearnerProfile {
   guardians       LearnerGuardian[]
   conversationMessages ConversationMessage[]
   attendances     Attendance[]
+  schoolAttendances SchoolAttendance[]
   subjectAttendances SubjectAttendance[]
   invoices        FeeInvoice[]
   marks           Mark[]
@@ -546,6 +560,22 @@ model Attendance {
 
   @@unique([learnerId, date]) 
   @@index([date])
+}
+
+model SchoolAttendance {
+  id        String   @id @default(cuid())
+  date      DateTime
+  status    String
+  source    String   @default("GATE")
+  learnerId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  learner LearnerProfile @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+
+  @@unique([learnerId, date])
+  @@index([date])
+  @@index([status, date])
 }
 
 model GateLog {
@@ -1077,4 +1107,25 @@ model SubAdminPermission {
 
   @@unique([userId, permission])
   @@index([grantedById, createdAt])
+}
+
+model AdmissionApplication {
+  id              String   @id @default(cuid())
+  applicationNo   String   @unique
+  accessTokenHash String
+  status          String   @default("PENDING")
+  pendingIdentityKey String? @unique
+  data            Json
+  photoUrl        String
+  pdfVersion      Int      @default(1)
+  submittedAt     DateTime @default(now())
+  expiresAt       DateTime
+  approvedAt      DateTime?
+  approvedById    String?
+  officialLearnerId String?
+  rejectedAt      DateTime?
+  rejectionReason String?
+
+  @@index([status, expiresAt])
+  @@index([submittedAt])
 }

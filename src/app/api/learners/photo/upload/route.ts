@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import { get, put } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { getCurrentUser, requireAdmin } from "@/lib/session";
+import { prisma } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,12 +16,12 @@ function isJpeg(bytes: Uint8Array) {
 }
 
 function isLearnerPhotoPath(pathname: string) {
-  return /^learners\/[0-9a-f-]{36}-passport\.jpg$/i.test(pathname);
+  return /^learners\/[0-9a-f-]{36}-passport\.jpg$/i.test(pathname) || /^admission-applications\/[0-9a-f]{32}\.jpg$/i.test(pathname);
 }
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") {
+  if (!user) {
     return NextResponse.json({ error: "Not authorised to view learner photos." }, { status: 403 });
   }
 
@@ -30,6 +31,22 @@ export async function GET(request: Request) {
   }
 
   try {
+    if (user.role !== "ADMIN") {
+      if (user.role !== "PARENT") {
+        return NextResponse.json({ error: "Not authorised to view learner photos." }, { status: 403 });
+      }
+      const photoUrl = `/api/learners/photo/upload?pathname=${encodeURIComponent(pathname)}`;
+      const linkedLearner = await prisma.learnerProfile.findFirst({
+        where: {
+          photoUrl,
+          guardians: { some: { guardian: { userId: user.id } } },
+        },
+        select: { id: true },
+      });
+      if (!linkedLearner) {
+        return NextResponse.json({ error: "This learner photo is not linked to your parent account." }, { status: 403 });
+      }
+    }
     const file = await get(pathname, { access: "private" });
     if (!file || file.statusCode !== 200) {
       return NextResponse.json({ error: "Learner photo not found." }, { status: 404 });

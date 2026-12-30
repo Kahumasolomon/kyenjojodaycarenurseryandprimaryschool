@@ -75,14 +75,14 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
           type="button"
           onClick={() => setSelected(active)}
           aria-label={`View photo: ${active.caption || "School moment"}`}
-          className="group relative block h-[19rem] w-full overflow-hidden rounded-2xl bg-slate-100 text-left shadow-lg sm:h-[30rem]"
+          className="group relative block h-[19rem] w-full bg-transparent text-left sm:h-[30rem]"
         >
           <img
             key={active.id}
             src={imageUrl(active)}
             alt={active.caption || "School moment"}
             loading="eager"
-            className={`gallery-photo gallery-photo-${direction} h-full w-full object-cover`}
+            className={`gallery-photo gallery-photo-${direction} h-full w-full object-cover shadow-[0_18px_38px_rgba(15,23,42,0.24)]`}
           />
           <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/10" />
           <span className="pointer-events-none absolute inset-x-0 bottom-0 px-6 pb-6 text-xl font-bold leading-snug text-white drop-shadow-lg transition-all duration-300 group-hover:pb-8 group-hover:text-2xl sm:px-9 sm:pb-9 sm:text-2xl sm:group-hover:text-3xl">

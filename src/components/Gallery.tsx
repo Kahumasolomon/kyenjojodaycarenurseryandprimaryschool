@@ -5,9 +5,10 @@ import { useEffect, useState } from "react";
 type GalleryItem = { id: string; caption: string };
 
 export default function Gallery({ items }: { items: GalleryItem[] }) {
-  const [paused, setPaused] = useState(false);
   const [interactionPaused, setInteractionPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [direction, setDirection] = useState<"normal" | "reverse">("normal");
+  const [speedBoost, setSpeedBoost] = useState(false);
   const [selected, setSelected] = useState<GalleryItem | null>(null);
 
   useEffect(() => {
@@ -17,6 +18,12 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);
+
+  useEffect(() => {
+    if (!speedBoost) return;
+    const timeout = window.setTimeout(() => setSpeedBoost(false), 1800);
+    return () => window.clearTimeout(timeout);
+  }, [speedBoost]);
 
   useEffect(() => {
     if (!selected) return;
@@ -30,8 +37,11 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
   if (!items?.length) return null;
 
   const duplicated = [...items, ...items];
-  const animationClass = reducedMotion ? "" : "animate-scroll-slow";
   const imageUrl = (item: GalleryItem) => `/api/gallery/${encodeURIComponent(item.id)}`;
+  const moveGallery = (nextDirection: "normal" | "reverse") => {
+    setDirection(nextDirection);
+    setSpeedBoost(true);
+  };
 
   return (
     <section aria-labelledby="gallery-heading" className="mx-auto max-w-7xl px-4 py-14 sm:py-16">
@@ -45,14 +55,26 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
             A glimpse of learning, friendship, discovery and everyday school life.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setPaused((value) => !value)}
-          aria-pressed={paused}
-          className="inline-flex min-h-11 items-center justify-center rounded-full border border-primary/30 bg-white px-5 py-2 text-sm font-semibold text-primary shadow-sm transition hover:-translate-y-0.5 hover:bg-primary hover:text-white focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
-        >
-          {paused ? "Resume" : "Pause"} slideshow
-        </button>
+        <div className="flex items-center gap-2" aria-label="Gallery navigation">
+          <button
+            type="button"
+            onClick={() => moveGallery("reverse")}
+            aria-label="Move gallery left"
+            title="Previous photos"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-primary/25 bg-white text-2xl font-semibold text-primary shadow-sm transition hover:-translate-y-0.5 hover:bg-primary hover:text-white focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
+          >
+            <span aria-hidden="true">←</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => moveGallery("normal")}
+            aria-label="Move gallery right"
+            title="Next photos"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-primary/25 bg-white text-2xl font-semibold text-primary shadow-sm transition hover:-translate-y-0.5 hover:bg-primary hover:text-white focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
+          >
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
       </div>
 
       <div
@@ -67,14 +89,18 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
         onTouchEnd={() => setInteractionPaused(false)}
       >
         <ul
-          className={`flex w-max items-stretch gap-4 py-2 sm:gap-5 ${animationClass}`}
-          style={{ animationPlayState: paused || interactionPaused || reducedMotion ? "paused" : "running" }}
+          className="gallery-motion-track flex w-max items-stretch gap-4 py-2 sm:gap-5"
+          style={{
+            animationPlayState: interactionPaused || reducedMotion ? "paused" : "running",
+            animationDirection: direction,
+            animationDuration: speedBoost ? "1.8s" : "38s",
+          }}
         >
           {duplicated.map((item, index) => (
             <li key={`${item.id}-${index}`} className="w-72 shrink-0 sm:w-[26rem]">
               <button
                 type="button"
-                onClick={() => { setSelected(item); setPaused(true); }}
+                onClick={() => setSelected(item)}
                 aria-label={`View photo: ${item.caption || "School moment"}`}
                 className="group relative block h-52 w-full overflow-hidden rounded-2xl bg-gray-100 text-left shadow-md transition duration-500 ease-out hover:-translate-y-2 hover:shadow-2xl focus-visible:-translate-y-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/50 sm:h-64"
               >
@@ -132,13 +158,25 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
       )}
 
       <style jsx>{`
+        @keyframes galleryDrift {
+          0% { transform: translateX(0); }
+          25% { transform: translateX(-30%); }
+          75% { transform: translateX(-40%); }
+          100% { transform: translateX(-50%); }
+        }
+        .gallery-motion-track {
+          animation-name: galleryDrift;
+          animation-timing-function: linear;
+          animation-iteration-count: infinite;
+        }
         @keyframes galleryFadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes galleryRiseIn {
           from { opacity: 0; transform: translateY(24px) scale(.97); }
           to { opacity: 1; transform: translateY(0) scale(1); }
         }
         @media (prefers-reduced-motion: reduce) {
-          .gallery-motion-window :global(*) { animation: none !important; transition: none !important; }
+          .gallery-motion-track { animation: none !important; }
+          .gallery-motion-window :global(*) { transition: none !important; }
         }
       `}</style>
     </section>

@@ -35,7 +35,7 @@ export async function bulkDeleteConversationMessagesAction(formData: FormData) {
   }
 }
 
-/** Clear the current user's messages; Admins may clear the whole conversation. */
+/** Clear this user's view of a conversation without changing messages for other participants. */
 export async function clearConversationMessagesAction(formData: FormData) {
   const user = await getCurrentUser();
   if (!user || user.role === "LEARNER") return;
@@ -43,18 +43,14 @@ export async function clearConversationMessagesAction(formData: FormData) {
   const conversationId = String(formData.get("conversationId") || "");
   if (!conversationId || !(await canAccessConversation(user.id, conversationId))) return;
 
-  const result = await prisma.conversationMessage.updateMany({
-    where: {
-      conversationId,
-      deletedAt: null,
-      kind: { not: "ANNOUNCEMENT" },
-      ...(user.role === "ADMIN" ? {} : { senderId: user.id }),
-    },
-    data: { deletedAt: new Date() },
+  // clearedAt is stored on this user's membership and is already applied by the
+  // conversation page when loading history. Never soft-delete shared messages here.
+  const result = await prisma.conversationMember.updateMany({
+    where: { conversationId, userId: user.id },
+    data: { clearedAt: new Date() },
   });
 
   if (result.count > 0) {
-    await prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
     revalidatePath("/messages");
     revalidatePath(`/messages/${conversationId}`);
   }

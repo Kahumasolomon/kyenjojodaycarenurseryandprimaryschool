@@ -290,9 +290,9 @@ async function sendFile(file: File, kind: "file" | "voice", originalName?: strin
         ) : null}
       </div>
       {busy && <div className="mt-2" role="status" aria-live="polite"><div className="mb-1 flex justify-between text-[11px] font-semibold text-slate-600"><span>Uploading attachment</span><span>{uploadProgress}%</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#1E40AF] transition-all" style={{ width: uploadProgress + "%" }} /></div></div>}
-      {!compact && <p className="mt-1 pl-1 text-[10px] text-slate-400">Private attachments · 24-hour availability · 20 MB maximum. Images are cropped and compressed before upload.</p>}
+      {!compact && <p className="mt-1 pl-1 text-[10px] text-slate-400">Private attachments · 72-hour availability · 20 MB maximum. Photos are compressed before upload without cropping.</p>}
       {error && <p role="alert" className="mt-1 text-xs text-rose-700">{error}</p>}
-      {preparedImage && error && <button type="button" disabled={busy} onClick={() => void sendFile(preparedImage, "file")} className="mt-2 min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 disabled:opacity-50">Retry prepared image</button>}
+      
     </div>
   );
 }

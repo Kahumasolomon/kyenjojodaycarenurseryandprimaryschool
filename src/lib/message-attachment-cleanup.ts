@@ -31,11 +31,15 @@ export async function deleteMessageAttachments(target: AttachmentCleanupTarget) 
     select: { id: true, blobPathname: true, storageScope: true, deletedAt: true },
   });
 
+  const currentScope = process.env.VERCEL_ENV === "preview" ? "PREVIEW" : "PRODUCTION";
   let deleted = 0;
   let failed = 0;
   for (const attachment of attachments) {
     if (attachment.storageScope.endsWith("_DELETED")) continue;
     const baseScope = attachment.storageScope.replace(/_PENDING_DELETE$/, "");
+    // The database can contain records created in another deployment
+    // environment; never send those pathnames to this environment's token.
+    if (baseScope !== currentScope) continue;
     const pendingScope = baseScope + "_PENDING_DELETE";
 
     try {

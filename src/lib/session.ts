@@ -34,6 +34,12 @@ function unsign(signed: string): string | null {
   return id;
 }
 
+function getRequestSessionToken(): string | null {
+  const authorization = headers().get("authorization");
+  const bearer = authorization?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  return bearer || cookies().get(COOKIE)?.value || null;
+}
+
 function setSessionCookie(id: string) {
   cookies().set(COOKIE, signSessionToken(id), {
     httpOnly: true,
@@ -77,7 +83,7 @@ export async function getSessionTimeRemainingMs(): Promise<number | null> {
 }
 
 export async function refreshSessionActivity(): Promise<boolean> {
-  const raw = cookies().get(COOKIE)?.value;
+  const raw = getRequestSessionToken();
   if (!raw) return false;
 
   const id = unsign(raw);
@@ -105,7 +111,7 @@ export async function refreshSessionActivity(): Promise<boolean> {
 }
 
 export async function destroySession() {
-  const raw = cookies().get(COOKIE)?.value;
+  const raw = getRequestSessionToken();
   if (raw) {
     const id = unsign(raw);
     if (id) await prisma.session.deleteMany({ where: { id } });

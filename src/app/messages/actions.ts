@@ -7,6 +7,7 @@ import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
 import { sendNotification } from "@/lib/notifications";
 import { formatUgandaTime } from "@/lib/date-time";
+import { deleteMessageAttachments } from "@/lib/message-attachment-cleanup";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -757,6 +758,7 @@ export async function deleteConversationMessageAction(formData: FormData) {
     where: { id: message.id },
     data: { deletedAt: new Date() },
   });
+  await deleteMessageAttachments({ messageIds: [message.id] });
 
   revalidatePath("/messages");
   revalidatePath(`/messages/${message.conversationId}`);
@@ -832,6 +834,7 @@ export async function deleteConversationMessageForEveryoneAction(formData: FormD
       },
     }),
   ]);
+  await deleteMessageAttachments({ messageIds: [message.id] });
   revalidatePath("/messages");
   revalidatePath("/messages/" + message.conversationId);
 }
@@ -918,6 +921,7 @@ export async function deleteConversationForEveryoneAction(formData: FormData) {
     prisma.conversationAttachment.updateMany({ where: { message: { conversationId }, deletedAt: null }, data: { deletedAt: now } }),
     prisma.conversationMember.updateMany({ where: { conversationId }, data: { hiddenAt: now } }),
   ]);
+  await deleteMessageAttachments({ conversationId });
   revalidatePath("/messages");
   redirect("/messages");
 }
@@ -1078,6 +1082,7 @@ export async function moderateConversationAttachmentAction(formData: FormData) {
       },
     }),
   ]);
+  await deleteMessageAttachments({ attachmentIds: [attachment.id] });
   const participants = await prisma.conversationMember.findMany({
     where: { conversationId: attachment.message.conversationId },
     select: { userId: true },

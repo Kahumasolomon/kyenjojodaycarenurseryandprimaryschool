@@ -5,6 +5,7 @@ import { canAddUserToGroup, canMessageUser, hasSubAdminPermission, canOverseePri
 import { canAccessConversation } from "@/lib/conversations";
 import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
 import { getPublicSettings } from "@/lib/settings";
+import { formatUgandaDate, formatUgandaShortTime } from "@/lib/date-time";
 import Link from "next/link";
 import UserAvatar from "@/components/UserAvatar";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
@@ -32,10 +33,7 @@ function displayMessageText(value: string) {
 }
 
 function shortTime(date: Date) {
-  const today = new Date();
-  return date.toDateString() === today.toDateString()
-    ? date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : date.toLocaleDateString([], { day: "numeric", month: "short" });
+  return formatUgandaShortTime(date);
 }
 
 function roleLabel(role: string, isHeadTeacher?: boolean) {
@@ -522,7 +520,7 @@ export default async function MessagesInboxPage({
                         </form>
                       </div>
                     </details>
-                    <span className="text-[11px] text-slate-400">{complaint.createdAt.toLocaleDateString()}</span>
+                    <span className="text-[11px] text-slate-400">{formatUgandaDate(complaint.createdAt)}</span>
                   </div>
                 </article>
               );

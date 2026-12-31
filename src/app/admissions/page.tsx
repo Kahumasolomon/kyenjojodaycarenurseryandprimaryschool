@@ -23,7 +23,6 @@ export default async function AdmissionsPage({ searchParams }: { searchParams: {
         <div className="mb-5 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:mb-6 sm:p-5"><h2 className="font-bold text-primary">Apply from home, then visit the school</h2><p className="mt-2 text-sm leading-relaxed text-gray-700">Complete the application, review your answers, then print or save your application PDF and bring it to the school office with the supporting documents for verification. Submitting this form does not guarantee admission.</p><p className="mt-2 text-xs text-gray-600">A temporary application number and private access code will be provided after saving. Keep both safe to return and edit your application.</p></div>
         <AdmissionEntry existing={existing} applicationNo={searchParams.applicationNo} accessCode={searchParams.key} invalid={invalid} />
         <details className="mt-5 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700 sm:mt-6"><summary className="cursor-pointer font-semibold">View admission requirements</summary>
-          <h3 className="font-semibold">Admission requirements</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5"><li>Birth certificate (copy)</li><li>Previous school report, if applicable</li><li>Printed application form and any other documents requested by the school</li></ul>
         </details>
       </div>

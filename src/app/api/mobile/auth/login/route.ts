@@ -3,7 +3,11 @@ import type { User } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth";
 import { createSession, signSessionToken } from "@/lib/session";
-import { clearMobileLoginAttempts, consumeMobileLoginAttempt } from "@/lib/mobile-login-rate-limit";
+import {
+  checkMobileLoginAllowed,
+  clearMobileLoginIdentifierAttempts,
+  recordMobileLoginFailure,
+} from "@/lib/mobile-login-rate-limit";
 
 type LoginUser = Pick<User, "id" | "email" | "name" | "role" | "status" | "passwordHash">;
 
@@ -31,7 +35,7 @@ export async function POST(request: Request) {
   const ip = forwardedFor?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || null;
 
   try {
-    const attempt = await consumeMobileLoginAttempt(identifier, ip);
+    const attempt = await checkMobileLoginAllowed(identifier, ip);
     if (!attempt.allowed) {
       return NextResponse.json(
         { error: "Too many sign-in attempts. Please wait before trying again." },
@@ -92,6 +96,27 @@ export async function POST(request: Request) {
   }
 
   if (!user || user.status !== "ACTIVE" || !(await verifyPassword(password, user.passwordHash))) {
+    try {
+      const failure = await recordMobileLoginFailure(identifier, ip);
+      if (failure.blocked) {
+        return NextResponse.json(
+          { error: "Too many sign-in attempts. Please wait before trying again." },
+          {
+            status: 429,
+            headers: {
+              "Cache-Control": "no-store",
+              "Retry-After": String(failure.retryAfterSeconds),
+            },
+          },
+        );
+      }
+    } catch {
+      return NextResponse.json({ error: "Sign-in is temporarily unavailable. Please try again shortly." }, {
+        status: 503,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+
     return NextResponse.json({ error: "Invalid login details, or the account is inactive. Please contact the school office." }, {
       status: 401,
       headers: { "Cache-Control": "no-store" },
@@ -99,9 +124,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    await clearMobileLoginAttempts(identifier, ip);
     const userAgent = request.headers.get("user-agent");
     const sessionId = await createSession(user.id, ip, userAgent);
+    await clearMobileLoginIdentifierAttempts(identifier);
     const accessToken = signSessionToken(sessionId);
 
     return NextResponse.json(

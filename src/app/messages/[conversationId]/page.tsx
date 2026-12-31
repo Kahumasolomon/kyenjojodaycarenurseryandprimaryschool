@@ -96,7 +96,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       where: { id: conversationId, members: { some: { userId: user.id } } },
       include: {
         members: { include: { user: { select: { id: true, name: true, role: true, photoUrl: true } } } },
-        messages: { where: { deletedAt: null, hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined, content: searchParams?.messageQ ? { contains: searchParams.messageQ, mode: "insensitive" } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true, role: true, photoUrl: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } }, deliveries: { select: { recipientId: true, deliveredAt: true, readAt: true } }, reactions: { select: { userId: true, emoji: true } }, announcementRevisions: { orderBy: { createdAt: "desc" }, include: { editor: { select: { name: true } } } }, announcementAcknowledgements: { where: { userId: user.id }, select: { id: true } }, _count: { select: { announcementAcknowledgements: true } } } },
+        messages: { where: { hiddenForUsers: { none: { userId: user.id } }, createdAt: currentMembership.clearedAt ? { gt: currentMembership.clearedAt } : undefined, content: searchParams?.messageQ ? { contains: searchParams.messageQ, mode: "insensitive" } : undefined }, orderBy: { createdAt: "desc" }, take: 100, include: { sender: { select: { id: true, name: true, role: true, photoUrl: true } }, learner: { select: { id: true, firstName: true, middleName: true, lastName: true, classLevel: true, stream: true } }, replyTo: { select: { id: true, content: true, deletedAt: true, sender: { select: { name: true } } } }, attachments: { orderBy: { createdAt: "asc" } }, deliveries: { select: { recipientId: true, deliveredAt: true, readAt: true } }, reactions: { select: { userId: true, emoji: true } }, announcementRevisions: { orderBy: { createdAt: "desc" }, include: { editor: { select: { name: true } } } }, announcementAcknowledgements: { where: { userId: user.id }, select: { id: true } }, _count: { select: { announcementAcknowledgements: true } } } },
       },
     }),
     prisma.conversationMember.findMany({
@@ -105,7 +105,7 @@ export default async function ConversationPage({ params, searchParams }: { param
         conversation: {
           include: {
             members: { include: { user: { select: { id: true, name: true, role: true, photoUrl: true } } } },
-            messages: { where: { deletedAt: null, hiddenForUsers: { none: { userId: user.id } } }, orderBy: { createdAt: "desc" }, take: 20, include: { sender: { select: { name: true, photoUrl: true } } } },
+            messages: { where: { hiddenForUsers: { none: { userId: user.id } } }, orderBy: { createdAt: "desc" }, take: 20, include: { sender: { select: { name: true, photoUrl: true } } } },
           },
         },
       },
@@ -269,7 +269,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       type: item.type,
       title: itemTitle,
       avatar: item.type === "DIRECT" ? (others[0]?.user ?? null) : null,
-      latestText: latest ? (latest.content.length > 75 ? latest.content.slice(0, 75) + "…" : latest.content) : "No messages yet",
+      latestText: latest ? (latest.deletedAt ? "This message was deleted" : latest.content.length > 75 ? latest.content.slice(0, 75) + "…" : latest.content) : "No messages yet",
       latestSender: latest?.sender.name ?? "",
       latestTime: item.updatedAt,
       unread,

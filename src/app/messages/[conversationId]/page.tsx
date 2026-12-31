@@ -255,7 +255,7 @@ export default async function ConversationPage({ params, searchParams }: { param
 
   return (
     <main className="mx-auto flex h-[100dvh] min-h-[560px] w-full max-w-[1600px] flex-col overflow-hidden bg-[#f8f7f4] px-0 py-0 sm:h-[100dvh] sm:px-3 sm:py-3 lg:px-5 lg:py-5">
-      <RefreshWhileVisible intervalMs={5000} />
+      <RefreshWhileVisible intervalMs={3000} />
       <MarkConversationRead conversationId={conversationId} />
 
       <section className="flex min-h-0 flex-1 overflow-hidden border-y border-slate-200 bg-white shadow-sm sm:rounded-[26px] sm:border">

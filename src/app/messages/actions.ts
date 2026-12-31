@@ -6,6 +6,7 @@ import { canAddUserToGroup, canMessageUser, createDirectConversationMessage, has
 import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
 import { sendNotification } from "@/lib/notifications";
+import { formatUgandaTime } from "@/lib/date-time";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -142,7 +143,7 @@ export async function restrictGroupPostingAction(formData: FormData) {
     }),
   ]);
   const recipients = await prisma.conversationMember.findMany({ where: { conversationId }, select: { userId: true } });
-  const notice = "A temporary group posting restriction is active for " + target.user.name + " until " + expiresAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ".";
+  const notice = "A temporary group posting restriction is active for " + target.user.name + " until " + formatUgandaTime(expiresAt) + ".";
   await Promise.all(recipients.map(({ userId }) => sendNotification(userId, "Group moderation notice", notice, "/messages/" + conversationId)));
   revalidatePath("/messages");
   revalidatePath("/messages/" + conversationId);

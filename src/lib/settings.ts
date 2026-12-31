@@ -21,7 +21,7 @@ const FALLBACK: PublicSettings = {
   phone: "",
   email: "",
   whatsapp: "",
-  map_url: "https://maps.google.com/?q=Kyenjojo,Uganda",
+  map_url: "https://maps.app.goo.gl/2nnZi5AuH15VQ9UYA?g_st=aw",
   youtube: "",
   tiktok: "",
   facebook: "",

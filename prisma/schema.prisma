@@ -1129,3 +1129,14 @@ model AdmissionApplication {
   @@index([status, expiresAt])
   @@index([submittedAt])
 }
+
+model AuthRateLimit {
+  key             String   @id
+  attempts        Int      @default(0)
+  windowStartedAt DateTime @default(now())
+  blockedUntil    DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([blockedUntil])
+}

@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHmac, timingSafeEqual } from "crypto";
 import { prisma } from "./db";
@@ -14,7 +14,7 @@ function secret(): string {
   return s;
 }
 
-function sign(id: string): string {
+export function signSessionToken(id: string): string {
   const sig = createHmac("sha256", secret()).update(id).digest("hex");
   return `${id}.${sig}`;
 }
@@ -34,8 +34,14 @@ function unsign(signed: string): string | null {
   return id;
 }
 
+function getRequestSessionToken(): string | null {
+  const authorization = headers().get("authorization");
+  const bearer = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+  return bearer || cookies().get(COOKIE)?.value || null;
+}
+
 function setSessionCookie(id: string) {
-  cookies().set(COOKIE, sign(id), {
+  cookies().set(COOKIE, signSessionToken(id), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -59,7 +65,7 @@ export async function createSession(userId: string, ip: string | null, userAgent
  * for the same 30-minute sliding window.
  */
 export async function getSessionTimeRemainingMs(): Promise<number | null> {
-  const raw = cookies().get(COOKIE)?.value;
+  const raw = getRequestSessionToken();
   if (!raw) return null;
   const id = unsign(raw);
   if (!id) return null;
@@ -75,7 +81,7 @@ export async function getSessionTimeRemainingMs(): Promise<number | null> {
 }
 
 export async function refreshSessionActivity(): Promise<boolean> {
-  const raw = cookies().get(COOKIE)?.value;
+  const raw = getRequestSessionToken();
   if (!raw) return false;
 
   const id = unsign(raw);
@@ -103,7 +109,7 @@ export async function refreshSessionActivity(): Promise<boolean> {
 }
 
 export async function destroySession() {
-  const raw = cookies().get(COOKIE)?.value;
+  const raw = getRequestSessionToken();
   if (raw) {
     const id = unsign(raw);
     if (id) await prisma.session.deleteMany({ where: { id } });
@@ -113,7 +119,9 @@ export async function destroySession() {
 
 // Request-scoped cache avoids duplicate user lookups during one server render.
 export const getCurrentUser = cache(async () => {
-  const raw = cookies().get(COOKIE)?.value;
+  const authorization = headers().get("authorization");
+  const bearer = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const raw = bearer || cookies().get(COOKIE)?.value;
   if (!raw) return null;
   const id = unsign(raw);
   if (!id) return null;

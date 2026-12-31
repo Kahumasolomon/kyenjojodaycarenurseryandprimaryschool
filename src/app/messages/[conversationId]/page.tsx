@@ -33,6 +33,29 @@ function shortTime(date: Date) {
   return formatUgandaShortTime(date);
 }
 
+function ugandaDayKey(date: Date) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Kampala",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return values.year + "-" + values.month + "-" + values.day;
+}
+
+function conversationDateLabel(date: Date, todayKey: string, yesterdayKey: string) {
+  const key = ugandaDayKey(date);
+  if (key === todayKey) return "Today";
+  if (key === yesterdayKey) return "Yesterday";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Kampala",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
 function conversationLabel(type: string) {
   if (type === "ANNOUNCEMENT") return "School announcement";
   if (type === "GROUP") return "Group conversation";
@@ -209,6 +232,8 @@ export default async function ConversationPage({ params, searchParams }: { param
   }
 
   const messages = [...conversation.messages].reverse();
+  const todayKey = ugandaDayKey(new Date());
+  const yesterdayKey = ugandaDayKey(new Date(Date.now() - 24 * 60 * 60 * 1000));
   const selectableMessages = messages
     .filter((message) => !message.deletedAt && (message.senderId === user.id || user.role === "ADMIN"))
     .map((message) => ({
@@ -380,15 +405,25 @@ export default async function ConversationPage({ params, searchParams }: { param
               </div>
             )}
             {activeRestrictions.map((member) => <div key={member.userId} role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">A temporary group posting restriction is active for {member.user.name} until {member.postingRestrictedUntil ? formatUgandaTime(member.postingRestrictedUntil) : ""}. Private messages are unaffected.</div>)}
-            {messages.length ? messages.map((message) => {
+            {messages.length ? messages.map((message, index) => {
               const own = message.senderId === user.id;
               const recipients = conversation.members.filter((member) => member.userId !== message.senderId);
               const readCount = recipients.filter((member) => message.deliveries.some((receipt) => receipt.recipientId === member.userId && receipt.readAt)).length;
               const deliveredCount = recipients.filter((member) => message.deliveries.some((receipt) => receipt.recipientId === member.userId && receipt.deliveredAt)).length;
               const allRecipientsRead = recipients.length > 0 && readCount === recipients.length;
               const allRecipientsDelivered = recipients.length > 0 && deliveredCount === recipients.length;
+              const currentDay = ugandaDayKey(message.createdAt);
+              const previousDay = index > 0 ? ugandaDayKey(messages[index - 1].createdAt) : null;
               return (
-                <div key={message.id} className={`flex items-end gap-2 ${own ? "flex-row-reverse justify-start" : "justify-start"}`}>
+                <div key={message.id}>
+                  {currentDay !== previousDay && (
+                    <div className="my-4 flex justify-center" aria-label={conversationDateLabel(message.createdAt, todayKey, yesterdayKey)}>
+                      <span className="rounded-full bg-white/75 px-3 py-1 text-[10px] font-medium tracking-wide text-slate-500 shadow-sm">
+                        {conversationDateLabel(message.createdAt, todayKey, yesterdayKey)}
+                      </span>
+                    </div>
+                  )}
+                  <div className={`flex items-end gap-2 ${own ? "flex-row-reverse justify-start" : "justify-start"}`}>
                   <UserAvatar name={message.sender.name} role={message.sender.role} photoUrl={message.sender.photoUrl} size={32} className="mb-1 border-white shadow-sm" />
                   <div data-message-bubble="true" className={`group w-fit min-w-0 max-w-[min(78%,28rem)] rounded-[18px] px-3 py-2 shadow-[0_2px_5px_rgba(15,23,42,0.07)] sm:max-w-[min(75%,36rem)] ${own ? "rounded-br-[7px] bg-[#e5edff] text-slate-800" : "rounded-bl-[7px] border border-white/90 bg-white text-slate-800"}`}>
                     {(!own || conversation.type !== "DIRECT") && <p className="mb-1 text-[11px] font-bold text-[#1E3A8A]">{message.sender.name}</p>}
@@ -477,6 +512,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                         />
                       </div>
                     )}
+                  </div>
                   </div>
                 </div>
               );

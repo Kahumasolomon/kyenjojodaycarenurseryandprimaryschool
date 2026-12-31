@@ -173,7 +173,7 @@ export default function ConversationMoreMenu({
             message={confirmation.body}
             confirmLabel={confirmation.button}
             onCancel={() => setPending(null)}
-            onConfirm={() => actionFormRef.current?.requestSubmit()}
+            onConfirm={() => { setPending(null); actionFormRef.current?.requestSubmit(); }}
           />
         </>
       )}

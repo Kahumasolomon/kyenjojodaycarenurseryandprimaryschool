@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHmac, timingSafeEqual } from "crypto";
 import { prisma } from "./db";
@@ -14,7 +14,7 @@ function secret(): string {
   return s;
 }
 
-function sign(id: string): string {
+export function signSessionToken(id: string): string {
   const sig = createHmac("sha256", secret()).update(id).digest("hex");
   return `${id}.${sig}`;
 }
@@ -35,7 +35,7 @@ function unsign(signed: string): string | null {
 }
 
 function setSessionCookie(id: string) {
-  cookies().set(COOKIE, sign(id), {
+  cookies().set(COOKIE, signSessionToken(id), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -59,7 +59,9 @@ export async function createSession(userId: string, ip: string | null, userAgent
  * for the same 30-minute sliding window.
  */
 export async function getSessionTimeRemainingMs(): Promise<number | null> {
-  const raw = cookies().get(COOKIE)?.value;
+  const authorization = headers().get("authorization");
+  const bearer = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const raw = bearer || cookies().get(COOKIE)?.value;
   if (!raw) return null;
   const id = unsign(raw);
   if (!id) return null;

@@ -7,7 +7,33 @@ function digest(value: string): string {
   return createHmac("sha256", secret).update(value).digest("hex");
 }
 
-async function consumeBucket(key: string): Promise<Date | null> {
+function bucketKeys(identifier: string, ip: string | null) {
+  const normalized = identifier.trim().toLowerCase();
+  const keys = [`identifier:${digest(normalized)}`];
+  if (ip) keys.push(`ip:${digest(ip)}`);
+  return keys;
+}
+
+export async function checkMobileLoginAllowed(identifier: string, ip: string | null) {
+  const keys = bucketKeys(identifier, ip);
+  const buckets = await prisma.authRateLimit.findMany({
+    where: { key: { in: keys }, blockedUntil: { gt: new Date() } },
+    select: { blockedUntil: true },
+  });
+  const blockedUntil = buckets
+    .map((bucket) => bucket.blockedUntil)
+    .filter((value): value is Date => value !== null)
+    .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
+
+  return {
+    allowed: blockedUntil === null,
+    retryAfterSeconds: blockedUntil
+      ? Math.max(1, Math.ceil((blockedUntil.getTime() - Date.now()) / 1000))
+      : 0,
+  };
+}
+
+async function recordFailureInBucket(key: string): Promise<Date | null> {
   const rows = await prisma.$queryRaw<Array<{ attempts: number; blockedUntil: Date | null }>>`
     INSERT INTO "AuthRateLimit" ("key", "attempts", "windowStartedAt", "blockedUntil", "createdAt", "updatedAt")
     VALUES (${key}, 1, NOW(), NULL, NOW(), NOW())
@@ -35,27 +61,21 @@ async function consumeBucket(key: string): Promise<Date | null> {
   return row && row.blockedUntil && row.blockedUntil.getTime() > Date.now() ? row.blockedUntil : null;
 }
 
-export async function consumeMobileLoginAttempt(identifier: string, ip: string | null) {
-  const normalized = identifier.trim().toLowerCase();
-  const keys = [`identifier:${digest(normalized)}`];
-  if (ip) keys.push(`ip:${digest(ip)}`);
-
-  const results = await Promise.all(keys.map(consumeBucket));
+export async function recordMobileLoginFailure(identifier: string, ip: string | null) {
+  const results = await Promise.all(bucketKeys(identifier, ip).map(recordFailureInBucket));
   const blockedUntil = results
     .filter((value): value is Date => value !== null)
     .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
 
   return {
-    allowed: blockedUntil === null,
+    blocked: blockedUntil !== null,
     retryAfterSeconds: blockedUntil
       ? Math.max(1, Math.ceil((blockedUntil.getTime() - Date.now()) / 1000))
       : 0,
   };
 }
 
-export async function clearMobileLoginAttempts(identifier: string, ip: string | null) {
-  const normalized = identifier.trim().toLowerCase();
-  const keys = [`identifier:${digest(normalized)}`];
-  if (ip) keys.push(`ip:${digest(ip)}`);
-  await prisma.authRateLimit.deleteMany({ where: { key: { in: keys } } });
+export async function clearMobileLoginIdentifierAttempts(identifier: string) {
+  const key = bucketKeys(identifier, null)[0];
+  await prisma.authRateLimit.deleteMany({ where: { key } });
 }

@@ -200,3 +200,28 @@ export async function createDirectConversationMessage(
   await sendNotification(receiverId, "New message", normalizedContent, `/messages/${conversation.id}`);
   return conversation.id;
 }
+
+
+/** Returns the latest active Admin-wide messaging restriction for an account, if any. */
+export async function getActiveMessagingRestriction(userId: string): Promise<{ reason: string; expiresAt: Date | null } | null> {
+  if (!userId) return null;
+  const rows = await prisma.auditLog.findMany({
+    where: {
+      action: { in: ["ADMIN_MESSAGING_RESTRICTED", "ADMIN_MESSAGING_RESTRICTION_LIFTED"] },
+      details: { contains: userId },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    select: { action: true, details: true },
+  });
+  for (const row of rows) {
+    let details: { targetId?: string; reason?: string; expiresAt?: string | null } = {};
+    try { details = JSON.parse(row.details); } catch { continue; }
+    if (details.targetId !== userId) continue;
+    if (row.action !== "ADMIN_MESSAGING_RESTRICTED") return null;
+    const expiresAt = details.expiresAt ? new Date(details.expiresAt) : null;
+    if (expiresAt && (!Number.isFinite(expiresAt.getTime()) || expiresAt <= new Date())) return null;
+    return { reason: details.reason ?? "Messaging access restricted by Admin", expiresAt };
+  }
+  return null;
+}

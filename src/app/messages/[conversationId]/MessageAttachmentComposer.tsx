@@ -76,7 +76,7 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
   }
 }
 
-async function sendFile(file: File, kind: "file" | "voice"): Promise<boolean> {
+async function sendFile(file: File, kind: "file" | "voice", originalName?: string): Promise<boolean> {
     if (file.size > MAX_FILE_BYTES) {
       const message = "Voice messages and attachments must be 20 MB or smaller.";
       if (kind === "voice") {
@@ -111,7 +111,7 @@ async function sendFile(file: File, kind: "file" | "voice"): Promise<boolean> {
             replyToId: replyToId || null,
             learnerId: String(fileInput.current?.form ? new FormData(fileInput.current.form).get("learnerId") || "" : "") || null,
             kind,
-            originalName: file.name,
+            originalName: originalName || file.name,
           }),
         },
       );
@@ -223,7 +223,7 @@ async function sendFile(file: File, kind: "file" | "voice"): Promise<boolean> {
             if (!file) return;
             try {
               const prepared = file.type.startsWith("image/") ? await prepareMessageImage(file) : file;
-              void sendFile(prepared, "file");
+              void sendFile(prepared, "file", file.name);
             } catch (cause) {
               setError(cause instanceof Error ? cause.message : "The photo could not be prepared.");
             }

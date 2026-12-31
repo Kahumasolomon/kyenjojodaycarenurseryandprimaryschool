@@ -1,9 +1,6 @@
 import { createHmac } from "crypto";
 import { prisma } from "@/lib/db";
 
-const WINDOW_MINUTES = 15;
-const MAX_ATTEMPTS = 8;
-
 function digest(value: string): string {
   const secret = process.env.SESSION_SECRET;
   if (!secret || secret.length < 32) throw new Error("SESSION_SECRET must be >= 32 characters");

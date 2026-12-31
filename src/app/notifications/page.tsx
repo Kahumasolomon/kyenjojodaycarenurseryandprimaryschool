@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import Link from "next/link";
 import { markAllNotificationsReadAction, markNotificationReadAction, openNotificationAction } from "./actions";
 import RefreshWhileVisible from "@/components/RefreshWhileVisible";
+import { formatUgandaDateTime } from "@/lib/date-time";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +68,7 @@ export default async function NotificationsPage() {
                         <button type="submit" className="block w-full cursor-pointer text-left">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <h2 className="text-sm font-semibold text-slate-900">{item.title}</h2>
-                            <time className="text-[11px] text-slate-400">{item.createdAt.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time>
+                            <time className="text-[11px] text-slate-400">{formatUgandaDateTime(item.createdAt)}</time>
                           </div>
                           <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">{item.message}</p>
                         </button>
@@ -76,7 +77,7 @@ export default async function NotificationsPage() {
                       <>
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <h2 className="text-sm font-semibold text-slate-900">{item.title}</h2>
-                          <time className="text-[11px] text-slate-400">{item.createdAt.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time>
+                          <time className="text-[11px] text-slate-400">{formatUgandaDateTime(item.createdAt)}</time>
                         </div>
                         <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">{item.message}</p>
                       </>

@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { canAddUserToGroup, canMessageUser, createDirectConversationMessage, hasSubAdminPermission, canOverseePrivateConversations } from "@/lib/messaging";
+import { canAddUserToGroup, canMessageUser, createDirectConversationMessage, getActiveMessagingRestriction, hasSubAdminPermission, canOverseePrivateConversations } from "@/lib/messaging";
 import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
 import { canAccessConversation, canPostToConversation } from "@/lib/conversations";
 import { sendNotification } from "@/lib/notifications";
@@ -323,7 +323,7 @@ export async function addGroupMembersAction(formData: FormData) {
 /** Admin or Head Teacher can publish a school-wide announcement. */
 export async function createSchoolAnnouncementAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!user || !(await isAnnouncementPublisher(user.id, user.role))) return;
+  if (!user || await getActiveMessagingRestriction(user.id) || !(await isAnnouncementPublisher(user.id, user.role))) return;
 
   const title = String(formData.get("title") || "").trim();
   const content = String(formData.get("content") || "").trim();
@@ -423,7 +423,7 @@ export async function acknowledgeAnnouncementAction(formData: FormData) {
 /** Update the original published announcement and preserve its previous version. */
 export async function editSchoolAnnouncementAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!user || !(await isAnnouncementPublisher(user.id, user.role))) return;
+  if (!user || await getActiveMessagingRestriction(user.id) || !(await isAnnouncementPublisher(user.id, user.role))) return;
 
   const messageId = String(formData.get("messageId") || "");
   const title = String(formData.get("title") || "").trim();
@@ -797,7 +797,7 @@ export async function requestAttachmentReshareAction(formData: FormData) {
 /** Hide a message only from the current user's view. */
 export async function hideConversationMessageAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!user || user.role === "LEARNER") return;
+  if (!user || user.role === "LEARNER" || await getActiveMessagingRestriction(user.id)) return;
   const messageId = String(formData.get("messageId") || "");
   const message = await prisma.conversationMessage.findFirst({
     where: { id: messageId, conversation: { members: { some: { userId: user.id } } } },
@@ -925,7 +925,7 @@ export async function deleteConversationForEveryoneAction(formData: FormData) {
 /** Forward a message to a permitted contact by creating/reusing a direct chat. */
 export async function forwardConversationMessageAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!user || user.role === "LEARNER") return;
+  if (!user || user.role === "LEARNER" || await getActiveMessagingRestriction(user.id)) return;
   const messageId = String(formData.get("messageId") || "");
   const receiverId = String(formData.get("receiverId") || "");
   if (!messageId || !receiverId || receiverId === user.id) return;

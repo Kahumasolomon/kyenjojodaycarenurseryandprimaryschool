@@ -8,6 +8,11 @@ import { clearMobileLoginAttempts, consumeMobileLoginAttempt } from "@/lib/mobil
 type LoginUser = Pick<User, "id" | "email" | "name" | "role" | "status" | "passwordHash">;
 
 export async function POST(request: Request) {
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > 8192) {
+    return NextResponse.json({ error: "The sign-in request is too large." }, { status: 413 });
+  }
+
   let body: { identifier?: unknown; password?: unknown };
 
   try {

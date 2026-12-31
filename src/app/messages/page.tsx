@@ -295,7 +295,7 @@ export default async function MessagesInboxPage({
 
   return (
     <main className="mx-auto min-h-[100dvh] w-full max-w-6xl bg-[#f8f7f4] px-3 py-3 sm:min-h-0 sm:px-6 sm:py-5">
-      <RefreshWhileVisible intervalMs={8000} />
+      <RefreshWhileVisible intervalMs={5000} />
       <OversightNotice acknowledgedAt={user.oversightNoticeAcknowledgedAt} />
       <MarkConversationsDelivered conversationIds={visibleMemberships.map((membership) => membership.conversationId)} />
       <header className="sticky top-0 z-40 -mx-3 mb-3 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-[#f8f7f4]/95 px-3 py-2 shadow-sm backdrop-blur sm:static sm:mx-0 sm:mb-4 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:shadow-none sm:backdrop-blur-none">

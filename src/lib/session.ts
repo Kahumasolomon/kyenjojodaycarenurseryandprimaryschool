@@ -36,7 +36,7 @@ function unsign(signed: string): string | null {
 
 function getRequestSessionToken(): string | null {
   const authorization = headers().get("authorization");
-  const bearer = authorization?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const bearer = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
   return bearer || cookies().get(COOKIE)?.value || null;
 }
 
@@ -65,9 +65,7 @@ export async function createSession(userId: string, ip: string | null, userAgent
  * for the same 30-minute sliding window.
  */
 export async function getSessionTimeRemainingMs(): Promise<number | null> {
-  const authorization = headers().get("authorization");
-  const bearer = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
-  const raw = bearer || cookies().get(COOKIE)?.value;
+  const raw = getRequestSessionToken();
   if (!raw) return null;
   const id = unsign(raw);
   if (!id) return null;

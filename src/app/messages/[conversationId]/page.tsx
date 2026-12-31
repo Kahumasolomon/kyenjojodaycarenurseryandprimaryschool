@@ -22,6 +22,7 @@ import RefreshWhileVisible from "@/components/RefreshWhileVisible";
 import MessagesNavigation from "../MessagesNavigation";
 import { ensureSchoolCommunicationGroups } from "@/lib/class-groups";
 import { getPublicSettings } from "@/lib/settings";
+import { formatUgandaDate, formatUgandaShortTime, formatUgandaTime } from "@/lib/date-time";
 import { hasSubAdminPermission, canOverseePrivateConversations } from "@/lib/messaging";
 import OversightNotice from "../OversightNotice";
 import ModerateAttachmentAction from "./ModerateAttachmentAction";
@@ -29,10 +30,7 @@ import ModerateAttachmentAction from "./ModerateAttachmentAction";
 export const dynamic = "force-dynamic";
 
 function shortTime(date: Date) {
-  const today = new Date();
-  return date.toDateString() === today.toDateString()
-    ? date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : date.toLocaleDateString([], { day: "numeric", month: "short" });
+  return formatUgandaShortTime(date);
 }
 
 function conversationLabel(type: string) {
@@ -215,7 +213,7 @@ export default async function ConversationPage({ params, searchParams }: { param
     .filter((message) => !message.deletedAt && (message.senderId === user.id || user.role === "ADMIN"))
     .map((message) => ({
       id: message.id,
-      label: `${message.sender.name} · ${message.createdAt.toLocaleDateString([], { day: "numeric", month: "short" })}`,
+      label: `${message.sender.name} · ${formatUgandaDate(message.createdAt)}`,
       preview: message.content.length > 100 ? message.content.slice(0, 100) + "…" : message.content,
     }));
   const canPost = await canPostToConversation(user.id, conversationId);
@@ -381,7 +379,7 @@ export default async function ConversationPage({ params, searchParams }: { param
                       : "Your message could not be sent. Please try again."}
               </div>
             )}
-            {activeRestrictions.map((member) => <div key={member.userId} role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">A temporary group posting restriction is active for {member.user.name} until {member.postingRestrictedUntil?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Private messages are unaffected.</div>)}
+            {activeRestrictions.map((member) => <div key={member.userId} role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">A temporary group posting restriction is active for {member.user.name} until {member.postingRestrictedUntil ? formatUgandaTime(member.postingRestrictedUntil) : ""}. Private messages are unaffected.</div>)}
             {messages.length ? messages.map((message) => {
               const own = message.senderId === user.id;
               const recipients = conversation.members.filter((member) => member.userId !== message.senderId);
@@ -505,7 +503,7 @@ export default async function ConversationPage({ params, searchParams }: { param
               </div>
             </form>
           ) : (
-            <div className="border-t border-slate-200 bg-white px-4 py-4 text-center text-xs text-slate-500">{conversation.type === "ANNOUNCEMENT" ? "This announcement is read-only for recipients." : currentMembership.postingRestrictedUntil && currentMembership.postingRestrictedUntil > new Date() ? "Posting in this group is temporarily restricted until " + currentMembership.postingRestrictedUntil.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ". Private messaging is still available." : "You cannot send messages in this conversation."}</div>
+            <div className="border-t border-slate-200 bg-white px-4 py-4 text-center text-xs text-slate-500">{conversation.type === "ANNOUNCEMENT" ? "This announcement is read-only for recipients." : currentMembership.postingRestrictedUntil && currentMembership.postingRestrictedUntil > new Date() ? "Posting in this group is temporarily restricted until " + formatUgandaTime(currentMembership.postingRestrictedUntil) + ". Private messaging is still available." : "You cannot send messages in this conversation."}</div>
           )}
         </div>
       </section>

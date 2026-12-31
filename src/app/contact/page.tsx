@@ -11,7 +11,7 @@ export default async function ContactPage() {
 
   return (
     <main id="main">
-      <PageHeader title="Contact Us" description="Get in touch with Lords Care Junior School." />
+      <PageHeader title="Contact Us" description={`Get in touch with ${settings.school_name}.`} />
       <div className="mx-auto w-full max-w-5xl px-4 py-7 sm:px-6 sm:py-10">
         <div className="grid min-w-0 gap-5 lg:grid-cols-[0.85fr_1.15fr] lg:gap-7">
           <section className="min-w-0 rounded-2xl border border-primary/15 bg-white p-5 shadow-sm sm:p-6">

@@ -3,6 +3,7 @@ import type { User } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth";
 import { createSession, signSessionToken } from "@/lib/session";
+import { clearMobileLoginAttempts, consumeMobileLoginAttempt } from "@/lib/mobile-login-rate-limit";
 
 type LoginUser = Pick<User, "id" | "email" | "name" | "role" | "status" | "passwordHash">;
 
@@ -19,6 +20,30 @@ export async function POST(request: Request) {
   const password = typeof body.password === "string" ? body.password : "";
   if (!identifier || !password || identifier.length > 254 || password.length > 1024) {
     return NextResponse.json({ error: "Enter your login details." }, { status: 400 });
+  }
+
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  const ip = forwardedFor?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || null;
+
+  try {
+    const attempt = await consumeMobileLoginAttempt(identifier, ip);
+    if (!attempt.allowed) {
+      return NextResponse.json(
+        { error: "Too many sign-in attempts. Please wait before trying again." },
+        {
+          status: 429,
+          headers: {
+            "Cache-Control": "no-store",
+            "Retry-After": String(attempt.retryAfterSeconds),
+          },
+        },
+      );
+    }
+  } catch {
+    return NextResponse.json({ error: "Sign-in is temporarily unavailable. Please try again shortly." }, {
+      status: 503,
+      headers: { "Cache-Control": "no-store" },
+    });
   }
 
   let user: LoginUser | null = null;
@@ -62,12 +87,14 @@ export async function POST(request: Request) {
   }
 
   if (!user || user.status !== "ACTIVE" || !(await verifyPassword(password, user.passwordHash))) {
-    return NextResponse.json({ error: "Invalid login details, or the account is inactive. Please contact the school office." }, { status: 401 });
+    return NextResponse.json({ error: "Invalid login details, or the account is inactive. Please contact the school office." }, {
+      status: 401,
+      headers: { "Cache-Control": "no-store" },
+    });
   }
 
   try {
-    const forwardedFor = request.headers.get("x-forwarded-for");
-    const ip = forwardedFor?.split(",")[0]?.trim() || null;
+    await clearMobileLoginAttempts(identifier, ip);
     const userAgent = request.headers.get("user-agent");
     const sessionId = await createSession(user.id, ip, userAgent);
     const accessToken = signSessionToken(sessionId);

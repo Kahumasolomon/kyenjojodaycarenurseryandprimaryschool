@@ -30,21 +30,4 @@ type ActivitySignal = {
   ownMembershipState: unknown;
 };
 
-const activityColumns = `
-  c."updatedAt" AS "conversationUpdatedAt",
-  (SELECT COUNT(*)::int FROM "ConversationMessage" m
-    WHERE m."conversationId" = c."id") AS "messageCount",
-  (SELECT MAX(COALESCE(m."deletedAt", m."editedAt", m."createdAt"))
-    FROM "ConversationMessage" m WHERE m."conversationId" = c."id") AS "latestMessageChange",
-  (SELECT COUNT(*)::int FROM "ConversationAttachment" a
-    JOIN "ConversationMessage" m ON m."id" = a."messageId"
-    WHERE m."conversationId" = c."id") AS "attachmentCount",
-  (SELECT MAX(COALESCE(a."deletedAt", a."createdAt"))
-    FROM "ConversationAttachment" a
-    JOIN "ConversationMessage" m ON m."id" = a."messageId"
-    WHERE m."conversationId" = c."id") AS "latestAttachmentChange",
-  (SELECT COUNT(*)::int FROM "ConversationMessageReaction" r
-    JOIN "ConversationMessage" m ON m."id" = r."messageId"
-    WHERE m."conversationId" = c."id") AS "reactionCount",
-  (SELECT MAX(r."createdAt") FROM "ConversationMessageReaction" r
-    JOIN "ConversationM...[truncated]
+cons

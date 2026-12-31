@@ -116,7 +116,7 @@ export async function destroySession() {
 // Request-scoped cache avoids duplicate user lookups during one server render.
 export const getCurrentUser = cache(async () => {
   const authorization = headers().get("authorization");
-  const bearer = authorization?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const bearer = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
   const raw = bearer || cookies().get(COOKIE)?.value;
   if (!raw) return null;
   const id = unsign(raw);

@@ -3,7 +3,6 @@
 import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import PhotoCropper from "@/components/shared/PhotoCropper";
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ACCEPT = ".pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.gif,audio/*";
@@ -20,8 +19,6 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const previewUrl = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [cropFile, setCropFile] = useState<File | null>(null);
-  const [preparedImage, setPreparedImage] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -54,7 +51,32 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
     setVoiceDraft(null);
   }
 
-  async function sendFile(file: File, kind: "file" | "voice"): Promise<boolean> {
+  async function prepareMessageImage(file: File): Promise<File> {
+  if (!file.type.startsWith("image/") || file.type === "image/gif" || file.type === "image/svg+xml") return file;
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size <= 2 * 1024 * 1024) return file;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This browser cannot compress the image.");
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    let result: Blob | null = null;
+    for (const quality of [0.84, 0.74, 0.64, 0.54, 0.44]) {
+      result = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+      if (result && result.size <= 2 * 1024 * 1024) break;
+    }
+    if (!result || result.size > 2 * 1024 * 1024) throw new Error("This photo could not be compressed below 2 MB. Try a smaller image.");
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "message-photo";
+    return new File([result], baseName + ".webp", { type: "image/webp", lastModified: Date.now() });
+  } finally {
+    bitmap.close();
+  }
+}
+
+async function sendFile(file: File, kind: "file" | "voice"): Promise<boolean> {
     if (file.size > MAX_FILE_BYTES) {
       const message = "Voice messages and attachments must be 20 MB or smaller.";
       if (kind === "voice") {
@@ -190,16 +212,21 @@ export default function MessageAttachmentComposer({ conversationId, replyToId, c
 
   return (
     <div className={compact ? "min-w-0" : "mb-2"}>
-      {cropFile && <PhotoCropper file={cropFile} maxBytes={2 * 1024 * 1024} maxDimension={2000} aspectRatio={4 / 3} label="message image" onCancel={() => { setCropFile(null); if (fileInput.current) fileInput.current.value = ""; if (cameraInput.current) cameraInput.current.value = ""; }} onPrepared={(prepared) => { setCropFile(null); setPreparedImage(prepared); void sendFile(prepared, "file"); }} />}
       <div className={compact ? "flex min-w-0 items-center gap-1" : "flex min-w-0 items-center gap-2"}>
         <input
           ref={fileInput}
           type="file"
           accept={ACCEPT}
           disabled={busy || recording || voiceDraftVisible}
-          onChange={(event) => {
+          onChange={async (event) => {
             const file = event.target.files?.[0];
-            if (file) void sendFile(file, "file");
+            if (!file) return;
+            try {
+              const prepared = file.type.startsWith("image/") ? await prepareMessageImage(file) : file;
+              void sendFile(prepared, "file");
+            } catch (cause) {
+              setError(cause instanceof Error ? cause.message : "The photo could not be prepared.");
+            }
           }}
           className="sr-only"
           id={"message-file-" + conversationId}

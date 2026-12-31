@@ -1,13 +1,15 @@
 import { prisma } from "@/lib/db";
+import { getCurrentUser } from "@/lib/session";
 import { formatUgandaDateTime } from "@/lib/date-time";
 import { liftUserMessagingRestrictionAction, restrictUserMessagingAction } from "./actions";
 
 type RestrictionDetails = { targetId?: string; targetName?: string; reason?: string; expiresAt?: string | null };
 
 export default async function MessagingRestrictions() {
+  const currentUser = await getCurrentUser();
   const [users, rows] = await Promise.all([
     prisma.user.findMany({
-      where: { status: "ACTIVE" },
+      where: { status: "ACTIVE", id: { not: currentUser?.id ?? "" } },
       orderBy: { name: "asc" },
       select: { id: true, name: true, role: true },
     }),

@@ -7,6 +7,7 @@ on:
       - feature/learner-progression-workflow
       - feature/academic-calendar-and-progression-safeguards
       - feature/school-wide-ux-redesign
+      - feature/android-mobile-auth
   pull_request:
     branches:
       - main

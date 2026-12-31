@@ -153,6 +153,7 @@ export async function createDirectConversationMessage(
 ): Promise<string | null> {
   const normalizedContent = content.trim();
   if (!normalizedContent || normalizedContent.length > 4000) return null;
+  if (await getActiveMessagingRestriction(senderId)) return null;
   if (!(await canMessageUser(senderId, receiverId))) return null;
 
   const directKey = [senderId, receiverId].sort().join(":");

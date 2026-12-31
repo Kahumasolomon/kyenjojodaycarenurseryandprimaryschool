@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { canMessageUser } from "@/lib/messaging";
+import { canMessageUser, getActiveMessagingRestriction } from "@/lib/messaging";
 
 /**
  * Conversation access is membership-based. Never rely on hidden UI as auth.
@@ -57,6 +57,7 @@ export async function canPostToConversation(userId: string, conversationId: stri
   ]);
 
   if (!user || user.status !== "ACTIVE" || !conversationMembership) return false;
+  if (await getActiveMessagingRestriction(userId)) return false;
   const restrictionExpiry = conversationMembership.members[0]?.postingRestrictedUntil;
   if (conversationMembership.type === "GROUP" && restrictionExpiry && restrictionExpiry > new Date()) return false;
   if (conversationMembership.type !== "ANNOUNCEMENT") return true;

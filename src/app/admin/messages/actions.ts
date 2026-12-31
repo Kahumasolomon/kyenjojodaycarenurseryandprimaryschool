@@ -177,3 +177,60 @@ export async function resolveComplaintAction(formData: FormData) {
   revalidatePath("/parent/messages");
   revalidatePath("/parent");
 }
+
+
+/** Admin-only account-wide messaging restriction. Existing conversations and history are preserved. */
+export async function restrictUserMessagingAction(formData: FormData) {
+  const admin = await getCurrentUser();
+  if (!admin || admin.role !== "ADMIN") redirect("/admin/login");
+
+  const targetId = String(formData.get("targetId") || "");
+  const durationMinutes = Number(formData.get("durationMinutes") || 0);
+  const reason = String(formData.get("reason") || "").trim().slice(0, 300);
+  if (!targetId || targetId === admin.id || !reason || !Number.isInteger(durationMinutes) || durationMinutes < 0 || durationMinutes > 10080) return;
+
+  const target = await prisma.user.findUnique({
+    where: { id: targetId },
+    select: { id: true, name: true, status: true },
+  });
+  if (!target || target.status !== "ACTIVE") return;
+
+  const expiresAt = durationMinutes === 0 ? null : new Date(Date.now() + durationMinutes * 60_000);
+  await prisma.auditLog.create({
+    data: {
+      userId: admin.id,
+      action: "ADMIN_MESSAGING_RESTRICTED",
+      details: JSON.stringify({ targetId, targetName: target.name, reason, durationMinutes, expiresAt: expiresAt?.toISOString() ?? null, scope: "ALL_MESSAGING" }),
+    },
+  });
+  await sendNotification(
+    targetId,
+    "Messaging access temporarily restricted",
+    expiresAt
+      ? "An administrator has restricted your ability to send messages until " + expiresAt.toLocaleString("en-UG", { timeZone: "Africa/Kampala", dateStyle: "medium", timeStyle: "short" }) + ". Reason: " + reason
+      : "An administrator has placed an ongoing restriction on your ability to send messages. Reason: " + reason,
+    "/messages",
+  );
+  revalidatePath("/admin/messages");
+  revalidatePath("/messages");
+}
+
+export async function liftUserMessagingRestrictionAction(formData: FormData) {
+  const admin = await getCurrentUser();
+  if (!admin || admin.role !== "ADMIN") redirect("/admin/login");
+  const targetId = String(formData.get("targetId") || "");
+  if (!targetId || targetId === admin.id) return;
+
+  const target = await prisma.user.findUnique({ where: { id: targetId }, select: { id: true, name: true } });
+  if (!target) return;
+  await prisma.auditLog.create({
+    data: {
+      userId: admin.id,
+      action: "ADMIN_MESSAGING_RESTRICTION_LIFTED",
+      details: JSON.stringify({ targetId, targetName: target.name, scope: "ALL_MESSAGING" }),
+    },
+  });
+  await sendNotification(targetId, "Messaging restriction lifted", "The administrator has restored your ability to send messages.", "/messages");
+  revalidatePath("/admin/messages");
+  revalidatePath("/messages");
+}
